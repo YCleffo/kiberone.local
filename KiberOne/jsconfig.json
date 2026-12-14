@@ -1,0 +1,24 @@
+{
+    "compilerOptions": {
+        "paths": {
+            "@/*": ["./src/*"],
+            "@app/*": ["./src/app/*"],
+            "@auth/*": ["./src/features/auth/*"],
+            "@calls/*": ["./src/features/calls/*"],
+            "@chat/*": ["./src/features/chat/*"],
+            "@homework/*": ["./src/features/homework/*"],
+            "@legal/*": ["./src/features/legal/*"],
+            "@media/*": ["./src/features/media/*"],
+            "@notifications/*": ["./src/features/notifications/*"],
+            "@parent/*": ["./src/features/parent/*"],
+            "@profile/*": ["./src/features/profile/*"],
+            "@settings/*": ["./src/features/settings/*"],
+            "@staff/*": ["./src/features/staff/*"],
+            "@storage/*": ["./src/features/storage/*"],
+            "@student/*": ["./src/features/student/*"],
+            "@shared/*": ["./src/shared/*"],
+            "@vendor/*": ["./src/vendor/*"]
+        }
+    },
+    "exclude": ["node_modules", "dist"]
+}

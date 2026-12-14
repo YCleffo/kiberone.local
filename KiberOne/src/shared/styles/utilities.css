@@ -1,0 +1,417 @@
+.g24 {
+    gap: var(--gap-24);
+}
+
+.g10 {
+    gap: var(--gap-12);
+}
+
+.g12 {
+    gap: var(--gap-12);
+}
+
+.g6 {
+    gap: var(--gap-6);
+}
+
+.g8 {
+    gap: var(--gap-6) !important;
+}
+
+.m-0 {
+    margin: 0 !important;
+}
+
+.m_g_24 {
+    margin-top: var(--gap-24);
+}
+
+.m_g_12 {
+    margin-top: var(--gap-12);
+}
+
+.f-s-14 {
+    font-size: var(--font-size-14) !important;
+}
+
+.f-s-16 {
+    font-size: var(--font-size-16) !important;
+}
+
+.fw-400,
+.fw-normal {
+    font-weight: 400 !important;
+}
+
+.fw-500,
+.fw-medium {
+    font-weight: 500 !important;
+}
+
+.fw-600,
+.fw-semibold {
+    font-weight: 600 !important;
+}
+
+.fw-700,
+.fw-bold {
+    font-weight: 700 !important;
+}
+
+.fw-900,
+.fw-black {
+    font-weight: 900 !important;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-ellipsis,
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.more__text,
+.more__text > * {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.blue-white,
+.text-blue-white {
+    color: var(--blue__white) !important;
+}
+
+.w-100 {
+    width: 100%;
+}
+
+.h-100 {
+    height: 100%;
+}
+
+.m-h-100 {
+    min-height: 100%;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.h-80 {
+    height: var(--control-height-large);
+}
+
+.h-60 {
+    height: var(--nav-shadow-mobile-height);
+}
+
+.h-55 {
+    height: var(--control-height-large);
+}
+
+.h-50 {
+    height: 50px;
+}
+
+.h-45 {
+    height: 45px !important;
+}
+
+.h-44 {
+    height: var(--control-height-medium);
+}
+
+.h-35 {
+    height: 35px;
+}
+
+.h-33 {
+    height: 33px;
+}
+
+.w-44 {
+    width: var(--control-height-medium);
+}
+
+.g {
+    display: grid;
+}
+
+.all__colums__grid {
+    grid-column: 1 / -1;
+}
+
+.g-4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.g-s-4 {
+    grid-column: span 4;
+}
+
+.c__span__2 {
+    grid-column: span 2;
+}
+
+.c__span__3 {
+    grid-column: span 3;
+}
+
+.c__span__4 {
+    grid-column: span 4;
+}
+
+.c__span__5 {
+    grid-column: span 5;
+}
+
+.c__span__6 {
+    grid-column: span 6;
+}
+
+.c__span__7 {
+    grid-column: span 7;
+}
+
+.f {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+}
+
+.if {
+    display: -webkit-inline-box;
+    display: -ms-inline-flexbox;
+    display: inline-flex;
+}
+
+.f1 {
+    flex: 1;
+}
+
+.f-sh {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+}
+
+.f-g-1,
+.hour {
+    flex-grow: 1;
+}
+
+.fw {
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+}
+
+.fnw-w {
+    -ms-flex-wrap: nowrap;
+    flex-wrap: nowrap;
+}
+
+.fdc {
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column;
+    flex-direction: column;
+}
+
+.fdc-r {
+    -webkit-box-orient: vertical;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: column-reverse;
+    flex-direction: column-reverse;
+}
+
+.falie {
+    -webkit-box-align: end;
+    -ms-flex-align: end;
+    align-items: flex-end;
+}
+
+.falis {
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+}
+
+.fjcsb {
+    -webkit-box-pack: justify !important;
+    -ms-flex-pack: justify !important;
+    justify-content: space-between !important;
+}
+
+.fjcs {
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    justify-content: flex-start;
+}
+
+.fjce {
+    -webkit-box-pack: end;
+    -ms-flex-pack: end;
+    justify-content: flex-end;
+}
+
+.fjcc {
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+}
+
+.faic {
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+}
+
+.f-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.if-center {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.u__s {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.pointer {
+    cursor: pointer !important;
+}
+
+.pointer__ev {
+    pointer-events: none;
+}
+
+.relative {
+    position: relative;
+}
+
+.rotate-180 {
+    transform: rotate(180deg);
+}
+
+.rotate-90 {
+    transform: rotate(90deg);
+}
+
+.rotate-minus-90,
+.rotate-270 {
+    transform: rotate(-90deg);
+}
+
+.skeleton-spinner,
+.devices-spinner {
+    width: var(--control-height-small);
+    height: var(--control-height-small);
+    border-radius: var(--border-radius-50);
+    box-shadow:
+        inset 0 4px 0 var(--blue__white),
+        0 0 0 4px var(--white-mutted-1) inset;
+    animation: spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
+}
+
+@media all and (max-width: 1440px) {
+    .g24 {
+        gap: var(--gap-12);
+    }
+}
+
+@media (max-width: 1240px) {
+    .g-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .g-s-4 {
+        grid-column: span 2 !important;
+    }
+}
+
+@media (max-width: 1040px) {
+    .d__none__1040 {
+        display: none !important;
+    }
+
+    .h-80 {
+        height: var(--nav-shadow-mobile-height);
+    }
+
+    .mobile__vertical__gap {
+        flex-wrap: wrap;
+        position: relative !important;
+        z-index: 999999 !important;
+    }
+}
+
+@media (min-width: 1040px) {
+    .d__none__up__1040 {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .h-55 {
+        height: var(--control-height-medium) !important;
+    }
+
+    .h-80 {
+        height: var(--control-height-medium) !important;
+    }
+
+    .btn.h-55 {
+        height: var(--control-height-medium) !important;
+    }
+
+    .g24 {
+        gap: var(--gap-6);
+    }
+
+    .g12 {
+        gap: var(--gap-6);
+    }
+
+    .m__g__6 {
+        gap: var(--gap-6);
+    }
+
+    .g-4 {
+        grid-template-columns: 1fr;
+    }
+
+    .g-s-4 {
+        grid-column: 1 !important;
+    }
+
+    .pc__btn {
+        display: none;
+    }
+
+    .mobile__wrap {
+        flex-wrap: wrap;
+    }
+
+    .mobile__vertical__gap__768 {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 540px) {
+    .mobile__vertical__gap__540 {
+        flex-wrap: wrap;
+    }
+}

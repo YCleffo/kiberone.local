@@ -1,0 +1,1728 @@
+<script setup>
+import { computed, ref, onMounted, onBeforeUnmount, onUnmounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
+import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
+import { useThemeStore } from '@/app/stores/themeStore.js'
+import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
+import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import AppNavigation from '@/shared/layout/AppNavigation.vue'
+import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
+import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
+import { isNotificationUnread } from '@/features/notifications/lib/notificationsFormatter.js'
+import { getRoleLabel, isAdminRole } from '@/features/auth/lib/roleLabels.js'
+import AppSearchSpotlight from './AppSearchSpotlight.vue'
+import AppPageHeader from './AppPageHeader.vue'
+import LegalLinks from '@/features/legal/components/LegalLinks.vue'
+import { sharedHosting } from '@/app/sharedHosting.js'
+
+const props = defineProps({
+    role: {
+        type: String,
+        default: 'tutor'
+    }
+})
+
+const router = useRouter()
+const route = useRoute()
+
+const modalStore = useModalStore()
+const errorModalStore = useErrorModalStore()
+const confirmApi = useConfirm()
+const themeStore = useThemeStore()
+const userStore = useUserStore()
+const parentStore = useParentStore()
+const studentDirectoryStore = useStudentDirectoryStore()
+const attendanceStore = useAttendanceStore()
+const groupAllStudentCounts = computed(() => studentDirectoryStore.groupAllStudentCounts || 0)
+
+const isParent = computed(() => props.role === 'parent')
+const isTutor = computed(() => props.role === 'tutor')
+
+const isFullscreen = computed(() => modalStore.isFullScreen)
+const isErrorModalVisible = computed(() => errorModalStore.isErrorModalVisible)
+const isModalVisible = computed(() => modalStore.isModalVisible)
+
+const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
+const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
+const iscloseDatepicker = computed(() => modalStore.iscloseDatepicker)
+const isMobileHeadMenuOpen = computed(() => modalStore.isMobileHeadMenuOpen)
+const isRemovingClass = computed(() => modalStore.isRemovingClass)
+const areBothMenusOpen = computed(() => isMenuOpenRight.value && isMenuOpenLeft.value)
+
+const hiddenPages = [
+    '/login',
+    '/restore-password',
+    '/force-password-change',
+    '/parent/register',
+    '/parent/pending'
+]
+const isOnLoginPage = computed(() => hiddenPages.includes(route.path))
+
+const hasSettings = computed(() => route.meta?.hasSettings === true)
+
+const isOnLkPage = computed(() => {
+    if (isTutor.value) return route.path === '/lk'
+    return route.path === '/lk-student' || route.path === '/parent-home'
+})
+
+const avatars = computed(() => userStore.user?.avatar || parentStore.parent?.avatar || '')
+const userName = computed(() => {
+    if (userStore.user) {
+        return `${userStore.user.first_name} ${userStore.user.last_name}`
+    }
+    if (parentStore.parent) {
+        return `${parentStore.parent.first_name} ${parentStore.parent.last_name}`
+    }
+    return ''
+})
+
+const userRoleLabel = computed(() => {
+    if (parentStore.parent) return getRoleLabel(parentStore.parent.role || 'parent')
+    if (userStore.user) return getRoleLabel(userStore.user.role)
+    return ''
+})
+const isStaffAdmin = computed(() => isAdminRole(userStore.user?.role))
+
+const backendURL = computed(() => {
+    if (sharedHosting) return '/backend/'
+    const configuredUrl = import.meta.env.VITE_BACKEND_ADMIN_URL
+    if (configuredUrl) return configuredUrl
+    return import.meta.env.PROD
+        ? 'https://journal-kiber-one.ru/backend'
+        : 'https://admin.kiberone.local'
+})
+
+const mergedAttendance = computed(() => {
+    if (!attendanceStore.attendance || !Array.isArray(attendanceStore.attendance)) {
+        return []
+    }
+    return attendanceStore.attendance.filter(
+        (record) => record && record.absent === 1 && record.restorative === 0
+    )
+})
+
+const absentCount = computed(() => mergedAttendance.value.length)
+
+const pageTitle = computed(() => {
+    let title = route.meta.title || 'Страница'
+    if (isTutor.value) {
+        if (route.path === '/students') {
+            title += ` — ${groupAllStudentCounts.value}`
+        } else if (route.path === '/restorative') {
+            title += ` — ${absentCount.value}`
+        }
+    }
+    return title
+})
+
+const compactMobileTitle = (title) => {
+    const raw = String(title || '').trim()
+    const suffixMatch = raw.match(/\s*(?:—|-)\s*([0-9]+)\s*$/u)
+    const suffix = suffixMatch ? suffixMatch[1] : ''
+    const base = suffixMatch ? raw.slice(0, suffixMatch.index).trim() : raw
+
+    if (base.length <= 14) {
+        return suffix ? `${base} - ${suffix}` : base
+    }
+
+    const visibleLetters = suffix ? 4 : 8
+    const compact = `${base.slice(0, visibleLetters)}...`
+    return suffix ? `${compact} - ${suffix}` : compact
+}
+
+const mobilePageTitle = computed(() => compactMobileTitle(pageTitle.value))
+const pageSubtitle = computed(() => String(route.meta.subtitle || ''))
+const usesShellHeader = computed(
+    () => route.meta.shellHeader !== false && isAuthenticated.value && !isOnLoginPage.value
+)
+const isShellHeaderVisible = computed(
+    () => usesShellHeader.value && !isFullscreen.value && !modalStore.resolvedHeadersControls
+)
+
+watch(
+    pageTitle,
+    (newTitle) => {
+        document.title = newTitle
+    },
+    { immediate: true }
+)
+
+watch(
+    () => route.path,
+    () => {
+        modalStore.closeMobileMenuOnNavigation()
+    }
+)
+
+const { getAvatarUrl } = useAvatarUrl()
+const hasUserAvatarError = ref(false)
+watch(avatars, () => {
+    hasUserAvatarError.value = false
+})
+const failedChildAvatars = ref(new Set())
+const handleChildAvatarError = (childId) => {
+    failedChildAvatars.value.add(childId)
+}
+
+const handleLogout = () => {
+    if (parentStore.isAuthenticated) {
+        parentStore.logout()
+    } else {
+        userStore.logout()
+    }
+    modalStore.closeSetting('isMenuOpenRight')
+    modalStore.closeSetting('isMenuOpenLeft')
+    modalStore.closeSetting('isMobileHeadMenuOpen')
+    modalStore.closeSetting('isDatepickerOpen')
+    modalStore.closeSetting('iscloseDatepicker')
+    isOpenTwo.value = false
+    router.push({ name: 'login' })
+}
+
+const selectChild = (child) => {
+    parentStore.setSelectedChild(child)
+    if (route.path === '/homework-parent') {
+        const homeworkStore = useHomeworkStore()
+        homeworkStore.fetchHomeworks()
+    }
+}
+
+const openLeftMenu = () => {
+    modalStore.toggleSetting('isMenuOpenLeft')
+}
+
+const openRightMenu = () => {
+    modalStore.toggleSetting('isMenuOpenRight')
+}
+
+const closeRightMenu = () => {
+    modalStore.closeSetting('isMenuOpenRight')
+}
+
+const closeMenusBeforeNavigation = (event) => {
+    const hadMenuHistory = Boolean(
+        modalStore.isMenuOpenRight ||
+        modalStore.isMenuOpenLeft ||
+        modalStore.isMobileHeadMenuOpen ||
+        modalStore.isFilterOpen ||
+        modalStore.isDatepickerOpen
+    )
+
+    modalStore.isMenuOpenRight = false
+    modalStore.isMenuOpenLeft = false
+    modalStore.isMobileHeadMenuOpen = false
+    modalStore.isFilterOpen = false
+    modalStore.isDatepickerOpen = false
+    modalStore.iscloseDatepicker = false
+
+    if (hadMenuHistory && typeof window !== 'undefined') {
+        if (window.location.hash.startsWith('#modal-')) {
+            try {
+                const historyState = { ...(window.history.state || {}) }
+                delete historyState.isKiberoneModal
+                delete historyState.index
+                window.history.replaceState(
+                    historyState,
+                    '',
+                    `${window.location.pathname}${window.location.search}`
+                )
+            } catch {
+                // Меню должно закрыться даже если браузер не дал заменить history state.
+            }
+        }
+
+        if (modalStore.historyStackCount > 0) {
+            modalStore.historyStackCount = Math.max(0, modalStore.historyStackCount - 1)
+        }
+    }
+
+    modalStore.saveStateToLocalStorage?.()
+
+    const link = event?.currentTarget
+    if (!link || typeof link.getAttribute !== 'function') return
+
+    const href = link.getAttribute('href')
+    if (!href || href.startsWith('#')) return
+
+    let url
+    try {
+        url = new URL(href, window.location.origin)
+    } catch {
+        return
+    }
+
+    if (url.origin !== window.location.origin) return
+
+    event.preventDefault?.()
+    void router.push(`${url.pathname}${url.search}${url.hash}`)
+}
+
+const closeModal = () => {
+    modalStore.closeModal()
+}
+
+const closeErrorModal = () => {
+    errorModalStore.closeErrorModal()
+}
+
+const isAuthenticated = computed(() => userStore.isAuthenticated || parentStore.isAuthenticated)
+const isGuestLayout = computed(() => !isAuthenticated.value || isOnLoginPage.value)
+
+const isOpenTwo = ref(false)
+const isOpen = ref(true)
+
+const toggleDropdownTwo = () => {
+    isOpenTwo.value = !isOpenTwo.value
+    if (isOpenTwo.value) {
+        isOpen.value = false
+    }
+}
+
+const toggleDropdown = () => {
+    isOpen.value = !isOpen.value
+    if (isOpen.value) {
+        isOpenTwo.value = false
+    }
+}
+
+const openTopMenu = () => {
+    modalStore.toggleSetting('isMobileHeadMenuOpen')
+    modalStore.closeSetting('isMenuOpenRight')
+    modalStore.closeSetting('isMenuOpenLeft')
+    modalStore.closeSetting('isDatepickerOpen')
+    modalStore.closeSetting('iscloseDatepicker')
+}
+
+const mediaQuery = window.matchMedia('(max-width: 768px)')
+const handleScreenChange = (e) => {
+    if (e.matches) {
+        closeRightMenu()
+    }
+}
+
+const isSearchOpen = ref(false)
+const toggleSearch = () => {
+    isSearchOpen.value = !isSearchOpen.value
+}
+
+const handleKeyDown = (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyK') {
+        event.preventDefault()
+        if (isTutor.value) toggleSearch()
+    }
+    if (event.key === 'Escape') {
+        if (confirmApi.state.isOpen) {
+            confirmApi.handleCancel()
+        } else if (isErrorModalVisible.value) {
+            closeErrorModal()
+        } else if (isModalVisible.value) {
+            closeModal()
+        }
+    }
+}
+
+let statsInterval = null
+
+const notificationsStore = useNotificationsStore()
+const isNotificationsOpen = ref(false)
+const notificationsContainer = ref(null)
+let notificationsInterval = null
+const previewNotifications = computed(() => notificationsStore.notifications.slice(0, 5))
+
+const toggleNotifications = () => {
+    isNotificationsOpen.value = !isNotificationsOpen.value
+    if (isNotificationsOpen.value) {
+        notificationsStore.fetchNotifications()
+    }
+}
+
+const markAllAsRead = async () => {
+    await notificationsStore.markAsRead()
+}
+
+const handleNotificationClick = async (item) => {
+    await notificationsStore.markAsRead(item.id)
+}
+
+const openNotificationsHistory = () => {
+    isNotificationsOpen.value = false
+    router.push({ name: 'notifications' })
+}
+
+const formatNotificationType = (type) => {
+    const types = {
+        parent_registered: 'Регистрация родителя',
+        parent_linked: 'Привязка родителя',
+        parent_rejected: 'Отказ привязки',
+        system: 'Системное'
+    }
+    return types[type] || 'Уведомление'
+}
+
+const formatNotificationPayload = (item) => {
+    if (!item.payload) return ''
+    try {
+        const payload = typeof item.payload === 'string' ? JSON.parse(item.payload) : item.payload
+        if (item.type === 'parent_registered') {
+            return `Зарегистрировался родитель ${payload.parent_name || ''} (${payload.parent_email || ''})`
+        }
+        if (item.type === 'parent_linked') {
+            return `Родитель ${payload.parent_name || ''} привязал ученика ${payload.student_name || ''}`
+        }
+        if (item.type === 'parent_rejected') {
+            return `Родитель ${payload.parent_name || ''} отклонил привязку к ${payload.student_name || ''}`
+        }
+        return payload.message || payload.text || JSON.stringify(payload)
+    } catch {
+        return item.payload
+    }
+}
+
+const formatNotificationTime = (timestamp) => {
+    if (!timestamp) return ''
+    const numericTimestamp = Number(timestamp)
+    const date = Number.isFinite(numericTimestamp)
+        ? new Date(numericTimestamp * 1000)
+        : new Date(timestamp)
+    if (Number.isNaN(date.getTime())) return ''
+    return date.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    })
+}
+
+const handleOutsideClick = (event) => {
+    if (
+        isNotificationsOpen.value &&
+        notificationsContainer.value &&
+        !notificationsContainer.value.contains(event.target)
+    ) {
+        isNotificationsOpen.value = false
+    }
+}
+
+const clearPollingIntervals = () => {
+    if (statsInterval) {
+        clearInterval(statsInterval)
+        statsInterval = null
+    }
+    if (notificationsInterval) {
+        clearInterval(notificationsInterval)
+        notificationsInterval = null
+    }
+}
+
+const startPollingIntervals = () => {
+    clearPollingIntervals()
+    if (!userStore.isAuthenticated || !isTutor.value) return
+
+    attendanceStore.refreshNavigationStats()
+    statsInterval = setInterval(() => {
+        if (userStore.isAuthenticated && isTutor.value) {
+            attendanceStore.refreshNavigationStats()
+        } else {
+            clearPollingIntervals()
+        }
+    }, 60000)
+
+    notificationsStore.fetchNotifications()
+    notificationsInterval = setInterval(() => {
+        if (userStore.isAuthenticated && isTutor.value) {
+            notificationsStore.fetchNotifications()
+        } else {
+            clearPollingIntervals()
+        }
+    }, 60000)
+}
+
+watch(
+    [() => userStore.isAuthenticated, () => isTutor.value],
+    ([authenticated, tutor]) => {
+        if (authenticated && tutor) {
+            startPollingIntervals()
+        } else {
+            clearPollingIntervals()
+            notificationsStore.notifications = []
+            notificationsStore.unreadCount = 0
+        }
+    }
+)
+
+onMounted(() => {
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('click', handleOutsideClick)
+    themeStore.applyTheme()
+
+    if (isTutor.value) {
+        modalStore.loadStateFromLocalStorage()
+    }
+    mediaQuery.addEventListener('change', handleScreenChange)
+    if (mediaQuery.matches) {
+        closeRightMenu()
+    }
+
+    if (userStore.isAuthenticated && isTutor.value) {
+        startPollingIntervals()
+    }
+})
+
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', handleKeyDown)
+    document.removeEventListener('click', handleOutsideClick)
+    mediaQuery.removeEventListener('change', handleScreenChange)
+    clearPollingIntervals()
+})
+
+onUnmounted(() => {
+    document.removeEventListener('keydown', handleKeyDown)
+    document.removeEventListener('click', handleOutsideClick)
+    mediaQuery.removeEventListener('change', handleScreenChange)
+    clearPollingIntervals()
+})
+</script>
+
+<template>
+    <div class="mobile__btn__dot__logo f faic fjcc u__s" v-if="!iscloseDatepicker && isAuthenticated && !isOnLoginPage"
+        :class="[{ d__none__important: isFullscreen }]">
+        <div @click="openTopMenu" :class="[
+            'mobile__btn__head relative pointer f faic fjcc g12',
+            { open__left: isMenuOpenLeft }
+        ]">
+            <div class="f faic fjcc mobile__btn__head__img">
+                <AppIcon v-if="!isMobileHeadMenuOpen" name="menu-dots" size="36" />
+                <AppIcon v-if="isMobileHeadMenuOpen" name="menu-close" size="36" />
+            </div>
+            <span class="logo"> {{ mobilePageTitle }} </span>
+        </div>
+    </div>
+
+    <div class="nav__mobile__head u__s scroll" v-if="isAuthenticated && !isOnLoginPage" :class="{
+        menu__open: isMobileHeadMenuOpen,
+        menu__close: isRemovingClass,
+        d__none__important: isFullscreen
+    }">
+        <div class="nav__mobile__head__links f fdc fjce g6 relative scroll">
+            <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']">
+                <div v-if="isOpen" class="dropdown__menu scroll">
+                    <div class="dropdown__menu__cont f fdc g6">
+                        <template v-if="isTutor">
+                            <RouterLink to="/home" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Календарь</span>
+                                <AppIcon name="calendar" />
+                            </RouterLink>
+                            <RouterLink to="/attendance" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Посещаемость</span>
+                                <AppIcon name="attendance" />
+                            </RouterLink>
+                            <RouterLink to="/restorative" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Восстановительные — {{ absentCount }}</span>
+                                <AppIcon name="restorative" />
+                            </RouterLink>
+                            <RouterLink to="/students" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Ученики — {{ groupAllStudentCounts }}</span>
+                                <AppIcon name="students" />
+                            </RouterLink>
+                            <RouterLink to="/group" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Группы</span>
+                                <AppIcon name="group" />
+                            </RouterLink>
+                            <RouterLink to="/module" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Модули</span>
+                                <AppIcon name="module" />
+                            </RouterLink>
+
+                            <RouterLink to="/homework-tutor" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>ДЗ</span>
+                                <AppIcon name="homework" />
+                            </RouterLink>
+
+                            <RouterLink to="/chat" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Чат</span>
+                                <AppIcon name="chat" />
+                            </RouterLink>
+                            <RouterLink to="/settings" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Настройки</span>
+                                <AppIcon name="settings" />
+                            </RouterLink>
+                        </template>
+
+                        <template v-else>
+                            <RouterLink :to="isParent ? '/parent-home' : '/student-home'" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>{{ isParent ? 'Кабинет' : 'Сводка' }}</span>
+                                <AppIcon name="calendar" />
+                            </RouterLink>
+                            <RouterLink :to="isParent ? '/homework-parent' : '/homework-student'"
+                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>ДЗ</span>
+                                <AppIcon name="homework" />
+                            </RouterLink>
+
+                            <RouterLink v-if="!isParent" to="/cyberon" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Кибероны</span>
+                                <AppIcon name="cyberon" />
+                            </RouterLink>
+                            <RouterLink v-if="!isParent" to="/chat" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Чат</span>
+                                <AppIcon name="chat" />
+                            </RouterLink>
+                            <RouterLink v-if="!isParent" to="/settings" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Настройки</span>
+                                <AppIcon name="settings" />
+                            </RouterLink>
+                        </template>
+                    </div>
+                </div>
+                <AppButton @click="toggleDropdown" class="dropdown__button f w-100 h-60 faic fjcsb">
+                    <span>Меню</span>
+                    <AppIcon name="arrow-down" />
+                </AppButton>
+            </div>
+
+            <div :class="['dropdown', isOpenTwo ? 'dropdown__open' : 'dropdown__close']">
+                <div v-if="isOpenTwo" class="dropdown__menu scroll">
+                    <div class="dropdown__menu__cont f fdc g6">
+                        <template v-if="isTutor">
+                            <a v-if="isStaffAdmin" :href="backendURL" @click="closeMenusBeforeNavigation"
+                                class="nav__link f faic fjcc pointer">
+                                <span>Админ панель</span>
+                                <AppIcon name="admin-panel" />
+                            </a>
+                            <RouterLink to="/lk" class="nav__link f faic fjcc pointer"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Личный кабинет</span>
+                                <AppIcon name="lk" />
+                            </RouterLink>
+                        </template>
+                        <template v-else>
+                            <RouterLink :to="isParent ? '/parent-home' : '/lk-student'"
+                                class="nav__link f faic fjcc pointer" @click="closeMenusBeforeNavigation">
+                                <span>Личный кабинет</span>
+                                <AppIcon name="lk" />
+                            </RouterLink>
+                        </template>
+                        <AppButton @click="handleLogout" class="nav__link f faic fjcc pointer">
+                            <span>Выход</span>
+                            <AppIcon name="logout" />
+                        </AppButton>
+                    </div>
+                </div>
+                <AppButton @click="toggleDropdownTwo" class="dropdown__button f w-100 h-60 faic fjcsb">
+                    <div class="f g6 faic">
+                        <template v-if="avatars && !hasUserAvatarError">
+                            <img :src="getAvatarUrl(avatars)" alt="Аватар профиля" class="avatar__circle pointer"
+                                @error="hasUserAvatarError = true" />
+                        </template>
+                        <template v-else>
+                            <AppIcon name="lk" class="avatar__circle pointer" size="100%" color="var(--white)"
+                                stroke-width="1.5" viewBox="0 0 25 25" />
+                        </template>
+                        <span class="nav-user-name f fdc">
+                            <span>{{ userName }}</span>
+                            <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
+                        </span>
+                    </div>
+                    <AppIcon name="arrow-down" />
+                </AppButton>
+            </div>
+        </div>
+    </div>
+
+    <AppNavigation type="mobile" :role="role" v-if="isAuthenticated && !isOnLoginPage" />
+
+    <div :class="[
+        'f fdc app',
+        { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+        { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
+        { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
+        { login__page: isOnLoginPage },
+        { guest__page: isGuestLayout }
+    ]">
+        <header id="header__app" v-if="isAuthenticated && !isOnLoginPage" :class="[
+            { open: isMenuOpenRight },
+            { open__left: isMenuOpenLeft },
+            { open__both: areBothMenusOpen },
+            { d__none__important: isFullscreen }
+        ]">
+            <nav class="nav f fjcsb u__s">
+                <template v-if="isTutor">
+                    <div :class="[
+                        'nav__left__box nav__left__box--notifications relative',
+                        { open__left: isMenuOpenLeft },
+                        { open__mob__menu: isMobileHeadMenuOpen }
+                    ]" style="color: var(--interactive-color)">
+                        <div class="nav-left-brand f faic g12" :class="{ pointer: hasSettings }"
+                            @click="hasSettings && openLeftMenu()">
+                            <span class="logo">KiberOne</span>
+                            <AppIcon v-if="hasSettings" name="settings" size="24" />
+                        </div>
+
+                        <div ref="notificationsContainer"
+                            class="notifications-container notifications-container--left relative f faic g12"
+                            @click.stop>
+                            <AppButton aria-label="Поиск" @click="toggleSearch"
+                                class="notifications-bell f faic fjcc relative pointer">
+                                <AppIcon name="search" size="24" />
+                            </AppButton>
+                            <AppButton aria-label="Уведомления" @click="toggleNotifications"
+                                class="notifications-bell f faic fjcc relative pointer" :class="{
+                                    'has-unread': notificationsStore.unreadCount > 0
+                                }">
+                                <AppIcon name="notification" size="24" />
+
+                                <span v-if="notificationsStore.unreadCount > 0" class="notifications-badge f faic fjcc">
+                                    {{ notificationsStore.unreadCount }}
+                                </span>
+                            </AppButton>
+                            <Transition name="dropdown-fade">
+                                <div v-if="isNotificationsOpen"
+                                    class="notifications-dropdown notifications-dropdown--left f fdc">
+                                    <div class="header-title f fjcsb faic">
+                                        <h4>Уведомления</h4>
+                                        <AppButton v-if="notificationsStore.unreadCount > 0" @click="markAllAsRead"
+                                            class="mark-all-btn">
+                                            Прочитать все
+                                        </AppButton>
+                                    </div>
+                                    <div class="notifications-list scroll"
+                                        v-if="notificationsStore.notifications.length > 0">
+                                        <div v-for="item in previewNotifications" :key="item.id"
+                                            class="notification-item f fdc"
+                                            :class="{ unread: isNotificationUnread(item) }"
+                                            @click="handleNotificationClick(item)">
+                                            <span class="notification-type">{{
+                                                formatNotificationType(item.type)
+                                            }}</span>
+                                            <span class="notification-text">{{
+                                                formatNotificationPayload(item)
+                                            }}</span>
+                                            <span class="notification-time">{{
+                                                formatNotificationTime(item.created_at)
+                                            }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="notifications-empty f fdc faic fjcc g6" v-else>
+                                        <AppIcon name="notification" size="28" />
+                                        <span>Нет уведомлений</span>
+                                    </div>
+                                    <div class="notifications-footer"
+                                        v-if="notificationsStore.notifications.length > 0">
+                                        <AppButton variant="primary" class="notifications-view-all w-100"
+                                            @click="openNotificationsHistory">
+                                            Смотреть всё
+                                        </AppButton>
+                                    </div>
+                                </div>
+                            </Transition>
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else>
+                    <div @click="hasSettings && openLeftMenu()" :class="[
+                        'nav__left__box relative',
+                        { open__left: isMenuOpenLeft },
+                        { pointer: hasSettings }
+                    ]">
+                        <span class="logo"> {{ isParent ? 'KiberParent' : 'KiberStudent' }} </span>
+                        <AppIcon v-if="hasSettings" name="settings" size="20" />
+                    </div>
+                </template>
+
+                <AppNavigation type="pc" :role="role" />
+
+                <div class="f faic g12 header-right-section">
+                    <div @click="openRightMenu" :class="[
+                        'nav__right__box relative pointer pointer',
+                        { open: isMenuOpenRight },
+                        isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
+                    ]" style="color: var(--interactive-color)">
+                        <template v-if="avatars && !hasUserAvatarError">
+                            <img :src="getAvatarUrl(avatars)" alt="Аватар профиля" class="avatar__circle pointer"
+                                @error="hasUserAvatarError = true" />
+                        </template>
+                        <template v-else>
+                            <AppIcon name="lk" class="avatar__circle pointer" size="100%"
+                                stroke-width="1.5" viewBox="0 0 25 25" />
+                        </template>
+                        <span class="nav-user-name pointer f fdc">
+                            <span>{{ userName }}</span>
+                            <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
+                        </span>
+                        <div class="pointer">
+                            <AppIcon name="arrow-down" />
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <div :class="[
+            'app__container__menu f g24 h-100',
+            { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+            { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
+            { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
+            { guest__page: isGuestLayout }
+        ]">
+            <div :class="['left__menu f fdc fjcsb g24', { open__left: isMenuOpenLeft }]"
+                v-if="isAuthenticated && !isOnLoginPage">
+                <div id="left-menu-content" class="f fdc g12" />
+            </div>
+
+            <RouterView v-slot="{ Component }">
+                <template v-if="Component">
+                    <Suspense>
+                        <template #default>
+                            <main v-if="usesShellHeader" :class="[
+                                'main app-page-shell f fdc g24',
+                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                {
+                                    open__left:
+                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                },
+                                {
+                                    open__both:
+                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                },
+                                { log__in: isGuestLayout },
+                                isTutor
+                                    ? {
+                                        open__mob__menu:
+                                            isMobileHeadMenuOpen &&
+                                            isAuthenticated &&
+                                            !isOnLoginPage
+                                    }
+                                    : {}
+                            ]">
+                                <AppPageHeader v-if="isShellHeaderVisible" :title="pageTitle"
+                                    :subtitle="pageSubtitle"
+                                    :class="{ 'attendance-page-header': route.name === 'attendance' }" />
+                                <component :is="Component" class="app-page-content" />
+                            </main>
+                            <component v-else :is="Component" :class="[
+                                'main',
+                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                {
+                                    open__left:
+                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                },
+                                {
+                                    open__both:
+                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                },
+                                { log__in: isGuestLayout },
+                                isTutor
+                                    ? {
+                                        open__mob__menu:
+                                            isMobileHeadMenuOpen &&
+                                            isAuthenticated &&
+                                            !isOnLoginPage
+                                    }
+                                    : {}
+                            ]" />
+                        </template>
+                        <template #fallback>
+                            <main :class="[
+                                'main skeleton-main f faic fjcc',
+                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                {
+                                    open__left:
+                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                },
+                                {
+                                    open__both:
+                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                },
+                                { log__in: isGuestLayout },
+                                isTutor
+                                    ? {
+                                        open__mob__menu:
+                                            isMobileHeadMenuOpen &&
+                                            isAuthenticated &&
+                                            !isOnLoginPage
+                                    }
+                                    : {}
+                            ]">
+                                <AppSpinner />
+                            </main>
+                        </template>
+                    </Suspense>
+                </template>
+            </RouterView>
+
+            <div :class="[
+                'right__menu f fdc fjcsb g24',
+                { open: isMenuOpenRight },
+                { 'on-lk-page': isOnLkPage }
+            ]" v-if="isAuthenticated && !isOnLoginPage">
+                <div class="f fdc g12">
+                    <template v-if="isTutor">
+                        <AppButton to="/lk" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Личный кабинет
+                            <AppIcon name="lk" />
+                        </AppButton>
+                        <AppButton to="/students" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Ученики — {{ groupAllStudentCounts }}
+                            <AppIcon name="students" />
+                        </AppButton>
+                        <AppButton to="/group" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Группы
+                            <AppIcon name="group" />
+                        </AppButton>
+                        <AppButton to="/module" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Модули
+                            <AppIcon name="module" />
+                        </AppButton>
+
+                        <AppButton to="/settings" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Настройки
+                            <AppIcon name="settings" />
+                        </AppButton>
+                        <AppButton v-if="isStaffAdmin" :href="backendURL" variant="primary"
+                            @click="closeMenusBeforeNavigation" class="w-100 h-55 f faic fjcsb g12" target="_blank"
+                            rel="noopener noreferrer">
+                            Админ панель
+                            <AppIcon name="admin-panel" />
+                        </AppButton>
+                    </template>
+                    <template v-else>
+                        <AppButton :to="isParent ? '/parent-home' : '/lk-student'" variant="primary"
+                            @click="closeMenusBeforeNavigation" class="w-100 h-55 f faic fjcsb g12">
+                            Личный кабинет
+                            <AppIcon name="lk" />
+                        </AppButton>
+
+                        <div v-if="isParent && parentStore.children.length > 0"
+                            class="f fdc g6 child-selector-right mt-3">
+                            <span class="child-selector-title">Выбор ребенка:</span>
+                            <AppButton v-for="child in parentStore.children" :key="child.id" variant="primary"
+                                @click="selectChild(child)" class="w-100 h-50 f faic fjcsb g12 child-selector-btn"
+                                :class="{
+                                    'child-selector-btn--active':
+                                        parentStore.selectedChild?.id === child.id
+                                }">
+                                <div class="f faic g6">
+                                    <template v-if="child.avatar && !failedChildAvatars.has(child.id)">
+                                        <img :src="getAvatarUrl(child.avatar)" @error="handleChildAvatarError(child.id)"
+                                            class="avatar-mini" />
+                                    </template>
+                                    <template v-else>
+                                        <AppIcon name="lk" class="avatar-mini" size="100%" color="var(--white)"
+                                            stroke-width="1.5" viewBox="0 0 25 25" />
+                                    </template>
+                                    <span>{{ child.first_name }}</span>
+                                </div>
+                                <span v-if="parentStore.selectedChild?.id === child.id" class="check-dot" />
+                            </AppButton>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="f fdc g12 w-100">
+                    <LegalLinks @click="closeMenusBeforeNavigation" />
+                    <AppButton variant="primary" @click="handleLogout"
+                        class="w-100 f h-55 g12 faic fjcsb log__out log__out__area">
+                        Выход
+
+                        <AppIcon name="logout" />
+                    </AppButton>
+                </div>
+            </div>
+        </div>
+        <AppSearchSpotlight :is-open="isSearchOpen" @close="isSearchOpen = false" />
+    </div>
+</template>
+<style scoped>
+.fade-in {
+    opacity: 1 !important;
+}
+
+.skeleton-main {
+    background: var(--transparent);
+}
+
+.skeleton-spinner {
+    box-shadow:
+        inset 0 4px 0 var(--white),
+        0 0 0 4px var(--white-mutted-1) inset;
+}
+
+.app,
+.app__container__menu,
+.app-page-shell,
+.app-page-content {
+    min-width: 0;
+    min-height: 0;
+}
+
+.app__container__menu {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+.app-page-content {
+    width: 100%;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+:deep(.app-page-content.main),
+:deep(.app-page-content.group) {
+    width: 100% !important;
+
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: var(--transparent);
+}
+
+.nav__right__box.open::after {
+    opacity: 0;
+    transform: translateX(50px);
+}
+
+.nav__right__box.open svg.icon-arrow-down {
+    transform: rotate(-180deg);
+}
+
+.nav__left__box.open__left::after {
+    opacity: 0;
+    transform: translateX(-50px);
+}
+
+.nav__left__box>svg:nth-child(2) {
+    position: absolute;
+    transform: rotate(45deg);
+}
+
+.nav__left__box.open__left>svg:nth-child(2) {
+    transform: rotate(90deg);
+}
+
+.main.open__left {
+    border-radius: var(--border-up-left-bottom-radius-30);
+}
+
+.main.open__both {
+    border-radius: var(--border-radius-30) !important;
+}
+
+.main.open {
+    border-radius: var(--border-up-right-bottom-radius-30);
+}
+
+.left__menu {
+    box-shadow: 0 1px 0 0 var(--main-color) inset;
+    overflow: hidden;
+    background-color: var(--surface-raised);
+    width: 0;
+    display: none;
+    height: 100%;
+
+    border-radius: var(--border-bottom-radius-30);
+}
+
+.right__menu {
+    box-shadow: 0 1px 0 0 var(--blue__white) inset;
+    overflow: hidden;
+    background-color: var(--surface-primary);
+    width: 0;
+    display: none;
+    height: 100%;
+    border-radius: var(--border-bottom-radius-30);
+}
+
+.left__menu.open__left {
+    padding: var(--padding-24);
+    width: 292px;
+    display: flex;
+    flex-shrink: 0;
+}
+
+.right__menu.open {
+    position: relative;
+    z-index: 20;
+    padding: var(--padding-24);
+    width: 292px;
+    display: flex;
+    flex-shrink: 0;
+    pointer-events: auto;
+}
+
+.right__menu .btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mobile__btn__dot__logo {
+    display: none;
+}
+
+.app {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.nav__mobile__head {
+    display: none;
+}
+
+.log__in {
+    width: 100vw !important;
+    border-radius: var(--border-radius-30) !important;
+}
+
+.app.guest__page,
+.app__container__menu.guest__page {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100%;
+}
+
+.app__container__menu.guest__page {
+    gap: 0;
+}
+
+.main.log__in {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100%;
+}
+
+#header__app {
+    flex: 0 0 auto;
+}
+
+.attendance-page-header :deep(.app-page-header__heading),
+.attendance-page-header :deep(.clock__date) {
+    color: var(--attendance-main-color, var(--main-color));
+}
+
+#except {
+    display: none;
+}
+
+@media all and (max-width: 1440px) {
+    body {
+        padding: var(--padding-12);
+    }
+
+    .main {
+        padding: var(--padding-12);
+    }
+
+    .nav__links {
+        display: none;
+    }
+
+    .nav__mobile {
+        display: flex;
+    }
+
+    .form__container {
+        gap: var(--gap-12);
+    }
+
+    .app__container__menu {
+        gap: var(--gap-12);
+    }
+
+    .main.open__left {
+        border-radius: var(--border-up-left-bottom-radius-30);
+    }
+
+    .main.open__both {
+        border-radius: var(--border-radius-30) !important;
+    }
+
+    .main.open {
+        border-radius: var(--border-up-right-bottom-radius-30);
+    }
+
+    .app.register__page .main,
+    .app.login__page .main {
+        height: 100% !important;
+    }
+
+    .app.login__page {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .group {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}
+
+@media all and (max-width: 1122px) {
+    .main.open__left {
+        border-radius: var(--border-up-left-bottom-radius-30);
+    }
+
+    .main.open__both {
+        border-radius: var(--border-radius-30) !important;
+        opacity: 0.3;
+        pointer-events: none;
+    }
+
+    .main.open {
+        border-radius: var(--border-up-right-bottom-radius-30);
+    }
+
+    .app__container__menu.open__both {
+        justify-content: space-between;
+    }
+}
+
+@media all and (max-width: 768px) {
+
+    .nav__mobile,
+    .right__menu,
+    .left__menu,
+    .nav__mobile__head {
+        display: none;
+    }
+
+    .main {
+        gap: var(--gap-6);
+        padding: var(--padding-6);
+        border-radius: var(--border-radius-30);
+        margin: 0 6px;
+        width: auto !important;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .nav__mobile__head.menu__open {
+        display: grid;
+        overflow: auto;
+        position: fixed;
+        inset: 60px 6px 6px;
+        margin: 0;
+        width: auto;
+        height: auto;
+        background-color: var(--surface-primary);
+        padding: var(--padding-6);
+        border-radius: var(--border-radius-30);
+        z-index: 9999999;
+        align-items: end;
+    }
+
+    .nav__mobile__head__links {
+        width: 100%;
+        height: 100%;
+    }
+
+    .nav__mobile__head__links .nav__link.router-link-active {
+        background-color: var(--red);
+        color: var(--white);
+    }
+
+    .nav__mobile__head__links .nav__link {
+        background-color: var(--surface-primary);
+        border-radius: var(--border-radius-30);
+        width: 100%;
+        height: 50px;
+        color: var(--blue__white);
+        display: flex;
+        gap: var(--gap-12);
+        padding: 0 var(--padding-24);
+        justify-content: space-between;
+        text-transform: uppercase;
+        font-size: 14px;
+        transition: background-color var(--app-transition-speed);
+    }
+
+    .mobile__btn__dot__logo {
+        display: flex;
+        margin-top: 6px;
+    }
+
+    .mobile__btn__head {
+        height: 54px;
+        color: var(--blue__white);
+        background-color: var(--surface-primary);
+        font-size: 25px;
+        padding: 0 var(--padding-24);
+        border-radius: var(--border-upper-radius-30);
+        box-shadow: 0 -1px 0 0 var(--blue__white) inset;
+        transition: padding var(--app-transition-speed);
+    }
+
+    .mobile__btn__head .logo {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 270px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mobile__btn__head::after {
+        pointer-events: none;
+        top: 0;
+        right: -52px;
+        display: block;
+        position: absolute;
+        content: '';
+        width: 84px;
+        height: 54px;
+        background-color: var(--surface-primary);
+        -webkit-mask-image: var(--nav-roundet-left-box);
+        mask-image: var(--nav-roundet-left-box);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
+    }
+
+    .mobile__btn__head::before {
+        pointer-events: none;
+        top: 0;
+        left: -52px;
+        display: block;
+        position: absolute;
+        content: '';
+        width: 84px;
+        height: 54px;
+        background-color: var(--surface-primary);
+        -webkit-mask-image: var(--nav-roundet-right-box);
+        mask-image: var(--nav-roundet-right-box);
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
+    }
+
+    .mobile__btn__head a {
+        color: var(--blue__white);
+        font-weight: 300;
+    }
+
+    .app {
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .app.login__page .app__container__menu {
+        align-items: center;
+        justify-content: center;
+        height: 100% !important;
+        padding: var(--padding-6) 0;
+    }
+
+    #app #app__cont {
+        flex-direction: column;
+    }
+
+    #header__app {
+        display: none;
+    }
+
+    .group {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .dropdown__menu {
+        padding: 0;
+    }
+
+    .dropdown__menu__cont {
+        padding: var(--padding-6);
+        transition: all var(--app-transition-speed);
+    }
+
+    .dropdown__open .dropdown__button>svg:nth-last-child(1),
+    .dropdown__open .dropdown__button> :last-child>svg:nth-last-child(1) {
+        transform: none;
+    }
+
+    .dropdown__open .dropdown__button {
+        box-shadow: none;
+    }
+
+    .dropdown__button>svg:nth-last-child(1),
+    .dropdown__button> :last-child>svg:nth-last-child(1) {
+        transform: scale(1, -1);
+    }
+
+    .dropdown__button {
+        padding: var(--padding-24);
+        font-size: 17px;
+    }
+}
+
+@media all and (max-width: 420px) {
+    .mobile__btn__head {
+        width: auto;
+        margin-inline: 6px;
+    }
+
+    .main {
+        border-radius: var(--border-bottom-radius-30);
+    }
+
+    .mobile__btn__head::after {
+        display: none;
+    }
+
+    .mobile__btn__head::before {
+        display: none;
+    }
+}
+
+.child-selector-right {
+    margin-top: 15px;
+    padding-top: var(--padding-12);
+}
+
+.child-selector-title {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.avatar-mini {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--border-radius-50);
+    object-fit: cover;
+}
+
+.check-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--red);
+    border-radius: var(--border-radius-50);
+    box-shadow: 0 0 8px var(--red);
+}
+
+.child-selector-btn {
+    box-shadow: 0 0 0 1px var(--transparent) inset;
+}
+
+.child-selector-btn--active {
+    box-shadow: 0 0 0 2px var(--red) inset !important;
+    background-color: var(--surface-raised) !important;
+    color: var(--red) !important;
+}
+
+.header-right-section {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-12);
+}
+
+.nav__right__box .avatar__circle,
+.dropdown__button .avatar__circle {
+    width: 33px;
+    height: 33px;
+    flex: 0 0 33px;
+    overflow: hidden;
+    border-radius: var(--border-radius-100);
+    object-fit: cover;
+}
+
+.nav__left__box--notifications {
+    justify-content: space-between;
+    padding: 0 var(--padding-12) 0 var(--padding-24);
+}
+
+.nav__left__box--notifications .pointer,
+.nav-left-brand {
+    display: flex !important;
+}
+
+.nav-left-brand {
+    min-width: 0;
+}
+
+.nav-left-brand .logo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notifications-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.notifications-container--left {
+    flex-shrink: 0;
+}
+
+.notifications-bell {
+    background: var(--transparent);
+    outline: none;
+    padding: var(--padding-6);
+    color: var(--interactive-color);
+    border-radius: var(--border-radius-10);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notifications-bell:hover {
+    background: var(--white-mutted-1);
+}
+
+.notifications-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: linear-gradient(135deg, var(--status-gradient-start), var(--status-gradient-end));
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 var(--padding-6);
+    border-radius: var(--border-radius-50);
+    box-shadow: 0 4px 8px var(--status-gradient-shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notifications-dropdown {
+    position: absolute;
+    top: 100%;
+    margin-top: 12px;
+    right: 0;
+    width: 320px;
+    max-height: 460px;
+    background: var(--surface-primary);
+    border-radius: var(--border-radius-20);
+    box-shadow: 0 16px 36px var(--black-solid-mutted-15);
+    z-index: 999;
+    overflow: hidden;
+}
+
+.notifications-dropdown--left {
+    right: auto;
+    left: 0;
+}
+
+.header-title {
+    padding: var(--padding-12) var(--padding-24);
+    background: var(--transparent__gray);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mark-all-btn {
+    background: var(--transparent);
+    color: var(--blue__white);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity var(--motion-duration-standard);
+}
+
+.mark-all-btn:hover {
+    opacity: 0.8;
+}
+
+.notifications-list {
+    overflow-y: auto;
+    max-height: 300px;
+}
+
+.notification-item {
+    padding: var(--padding-12) var(--padding-24);
+    cursor: pointer;
+    transition: background var(--motion-duration-standard);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+}
+
+.notification-item:hover {
+    background: var(--white-mutted-1);
+}
+
+.notification-item.unread {
+    background: var(--main-color-mutted-1);
+    box-shadow: inset 3px 0 0 var(--blue__white);
+}
+
+.notification-item.unread:hover {
+    background: var(--main-color-mutted-2);
+}
+
+.notification-type {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--blue__white);
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+}
+
+.notification-text {
+    font-size: 14px;
+    color: var(--blue__white);
+    line-height: 1.4;
+    margin-bottom: 6px;
+}
+
+.notification-time {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.notifications-empty {
+    min-height: 120px;
+    padding: var(--padding-24) var(--padding-24);
+    text-align: center;
+    color: var(--blue__white);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-user-name {
+    line-height: 1.1;
+    min-width: 0;
+}
+
+.nav-user-name small {
+    color: currentColor;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.72;
+}
+
+.notifications-empty svg {
+    opacity: 0.8;
+}
+
+.notifications-footer {
+    padding: var(--padding-12);
+    background: var(--transparent__gray);
+}
+
+.notifications-view-all {
+    height: 42px;
+    border-radius: var(--border-radius-30);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+@media (max-height: 590px) {
+    .app.open {
+        width: 100% !important;
+    }
+
+    .main.open {
+        transition: none !important;
+    }
+
+    .main.open__mob__menu {
+        border-radius: var(--border-no-up-right-radius-30);
+    }
+
+    .nav__mobile {
+        display: none !important;
+    }
+
+    .nav__right__box.open__mob__menu {
+        display: none;
+    }
+
+    .nav__mobile__head.menu__open {
+        display: grid !important;
+        overflow: auto;
+        position: fixed;
+        inset: 66px 12px 12px;
+        margin: 0;
+        width: auto;
+        height: auto;
+        background-color: var(--surface-primary);
+        box-shadow: 0 -1px 0 0 var(--main-color);
+        padding: var(--padding-6);
+        border-radius: var(--border-no-up-right-radius-30);
+        z-index: 9999999;
+        align-items: end;
+    }
+
+    .nav__mobile__head__links {
+        max-height: 100%;
+        width: 100%;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: 1fr;
+        border-radius: var(--border-radius-30);
+    }
+
+    .nav__mobile__head__links .nav__link.router-link-active {
+        background-color: var(--red);
+        color: var(--white);
+    }
+
+    .nav__mobile__head__links .nav__link.router-link-active path {
+        stroke: var(--white);
+    }
+
+    .nav__mobile__head__links .nav__link {
+        background-color: var(--surface-primary);
+        border-radius: var(--border-radius-30);
+        width: 100%;
+        height: 50px;
+        color: var(--blue__white);
+        display: flex;
+        gap: var(--gap-12);
+        padding: 0 var(--padding-24);
+        justify-content: space-between;
+        text-transform: uppercase;
+        font-size: 14px;
+        transition: background-color var(--app-transition-speed);
+    }
+
+    .nav__mobile__head__links .nav__link path {
+        stroke: var(--blue__white);
+    }
+}
+</style>

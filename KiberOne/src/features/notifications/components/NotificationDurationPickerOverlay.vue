@@ -1,0 +1,72 @@
+<script setup>
+import { computed, ref } from 'vue'
+import SettingsChoiceOverlay from '@/features/settings/components/SettingsChoiceOverlay.vue'
+
+const props = defineProps({ currentDuration: { type: Number, default: 5000 } })
+const emit = defineEmits(['select', 'close'])
+
+const isCustomOpen = ref(false)
+const customInput = ref(
+    props.currentDuration === 0 || ![3000, 5000, 8000].includes(props.currentDuration)
+        ? props.currentDuration / 1000
+        : ''
+)
+
+const openCustom = () => {
+    isCustomOpen.value = true
+    customInput.value =
+        props.currentDuration === 0 || ![3000, 5000, 8000].includes(props.currentDuration)
+            ? props.currentDuration / 1000
+            : ''
+}
+
+const applyCustom = () => {
+    let val = Number(customInput.value)
+    if (isNaN(val) || val < 0) val = 0
+    emit('select', val * 1000)
+    isCustomOpen.value = false
+}
+
+const durationOptions = computed(() => [
+    { value: 3000, label: '3 секунды (Быстро)' },
+    { value: 5000, label: '5 секунд (Обычно)' },
+    { value: 8000, label: '8 секунд (Долго)' },
+    { value: 0, label: 'Не скрывать (Вручную)' },
+    {
+        value: 'custom',
+        label:
+            props.currentDuration === 0 || [3000, 5000, 8000].includes(props.currentDuration)
+                ? 'Указать вручную...'
+                : `${props.currentDuration / 1000} сек (свой)`,
+        active: (value) => ![0, 3000, 5000, 8000].includes(value)
+    }
+])
+
+const handleSelect = (value) => {
+    if (value === 'custom') {
+        openCustom()
+        return
+    }
+    emit('select', value)
+}
+</script>
+
+<template>
+    <SettingsChoiceOverlay title="Время показа" section-title="Продолжительность" :model-value="currentDuration"
+        :options="durationOptions" @select="handleSelect" @close="emit('close')">
+        <Transition name="dropdown-fade">
+            <div v-if="isCustomOpen" class="custom-duration-input" style="margin-top: 16px">
+                <label class="input__label">
+                    Укажите время в секундах
+                    <input id="notification-duration-custom" name="notification_duration_custom" type="number"
+                        v-model="customInput" placeholder="0" min="0" max="60" class="input" autocomplete="off"
+                        aria-label="Своя длительность уведомлений" />
+                </label>
+                <AppButton variant="primary" class="custom-duration-apply-btn" @click="applyCustom">
+                    Применить
+                </AppButton>
+                <span class="settings-description custom-duration-hint">0 = не закрывать автоматически</span>
+            </div>
+        </Transition>
+    </SettingsChoiceOverlay>
+</template>

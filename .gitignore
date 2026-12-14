@@ -1,0 +1,83 @@
+# Secrets
+.env
+.env.*
+!.env.example
+!.env*.example
+
+LOCAL_ONLY_*
+*_SECRETS_*
+SECURITY_ROTATION_LOCAL_*.md
+CODEX_SECURITY_LOCAL_*.md
+
+# VCS and local tooling
+.git/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+*.pyo
+.coverage
+htmlcov/
+
+# PHP/Yii runtime
+vendor/
+backend/runtime/
+frontend/runtime/
+console/runtime/
+*.log
+.phpunit.result.cache
+
+# Runtime/private data and generated support bundles
+var/
+tmp/
+staging/
+storage/tmp/
+uploads/
+chunks/
+private-media/
+_bundles/
+_fix-backups/
+_security_quarantine/
+project-check-reports/
+project-map-reports/
+
+kiberone.local.zip
+
+kiberone-light-map
+kiberone-light-map_*.zip
+
+.continue
+
+code-check-reports/
+
+# Database dumps and local backups
+backups/
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.backup
+*.old
+*.orig
+
+# phpMyAdmin theme installation junk
+infra/phpmyadmin/*.zip
+infra/phpmyadmin/*-temp/

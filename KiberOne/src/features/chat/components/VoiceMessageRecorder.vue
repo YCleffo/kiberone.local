@@ -1,0 +1,81 @@
+<script setup>
+import { computed } from 'vue'
+import { useChatVoiceMessagesStore } from '@/features/chat/stores/modules/voiceMessagesStore.js'
+
+const props = defineProps({
+    disabled: {
+        type: Boolean,
+        default: false
+    }
+})
+
+const emit = defineEmits(['recorded', 'cancel'])
+
+const voiceStore = useChatVoiceMessagesStore()
+
+const isRecordingVoice = computed(() => voiceStore.isRecordingVoice)
+const recordingSeconds = computed(() => voiceStore.recordingSeconds)
+
+const formattedTime = computed(() => {
+    const mins = Math.floor(recordingSeconds.value / 60)
+        .toString()
+        .padStart(2, '0')
+    const secs = (recordingSeconds.value % 60).toString().padStart(2, '0')
+    return `${mins}:${secs}`
+})
+
+const handleToggle = async () => {
+    if (props.disabled) return
+    if (isRecordingVoice.value) {
+        const file = await voiceStore.stopRecording(true)
+        if (file) {
+            emit('recorded', file)
+        }
+    } else {
+        await voiceStore.startRecording()
+    }
+}
+
+const handleCancel = async () => {
+    await voiceStore.cancelRecording()
+    emit('cancel')
+}
+
+const finishAndGetFile = async () => {
+    if (!isRecordingVoice.value) return null
+    return await voiceStore.stopRecording(true)
+}
+
+defineExpose({
+    finishAndGetFile,
+    cancelRecording: handleCancel
+})
+</script>
+
+<template>
+    <div v-if="isRecordingVoice" class="voice-recording-indicator f faic g6" role="status">
+        <span class="voice-recording-indicator__dot" aria-hidden="true" />
+        <span>{{ formattedTime }}</span>
+        <AppButton
+            type="button"
+            class="voice-recording-cancel"
+            aria-label="Отменить запись"
+            :disabled="props.disabled"
+            @click="handleCancel"
+        >
+            <AppIcon name="close-small" :size="16" />
+        </AppButton>
+    </div>
+
+    <AppButton
+        v-else
+        type="button"
+        class="pointer f faic fjcc voice-record-btn"
+        aria-label="Записать голосовое сообщение"
+        hint-u="Голосовое сообщение"
+        :disabled="props.disabled"
+        @click="handleToggle"
+    >
+        <AppIcon name="call-mic" />
+    </AppButton>
+</template>

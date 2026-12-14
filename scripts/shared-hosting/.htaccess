@@ -1,0 +1,28 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+RewriteEngine On
+
+# ACME validation for the hosting provider.
+RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
+RewriteRule (^|/)\. - [R=404,END]
+RewriteRule ^KiberOneYii2(?:/|$) - [R=404,END]
+
+# Yii has a single public PHP entry point.
+RewriteRule ^backend/index\.php$ - [END]
+RewriteRule \.(?:php[0-9]*|phtml|pht|phar|cgi|pl|sql|log|ini|env|bak|backup)(?:[./]|$) - [R=404,END,NC]
+RewriteRule ^backend/?$ backend/index.php [END]
+RewriteRule ^favicon\.ico$ backend/favicon.ico [END]
+
+# Some saved media URLs use the original root paths.
+RewriteRule ^((?:api|uploads)/.*)$ /backend/$1 [R=308,END]
+
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [END]
+
+RewriteRule ^(?:assetsVUE|img|backend/(?:assets|css|js|uploads))(?:/|$) - [R=404,END]
+RewriteRule ^backend/ backend/index.php [END]
+RewriteRule ^ index.html [END]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>

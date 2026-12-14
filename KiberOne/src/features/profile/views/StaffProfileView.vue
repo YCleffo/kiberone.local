@@ -1,0 +1,97 @@
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import api from '@/shared/lib/http/axios.js'
+import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import apiConfig from '@/apiConfig'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
+import ProfileGroupMembersModal from '@/features/profile/components/ProfileGroupMembersModal.vue'
+import StaffForm from '@/features/staff/forms/StaffForm.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import { getRoleLabel } from '@/features/auth/lib/roleLabels.js'
+
+const route = useRoute()
+const modalStore = useModalStore()
+const groupsStore = useGroupsStore()
+const errorModalStore = useErrorModalStore()
+
+const profile = ref(null)
+const permissions = ref({ can_edit: false, can_manage_groups: false })
+const isLoading = ref(true)
+
+const staffId = computed(() => Number(route.params.staffId || 0))
+const formattedBirthdate = computed(() => {
+    if (!profile.value?.birthdate) return ''
+    const date = new Date(profile.value.birthdate)
+    if (Number.isNaN(date.getTime())) return ''
+    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+})
+
+const loadProfile = async () => {
+    if (!staffId.value) return
+    isLoading.value = true
+    try {
+        const response = await api.get(apiConfig.staffProfile(staffId.value))
+        const payload = unwrapApiData(response)
+        profile.value = payload.profile || null
+        permissions.value = payload.permissions || { can_edit: false, can_manage_groups: false }
+        if (!profile.value) throw new Error('Профиль сотрудника не найден')
+    } catch (error) {
+        profile.value = null
+        errorModalStore.openErrorModal(
+            getApiErrorMessage(error, 'Не удалось загрузить профиль сотрудника.')
+        )
+    } finally {
+        isLoading.value = false
+    }
+}
+
+const openEdit = () => {
+    if (!permissions.value.can_edit || !profile.value) return
+    modalStore.openModal('Редактирование сотрудника', StaffForm, {
+        user: profile.value,
+        onSave: loadProfile
+    })
+}
+
+const openGroup = (group) => {
+    const title = group?.group_name || group?.name || 'Группы сотрудника'
+    modalStore.openModal(title, ProfileGroupMembersModal, {
+        group,
+        groups: profile.value?.groups || [],
+        modalClass: 'profile-modal profile-group-modal'
+    })
+}
+
+onMounted(async () => {
+    await groupsStore.loadGroups()
+    await loadProfile()
+})
+
+watch(staffId, loadProfile)
+</script>
+
+<template>
+    <AppLoading v-if="isLoading" text="Загружаем профиль..." class="profile-page-state h-100" />
+
+    <div v-else-if="!profile" class="profile-page-state f fdc faic fjcc g12 h-100">
+        <AppIcon name="lk" size="48" color="var(--blue__white)" />
+        <strong>Профиль сотрудника недоступен</strong>
+    </div>
+
+    <ProfileViewBase v-else :first-name="profile.first_name" :last-name="profile.last_name" :avatar="profile.avatar"
+        :email="profile.email" :formatted-birthdate="formattedBirthdate"
+        :role-label="getRoleLabel(profile.role, 'Сотрудник')" :user-groups="profile.groups || []"
+        :last-visit="profile.last_visit" :is-online="Boolean(profile.online)" :can-edit="Boolean(permissions.can_edit)"
+        :can-edit-groups="Boolean(permissions.can_manage_groups)" :show-password="false" :show-sessions="false"
+        :show-logout="false" heading-prefix="Профиль сотрудника" show-name-fields show-birthdate show-groups
+        @edit-field="openEdit" @start-inline-edit="openEdit" @open-group="openGroup" />
+</template>
+<style scoped>
+.profile-page-state {
+    color: var(--blue__white);
+}
+</style>

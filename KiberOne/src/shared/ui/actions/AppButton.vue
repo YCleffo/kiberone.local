@@ -1,0 +1,212 @@
+<script setup>
+import { computed } from 'vue'
+
+const props = defineProps({
+    variant: {
+        type: String,
+        default: 'unstyled' // custom controls keep their feature-specific geometry
+    },
+    size: {
+        type: String,
+        default: 'md' // sm, md, lg
+    },
+    type: {
+        type: String,
+        default: 'button'
+    },
+    loading: {
+        type: Boolean,
+        default: false
+    },
+    disabled: {
+        type: Boolean,
+        default: false
+    },
+    to: {
+        type: [String, Object],
+        default: null
+    },
+    href: {
+        type: String,
+        default: null
+    },
+    icon: {
+        type: String,
+        default: null
+    },
+    iconPosition: {
+        type: String,
+        default: 'left' // left | right
+    },
+    block: {
+        type: Boolean,
+        default: false
+    },
+    iconOnly: {
+        type: Boolean,
+        default: false
+    }
+})
+
+const isComponent = computed(() => {
+    if (props.to) return 'router-link'
+    if (props.href) return 'a'
+    return 'button'
+})
+
+const computedType = computed(() => {
+    if (props.to || props.href) return undefined
+    return props.type
+})
+
+</script>
+
+<template>
+    <component :is="isComponent" :to="to" :href="href" :type="computedType" :disabled="disabled || loading"
+        :aria-disabled="disabled || loading ? 'true' : undefined" v-vibrate class="btn" :class="[
+            `btn--${variant}`,
+            `btn--${size}`,
+            {
+                'is-loading': loading,
+                'is-disabled': disabled || loading,
+                'btn--block': block,
+                'btn--icon-only': iconOnly,
+                pointer: !disabled && !loading
+            }
+        ]">
+        <AppSpinner v-if="loading" class="btn__spinner" aria-hidden="true" />
+        <template v-else>
+            <slot name="icon-left">
+                <AppIcon v-if="icon && iconPosition === 'left'" :name="icon" class="btn__icon btn__icon--left"
+                    aria-hidden="true" />
+            </slot>
+
+            <slot v-if="$slots.default" />
+
+            <slot name="icon-right">
+                <AppIcon v-if="icon && iconPosition === 'right'" :name="icon" class="btn__icon btn__icon--right"
+                    aria-hidden="true" />
+            </slot>
+        </template>
+    </component>
+</template>
+
+<style scoped>
+.btn {
+    min-width: 0;
+    letter-spacing: 0;
+    color: inherit;
+    cursor: pointer;
+    user-select: none;
+}
+
+.btn:not(.btn--unstyled) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--control-gap);
+    padding-inline: var(--control-padding-inline);
+    border-radius: var(--control-radius);
+    box-shadow: none;
+    color: var(--button-text, var(--text-on-accent));
+    font-weight: 500;
+    font-family: var(--kiberone-font-family);
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.btn--icon-only {
+    width: var(--control-height-medium);
+    height: var(--control-height-medium);
+    min-height: var(--control-height-medium);
+    flex: 0 0 var(--control-height-medium);
+    padding: 0;
+}
+
+.btn--icon-only.btn--sm {
+    width: var(--control-height-small);
+    height: var(--control-height-small);
+    min-height: var(--control-height-small);
+    flex-basis: var(--control-height-small);
+}
+
+.btn--icon-only.btn--lg {
+    width: var(--control-height-large);
+    height: var(--control-height-large);
+    min-height: var(--control-height-large);
+    flex-basis: var(--control-height-large);
+}
+
+.btn--sm:not(.btn--unstyled) {
+    min-height: var(--control-height-small);
+    font-size: 12px;
+}
+
+.btn--md:not(.btn--unstyled) {
+    min-height: var(--control-height-medium);
+    font-size: 14px;
+}
+
+.btn--lg:not(.btn--unstyled) {
+    min-height: var(--control-height-large);
+    font-size: 16px;
+}
+
+.btn--block {
+    width: 100%;
+}
+
+.btn--primary {
+    background-color: var(--accent-color);
+    --button-text: var(--text-on-interactive);
+}
+
+.btn--secondary {
+    background-color: var(--surface-primary);
+    --button-text: var(--interactive-color);
+}
+
+.btn--danger {
+    background-color: var(--status-danger-fill);
+}
+
+.btn--success {
+    background-color: var(--status-success);
+    --button-text: var(--text-on-success);
+}
+
+.btn--ghost {
+    background-color: var(--transparent);
+    --button-text: var(--interactive-color);
+}
+
+.btn:not(.btn--unstyled).active,
+.btn:not(.btn--unstyled).selected {
+    background-color: var(--surface-selected);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
+    color: var(--interactive-color);
+}
+
+.btn.btn--secondary {
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn.is-disabled,
+.btn.is-loading {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.btn__icon,
+.btn__spinner {
+    flex: 0 0 auto;
+}
+</style>

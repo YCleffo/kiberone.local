@@ -1,0 +1,38 @@
+Версия с ХОСТА
+
+RewriteEngine On
+
+RewriteCond %{HTTP_HOST} ^admin\.journal-kiber-one\.ru$ [NC]
+RewriteCond %{REQUEST_URI} !^/backend/web/
+RewriteRule ^(.*)$ /backend/web/$1 [L,QSA]
+
+RewriteCond %{HTTP_HOST} ^journal-kiber-one\.ru$ [NC]
+RewriteCond %{REQUEST_URI} !^/frontend/web/
+RewriteRule ^(.*)$ /frontend/web/$1 [L,QSA]
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+Options -Indexes
+
+Новая для одного домена
+
+
+RewriteEngine On
+
+# --- Принудительно HTTPS ---
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# --- Если посетитель заходит на /backend — направляем в backend/web ---
+RewriteCond %{REQUEST_URI} ^/backend
+RewriteCond %{REQUEST_URI} !^/backend/web/
+RewriteRule ^backend(/.*)?$ /backend/web/$1 [L,QSA]
+
+# --- Всё остальное направляем во frontend/web ---
+RewriteCond %{REQUEST_URI} !^/frontend/web/
+RewriteCond %{REQUEST_URI} !^/backend/web/
+RewriteRule ^(.*)$ /frontend/web/$1 [L,QSA]
+
+# --- Защита от просмотра содержимого директорий ---
+Options -Indexes

@@ -1,0 +1,379 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
+import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
+import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
+import ChatNotificationSettings from '@/features/chat/components/ChatNotificationSettings.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import ChatIdentityHeader from '@/features/chat/components/ChatIdentityHeader.vue'
+
+defineProps({
+    isMobileTrue: {
+        type: Boolean,
+        default: false
+    },
+    isSearchVisible: {
+        type: Boolean,
+        default: false
+    },
+    searchQuery: {
+        type: String,
+        default: ''
+    },
+    searchStatusText: {
+        type: String,
+        default: ''
+    },
+    searchResultsCount: {
+        type: Number,
+        default: 0
+    }
+})
+
+const emit = defineEmits([
+    'update:isSearchVisible',
+    'update:searchQuery',
+    'toggle-search',
+    'go-to-search-result',
+    'come-back'
+])
+
+const router = useRouter()
+const chatStore = useChatStore()
+const modalStore = useModalStore()
+const successModalStore = useSuccessModalStore()
+const errorModalStore = useErrorModalStore()
+const chatNotificationSettingsStore = useChatNotificationSettingsStore()
+const globalAudioStore = useChatGlobalAudioStore()
+
+const isExportingChatHistory = ref(false)
+const chatPlayerContainerRef = ref(null)
+
+const messages = computed(() => chatStore.messages)
+const isSelected = computed(() => messages.value.filter((m) => m.isSelected))
+
+
+
+const chatNotificationStatus = computed(() => {
+    const chatId = chatStore.currentChat?.id
+    return chatId ? chatNotificationSettingsStore.getStatusLabel(chatId) : ''
+})
+
+const chatProfileTargetId = computed(() => {
+    if (chatStore.currentChat?.type !== 'dialog') return null
+    const id = Number(chatStore.companionId || 0)
+    return Number.isFinite(id) && id > 0 ? id : null
+})
+
+const companionLastVisit = computed(() => {
+    const userId = chatStore.companionId
+    if (!userId || !chatStore.usersLastVisit) return null
+    return chatStore.usersLastVisit[userId] || null
+})
+
+const openCurrentChatProfile = () => {
+    const userId = chatProfileTargetId.value
+    if (!userId) return
+
+    router.push({
+        name: 'chat-profile',
+        params: { userId },
+        query: chatStore.currentChat?.id ? { fromChat: chatStore.currentChat.id } : {}
+    })
+}
+
+
+const formatLastVisitForChat = (value) => {
+    if (!value) return ''
+
+    const date = new Date(String(value).replace(' ', 'T'))
+    if (Number.isNaN(date.getTime())) return ''
+
+    const now = new Date()
+    const startOfDay = (target) =>
+        new Date(target.getFullYear(), target.getMonth(), target.getDate())
+    const msInDay = 24 * 60 * 60 * 1000
+    const daysDiff = Math.floor((startOfDay(now) - startOfDay(date)) / msInDay)
+    const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+
+    if (daysDiff <= 0) return `был(а) сегодня в ${timePart}`
+    if (daysDiff === 1) return `был(а) вчера в ${timePart}`
+    if (daysDiff === 2) return `был(а) позавчера в ${timePart}`
+
+    return `был(а) ${date.toLocaleDateString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    })}`
+}
+
+const resetSelection = () => {
+    chatStore.resetSelection()
+}
+
+const deleteMessages = async () => {
+    const selectedMessages = chatStore.messages.filter((m) => m.isSelected)
+    if (selectedMessages.length === 0) {
+        errorModalStore.openErrorModal(
+            'Удаление невозможно',
+            'Нет выбранных сообщений',
+            'Выделите хотя бы одно сообщение для удаления.'
+        )
+        return
+    }
+
+    await confirmAction({
+        message: `Удалить ${selectedMessages.length} сообщений? Это действие необратимо.`,
+        action: async () => {
+            const idsToDelete = selectedMessages.map((m) => m.id)
+            const result = await chatStore.deleteMessages(idsToDelete)
+
+            if (result.success) {
+                return result
+            } else {
+                errorModalStore.openErrorModal(
+                    'Ошибка удаления',
+                    'Не удалось удалить сообщения',
+                    'Попробуйте повторить позже.'
+                )
+                return false
+            }
+        },
+        successTitle: 'Готово',
+        successMessage: 'Выделенные сообщения удалены.'
+    })
+}
+
+const openChatNotificationSettings = () => {
+    if (!chatStore.currentChat?.id) return
+    modalStore.openModal('Управление уведомлениями', ChatNotificationSettings, {
+        chat: chatStore.currentChat,
+        modalClass: 'modal-content--chat-notifications'
+    })
+}
+
+const loadFullCurrentChatHistory = async () => {
+    let guard = 0
+    while (chatStore.currentChat?.id && chatStore.hasMoreMessages && guard < 80) {
+        guard += 1
+        const added = await chatStore.loadMessages({ direction: 'older', trim: false })
+        if (!added) break
+    }
+
+    guard = 0
+    while (chatStore.currentChat?.id && chatStore.hasMoreNewMessages && guard < 80) {
+        guard += 1
+        const added = await chatStore.loadMessages({ direction: 'newer', trim: false })
+        if (!added) break
+    }
+}
+
+const exportCurrentChatHistory = async () => {
+    if (!chatStore.currentChat?.id || isExportingChatHistory.value) return
+
+    isExportingChatHistory.value = true
+
+    try {
+        await loadFullCurrentChatHistory()
+        const fileName = downloadChatHistoryHtml({
+            chat: chatStore.currentChat,
+            messages: chatStore.messages,
+            baseUrl: window.location.origin
+        })
+        successModalStore.opensuccessModal(
+            'Экспорт готов',
+            `История чата сохранена в файл ${fileName}`
+        )
+    } catch (error) {
+        errorModalStore.openErrorModal(
+            'Ошибка экспорта',
+            'Не удалось выгрузить историю чата',
+            error?.message || 'Попробуйте повторить позже.'
+        )
+    } finally {
+        isExportingChatHistory.value = false
+    }
+}
+
+const deleteHistory = async () => {
+    await confirmAction({
+        message: 'Вы уверены, что хотите очистить историю сообщений? Это действие необратимо.',
+        action: async () => {
+            await chatStore.clearChatHistory()
+        }
+    })
+}
+
+const deleteChat = async () => {
+    const chatId = chatStore.currentChat?.id
+    if (!chatId) return
+
+    await confirmAction({
+        message: 'Вы уверены, что хотите удалить чат? Это действие необратимо, вместе с историей сообщений.',
+        action: async () => {
+            await chatStore.deleteChat(chatId)
+            emit('come-back')
+        }
+    })
+}
+
+const chatMenuItems = computed(() => [
+    {
+        label: 'Управление уведомлениями',
+        sublabel: chatNotificationStatus.value,
+        action: openChatNotificationSettings
+    },
+    {
+        label: isExportingChatHistory.value ? 'Готовим экспорт...' : 'Экспорт истории HTML',
+        icon: 'download',
+        disabled: isExportingChatHistory.value,
+        action: exportCurrentChatHistory
+    },
+    {
+        divider: true
+    },
+    {
+        label: 'Очистить историю',
+        action: deleteHistory
+    },
+    {
+        label: 'Удалить чат',
+        danger: true,
+        action: deleteChat
+    }
+])
+
+const handleSearchInput = (event) => {
+    emit('update:searchQuery', event.target.value)
+}
+
+onMounted(() => {
+    globalAudioStore.setTeleportTarget(
+        chatPlayerContainerRef.value ? '#chat-player-container' : 'body'
+    )
+})
+</script>
+
+<template>
+    <div class="chat__head f fdc g6 u__s">
+        <div class="chat__head-main f fjcsb faic">
+            <div class="f faic fjcc g12">
+                <AppButton v-if="isMobileTrue" type="button"
+                    class="chat__back chat-header-plain-btn h-44 f faic fjcc pointer"
+                    aria-label="Вернуться к списку чатов" @click="$emit('come-back')">
+                    <AppIcon name="back-arrow" />
+                </AppButton>
+                <ChatIdentityHeader v-if="chatStore.currentChat.type === 'dialog'" direction="row"
+                    :is-interactive="!!chatProfileTargetId" :avatar-src="chatStore.currentChat?.icon"
+                    :show-presence="true" :is-online="companionLastVisit?.is_online" :name="chatStore.currentChat.name"
+                    class="chat-profile-open titles__chat" hint-u="Открыть профиль"
+                    aria-label="Открыть профиль участника" @click="openCurrentChatProfile">
+                    <template v-if="companionLastVisit?.last_visit || companionLastVisit?.is_online" #subtitle>
+                        <span v-if="companionLastVisit?.is_online">В сети</span>
+                        <span v-else>{{
+                            formatLastVisitForChat(companionLastVisit?.last_visit) ||
+                            'был(а) недавно'
+                        }}</span>
+                    </template>
+                </ChatIdentityHeader>
+                <div v-else>
+                    <b>{{ chatStore.currentChat.name }}</b>
+                </div>
+            </div>
+            <div class="f faic fjcc g12">
+                <transition name="move__left__pos">
+                    <AppButton type="button" class="message__select__reset chat-header-plain-btn pointer f faic fjcc g6"
+                        aria-label="Сбросить выделение сообщений" @click="resetSelection"
+                        v-if="messages.filter((m) => m.isSelected).length > 0">
+                        <p>{{ isSelected.length }}</p>
+                        <AppIcon name="back-arrow" />
+                    </AppButton>
+                </transition>
+                <transition name="move__left">
+                    <AppButton type="button" class="message__del chat-header-plain-btn pointer"
+                        aria-label="Удалить выбранные сообщения" v-if="messages.filter((m) => m.isSelected).length > 0"
+                        @click="deleteMessages">
+                        <AppIcon name="trash" />
+                    </AppButton>
+                </transition>
+                <div class="f g12 faic">
+                    <transition name="move__left">
+                        <div class="chat__search" v-if="isSearchVisible">
+                            <label>
+                                <input id="chat-message-search" :value="searchQuery" name="chat_message_search"
+                                    type="search" autocomplete="off" aria-label="Поиск сообщений и файлов"
+                                    placeholder="Поиск сообщений и файлов" @input="handleSearchInput"
+                                    @keydown.enter.prevent="$emit('go-to-search-result', 1)" />
+                                <span class="chat__search__status">{{ searchStatusText }}</span>
+                                <AppButton type="button" class="chat__search__nav chat__search__nav--up pointer"
+                                    :disabled="!searchResultsCount" @click="$emit('go-to-search-result', -1)">
+                                    <AppIcon name="arrow-down" :size="16" />
+                                </AppButton>
+                                <AppButton type="button" class="chat__search__nav pointer"
+                                    :disabled="!searchResultsCount" @click="$emit('go-to-search-result', 1)">
+                                    <AppIcon name="arrow-down" :size="16" />
+                                </AppButton>
+                            </label>
+                        </div>
+                    </transition>
+                    <AppButton type="button" class="chat__search__btn chat-header-plain-btn pointer"
+                        :aria-label="isSearchVisible ? 'Закрыть поиск' : 'Открыть поиск'"
+                        @click="$emit('toggle-search')">
+                        <AppIcon v-if="isSearchVisible" name="search-close" />
+                        <AppIcon v-else name="search" />
+                    </AppButton>
+                </div>
+                <AppDropdownMenu :items="chatMenuItems" align="right" aria-label="Открыть действия чата"
+                    trigger-icon="menu-dots" trigger-class="chat__options__btn chat-header-plain-btn"
+                    menu-class="chat__options--wide" />
+            </div>
+        </div>
+        <div id="chat-player-container" ref="chatPlayerContainerRef" />
+    </div>
+</template>
+<style scoped>
+.chat-header-plain-btn {
+    padding: 0;
+    background: none;
+    color: var(--interactive-color);
+    font: inherit;
+}
+
+.chat-header-plain-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.chat__call__btn {
+    color: var(--interactive-color);
+    background: var(--surface-raised);
+    border-radius: var(--border-radius-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+        transform var(--motion-duration-quick) var(--motion-ease-standard),
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        color var(--motion-duration-quick) var(--motion-ease-standard),
+        opacity var(--motion-duration-quick) var(--motion-ease-standard);
+    width: 44px;
+    height: 44px;
+}
+
+.chat__call__btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.chat__call__btn:focus-visible {
+    outline: 2px solid var(--school-blue);
+    outline-offset: 3px;
+}
+</style>

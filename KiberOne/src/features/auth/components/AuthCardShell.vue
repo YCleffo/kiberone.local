@@ -1,0 +1,118 @@
+<template>
+    <div class="restore-page f faic fjcc">
+        <form class="restore-card f fdc g24 w-100" :aria-labelledby="titleId" @submit.prevent="emit('submit', $event)">
+            <div class="restore-heading f fdc g6">
+                <span v-if="kicker" class="restore-kicker">{{ kicker }}</span>
+                <h2 :id="titleId">{{ title }}</h2>
+                <p v-if="description">{{ description }}</p>
+            </div>
+
+            <slot />
+
+            <slot name="messages">
+                <p v-if="mismatch" class="restore-message restore-message-error" role="alert">
+                    {{ mismatchText }}
+                </p>
+                <p v-if="error" class="restore-message restore-message-error" role="alert">{{ error }}</p>
+                <p v-if="success" class="restore-message restore-message-success" role="status">{{ success }}</p>
+            </slot>
+
+            <div class="restore-actions f fdc g12">
+                <slot name="actions" />
+            </div>
+        </form>
+    </div>
+</template>
+
+<script setup>
+import { useId } from 'vue'
+
+defineProps({
+    title: {
+        type: String,
+        required: true
+    },
+    description: {
+        type: String,
+        default: ''
+    },
+    kicker: {
+        type: String,
+        default: 'KiberOne'
+    },
+    error: {
+        type: String,
+        default: ''
+    },
+    success: {
+        type: String,
+        default: ''
+    },
+    mismatch: {
+        type: Boolean,
+        default: false
+    },
+    mismatchText: {
+        type: String,
+        default: 'Пароли не совпадают.'
+    }
+})
+
+const emit = defineEmits(['submit'])
+const titleId = useId()
+</script>
+
+<style scoped>
+.restore-page {
+    height: 100%;
+    overflow: auto;
+    align-items: flex-start;
+    padding: clamp(4px, 2vw, 24px);
+    color: var(--text-primary);
+}
+
+.restore-card {
+    flex: 0 1 488px;
+    min-width: 0;
+    margin-block: auto;
+    padding: clamp(16px, 4vw, 34px);
+    border-radius: var(--border-radius-24);
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--border-color-card), var(--shadow-elevation-medium);
+}
+
+.restore-kicker {
+    color: var(--interactive-color);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.restore-heading h2 {
+    color: var(--text-primary);
+    font-size: clamp(24px, 4vw, 30px);
+    line-height: 1.2;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.restore-heading p {
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.restore-message {
+    padding: var(--padding-12);
+    border-radius: var(--border-radius-10);
+    line-height: 1.4;
+}
+
+.restore-message-error {
+    color: var(--status-danger-text);
+    background: var(--status-danger-soft-09);
+}
+
+.restore-message-success {
+    color: var(--status-success-text);
+    background: var(--status-success-soft);
+}
+</style>

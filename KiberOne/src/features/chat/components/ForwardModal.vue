@@ -1,0 +1,66 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { getMediaFileName } from '@/shared/media/fileHelpers.js'
+
+const chatStore = useChatStore()
+const modalStore = useModalStore()
+
+const msg = computed(() => chatStore.forwardMessage)
+const isForwarding = ref(false)
+const messagePreview = computed(() => {
+    const message = msg.value
+    if (!message) return 'Нет сообщения для пересылки'
+
+    const text = String(message.text || '').trim()
+    if (text) return text
+
+    if (message.media_url && message.media_url !== 'none') {
+        return getMediaFileName(message.media_url)
+    }
+
+    return 'Нет текста для пересылки'
+})
+
+async function forwardTo(chat) {
+    if (!msg.value || isForwarding.value) return
+
+    isForwarding.value = true
+    const result = await chatStore.forwardMessageToChat(chat.id, msg.value)
+    isForwarding.value = false
+
+    if (result?.success) {
+        chatStore.clearForwardMessage()
+        modalStore.closeModal()
+    }
+}
+</script>
+
+<template>
+    <form @submit.prevent class="f fdc g24 form__container form">
+        <h2 class="form__title">Текст сообщения</h2>
+        <p class="forvard__message">{{ messagePreview }}</p>
+
+        <h2 class="form__title">Выберите чат для пересылки</h2>
+        <div class="f fdc g12 over__a__y scroll">
+            <AppButton v-for="chat in chatStore.chats" :key="chat.id" variant="primary"
+                :disabled="isForwarding" class="h-44" @click="forwardTo(chat)">
+                {{ chat.name }}
+            </AppButton>
+        </div>
+
+        <AppFormActions
+            cancel-text="Отмена"
+            :submit-text="''"
+            @cancel="modalStore.closeModal()"
+        />
+    </form>
+</template>
+<style scoped>
+.forvard__message {
+    text-align: left;
+    font-size: 14px;
+    white-space: pre-wrap;
+}
+</style>

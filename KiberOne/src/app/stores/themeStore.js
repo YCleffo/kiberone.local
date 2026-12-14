@@ -1,0 +1,96 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+
+export const AVAILABLE_THEMES = Object.freeze(['light', 'dark', 'darkPurple'])
+
+const normalizeTheme = (theme) => {
+    if (!AVAILABLE_THEMES.includes(theme)) return 'light'
+    return theme
+}
+
+export function updateThemeColor() {
+    const root = document.documentElement
+    const color = getComputedStyle(root).getPropertyValue('--surface-page').trim()
+    if (color) {
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+    }
+}
+
+export const useThemeStore = defineStore('theme', () => {
+    const currentTheme = ref('light')
+    let systemThemeListener = null
+
+    const applyThemeToDocument = (theme) => {
+        currentTheme.value = theme
+        document.documentElement.setAttribute('data-theme', theme)
+        updateThemeColor()
+    }
+
+    const detectSystemTheme = () => {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        applyThemeToDocument(prefersDark ? 'dark' : 'light')
+    }
+
+    const toggleTheme = () => {
+        const currentIndex = AVAILABLE_THEMES.indexOf(currentTheme.value)
+        const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % AVAILABLE_THEMES.length
+        setTheme(AVAILABLE_THEMES[nextIndex])
+
+        const modalStore = useModalStore()
+        modalStore.syncWithDatabase()
+    }
+
+    const setTheme = (theme) => {
+        const normalizedTheme = normalizeTheme(theme)
+        applyThemeToDocument(normalizedTheme)
+        localStorage.setItem('theme', normalizedTheme)
+    }
+
+    const applyTheme = () => {
+        const savedTheme = localStorage.getItem('theme')
+
+        if (savedTheme) {
+            const theme = normalizeTheme(savedTheme)
+            applyThemeToDocument(theme)
+            if (theme !== savedTheme) localStorage.setItem('theme', theme)
+        } else {
+            detectSystemTheme()
+        }
+
+        watchSystemThemeChanges()
+    }
+
+    const resetTheme = () => {
+        localStorage.removeItem('theme')
+        detectSystemTheme()
+        const modalStore = useModalStore()
+        modalStore.syncWithDatabase()
+    }
+
+    const updateSystemTheme = (event) => {
+        if (!localStorage.getItem('theme')) {
+            applyThemeToDocument(event.matches ? 'dark' : 'light')
+        }
+    }
+
+    const watchSystemThemeChanges = () => {
+        if (systemThemeListener) {
+            systemThemeListener.removeEventListener('change', updateSystemTheme)
+        }
+
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+        systemThemeListener = mediaQuery
+        mediaQuery.addEventListener('change', updateSystemTheme)
+    }
+
+    return {
+        currentTheme,
+        detectSystemTheme,
+        toggleTheme,
+        applyTheme,
+        resetTheme,
+        setTheme,
+        watchSystemThemeChanges
+    }
+})

@@ -1,0 +1,12 @@
+<svg style="--svg-color-white:#FFFFFF;--svg-color-black:#000000;--svg-color-main:#2260FF;--svg-color-dark:#0C0507;--svg-color-dark-surface:#32344C;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 3.0014V7.5014" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 3.0014V7.5014" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M5.25 13.6364H30.75" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4.5 19.5164V12.7514C4.5 8.2514 6.75 5.2514 12 5.2514H24C29.25 5.2514 31.5 8.2514 31.5 12.7514V25.5014C31.5 30.0014 29.25 33.0014 24 33.0014H12C6.75 33.0014 4.5 30.0014 4.5 25.5014" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M23.5421 20.5514H23.5555" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M23.5421 25.0514H23.5555" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17.9932 20.5514H18.0067" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17.9932 25.0514H18.0067" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12.4415 20.5514H12.4549" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12.4415 25.0514H12.4549" stroke="var(--svg-color-main)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

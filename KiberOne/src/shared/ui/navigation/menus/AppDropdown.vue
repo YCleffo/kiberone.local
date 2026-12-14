@@ -1,0 +1,512 @@
+<template>
+    <div class="app-dropdown" :class="{
+        dropdown__open: isOpen,
+        dropdown__closing: isClosing,
+        dropdown__absolute: absolute
+    }" ref="dropdownRef">
+        <div class="dropdown__header" @click="toggleDropdown">
+            <slot name="header" :is-open="isOpen">
+                <AppButton class="dropdown__button w-100 h-80 f faic fjcsb">
+                    <span>{{ label }}</span>
+                    <AppIcon name="arrow-down" :class="{ 'rotate-180': isOpen }" size="24" viewBox="0 0 24 25"
+                        stroke-width="1.5" />
+                </AppButton>
+            </slot>
+        </div>
+
+        <component :is="teleport ? 'Teleport' : 'div'" v-bind="teleport ? { to: teleport } : {}">
+            <div v-if="!absolute" class="dropdown__menu__wrapper" :class="{ expanded: isOpen }">
+                <div :class="['dropdown__menu relative-menu f fdc g6 scroll', menuClass]" :style="menuStyle">
+                    <slot />
+                </div>
+            </div>
+            <transition v-else name="dropdown-fade">
+                <div v-if="isOpen" :class="['dropdown__menu f fdc g6 scroll', menuClass]"
+                    :style="[defaultMenuStyle, menuStyle]">
+                    <slot />
+                </div>
+            </transition>
+        </component>
+    </div>
+</template>
+
+<script setup>
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+
+const props = defineProps({
+    modelValue: { type: Boolean, default: null },
+    label: { type: String, default: 'Выберите' },
+    absolute: { type: Boolean, default: true },
+    menuTop: { type: String, default: '100%' },
+    teleport: { type: String, default: null },
+    menuClass: { type: String, default: '' },
+    menuStyle: { type: Object, default: () => ({}) }
+})
+
+const emit = defineEmits(['update:modelValue'])
+
+const internalOpen = ref(false)
+const isOpen = computed({
+    get: () => (props.modelValue !== null ? props.modelValue : internalOpen.value),
+    set: (val) => {
+        if (props.modelValue !== null) emit('update:modelValue', val)
+        else internalOpen.value = val
+    }
+})
+
+const isClosing = ref(false)
+let closeTimeout = null
+
+const dropdownRef = ref(null)
+
+const toggleDropdown = () => {
+    isOpen.value = !isOpen.value
+    if (!isOpen.value) {
+        isClosing.value = true
+        clearTimeout(closeTimeout)
+        closeTimeout = setTimeout(() => {
+            isClosing.value = false
+        }, 300)
+    } else {
+        isClosing.value = false
+        clearTimeout(closeTimeout)
+    }
+}
+
+const closeDropdown = (e) => {
+    if (!document.body.contains(e.target)) return
+    if (dropdownRef.value && !dropdownRef.value.contains(e.target)) {
+        if (isOpen.value) {
+            isOpen.value = false
+            isClosing.value = true
+            clearTimeout(closeTimeout)
+            closeTimeout = setTimeout(() => {
+                isClosing.value = false
+            }, 300)
+        }
+    }
+}
+
+const defaultMenuStyle = computed(() => ({
+    top: props.menuTop
+}))
+
+onMounted(() => {
+    document.addEventListener('click', closeDropdown)
+})
+
+onUnmounted(() => {
+    document.removeEventListener('click', closeDropdown)
+})
+
+defineExpose({ isOpen, toggleDropdown, dropdownRef })
+</script>
+<style scoped>
+.app-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.app-dropdown.dropdown__open,
+.app-dropdown.dropdown__closing {
+    z-index: 1000;
+}
+
+.dropdown__header {
+    position: relative;
+    z-index: 100;
+}
+
+.dropdown__button {
+    background-color: var(--interactive-color);
+    color: var(--white);
+    border-radius: var(--border-radius-30);
+    padding: 0 var(--padding-12);
+    cursor: pointer;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        border-radius var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.dropdown__open .dropdown__button,
+.dropdown__open :deep(.dropdown__button) {
+    border-radius: var(--border-upper-radius-30);
+    box-shadow: 0 -1px 0 0 var(--white) inset;
+}
+
+.dropdown__menu {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    z-index: 90;
+    background-color: var(--interactive-color);
+    color: var(--white);
+    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
+    padding: var(--padding-12);
+    transform-origin: top;
+}
+
+.dropdown__menu__wrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition:
+        grid-template-rows var(--app-transition-speed) var(--motion-ease-quint-out),
+        opacity var(--app-transition-speed) var(--motion-ease-standard);
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.dropdown__menu__wrapper.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dropdown__menu.relative-menu {
+    position: relative;
+    z-index: 1;
+    min-height: 0;
+}
+
+
+
+svg {
+    transition: none;
+}
+</style>
+<style>
+.dropdown {
+    background-color: var(--interactive-color);
+    border-radius: var(--border-radius-30);
+    cursor: default;
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        transform var(--app-transition-speed),
+        border-radius var(--app-transition-speed),
+        box-shadow var(--app-transition-speed);
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.dropdown .dropdown__menu__iteam.iteam {
+    background-color: var(--surface-raised);
+}
+
+.dropdown__button>svg:nth-last-child(1),
+.dropdown__button> :last-child>svg:nth-last-child(1) {
+    transition: transform var(--app-transition-speed);
+}
+
+.dropdown__button:active>svg:nth-last-child(1),
+.dropdown__button:active> :last-child>svg:nth-last-child(1) {
+    transform: scale(0.96) translateY(3px);
+}
+
+.dropdown__open .dropdown__button>svg:nth-last-child(1),
+.dropdown__open .dropdown__button> :last-child>svg:nth-last-child(1) {
+    transform: scale(1, -1);
+}
+
+.dropdown__button>div {
+    text-align: left;
+    width: 100%;
+    overflow: hidden;
+}
+
+.dropdown__open .dropdown__button {
+    border-radius: var(--border-upper-radius-30);
+    box-shadow: 0 -1px 0 0 var(--white) inset;
+}
+
+.dropdown__absolute .dropdown__button {
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        transform var(--app-transition-speed),
+        border-radius var(--app-transition-speed),
+        box-shadow var(--app-transition-speed);
+}
+
+.dropdown__button {
+    background-color: var(--interactive-color);
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 20px;
+    color: var(--white);
+    cursor: pointer;
+    padding: var(--padding-12) var(--padding-12);
+    border-radius: var(--border-radius-30);
+    transition: background-color var(--app-transition-speed);
+}
+
+.scroll__dropdown {
+    display: none;
+    overflow-y: auto;
+    border-radius: var(--border-radius-30);
+}
+
+.mob__filter {
+    display: none;
+}
+
+.filtered__mobile {
+    z-index: 9;
+    background-color: var(--surface-primary);
+    padding: 0 var(--padding-12);
+    box-shadow: 0 0 0 6px var(--white__gray);
+    margin-bottom: 6px;
+}
+
+.dropdown__absolute.dropdown {
+    transition: none;
+}
+
+.dropdown__absolute.dropdown__open .dropdown__button {
+    border-radius: var(--border-upper-radius-30);
+    box-shadow: 0 -1px 0 0 var(--white) inset !important;
+}
+
+.dropdown__menu__scroll {
+    max-height: 50dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    width: 100%;
+    border-radius: var(--border-radius-20);
+}
+
+.dropdown__absolute .dropdown__menu {
+    position: absolute;
+    width: 100%;
+    max-height: 60dvh;
+    overflow: auto;
+    z-index: 140;
+    left: 0;
+    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
+    box-shadow: 0 2px 8px 0 var(--black-mutted-4);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        padding var(--app-transition-speed),
+        transform var(--app-transition-speed),
+        border-radius var(--app-transition-speed),
+        height var(--app-transition-speed),
+        width var(--app-transition-speed),
+        opacity var(--app-transition-speed);
+}
+
+.no-modules-message {
+    background-color: var(--interactive-color);
+    text-align: center;
+    color: var(--white);
+    font-size: 24px;
+    padding: var(--padding-24);
+    border-radius: var(--border-bottom-radius-30);
+}
+
+.dropdown__iteam__module {
+    padding: var(--padding-24);
+    font-size: 17px;
+}
+
+.nav__mobile__head .dropdown__menu {
+    border-radius: var(--border-upper-radius-30);
+}
+
+.nav__mobile__head .dropdown.dropdown__open .dropdown__button {
+    border-radius: var(--border-bottom-radius-30);
+}
+
+.filter-calendar .dropdown__menu {
+    box-shadow: none;
+}
+
+.dropdown__menu {
+    padding: var(--padding-12);
+    background-color: var(--interactive-color);
+    color: var(--white);
+    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
+    transition:
+        background-color var(--app-transition-speed),
+        border-radius var(--app-transition-speed),
+        color var(--app-transition-speed),
+        opacity var(--app-transition-speed),
+        transform var(--app-transition-speed);
+}
+
+.dropdown__menu.has-scroll {
+    padding: var(--padding-12) var(--padding-6) var(--padding-12) var(--padding-12);
+}
+
+.dropdown__menu__iteam__cont .group__del .btn {
+    border-radius: 0 30px 30px 0 !important;
+}
+
+.dropdown__menu__iteam__cont .dropdown__menu__iteam__white {
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        transform var(--app-transition-speed),
+        box-shadow var(--app-transition-speed) !important;
+}
+
+.dropdown__menu__iteam__cont .dropdown__menu__iteam__white.active {
+    border-radius: var(--border-radius-30) 0 0 30px !important;
+}
+
+.dropdown__menu__iteam__cont .group__del .btn:nth-child(2) {
+    display: none;
+}
+
+.dropdown__menu .header {
+    padding: 0 !important;
+}
+
+.dropdown__menu .dropdown__menu__iteam.paddings {
+    padding: var(--padding-12);
+}
+
+.dropdown__menu .dropdown__menu__iteam__white:active {
+    transform: translateY(2px);
+}
+
+.dropdown__menu .dropdown__menu__iteam__white .large__font__24 {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-wrap;
+    text-align: center;
+}
+
+.dropdown__menu .dropdown__menu__iteam__white {
+    flex-shrink: 0;
+    padding: var(--padding-6) var(--padding-12);
+    border-radius: var(--border-radius-20);
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
+    background-color: var(--surface-primary);
+    color: var(--blue__white);
+    white-space: nowrap;
+}
+
+.students__view .dropdown__menu {
+    border-radius: var(--border-radius-24) !important;
+    box-shadow: none !important;
+    margin-top: 6px;
+    background-color: var(--surface-primary);
+}
+
+.mobile__group__dropdown .dropdown {
+    padding: var(--padding-6);
+    overflow: hidden;
+}
+
+.mobile__group__dropdown .dropdown__button {
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    color: var(--blue__white);
+    font-size: 17px;
+    padding: var(--padding-12) var(--padding-12) var(--padding-12) var(--padding-24) !important;
+}
+
+.attendance-status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--border-radius-50);
+    margin-right: 4px;
+}
+
+.attendance-status-dot.present {
+    background-color: var(--status-success) !important;
+}
+
+.attendance-status-dot.absent {
+    background-color: var(--status-danger) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu__iteam a {
+    color: var(--interactive-color);
+    background-color: var(--surface-primary);
+    border-radius: var(--border-radius-30);
+    padding: var(--padding-12);
+}
+
+.mobile__group__dropdown .dropdown__menu__iteam {
+    padding: 0 var(--padding-6);
+    border-radius: var(--border-radius-20);
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.attendance__modile .record {
+    white-space: nowrap;
+    min-width: 120px;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn {
+    border-radius: var(--border-radius-30) !important;
+    overflow: hidden;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--secondary {
+    color: var(--interactive-color) !important;
+    background-color: var(--surface-raised) !important;
+    box-shadow: inset 0 0 0 1.5px var(--main-color) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--primary {
+    color: var(--white) !important;
+    background-color: var(--interactive-color) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--danger {
+    color: var(--white) !important;
+}
+
+@media (max-width: 1040px) {
+    .scroll__dropdown {
+        display: flex;
+        border-radius: var(--border-radius-24);
+    }
+
+    .mobile__group__dropdown {
+        display: block !important;
+    }
+
+    .scroll__dropdown.full__screen {
+        padding: var(--padding-6);
+    }
+}
+
+@media (max-width: 768px) {
+    .dropdown__menu__iteam__cont .group__del {
+        width: 100%;
+    }
+
+    .dropdown__menu__iteam__cont .group__del .btn:nth-child(1) {
+        border-radius: var(--border-radius-30) 0 0 30px !important;
+    }
+
+    .dropdown__menu__iteam__cont .group__del .btn:nth-child(2) {
+        display: flex;
+    }
+}
+</style>
+

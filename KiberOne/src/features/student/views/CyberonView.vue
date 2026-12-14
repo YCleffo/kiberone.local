@@ -1,0 +1,302 @@
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import { toValidDate } from '@/shared/lib/dateHelpers.js'
+
+const attendanceStore = useAttendanceStore()
+const entries = computed(() => attendanceStore.attendance.flatMap((item) => {
+    const date = toValidDate(item.date)
+    if (!date) return []
+    const absent = item.status === 'absent' || item.status === 'excused'
+    return [{ ...item, date, absent }]
+}))
+
+const gridRef = ref(null)
+const scrollRef = ref(null)
+const hasScroll = ref(false)
+
+const checkScroll = () => {
+    const element = scrollRef.value
+    hasScroll.value = Boolean(element && element.scrollHeight > element.clientHeight)
+}
+const resizeObserver = new ResizeObserver(checkScroll)
+
+const monthShortNames = [
+    'янв',
+    'фев',
+    'мар',
+    'апр',
+    'мая',
+    'июн',
+    'июл',
+    'авг',
+    'сен',
+    'окт',
+    'ноя',
+    'дек'
+]
+const getDay = (date) => date.getDate()
+const getMonth = (date) => monthShortNames[date.getMonth()]
+onMounted(attendanceStore.loadStudentAttendance)
+watch(scrollRef, (element, previousElement) => {
+    if (previousElement) resizeObserver.unobserve(previousElement)
+    if (element) resizeObserver.observe(element)
+    checkScroll()
+}, { flush: 'post' })
+onBeforeUnmount(() => resizeObserver.disconnect())
+
+const totalSpent = computed(() =>
+    entries.value.reduce((sum, item) => sum + (item.spent || 0), 0)
+)
+
+const totalCyberons = computed(() =>
+    entries.value.reduce((sum, item) => sum + (item.cyberon || 0), 0)
+)
+
+const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
+</script>
+
+<template>
+    <div class="cyberons__grid__view">
+        <div class="cyberons__asside h-100 f fdc fjcsb">
+            <h2>Потрачено</h2>
+            <h1>{{ totalSpent }}</h1>
+        </div>
+        <div ref="gridRef" class="cyberons__grid" :class="{ 'has-scroll': hasScroll }">
+            <AppEmptyState
+                v-if="entries.length === 0"
+                icon="cyberon"
+                title="История начислений киберонов пока пуста"
+                class="cyberons-empty w-100 h-100 u__s"
+            />
+            <div v-else ref="scrollRef" class="cyberons__grid__scroll scroll">
+                <div v-for="entry in entries" :key="entry.id" class="cyberons__grid__item w-100" :class="{
+                    'is-empty': !entry.cyberon,
+                    'is-restorative': entry.absent && entry.restorative
+                }">
+                    <div class="cyberons__grid__item__day f fdc faic fjcc f-sh">
+                        <div>{{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}</div>
+                        <h2>{{ getDay(entry.date) }}</h2>
+                        <div>{{ getMonth(entry.date) }}</div>
+                    </div>
+                    <div class="cyberons__grid__item__data f faic fjcc w-100">
+                        <div :class="{ 'is-empty': !entry.cyberon }">
+                            {{ entry.absent && !entry.cyberon ? 'Пропуск' : `${entry.cyberon ?? 0}к` }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="cyberons__asside h-100 f fdc fjcsb">
+            <h2>На руках</h2>
+            <h1>{{ remainingCyberons }}</h1>
+        </div>
+    </div>
+</template>
+
+<style scoped>
+.cyberons__grid__view {
+    display: grid;
+    grid-template-columns: 358px 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: var(--gap-24);
+    grid-template-areas: '. cyberons__grid''. cyberons__grid';
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.cyberons__asside {
+    background-color: var(--interactive-color);
+    border-radius: var(--border-radius-30);
+    color: var(--text-on-accent);
+    padding: var(--padding-24);
+    text-transform: uppercase;
+}
+
+.cyberons__asside h2 {
+    font-size: 40px;
+}
+
+.cyberons__asside h1 {
+    font-size: 64px;
+}
+
+.cyberons__grid .cyberons__grid__scroll {
+    display: grid;
+    gap: var(--gap-24);
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-auto-rows: 120px;
+    overflow: auto;
+    height: 100%;
+    min-height: 0;
+    border-radius: var(--border-radius-30);
+}
+
+.cyberons__grid.has-scroll {
+    padding: var(--padding-24) var(--padding-12) var(--padding-24) var(--padding-24);
+}
+
+.cyberons__grid {
+    grid-area: cyberons__grid;
+    background-color: var(--interactive-color);
+    border-radius: var(--border-radius-30);
+    color: var(--text-on-accent);
+    padding: var(--padding-24);
+}
+
+.cyberons__grid__item.is-restorative {
+    box-shadow: 1px 0 0 0 var(--main-color);
+    background-color: var(--task-c);
+    color: var(--interactive-color);
+}
+
+.cyberons__grid__item.is-empty .cyberons__grid__item__day {
+    box-shadow: 1px 0 0 0 var(--white);
+}
+
+.cyberons__grid__item.is-empty {
+    background-color: var(--red);
+    color: var(--white);
+}
+
+.cyberons__grid__item {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    background-color: var(--surface-primary);
+    color: var(--blue__white);
+    border-radius: var(--border-radius-30);
+    padding: 0 var(--padding-24) 0 0;
+    height: 120px;
+}
+
+.cyberons__grid__item__day {
+    box-shadow: 1px 0 0 0 var(--blue__white);
+    text-transform: uppercase;
+    font-size: 20px;
+    line-height: 0.9;
+}
+
+.cyberons__grid__item__day h2 {
+    font-size: 40px;
+}
+
+.cyberons__grid__item__data .is-empty {
+    font-size: 33px;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.cyberons__grid__item__data {
+    font-size: 44px;
+}
+
+@media all and (max-width: 1580px) {
+    .cyberons__grid__view {
+        grid-template-columns: 308px 1fr;
+    }
+
+    .cyberons__grid .cyberons__grid__scroll {
+        gap: var(--gap-12);
+        grid-template-columns: 1fr 1fr;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .cyberons__grid.has-scroll {
+        padding: var(--padding-12) var(--padding-6) var(--padding-12) var(--padding-12);
+    }
+
+    .cyberons__grid {
+        grid-area: cyberons__grid;
+        background-color: var(--interactive-color);
+        border-radius: var(--border-radius-30);
+        color: var(--text-on-accent);
+        padding: var(--padding-12);
+    }
+
+    .cyberons__grid__item {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        padding: 0 var(--padding-12) 0 0;
+    }
+}
+
+@media (max-width: 1040px) {
+    .cyberons__grid__view {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 100px 1fr;
+        grid-template-areas:
+            '. .'
+            'cyberons__grid cyberons__grid';
+    }
+
+    .cyberons__grid__item {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+    }
+
+    .cyberons__grid__item__day {
+        line-height: 0.9;
+        font-size: 14px;
+    }
+
+    .cyberons__grid.has-scroll {
+        padding: var(--padding-6) 0 var(--padding-6) var(--padding-6);
+    }
+
+    .cyberons__grid {
+        padding: var(--padding-6);
+    }
+
+    .cyberons__grid .cyberons__grid__scroll {
+        gap: var(--gap-6);
+        grid-template-columns: 1fr 1fr;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .cyberons__asside h1 {
+        font-size: 40px;
+    }
+
+    .cyberons__asside h2 {
+        font-size: 22px;
+    }
+
+    .cyberons__asside {
+        flex-direction: row;
+        line-height: 1;
+        align-items: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .cyberons__grid .cyberons__grid__scroll {
+        gap: var(--gap-6);
+        grid-template-columns: 1fr 1fr;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .cyberons__grid__view {
+        grid-template-columns: 1fr;
+        grid-template-rows: 100px 1fr 100px;
+        grid-template-areas:
+            '.'
+            'cyberons__grid'
+            '.';
+    }
+
+    .cyberons__asside:nth-child(3) {
+        flex-direction: row-reverse;
+    }
+}
+
+@media (max-width: 420px) {
+    .cyberons__grid .cyberons__grid__scroll {
+        grid-template-columns: 1fr;
+    }
+}
+</style>

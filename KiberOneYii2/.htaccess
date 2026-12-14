@@ -1,0 +1,28 @@
+RewriteEngine On
+
+RewriteCond %{HTTP_HOST} ^admin\.kiber-?one\.local$ [NC]
+RewriteCond %{REQUEST_URI} !^/backend/web/
+RewriteRule ^(.*)$ /backend/web/$1 [L,QSA]
+
+RewriteCond %{HTTP_HOST} ^kiber-?one\.local$ [NC]
+RewriteCond %{REQUEST_URI} !^/frontend/web/
+RewriteRule ^(.*)$ /frontend/web/$1 [L,QSA]
+
+Options -Indexes
+
+
+#writeEngine On
+#
+#writeCond %{HTTP_HOST} ^admin\.journal-kiber-one\.ru$ [NC]
+#writeCond %{REQUEST_URI} !^/backend/web/
+#writeRule ^(.*)$ /backend/web/$1 [L,QSA]
+#
+#writeCond %{HTTP_HOST} ^journal-kiber-one\.ru$ [NC]
+#writeCond %{REQUEST_URI} !^/frontend/web/
+#writeRule ^(.*)$ /frontend/web/$1 [L,QSA]
+#
+#writeCond %{HTTPS} !=on
+#writeRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+#
+#tions -Indexes
+#

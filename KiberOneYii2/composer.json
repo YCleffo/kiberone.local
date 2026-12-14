@@ -1,0 +1,40 @@
+{
+  "name": "kiberone/yii2-backend",
+  "description": "KiberOne Yii2 backend, REST API and admin panel",
+  "homepage": "https://journal-kiber-one.ru",
+  "type": "project",
+  "license": "BSD-3-Clause",
+  "minimum-stability": "stable",
+  "require": {
+    "php": ">=8.2.0",
+    "yiisoft/yii2": "~2.0.45",
+    "yiisoft/yii2-bootstrap5": "~2.0.2",
+    "yiisoft/yii2-symfonymailer": "~2.0.3",
+    "kartik-v/yii2-widget-datepicker": "^1.4"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6.33",
+    "phpstan/phpstan": "^2.1"
+  },
+  "autoload-dev": {
+    "psr-4": {}
+  },
+  "config": {
+    "allow-plugins": {
+      "yiisoft/yii2-composer": true
+    },
+    "process-timeout": 1800,
+    "fxp-asset": {
+      "enabled": false
+    }
+  },
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://asset-packagist.org"
+    }
+  ],
+  "scripts": {
+    "db:schema-smoke": "php scripts/db_schema_smoke.php"
+  }
+}

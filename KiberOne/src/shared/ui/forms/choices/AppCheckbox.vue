@@ -1,0 +1,90 @@
+<script setup>
+import { computed, useId } from 'vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+
+const props = defineProps({
+    modelValue: {
+        type: Boolean,
+        default: false
+    },
+    id: {
+        type: String,
+        default: ''
+    },
+    name: {
+        type: String,
+        default: ''
+    },
+    ariaLabel: {
+        type: String,
+        default: 'Флажок'
+    },
+    strokeColor: {
+        type: String,
+        default: 'white'
+    },
+    disabled: {
+        type: Boolean,
+        default: false
+    }
+})
+
+defineEmits(['update:modelValue'])
+
+const generatedId = useId()
+const checkboxId = computed(() => props.id || `app-checkbox-${generatedId}`)
+const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g, '_'))
+</script>
+
+<template>
+    <label :for="checkboxId" class="checkbox-wrapper pointer u__s" :class="{ disabled }">
+        <input type="checkbox" :id="checkboxId" :name="checkboxName" :aria-label="ariaLabel" :checked="modelValue"
+            :disabled="disabled" @change="$emit('update:modelValue', $event.target.checked)" class="hidden-checkbox" />
+        <div class="checkbox-container pointer relative f faic fjcc">
+            <AppIcon name="checkbox-frame" size="24" :color="strokeColor" />
+            <AppIcon name="checkbox-check" size="24" :class="['checkbox-active', modelValue ? 'active' : '']"
+                :color="strokeColor" />
+        </div>
+    </label>
+</template>
+<style scoped>
+.checkbox-wrapper {
+    display: inline-block;
+}
+
+.checkbox-wrapper.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.checkbox-wrapper.disabled .checkbox-container,
+.checkbox-wrapper.disabled .checkbox-active {
+    cursor: not-allowed;
+}
+
+.hidden-checkbox {
+    display: none;
+}
+
+.checkbox-container {
+    width: 24px;
+    height: 24px;
+}
+
+.checkbox-active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+        opacity var(--motion-duration-standard) var(--motion-ease-material),
+        transform var(--motion-duration-standard) var(--motion-ease-material);
+}
+
+.checkbox-active.active {
+    opacity: 1;
+    transform: scale(1);
+}
+</style>

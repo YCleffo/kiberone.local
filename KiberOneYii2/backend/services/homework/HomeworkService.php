@@ -1,0 +1,500 @@
+<?php
+
+namespace backend\services\homework;
+
+use app\models\AdminGroup;
+use app\models\Admins;
+use app\models\GroupModule;
+use app\models\Groups;
+use app\models\Homework;
+use app\models\HomeworkAssignment;
+use app\models\HomeworkSubmission;
+use app\models\Lesson;
+use app\models\MediaAsset;
+use app\models\Users;
+use backend\components\auth\PrincipalResolver;
+use backend\policies\HomeworkAccessPolicy;
+use backend\services\media\MediaAssetService;
+use DomainException;
+use RuntimeException;
+use Throwable;
+use Yii;
+use yii\web\UploadedFile;
+
+final class HomeworkService
+{
+    private HomeworkAccessPolicy $accessPolicy;
+
+    public function __construct(?HomeworkAccessPolicy $accessPolicy = null)
+    {
+        $this->accessPolicy = $accessPolicy ?: new HomeworkAccessPolicy();
+    }
+
+    public function findHomework(int $id): ?Homework
+    {
+        return Homework::findOne($id);
+    }
+
+    public function deleteForStaff($actor, int $homeworkId): array
+    {
+        $homework = Homework::findOne($homeworkId);
+        if (!$homework) {
+            return ['success' => false, 'message' => 'Домашнее задание не найдено.'];
+        }
+
+        $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
+        $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
+        if (!$isAdmin && $homework->author_id !== $tutorId) {
+            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
+            if (!in_array($homework->groupId, $allowed, true)) {
+                return ['success' => false, 'message' => 'Доступ запрещён.'];
+            }
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $assignmentIds = HomeworkAssignment::find()->select('id')->where(['homework_id' => $homeworkId])->column();
+            if ($assignmentIds !== []) {
+                HomeworkSubmission::deleteAll(['homework_assignment_id' => $assignmentIds]);
+                HomeworkAssignment::deleteAll(['homework_id' => $homeworkId]);
+            }
+            $homework->delete();
+            $transaction->commit();
+            return ['success' => true, 'message' => 'Задание успешно удалено.'];
+        } catch (Throwable $e) {
+            if ($transaction && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            return ['success' => false, 'message' => 'Ошибка при удалении домашнего задания.'];
+        }
+    }
+
+    public function listForStaff(int $tutorId, bool $isAdmin = false): array
+    {
+        $query = Homework::find()
+            ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'author', 'mediaAttachments.mediaAsset', 'assignments.student', 'assignments.submission']);
+
+        if (!$isAdmin) {
+            $query->andWhere(['author_id' => $tutorId]);
+        }
+
+        $items = $query->orderBy(['id' => SORT_DESC])->all();
+
+        return array_map(fn(Homework $homework): array => $this->serializeStaffHomework($homework), $items);
+    }
+
+    public function createForStaff($actor, array $data, array $uploadedFiles): array
+    {
+        $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
+        $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
+
+        $lessonId = !empty($data['lesson_id']) ? (int)$data['lesson_id'] : 0;
+        if ($lessonId <= 0) {
+            return ['success' => false, 'message' => 'Не указано занятие (lesson_id) для создания домашнего задания.'];
+        }
+
+        $lesson = Lesson::findOne($lessonId);
+        if (!$lesson) {
+            return ['success' => false, 'message' => 'Занятие не найдено.'];
+        }
+
+        $groupId = $lesson->groupId;
+        if (!$isAdmin) {
+            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
+            if (!in_array($groupId, $allowed, true)) {
+                return ['success' => false, 'message' => 'Доступ к группе этого занятия запрещён.'];
+            }
+        }
+
+        $homework = new Homework();
+        $homework->lesson_id = (int)$lesson->id;
+        $homework->author_id = $tutorId;
+
+        $homework->title = trim((string)($data['title'] ?? ''));
+        if ($homework->title === '') {
+            $homework->title = 'Домашнее задание';
+        }
+
+        $description = trim((string)($data['description'] ?? ''));
+        if ($description === '') {
+            $description = $homework->title;
+        }
+        $homework->description = $description;
+
+        $deadline = trim((string)($data['deadline_at'] ?? ''));
+        if ($deadline === '' || $deadline === 'null') {
+            $homework->deadline_at = null;
+        } else {
+            $homework->deadline_at = str_replace('T', ' ', $deadline);
+        }
+
+        try {
+            $assets = $this->createHomeworkAssets($uploadedFiles, PrincipalResolver::ACTOR_STAFF, $tutorId);
+        } catch (DomainException $exception) {
+            return ['success' => false, 'message' => $exception->getMessage()];
+        } catch (RuntimeException $exception) {
+            Yii::error('Не удалось сохранить медиа домашнего задания.', __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить вложение домашнего задания.'];
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if (!$homework->save()) {
+                $transaction->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Не удалось сохранить домашнее задание.',
+                    'errors' => $homework->getErrors(),
+                ];
+            }
+
+            // Assign homework to all eligible students of the lesson atomically
+            $eligibleStudents = $lesson->getEligibleStudentsQuery()->all();
+            foreach ($eligibleStudents as $student) {
+                $assignment = new HomeworkAssignment([
+                    'homework_id' => (int)$homework->id,
+                    'student_id' => (int)$student->id,
+                    'assigned_at' => date('Y-m-d H:i:s'),
+                ]);
+                if (!$assignment->save()) {
+                    $transaction->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => 'Не удалось назначить задание ученику ' . $student->id . ': ' . json_encode($assignment->getErrors()),
+                    ];
+                }
+            }
+
+            $assetService = new MediaAssetService();
+            foreach ($assets as $index => $asset) {
+                $assetService->attachToHomework($asset, (int)$homework->id, $index);
+            }
+
+            $transaction->commit();
+            $homework = Homework::find()
+                ->where(['id' => (int)$homework->id])
+                ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'mediaAttachments.mediaAsset', 'assignments.student'])
+                ->one() ?: $homework;
+
+            return [
+                'success' => true,
+                'homework' => $this->serializeStaffHomework($homework),
+            ];
+        } catch (Throwable $exception) {
+            if ($transaction && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            Yii::error($exception->getMessage(), __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание: ' . $exception->getMessage()];
+        }
+    }
+
+    public function listForStudent(Users $student): array
+    {
+        $assignments = HomeworkAssignment::find()
+            ->where(['student_id' => $student->id])
+            ->with([
+                'homework.lesson.groupModule.group',
+                'homework.lesson.groupModule.module',
+                'homework.author',
+                'homework.mediaAttachments.mediaAsset',
+                'submission.mediaAttachments.mediaAsset',
+            ])
+            ->orderBy(['id' => SORT_DESC])
+            ->all();
+
+        $result = [];
+        foreach ($assignments as $assignment) {
+            $homework = $assignment->homework;
+            if ($homework) {
+                $result[] = $this->serializeStudentHomework($homework, $student);
+            }
+        }
+
+        return $result;
+    }
+
+    public function submitForStudent(Users $student, array $data, ?UploadedFile $uploadedFile): array
+    {
+        $assignmentId = (int)($data['homework_assignment_id'] ?? 0);
+        $homeworkId = (int)($data['homework_id'] ?? 0);
+        $content = trim((string)($data['content'] ?? ''));
+
+        if ($content === '') {
+            return [
+                'success' => false,
+                'message' => 'Требуется текст ответа (content).',
+            ];
+        }
+
+        $assignment = null;
+        if ($assignmentId > 0) {
+            $assignment = HomeworkAssignment::findOne($assignmentId);
+            if (!$assignment || (int)$assignment->student_id !== (int)$student->id) {
+                return [
+                    'success' => false,
+                    'message' => 'Назначение домашнего задания не найдено.',
+                ];
+            }
+        } elseif ($homeworkId > 0) {
+            $assignment = HomeworkAssignment::findOne(['homework_id' => $homeworkId, 'student_id' => $student->id]);
+            if (!$assignment) {
+                return [
+                    'success' => false,
+                    'message' => 'Домашнее задание не назначено данному ученику.',
+                ];
+            }
+        } else {
+            return [
+                'success' => false,
+                'message' => 'Требуется указать homework_assignment_id или homework_id.',
+            ];
+        }
+
+        $submission = HomeworkSubmission::findOne(['homework_assignment_id' => $assignment->id]) ?: new HomeworkSubmission();
+        $submission->homework_assignment_id = (int)$assignment->id;
+        $submission->content = $content;
+        $submission->status = HomeworkSubmission::STATUS_SUBMITTED;
+        $submission->submitted_at = date('Y-m-d H:i:s');
+        $submission->tutor_comment = null;
+
+        $asset = null;
+        if ($uploadedFile) {
+            try {
+                $asset = (new MediaAssetService())->createHomeworkSubmissionAsset(
+                    $uploadedFile,
+                    PrincipalResolver::ACTOR_STUDENT,
+                    (int)$student->id
+                );
+            } catch (DomainException $exception) {
+                return ['success' => false, 'message' => $exception->getMessage()];
+            } catch (RuntimeException $exception) {
+                Yii::error('Не удалось сохранить медиа ответа на домашнее задание.', __METHOD__);
+                return ['success' => false, 'message' => 'Не удалось сохранить вложение ответа.'];
+            }
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if (!$submission->save()) {
+                $transaction->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Не удалось сохранить ответ.',
+                    'errors' => $submission->getErrors(),
+                ];
+            }
+
+            if ($asset instanceof MediaAsset) {
+                (new MediaAssetService())->attachToSubmission($asset, (int)$submission->id);
+            }
+
+            $transaction->commit();
+            $submission = HomeworkSubmission::find()
+                ->where(['id' => (int)$submission->id])
+                ->with(['assignment.student', 'mediaAttachments.mediaAsset'])
+                ->one() ?: $submission;
+
+            return [
+                'success' => true,
+                'submission' => $this->serializeSubmission($submission),
+            ];
+        } catch (Throwable $exception) {
+            if ($transaction && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            Yii::error($exception->getMessage(), __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить ответ: ' . $exception->getMessage()];
+        }
+    }
+
+    public function submissionsForHomework(int $homeworkId): array
+    {
+        $items = HomeworkSubmission::find()
+            ->innerJoinWith('assignment')
+            ->where(['homework_assignments.homework_id' => $homeworkId])
+            ->with(['assignment.student', 'mediaAttachments.mediaAsset'])
+            ->all();
+
+        return array_map(fn(HomeworkSubmission $submission): array => $this->serializeSubmission($submission), $items);
+    }
+
+    public function gradeSubmission(int $submissionId, string $status, string $comment): array
+    {
+        if ($status === 'rejected') {
+            $status = HomeworkSubmission::STATUS_REVISION_REQUIRED;
+        }
+
+        $allowedStatuses = [
+            HomeworkSubmission::STATUS_ACCEPTED,
+            HomeworkSubmission::STATUS_REVISION_REQUIRED,
+            HomeworkSubmission::STATUS_IN_REVIEW,
+            HomeworkSubmission::STATUS_SUBMITTED,
+        ];
+
+        if ($submissionId <= 0 || !in_array($status, $allowedStatuses, true)) {
+            return [
+                'success' => false,
+                'message' => 'Некорректный статус ответа.',
+            ];
+        }
+
+        $submission = HomeworkSubmission::findOne($submissionId);
+        if (!$submission) {
+            return [
+                'success' => false,
+                'message' => 'Ответ не найден.',
+            ];
+        }
+
+        $submission->status = $status;
+        $submission->tutor_comment = $comment;
+        $submission->checked_at = date('Y-m-d H:i:s');
+
+        if ($submission->save()) {
+            return [
+                'success' => true,
+                'submission' => $this->serializeSubmission($submission),
+            ];
+        }
+
+        return [
+            'success' => false,
+            'message' => 'Не удалось сохранить оценку ответа.',
+            'errors' => $submission->getErrors(),
+        ];
+    }
+
+    private function serializeStaffHomework(Homework $homework): array
+    {
+        $group = $homework->group;
+        $groupModule = $homework->groupModule;
+        $module = $groupModule ? $groupModule->module : null;
+
+        return [
+            'id' => (int) $homework->id,
+            'lesson_id' => (int) $homework->lesson_id,
+            'title' => $homework->title,
+            'description' => $homework->description,
+            'deadline_at' => $homework->deadline_at,
+            'attached_file' => $this->firstAttachmentUrl($homework->mediaAttachments),
+            'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
+            'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
+            'group_id' => $group ? (int)$group->id : null,
+            'module' => $module ? ['id' => (int)$module->id, 'name' => $module->name] : null,
+            'module_id' => $module ? (int)$module->id : null,
+            'assigned_count' => count($homework->assignments),
+            'submissions_count' => count($homework->submissions),
+        ];
+    }
+
+    private function serializeStudentHomework(Homework $homework, Users $student): array
+    {
+        $assignment = HomeworkAssignment::findOne(['homework_id' => $homework->id, 'student_id' => $student->id]);
+        $submission = $assignment ? $assignment->submission : null;
+
+        $group = $homework->group;
+        $groupModule = $homework->groupModule;
+        $module = $groupModule ? $groupModule->module : null;
+
+        return [
+            'id' => (int) $homework->id,
+            'lesson_id' => (int) $homework->lesson_id,
+            'homework_assignment_id' => $assignment ? (int)$assignment->id : null,
+            'title' => $homework->title,
+            'description' => $homework->description,
+            'deadline_at' => $homework->deadline_at,
+            'attached_file' => $this->firstAttachmentUrl($homework->mediaAttachments),
+            'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
+            'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
+            'module' => $module ? ['id' => (int)$module->id, 'name' => $module->name] : null,
+            'tutor' => $homework->author ? [
+                'first_name' => $homework->author->first_name,
+                'last_name' => $homework->author->last_name,
+            ] : null,
+            'submission' => $submission ? [
+                'id' => (int) $submission->id,
+                'homework_assignment_id' => (int)$submission->homework_assignment_id,
+                'status' => $submission->status,
+                'content' => $submission->content,
+                'tutor_comment' => $submission->tutor_comment,
+                'submitted_at' => $submission->submitted_at,
+                'checked_at' => $submission->checked_at,
+                'attached_file' => $this->firstAttachmentUrl($submission->mediaAttachments),
+                'attachments' => $this->serializeMediaAttachments($submission->mediaAttachments),
+            ] : null,
+        ];
+    }
+
+    private function serializeSubmission(HomeworkSubmission $submission): array
+    {
+        $assignment = $submission->assignment;
+        $student = $assignment ? $assignment->student : null;
+        $homework = $assignment ? $assignment->homework : null;
+
+        return [
+            'id' => (int) $submission->id,
+            'homework_assignment_id' => (int) $submission->homework_assignment_id,
+            'homework_id' => $homework ? (int)$homework->id : null,
+            'student_id' => $student ? (int)$student->id : null,
+            'content' => $submission->content,
+            'status' => $submission->status,
+            'submitted_at' => $submission->submitted_at,
+            'checked_at' => $submission->checked_at,
+            'tutor_comment' => $submission->tutor_comment,
+            'attached_file' => $this->firstAttachmentUrl($submission->mediaAttachments),
+            'attachments' => $this->serializeMediaAttachments($submission->mediaAttachments),
+            'student' => $student ? [
+                'id' => (int)$student->id,
+                'first_name' => $student->first_name,
+                'last_name' => $student->last_name,
+            ] : null,
+        ];
+    }
+
+    /**
+     * @param UploadedFile[] $uploadedFiles
+     * @return MediaAsset[]
+     */
+    private function createHomeworkAssets(array $uploadedFiles, string $ownerType, int $ownerId): array
+    {
+        $assetService = new MediaAssetService();
+        $assets = [];
+        foreach ($uploadedFiles as $uploadedFile) {
+            if ($uploadedFile instanceof UploadedFile) {
+                $assets[] = $assetService->createHomeworkAsset($uploadedFile, $ownerType, $ownerId);
+            }
+        }
+
+        return $assets;
+    }
+
+    /**
+     * @param array<int,object> $mediaAttachments
+     * @return array<int,array<string,mixed>>
+     */
+    private function serializeMediaAttachments(array $mediaAttachments): array
+    {
+        $assets = [];
+        foreach ($mediaAttachments as $attachment) {
+            if ($attachment->mediaAsset instanceof MediaAsset) {
+                $assets[] = $attachment->mediaAsset;
+            }
+        }
+
+        return (new MediaAssetService())->serializeList($assets);
+    }
+
+    /**
+     * @param array<int,object> $mediaAttachments
+     */
+    private function firstAttachmentUrl(array $mediaAttachments): ?string
+    {
+        $attachments = $this->serializeMediaAttachments($mediaAttachments);
+        if ($attachments !== []) {
+            return (string)$attachments[0]['url'];
+        }
+
+        return null;
+    }
+}
