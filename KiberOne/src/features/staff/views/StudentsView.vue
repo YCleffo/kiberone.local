@@ -675,7 +675,6 @@ onBeforeUnmount(() => {
                 </div>
                 <div
                     class="table__stock__cell"
-                    style="text-align: left"
                     :class="[{ non__active: !student.birthdate }]"
                 >
                     {{
@@ -1201,8 +1200,10 @@ onBeforeUnmount(() => {
 
 .students-page .table__stock__row .table__stock__cell:nth-child(2) {
     left: 36px;
-    justify-content: flex-end;
-    text-align: right;
+    justify-content: center;
+    text-align: center;
+    font-weight: 600;
+    color: var(--interactive-color);
 }
 
 .students-page .table__stock__row .table__stock__cell:nth-child(3) {
@@ -1216,8 +1217,8 @@ onBeforeUnmount(() => {
 }
 
 .students-page .table__stock__row:hover:not(:first-of-type) .table__stock__cell:nth-child(3) {
-    background-color: var(--interactive-color) !important;
-    color: var(--white);
+    background-color: color-mix(in srgb, var(--interactive-color) 16%, var(--surface-primary)) !important;
+    color: var(--interactive-color);
 }
 
 .students-page .table__stock__row.row-selected {

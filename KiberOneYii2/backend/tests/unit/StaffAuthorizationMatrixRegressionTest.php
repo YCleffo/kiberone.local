@@ -405,11 +405,13 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
     public function testFrontendAdminOnlyRoutesAreGuarded(): void
     {
         $guard = $this->frontendFile('src/features/auth/lib/authGuard.js');
-        $matrix = $this->repoFile('AUTH_ACCESS_MATRIX.md');
+        $router = $this->frontendFile('src/app/router/index.js');
 
-        $this->assertStringContainsString("to.name === 'files-analytics'", $guard);
         $this->assertStringContainsString("to.name === 'administration'", $guard);
-        $this->assertStringContainsString('| `/files/analytics`', $matrix);
+        $this->assertStringNotContainsString("'files-analytics'", $guard);
+        $this->assertStringNotContainsString('DiskAnalyticsView', $router);
+        $this->assertStringNotContainsString('DevicesView', $router);
+        $this->assertStringNotContainsString('FilesView', $router);
     }
 
     /**

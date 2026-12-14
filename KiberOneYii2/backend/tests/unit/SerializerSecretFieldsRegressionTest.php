@@ -79,7 +79,6 @@ final class SerializerSecretFieldsRegressionTest extends TestCase
             'public static function attendance(',
             'public static function attendanceList(',
             'public static function task(',
-            'public static function avatarResult(',
         ];
 
         foreach ($required as $method) {

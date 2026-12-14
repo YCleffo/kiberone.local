@@ -1360,18 +1360,29 @@ final class StaffApiService
      */
     public function attendanceByDate(Admins $actor, array $query): array
     {
-        $date = trim((string)($query['date'] ?? ''));
-        $result = $this->attendance($actor);
-        if ($date === '' || !($result['success'] ?? false)) {
-            return $result;
+        $date = $this->normalizeDate(trim((string)($query['date'] ?? '')));
+        $groupId = (int)($query['group_id'] ?? 0);
+        $builder = Attendance::find()
+            ->innerJoinWith('lesson.groupModule')
+            ->with('typingRecords.trainer');
+        if (!$actor->isAdmin()) {
+            $allowedGroupIds = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $builder->andWhere(['group_modules.group_id' => $allowedGroupIds]);
+        }
+        if ($groupId > 0) {
+            $builder->andWhere(['group_modules.group_id' => $groupId]);
+        }
+        if ($date !== '') {
+            $builder->andWhere(['like', 'lessons.starts_at', $date . '%', false]);
         }
 
-        $result['data'] = array_values(array_filter((array)($result['data'] ?? []), static function (array $row) use ($date): bool {
-            $lessonDate = (string)($row['lesson_date'] ?? $row['date'] ?? $row['lesson']['starts_at'] ?? '');
-            return $lessonDate === '' || str_starts_with($lessonDate, $date);
-        }));
-
-        return $result;
+        return [
+            'success' => true,
+            'data' => array_map(
+                static fn (Attendance $record): array => StaffDomainSerializer::attendanceWithLesson($record, $record->lesson),
+                $builder->all()
+            ),
+        ];
     }
 
     /**
@@ -1529,7 +1540,7 @@ final class StaffApiService
                 'actor_id' => $actor->id,
                 'subject_type' => 'attendance',
                 'subject_id' => (string)($saved[0]['id'] ?? 0),
-                'summary' => sprintf('Сохранена посещаемость: %d записей', count($saved)),
+                'summary' => sprintf('Посещаемость: «%d записей»', count($saved)),
             ]);
 
             $transaction->commit();
@@ -1599,6 +1610,14 @@ final class StaffApiService
                 }
                 $updated[] = StaffDomainSerializer::attendance($attendance);
             }
+
+            (new AuditService())->record('attendance.saveRestorative', 'success', [
+                'actor_type' => PrincipalResolver::ACTOR_STAFF,
+                'actor_id' => $actor->id,
+                'subject_type' => 'attendance',
+                'subject_id' => (string)($updated[0]['id'] ?? 0),
+                'summary' => sprintf('Отработка: «%d записей»', count($updated)),
+            ]);
 
             $transaction->commit();
             return ['success' => true, 'data' => $updated];

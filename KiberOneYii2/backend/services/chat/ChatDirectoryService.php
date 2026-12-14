@@ -309,7 +309,7 @@ final class ChatDirectoryService
         $group = self::db()->createCommand(
             '
                 SELECT id, name, day, time
-                FROM groups
+                FROM `groups`
                 WHERE id = :id
                 LIMIT 1
             ',

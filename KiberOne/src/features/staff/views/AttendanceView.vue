@@ -2421,7 +2421,24 @@ onMounted(() => {
 .attendance__page .table__grid .table__grid__row .table__grid__cell {
     background-color: var(--attendance-row-background) !important;
     color: var(--attendance-main-color) !important;
-    box-shadow: none !important;
+    box-shadow: -1px -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell.highlight,
+.attendance__page .attendance-table-header .table__grid__cell.highlight {
+    background-color: color-mix(in srgb, var(--attendance-main-color) 14%, var(--surface-primary)) !important;
+}
+
+.attendance__page .table__grid .table__grid__row:hover .table__grid__cell.highlight {
+    background-color: color-mix(in srgb, var(--attendance-main-color) 20%, var(--surface-primary)) !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2),
+.attendance__page .attendance-table-header .table__grid__cell:nth-child(2) {
+    justify-content: center !important;
+    text-align: center !important;
+    color: var(--attendance-main-color) !important;
+    font-weight: 600;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell.non__active {
@@ -2471,10 +2488,27 @@ onMounted(() => {
     border-radius: 0;
 }
 
+.attendance-value-cell .app-number-input,
+.attendance-typing-cell .app-number-input {
+    padding: 5px 8px;
+}
+
 .attendance-value-cell .input,
 .attendance-typing-cell .input {
-    padding-inline: var(--padding-12);
+    height: var(--control-height-medium) !important;
+    padding: 0 var(--padding-12) !important;
+    border-radius: var(--border-radius-30) !important;
+    background-color: var(--surface-control) !important;
+    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    color: var(--attendance-main-color) !important;
     text-overflow: ellipsis;
+    text-align: center;
+}
+
+.attendance-value-cell .input:focus,
+.attendance-typing-cell .input:focus {
+    box-shadow: inset 0 0 0 1px var(--attendance-main-color), 0 0 0 3px var(--surface-selected) !important;
+    outline: none !important;
 }
 
 .attendance-trainer-cell .attendance-trainer-select .select-header {

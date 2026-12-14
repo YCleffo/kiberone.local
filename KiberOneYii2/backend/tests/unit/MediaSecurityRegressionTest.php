@@ -219,12 +219,12 @@ final class MediaSecurityRegressionTest extends TestCase
         // Check staff admin_group check
         $this->assertStringContainsString('AdminGroup::find()', $policy);
         $this->assertStringContainsString('\'admin_id\' => $context->actorId', $policy);
-        $this->assertStringContainsString('\'group_id\' => $homework->group_id', $policy);
+        $this->assertStringContainsString('\'group_id\' => $groupId', $policy);
 
         // Check parent EXISTS checks
         $this->assertStringContainsString('ParentStudent::find()', $policy);
         $this->assertStringContainsString('innerJoin', $policy);
         $this->assertStringContainsString('exists()', $policy);
-        $this->assertStringContainsString('\'u.status\' => \'active\'', $policy);
+        $this->assertStringContainsString('parentStatusPolicy->assertApproved', $policy);
     }
 }

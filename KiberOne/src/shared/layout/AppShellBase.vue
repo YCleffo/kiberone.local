@@ -1140,14 +1140,6 @@ onUnmounted(() => {
         padding: var(--padding-12);
     }
 
-    .nav__links {
-        display: none;
-    }
-
-    .nav__mobile {
-        display: flex;
-    }
-
     .form__container {
         gap: var(--gap-12);
     }
@@ -1185,6 +1177,14 @@ onUnmounted(() => {
 }
 
 @media all and (max-width: 1122px) {
+    .nav__links {
+        display: none;
+    }
+
+    .nav__mobile {
+        display: flex;
+    }
+
     .main.open__left {
         border-radius: var(--border-up-left-bottom-radius-30);
     }

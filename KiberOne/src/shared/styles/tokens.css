@@ -124,6 +124,7 @@
 }
 :root,
 :root[data-theme='light'] {
+    --on-bright-accent: #20142a;
     --theme-color-scheme: light;
     --main-color-mutted-1: rgba(34, 96, 255, 0.1);
     --main-color-mutted-2: rgba(34, 96, 255, 0.2);
@@ -157,6 +158,7 @@
 }
 
 :root[data-theme='darkPurple'] {
+    --on-bright-accent: #24101a;
     --theme-color-scheme: light;
     --main-color-mutted-1: rgba(156, 31, 73, 0.1);
     --main-color-mutted-2: rgba(156, 31, 73, 0.2);
@@ -191,6 +193,7 @@
 
 :root[data-theme='dark'] {
     --theme-color-scheme: dark;
+    --on-bright-accent: #171020;
     --white__gray: #222a3b;
     --black-mutted-1: rgba(255, 255, 255, 0.1);
     --black-mutted-2: rgba(255, 255, 255, 0.2);

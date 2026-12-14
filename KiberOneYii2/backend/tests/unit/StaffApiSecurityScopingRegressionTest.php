@@ -91,7 +91,7 @@ final class StaffApiSecurityScopingRegressionTest extends TestCase
         $this->assertStringContainsString('Нет доступа к группе', $code);
 
         // Attendance validation
-        $this->assertStringContainsString('Некорректный формат даты', $code);
+        $this->assertStringContainsString('Некорректная дата', $code);
         $this->assertStringContainsString('не найден', $code);
         $this->assertStringContainsString('не состоял в группе', $code);
 

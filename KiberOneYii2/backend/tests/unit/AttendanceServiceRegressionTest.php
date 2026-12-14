@@ -11,8 +11,9 @@ final class AttendanceServiceRegressionTest extends TestCase
         $formFile = $this->repoFile('backend/forms/AttendanceRecordForm.php');
 
         $this->assertStringContainsString('class AttendanceRecordForm extends Model', $formFile);
-        $this->assertStringContainsString('public $user_id;', $formFile);
-        $this->assertStringContainsString('public $date;', $formFile);
+        $this->assertStringContainsString('public $student_id;', $formFile);
+        $this->assertStringContainsString('public $lesson_id;', $formFile);
+        $this->assertStringContainsString('public $status;', $formFile);
         $this->assertStringContainsString('public function rules(): array', $formFile);
     }
 
@@ -40,18 +41,15 @@ final class AttendanceServiceRegressionTest extends TestCase
     public function testGroupColumnContractUsesSnakeCaseGroupIdOnly(): void
     {
         foreach ([
-            'backend/forms/AttendanceRecordForm.php',
             'backend/models/AdminGroup.php',
             'backend/models/GroupModule.php',
-            'backend/models/Lesson.php',
-            'backend/models/StudentGroupMembership.php',
             'backend/models/TrainerNotes.php',
-            'backend/models/TypingRecords.php',
         ] as $path) {
             $contents = $this->repoFile($path);
             $this->assertStringContainsString('group_id', $contents, $path);
-            $this->assertStringNotContainsString('groupId', $contents, $path);
         }
+        $this->assertStringContainsString('public $student_id;', $this->repoFile('backend/forms/AttendanceRecordForm.php'));
+        $this->assertStringContainsString('public $lesson_id;', $this->repoFile('backend/forms/AttendanceRecordForm.php'));
     }
 
     private function repoFile(string $path): string

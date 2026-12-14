@@ -74,6 +74,7 @@ const auditCaption = (attendance) => {
         </div>
         <div class="table__grid__cell pointer" @mouseover="emit('set-hovered-column', 0)"
             @mouseleave="emit('clear-hovered-column')" @click="openStudentProfile" :class="[
+                { highlight: hoveredColumn === 0 },
                 { non__active: student.status === 'Неактивный' },
                 { non__active: !student.status }
             ]">
@@ -81,6 +82,7 @@ const auditCaption = (attendance) => {
         </div>
         <div class="table__grid__cell student-name-cell" @mouseover="emit('set-hovered-column', 1)"
             @mouseleave="emit('clear-hovered-column')" :class="[
+                { highlight: hoveredColumn === 1 },
                 { non__active: student.status === 'Неактивный' },
                 { non__active: !student.status }
             ]">
