@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { decryptText, encryptText } from '@/features/chat/lib/crypto.js'
 
-const rootPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+const rootPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 describe('chat crypto transport', () => {
     it('uses canonical message text without bundled frontend secrets', () => {

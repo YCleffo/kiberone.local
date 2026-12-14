@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useAttendanceRecords, formatTrainerOption } from '../useAttendanceRecords.js'
-import { useAttendanceStore } from '../../stores/attendanceStore.js'
+import { useAttendanceRecords, formatTrainerOption } from '../../features/staff/composables/useAttendanceRecords.js'
+import { useAttendanceStore } from '../../features/staff/stores/attendanceStore.js'
 import { ref } from 'vue'
 
 describe('useAttendanceRecords', () => {

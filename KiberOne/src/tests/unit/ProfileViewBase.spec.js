@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import ProfileViewBase from '../ProfileViewBase.vue'
+import ProfileViewBase from '../../features/profile/components/ProfileViewBase.vue'
 
 const mountProfile = (props = {}) =>
     mount(ProfileViewBase, {

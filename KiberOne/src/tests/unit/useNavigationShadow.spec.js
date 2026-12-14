@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createApp } from 'vue'
-import { useNavigationShadow } from '../useNavigationShadow'
+import { useNavigationShadow } from '../../shared/lib/composables/useNavigationShadow'
 
 // Mock vue-router
 vi.mock('vue-router', () => ({

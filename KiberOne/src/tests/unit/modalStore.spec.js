@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { createStorageMock, setupTestPinia } from '@/test/helpers'
+import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 
 describe('modalStore', () => {
     const originalInnerWidth = window.innerWidth

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import HomeView from '@/features/staff/views/HomeView.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { setupTestPinia } from '@/test/helpers'
+import { setupTestPinia } from '@/tests/helpers'
 
 describe('HomeView.vue', () => {
     beforeEach(() => {

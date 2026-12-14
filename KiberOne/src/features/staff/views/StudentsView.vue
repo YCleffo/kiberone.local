@@ -10,7 +10,7 @@ import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
-import StaffDirectoryTable from '@/features/staff/components/directory/StaffDirectoryTable.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
 import StudentForm from '@/features/student/forms/StudentForm.vue'
 import ViewStudent from '@/features/student/components/ViewStudent.vue'
@@ -71,13 +71,10 @@ const isStudentOnline = (student) => {
     return hasOnlineFlag && isFreshPresence(last_visit)
 }
 
-const videoContainer = ref(null)
 const mobileContainer = ref(null)
 
 const isFilterOpen = computed(() => modalStore.isFilterOpen)
 const filterActionLabel = computed(() => (isFilterOpen.value ? 'Закрыть фильтр' : 'Открыть фильтр'))
-const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
-const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 const sortDirections = ref({})
 const openStudentId = ref(null)
 const searchQuery = ref('')
@@ -271,19 +268,6 @@ const openAddStutentForm = (student) => {
     }
 }
 
-const columnHeaders = ref([
-    { label: '', key: null, selection: true },
-    { label: '№', key: null },
-    { label: 'Фамилия Имя', key: 'name' },
-    { label: 'Группа', key: 'group' },
-    { label: 'День Рождения', key: 'birthdate' },
-    { label: 'Статус', key: 'status' },
-    { label: 'Последний визит', key: 'last_visit' },
-    { label: 'Договор', key: 'contract' },
-    { label: 'ФИО Родителя', key: null },
-    { label: 'Номер телефона', key: null },
-    { label: 'Редактирование', key: null }
-])
 
 const columnWidths = ref([
     '36px',
@@ -298,6 +282,28 @@ const columnWidths = ref([
     '220px',
     '190px'
 ])
+
+const studentColumns = [
+    { key: 'selection', label: '', width: '36px', align: 'center' },
+    { key: 'index', label: '№', width: '48px', align: 'center' },
+    { key: 'name', label: 'Фамилия Имя', width: '220px', sortable: true },
+    { key: 'group', label: 'Группа', width: '150px', sortable: true },
+    { key: 'birthdate', label: 'День Рождения', width: '170px', sortable: true },
+    { key: 'status', label: 'Статус', width: '140px', sortable: true },
+    { key: 'last_visit', label: 'Последний визит', width: '170px', sortable: true },
+    { key: 'contract', label: 'Договор', width: '110px', sortable: true },
+    { key: 'parents', label: 'ФИО Родителя', width: '320px' },
+    { key: 'phone', label: 'Номер телефона', width: '220px' },
+    { key: 'actions', label: 'Редактирование', width: '190px' }
+]
+
+const onStudentHeaderClick = (column) => {
+    if (column?.sortable) sortBy(column.key)
+}
+
+const studentRowClass = (student) => ({
+    'row-selected': studentSelection.isSelected(student)
+})
 
 const filteredAndSortedData = computed(() => {
     let data = [...combinedData.value]
@@ -462,16 +468,6 @@ const toggleAllVisibleStudents = () => {
     studentSelection.toggleSelectAll(paginatedData.value)
 }
 
-const sortByColumn = (columnKey) => {
-    if (!columnKey) return
-
-    if (sortColumn.value === columnKey) {
-        sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
-    } else {
-        sortColumn.value = columnKey
-        sortDirection.value = 'asc'
-    }
-}
 
 const sortBy = (column) => {
     if (!column) return
@@ -607,127 +603,110 @@ onBeforeUnmount(() => {
                 Добавить ученика
             </AppButton>
         </AppEmptyState>
-        <StaffDirectoryTable
+        <AppDataTable
             v-else
-            ref="videoContainer"
-            class="table__stock scroll"
-            :class="[{ width__auto: isMenuOpenRight }, { width__auto: isMenuOpenLeft }]"
-            :style="{ '--grid-columns': gridColumns }"
+            class="students-table"
+            :columns="studentColumns"
+            :rows="paginatedData"
+            :columns-template="gridColumns"
+            row-key="id"
+            :row-class="studentRowClass"
+            :loading="studentDirectoryStore.isLoading"
+            :empty="paginatedData.length === 0"
+            empty-title="Ученики не найдены"
+            @header-click="onStudentHeaderClick"
         >
-            <div class="table__stock__row" :style="{ gridTemplateColumns: gridColumns }">
-                <div
-                    class="table__stock__cell f g6 sortable"
-                    :class="[{ pointer: header.key }]"
-                    v-for="(header, index) in columnHeaders"
-                    :key="'header-' + index"
-                    @click="sortByColumn(header.key)"
-                >
-                    <AppCheckbox
-                        v-if="header.selection"
-                        :model-value="studentSelection.isAllSelected.value"
-                        id="students-table-select-all"
-                        class="student-selection-check"
-                        :disabled="paginatedData.length === 0"
-                        aria-label="Выбрать всех учеников на странице"
-                        stroke-color="var(--main-color)"
-                        @update:model-value="toggleAllVisibleStudents"
-                        @click.stop
-                    />
-                    <template v-else>
-                        {{ header.label }}
-                        <transition name="scale-0">
-                            <span v-if="sortColumn === header.key">
-                                {{ sortDirection === 'asc' ? '▲' : '▼' }}
-                            </span>
-                        </transition>
-                    </template>
-                </div>
-            </div>
-            <div
-                class="table__stock__row"
-                v-for="(student, index) in paginatedData"
-                :key="student.id"
-                :class="{ 'row-selected': studentSelection.isSelected(student) }"
-            >
-                <div class="table__stock__cell student-selection-cell">
-                    <AppCheckbox
-                        :model-value="studentSelection.isSelected(student)"
-                        :id="`student-row-${student.id}`"
-                        class="student-selection-check"
-                        :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
-                        stroke-color="var(--main-color)"
-                        @update:model-value="toggleStudentSelection(student)"
-                        @click.stop
-                    />
-                </div>
-                <div class="table__stock__cell pointer" @click="openViewStudent(student)">
-                    {{
-                        isPaginationEnabled
-                            ? (currentPage - 1) * itemsPerPage + index + 1
-                            : index + 1
-                    }}
-                </div>
-                <div class="table__stock__cell pointer" @click="openViewStudent(student)">
-                    {{ student.first_name + ' ' + student.last_name }}
-                </div>
-                <div class="table__stock__cell" :class="[{ non__active: !getStudentGroupId(student) }]">
-                    {{ getStudentGroupName(student) }}
-                </div>
-                <div
-                    class="table__stock__cell"
-                    :class="[{ non__active: !student.birthdate }]"
-                >
-                    {{
-                        formattedDate(student.birthdate)
-                            ? formattedDate(student.birthdate)
-                            : 'Отсутствует'
-                    }}
-                </div>
-                <div
-                    class="table__stock__cell"
-                    :class="[
-                        { non__active: student.status === 'Неактивный' },
-                        { non__active: !student.status }
-                    ]"
-                >
-                    {{ student.status ? student.status : 'Отсутствует' }}
-                </div>
-                <div
-                    class="table__stock__cell student-last-visit-cell"
-                    :class="[{ non__active: !student.last_visit && !isStudentOnline(student) }]"
-                >
-                    <AppBadge
-                        v-if="isStudentOnline(student)"
-                        variant="success"
-                        dot
-                        class="student-online-badge f faic g6"
-                    >
-                        В сети
-                    </AppBadge>
-                    <span v-else class="student-last-visit-text">
-                        {{ formatLastVisit(student.last_visit, false, 'Никогда') }}
+            <template #header="{ column }">
+                <AppCheckbox
+                    v-if="column.key === 'selection'"
+                    :model-value="studentSelection.isAllSelected.value"
+                    id="students-table-select-all"
+                    class="student-selection-check"
+                    :disabled="paginatedData.length === 0"
+                    aria-label="Выбрать всех учеников на странице"
+                    stroke-color="var(--interactive-color)"
+                    @update:model-value="toggleAllVisibleStudents"
+                    @click.stop
+                />
+                <template v-else>
+                    <span>{{ column.label }}</span>
+                    <span v-if="sortColumn === column.key" class="student-sort-mark">
+                        {{ sortDirection === 'asc' ? '▲' : '▼' }}
                     </span>
+                </template>
+            </template>
+
+            <template #cell-selection="{ row }">
+                <AppCheckbox
+                    :model-value="studentSelection.isSelected(row)"
+                    :id="`student-row-${row.id}`"
+                    class="student-selection-check"
+                    :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
+                    stroke-color="var(--interactive-color)"
+                    @update:model-value="toggleStudentSelection(row)"
+                    @click.stop
+                />
+            </template>
+
+            <template #cell-index="{ index }">
+                <span class="student-index pointer" @click="openViewStudent(paginatedData[index])">
+                    {{ isPaginationEnabled ? (currentPage - 1) * itemsPerPage + index + 1 : index + 1 }}
+                </span>
+            </template>
+
+            <template #cell-name="{ row }">
+                <button type="button" class="student-name-link" @click="openViewStudent(row)">
+                    {{ row.first_name + ' ' + row.last_name }}
+                </button>
+            </template>
+
+            <template #cell-group="{ row }">
+                <span :class="{ 'is-muted': !getStudentGroupId(row) }">{{ getStudentGroupName(row) }}</span>
+            </template>
+
+            <template #cell-birthdate="{ row }">
+                <span :class="{ 'is-muted': !row.birthdate }">
+                    {{ formattedDate(row.birthdate) ? formattedDate(row.birthdate) : 'Отсутствует' }}
+                </span>
+            </template>
+
+            <template #cell-status="{ row }">
+                <span :class="{ 'is-muted': row.status === 'Неактивный' || !row.status }">
+                    {{ row.status ? row.status : 'Отсутствует' }}
+                </span>
+            </template>
+
+            <template #cell-last_visit="{ row }">
+                <AppBadge v-if="isStudentOnline(row)" variant="success" dot class="student-online-badge f faic g6">
+                    В сети
+                </AppBadge>
+                <span v-else :class="['student-last-visit-text', { 'is-muted': !row.last_visit }]">
+                    {{ formatLastVisit(row.last_visit, false, 'Никогда') }}
+                </span>
+            </template>
+
+            <template #cell-contract="{ row }">
+                <span :class="{ 'is-muted': row.contract === 'Нет' || !row.contract }">
+                    {{ row.contract ? row.contract : 'Нет' }}
+                </span>
+            </template>
+
+            <template #cell-parents="{ row }">
+                <span class="text-truncate">{{ row.full_name_of_parents }}</span>
+            </template>
+
+            <template #cell-phone="{ row }">
+                <span class="text-truncate">{{ row.phone_number }}</span>
+            </template>
+
+            <template #cell-actions="{ row }">
+                <div class="student-row-actions f faic g12">
+                    <button type="button" class="student-action-link" @click="openChangeStudent(row)">Редактировать</button>
+                    <button type="button" class="student-action-link" @click="confirmResetStudentPassword(row)">Пароль</button>
+                    <button type="button" class="student-action-link is-danger" @click="deleteStudent(row)">Удалить</button>
                 </div>
-                <div
-                    class="table__stock__cell"
-                    :class="[
-                        { non__active: student.contract === 'Нет' },
-                        { non__active: !student.contract }
-                    ]"
-                >
-                    {{ student.contract ? student.contract : 'Нет' }}
-                </div>
-                <div class="table__stock__cell">{{ student.full_name_of_parents }}</div>
-                <div class="table__stock__cell">{{ student.phone_number }}</div>
-                <div class="table__stock__cell f faic g12">
-                    <span class="pointer" @click="openChangeStudent(student)"> Редактировать </span>
-                    <span class="pointer" @click="confirmResetStudentPassword(student)">
-                        Пароль
-                    </span>
-                    <span class="pointer text-red" @click="deleteStudent(student)"> Удалить </span>
-                </div>
-            </div>
-        </StaffDirectoryTable>
+            </template>
+        </AppDataTable>
         <StaffDirectoryMobileList ref="mobileContainer">
             <div class="filtered__mobile f fdc g6">
                 <div class="f g12 fjcsb faic mobile__vertical__gap__540 w-100">
@@ -1030,6 +1009,58 @@ onBeforeUnmount(() => {
     </StaffDirectoryShell>
 </template>
 <style>
+.students-table {
+    min-height: 240px;
+    max-height: 100%;
+}
+
+.students-table .app-data-table__cell {
+    color: var(--interactive-color);
+}
+
+.students-table .app-data-table__cell.is-align-center {
+    justify-content: center;
+}
+
+.students-table .is-muted {
+    color: var(--text-secondary);
+}
+
+.student-name-link,
+.student-action-link,
+.student-index {
+    all: unset;
+    cursor: pointer;
+    color: var(--interactive-color);
+    font: inherit;
+}
+
+.student-name-link {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.student-name-link:hover,
+.student-action-link:hover,
+.student-index:hover {
+    text-decoration: underline;
+}
+
+.student-action-link.is-danger {
+    color: var(--status-danger-text);
+}
+
+.student-row-actions {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.student-sort-mark {
+    font-size: var(--font-size-11);
+}
+
 .group {
     color: var(--blue__white);
 }

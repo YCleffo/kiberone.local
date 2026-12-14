@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
-import AppTable from '@/shared/ui/display/AppTable.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 
 const auditStore = useAuditLogStore()
 
@@ -183,7 +183,7 @@ onMounted(() => {
             </template>
 
             
-            <AppTable variant="activity" class="activity-list f fdc g8">
+            <div class="activity-list f fdc g8">
                 
                 <div class="activity-table-header">
                     <span>Время</span>
@@ -289,30 +289,21 @@ onMounted(() => {
                                 <template #header>
                                     <h4 class="m-0 detail-section-title">Изменения (До / После)</h4>
                                 </template>
-                                <AppTable variant="plain" class="changes-table-wrapper">
-                                    <table class="changes-table w-100">
-                                        <thead>
-                                            <tr>
-                                                <th>Поле</th>
-                                                <th>Было</th>
-                                                <th>Стало</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr v-for="(val, key) in event.changes" :key="key">
-                                                <td class="field-name"><code>{{ key }}</code></td>
-                                                <td class="field-before">
-                                                    {{ val?.before !== null && val?.before !== undefined ? val.before :
-                                                    '—' }}
-                                                </td>
-                                                <td class="field-after">
-                                                    {{ val?.after !== null && val?.after !== undefined ? val.after : '—'
-                                                    }}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </AppTable>
+                                <AppDataTable
+                                    class="activity-changes-table"
+                                    :columns="[
+                                        { key: 'field', label: 'Поле' },
+                                        { key: 'before', label: 'Было' },
+                                        { key: 'after', label: 'Стало' }
+                                    ]"
+                                    :columns-template="'minmax(140px, 1fr) minmax(160px, 1.5fr) minmax(160px, 1.5fr)'"
+                                    :rows="Object.entries(event.changes || {}).map(([key, val]) => ({ key, field: key, before: val?.before, after: val?.after }))"
+                                    :row-key="(row, index) => row.key || index"
+                                >
+                                    <template #cell-field="{ row }"><code>{{ row.field }}</code></template>
+                                    <template #cell-before="{ row }">{{ row.before !== null && row.before !== undefined ? row.before : '—' }}</template>
+                                    <template #cell-after="{ row }">{{ row.after !== null && row.after !== undefined ? row.after : '—' }}</template>
+                                </AppDataTable>
                             </AppCard>
 
                             
@@ -325,7 +316,7 @@ onMounted(() => {
                         </div>
                     </div>
                 </div>
-            </AppTable>
+            </div>
 
             <template v-if="auditStore.totalPages > 1" #footer>
                 <div class="activity-pagination f fjcc faic w-100 py-12">

@@ -10,7 +10,9 @@ import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
-import StaffDirectoryTable from '@/features/staff/components/directory/StaffDirectoryTable.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
+import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import { usePagedData } from '@/shared/lib/composables/usePagination.js'
@@ -146,13 +148,22 @@ modalStore.loadStateFromLocalStorage()
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 
-const columnHeaders = ref([
-    { label: '№', key: null },
-    { label: 'Фамилия Имя', key: 'name' },
-    { label: 'Группа', key: 'group' },
-    { label: 'Дата', key: 'date' },
-    { label: 'Восстановительное', key: null }
-])
+
+const restorativeColumns = [
+    { key: 'index', label: '№', width: 'minmax(44px, 56px)', align: 'center' },
+    { key: 'name', label: 'Фамилия Имя', width: 'minmax(220px, 1.4fr)', sortable: true },
+    { key: 'group', label: 'Группа', width: 'minmax(150px, 0.8fr)', sortable: true },
+    { key: 'date', label: 'Дата', width: 'minmax(170px, 0.85fr)', sortable: true },
+    { key: 'restorative', label: 'Восстановительное', width: 'minmax(180px, 0.85fr)', align: 'center' }
+]
+
+const restorativeColumnsTemplate = restorativeColumns.map((column) => column.width).join(' ')
+
+const { isDirty: isRestorativeDirty, resetDirty: resetRestorativeDirty } = useDirtySnapshot(
+    () => attendanceValues.value,
+    { initialValue: {} }
+)
+useFormSafety(isRestorativeDirty)
 
 const submitRestorative = async () => {
     const formattedAttendance = Object.entries(attendanceValues.value)
@@ -176,6 +187,7 @@ const submitRestorative = async () => {
     attendanceValues.value = Object.fromEntries(
         Object.entries(attendanceValues.value).filter(([, record]) => !savedIds.has(Number(record.id)))
     )
+    resetRestorativeDirty(attendanceValues.value)
     successModalStore.opensuccessModal('Восстановительные сохранены', `Сохранено: ${savedIds.size}`)
 }
 
@@ -265,6 +277,7 @@ onMounted(async () => {
                 }
             ])
         )
+        resetRestorativeDirty(attendanceValues.value)
     } finally {
         isRestorativeLoading.value = false
     }
@@ -288,70 +301,44 @@ onMounted(async () => {
                             placeholder="Поиск по фамилии, имени или группе" class="mobile__vertical__gap__540" />
                         <form v-if="!isRestorativeLoading && mergedAttendance.length > 0"
                             @submit.prevent="confirmSubmitRestorative" class="f fdc g24 table__attendance__form">
-                            <StaffDirectoryTable class="table__grid max__height__scroll scroll" ref="tableGrid">
-                                <div class="table__grid__row">
-                                    <div class="table__grid__cell f g6 sortable" :class="[{ pointer: header.key }]"
-                                        v-for="(header, index) in columnHeaders" :key="'header-' + index"
-                                        @click="sortByColumn(header.key)">
-                                        {{ header.label }}
-                                        <transition name="scale-0">
-                                            <span v-if="sortColumn === header.key">
-                                                {{ sortDirection === 'asc' ? '▲' : '▼' }}
-                                            </span>
-                                        </transition>
+                            <AppDataTable
+                                class="restorative-table"
+                                :columns="restorativeColumns"
+                                :rows="paginatedData"
+                                :columns-template="restorativeColumnsTemplate"
+                                row-key="id"
+                                @header-click="sortByColumn($event.sortable ? $event.key : null)"
+                            >
+                                <template #header="{ column }">
+                                    <span>{{ column.label }}</span>
+                                    <span v-if="sortColumn === column.key" class="restorative-sort-mark">
+                                        {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                                    </span>
+                                </template>
+                                <template #cell-index="{ index }">
+                                    {{ isPaginationEnabled ? (currentPage - 1) * itemsPerPage + index + 1 : index + 1 }}
+                                </template>
+                                <template #cell-name="{ row }">
+                                    <span :class="{ 'is-muted': row.studentStatus === 'Неактивный' || !row.studentStatus }">
+                                        {{ row.first_name + ' ' + row.last_name }}
+                                    </span>
+                                </template>
+                                <template #cell-group="{ row }">{{ getGroupName(row.groupId) }}</template>
+                                <template #cell-date="{ row }">{{ formattedDate(row.lessonDate) }}</template>
+                                <template #cell-restorative="{ row }">
+                                    <div class="f g12 w-100 checkbox__check fjcc">
+                                        <AppCheckbox
+                                            v-if="attendanceValues[row.student_id + '_' + row.lesson_id]"
+                                            :id="`restorative-desktop-${row.student_id}-${row.lesson_id}`"
+                                            class="restorative-checkbox if-center"
+                                            :model-value="attendanceValues[row.student_id + '_' + row.lesson_id].restorative === '1'"
+                                            aria-label="Отметить восстановительное занятие"
+                                            stroke-color="var(--interactive-color)"
+                                            @update:model-value="(value) => (attendanceValues[row.student_id + '_' + row.lesson_id].restorative = value ? '1' : '0')"
+                                        />
                                     </div>
-                                </div>
-                                <div class="table__grid__row" v-for="(student, index) in paginatedData"
-                                    :key="student.id">
-                                    <div class="table__grid__cell" :class="[
-                                        { non__active: student.studentStatus === 'Неактивный' },
-                                        { non__active: !student.studentStatus }
-                                    ]">
-                                        {{
-                                            isPaginationEnabled
-                                                ? (currentPage - 1) * itemsPerPage + index + 1
-                                                : index + 1
-                                        }}
-                                    </div>
-                                    <div class="table__grid__cell" :class="[
-                                        { non__active: student.studentStatus === 'Неактивный' },
-                                        { non__active: !student.studentStatus }
-                                    ]">
-                                        {{ student.first_name + ' ' + student.last_name }}
-                                    </div>
-                                    <div class="table__grid__cell">
-                                        {{ getGroupName(student.groupId) }}
-                                    </div>
-                                    <div class="table__grid__cell">
-                                        {{ formattedDate(student.lessonDate) }}
-                                    </div>
-                                    <div class="table__grid__cell">
-                                        <div class="f g12 w-100 checkbox__check">
-                                            <AppCheckbox v-if="
-                                                attendanceValues[
-                                                student.student_id +
-                                                '_' +
-                                                student.lesson_id
-                                                ]
-                                            " :id="`restorative-desktop-${student.student_id}-${student.lesson_id}`"
-                                                class="restorative-checkbox if-center" :model-value="attendanceValues[
-                                                    student.student_id +
-                                                    '_' +
-                                                    student.lesson_id
-                                                ].restorative === '1'
-                                                    " aria-label="Отметить восстановительное занятие"
-                                                stroke-color="var(--main-color)" @update:model-value="
-                                                    (value) =>
-                                                    (attendanceValues[
-                                                        student.student_id +
-                                                        '_' +
-                                                        student.lesson_id
-                                                    ].restorative = value ? '1' : '0')
-                                                " />
-                                        </div>
-                                    </div>
-                                </div>
-                            </StaffDirectoryTable>
+                                </template>
+                            </AppDataTable>
                             <StaffDirectoryMobileList class="attendance__modile scroll" ref="mobileCont">
                                 <div class="mobile__group__dropdown" v-for="(student, index) in paginatedData"
                                     :key="student.id">
@@ -452,129 +439,15 @@ onMounted(async () => {
     </StaffDirectoryShell>
 </template>
 <style scoped>
-.table__attendance.height__on__time {
-    height: 100%;
-    min-height: 0;
-}
-
-.scroll {
-    border-radius: var(--border-radius-0);
-}
-
-.table__attendance {
-    height: 100%;
-    min-height: 0;
-    min-width: 0;
-    width: 100%;
-}
-
-.table__grid__row:nth-child(1) .table__grid__cell:nth-child(1) span,
-.table__grid__row:nth-child(1) .table__grid__cell:nth-last-child(1) span {
-    display: none;
-}
-
-.table__grid__row {
-    grid-template-columns:
-        minmax(44px, 56px) minmax(220px, 1.4fr) minmax(150px, 0.8fr) minmax(170px, 0.85fr) minmax(180px, 0.85fr);
-    min-width: 100%;
-}
-
-.table__grid {
-    width: 100%;
-    overflow: auto;
-}
-
-.restorative-checkbox {
-    width: 100%;
-    justify-content: center;
-}
-
-.restorative-checkbox :deep(.checkbox-container) {
-    width: 20px;
-    height: 20px;
-}
-
-.restorative-checkbox :deep(.checkbox-container svg) {
-    width: 20px;
-    height: 20px;
-}
-
-
-.scroll__dropdown {
-    overflow-y: auto;
-    border-radius: var(--border-radius-30);
-}
-
-.width__auto {
-    width: auto;
-}
-
-.group {
-    color: var(--blue__white);
-}
-
-.dropdown__button {
-    padding: 0 var(--padding-24);
-}
-
-.mobile__group__dropdown {
-    display: none;
-}
-
-.dropdown__open .dropdown__button {
-    box-shadow: none;
-}
-
-@media all and (max-width: 1440px) {
-    .table__attendance.height__on__time {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .table__attendance {
-        height: 100%;
-        min-height: 0;
-    }
-}
-
-@media all and (max-width: 768px) {
-    .scroll {
-        overflow-y: auto;
-        border-radius: var(--border-radius-30);
-    }
-
-    .table__attendance {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .attendance__modile {
-        max-height: 100%;
-    }
-
-    .max__height__scroll__container {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .full__screen .height__on__time.attendance__modile {
-        max-height: 100% !important;
-        min-height: 0;
-    }
-
-    .table__attendance.height__on__time {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .height__on__time .attendance__modile {
-        max-height: 100% !important;
-        min-height: 0;
-    }
-
-    .full__screen.height__on__time .attendance__modile {
-        max-height: 100% !important;
-        min-height: 0;
-    }
-}
+.table__attendance.height__on__time { height: 100%; min-height: 0; }
+.table__attendance { height: 100%; min-height: 0; min-width: 0; width: 100%; }
+.restorative-table { min-height: 240px; max-height: 100%; }
+.restorative-table .is-muted { color: var(--text-secondary); }
+.restorative-sort-mark { font-size: var(--font-size-11); }
+.restorative-checkbox { width: 100%; justify-content: center; }
+.restorative-checkbox :deep(.checkbox-container) { width: 20px; height: 20px; }
+.restorative-checkbox :deep(.checkbox-container svg) { width: 20px; height: 20px; }
+.scroll__dropdown { overflow-y: auto; border-radius: var(--border-radius-30); }
+.width__auto { width: auto; }
+.group { color: var(--text-primary); }
 </style>

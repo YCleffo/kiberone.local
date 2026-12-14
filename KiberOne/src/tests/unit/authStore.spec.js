@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { createStorageMock, setupTestPinia } from '@/test/helpers'
+import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 
 const mocks = vi.hoisted(() => ({
     routerReplace: vi.fn(),
@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
-    const { createAxiosMock } = await vi.importActual('@/test/helpers')
+    const { createAxiosMock } = await vi.importActual('@/tests/helpers')
     return { default: createAxiosMock() }
 })
 

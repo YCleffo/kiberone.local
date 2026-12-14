@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import apiConfig from '@/apiConfig'
-import { createStorageMock, setupTestPinia } from '@/test/helpers'
+import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 
 import api from '@/shared/lib/http/axios.js'
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
-    const { createAxiosMock } = await vi.importActual('@/test/helpers')
+    const { createAxiosMock } = await vi.importActual('@/tests/helpers')
     return { default: createAxiosMock() }
 })
 

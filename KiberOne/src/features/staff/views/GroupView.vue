@@ -6,7 +6,6 @@ import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
-import StaffDirectoryTable from '@/features/staff/components/directory/StaffDirectoryTable.vue'
 import GroupForm from '@/features/staff/forms/GroupForm.vue'
 import StudentForm from '@/features/student/forms/StudentForm.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
@@ -443,7 +442,7 @@ onMounted(async () => {
                         </div>
                     </div>
 
-                    <StaffDirectoryTable class="students-list-panel max__height__scroll scroll">
+                    <div class="students-list-panel max__height__scroll scroll">
                         <div v-if="paginatedStudents.length > 0" class="group-students-list f fdc g12">
                             <div class="group-students-header">
                                 <span />
@@ -487,7 +486,7 @@ onMounted(async () => {
 
                         <AppEmptyState v-else icon="group" title="В этой группе пока нет учеников"
                             description="Добавьте учеников или отредактируйте состав группы" class="admin-state" />
-                    </StaffDirectoryTable>
+                    </div>
 
                     <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
                 </section>

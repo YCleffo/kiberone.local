@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { setupTestPinia } from '@/test/helpers'
+import { setupTestPinia } from '@/tests/helpers'
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
-    const { createAxiosMock } = await vi.importActual('@/test/helpers')
+    const { createAxiosMock } = await vi.importActual('@/tests/helpers')
     return { default: createAxiosMock() }
 })
 
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import { useAuditLogStore } from '../stores/auditLogStore.js'
+import { useAuditLogStore } from '../../features/staff/stores/auditLogStore.js'
 
 describe('auditLogStore', () => {
     beforeEach(() => {

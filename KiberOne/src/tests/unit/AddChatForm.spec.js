@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import ChatForm from '@/features/chat/forms/ChatForm.vue'
-import { createErrorModalStoreMock, createModalStoreMock } from '@/test/helpers'
+import { createErrorModalStoreMock, createModalStoreMock } from '@/tests/helpers'
 
 const mockPush = vi.fn()
 vi.mock('vue-router', async (importOriginal) => {

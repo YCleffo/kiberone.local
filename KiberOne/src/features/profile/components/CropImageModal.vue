@@ -4,6 +4,7 @@ import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
 import { getFileNameParts } from '@/shared/media/fileHelpers.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 
 const props = defineProps({
     fileObj: {
@@ -83,6 +84,8 @@ const handleSave = () => {
 const isDirty = computed(
     () => tempFileName.value !== parts.base || cropChanged.value
 )
+
+useFormSafety(isDirty)
 
 const closeDirectly = () => emit('close')
 

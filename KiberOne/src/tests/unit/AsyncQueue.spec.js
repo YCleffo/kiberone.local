@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { AsyncQueue } from '../AsyncQueue.js'
+import { AsyncQueue } from '../../shared/lib/queue/AsyncQueue.js'
 
 describe('AsyncQueue', () => {
     it('executes tasks in FIFO order with concurrency 1', async () => {

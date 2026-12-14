@@ -7,7 +7,7 @@ import {
     unwrapApiData,
     isSuccessfulResponse,
     getApiErrorMessage
-} from '../apiHelpers.js'
+} from '../../shared/lib/http/apiHelpers.js'
 
 describe('apiHelpers.js', () => {
     describe('isAxiosResponse', () => {

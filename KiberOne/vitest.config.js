@@ -16,7 +16,7 @@ export default defineConfig((configEnv) => {
             exclude: [...configDefaults.exclude, 'e2e/**'],
             root: fileURLToPath(new URL('./', import.meta.url)),
             execArgv,
-            setupFiles: [fileURLToPath(new URL('./src/test/setup.js', import.meta.url))]
+            setupFiles: [fileURLToPath(new URL('./src/tests/setup.js', import.meta.url))]
         }
     })
 })

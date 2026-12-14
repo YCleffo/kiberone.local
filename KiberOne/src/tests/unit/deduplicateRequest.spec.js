@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import { createDeduplicatedLoader } from '../deduplicateRequest.js'
+import { createDeduplicatedLoader } from '../../features/staff/lib/deduplicateRequest.js'
 
 describe('createDeduplicatedLoader', () => {
     it('caches a successfully loaded empty collection', async () => {

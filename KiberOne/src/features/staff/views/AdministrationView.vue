@@ -1,23 +1,30 @@
 <script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
+import AppBadge from '@/shared/ui/display/AppBadge.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
-import AdminUserRow from '@/features/staff/components/AdminUserRow.vue'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
+import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
+import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
 import { getRoleLabel, isAdminRole, roleMapToDb } from '@/features/auth/lib/roleLabels.js'
-import { useRouter, useRoute } from 'vue-router'
+import api from '@/shared/lib/http/axios.js'
+import apiConfig from '@/apiConfig'
 
 const groupsStore = useGroupsStore()
 const modalStore = useModalStore()
@@ -35,17 +42,16 @@ const adminTabs = [
     { value: 'activity', label: 'Журнал активности' }
 ]
 
-const onAdminTabChange = (val) => {
-    activeAdminTab.value = val
-    if (router && route) {
-        router.replace({ query: { ...route.query, tab: val === 'staff' ? undefined : val } })
-    }
-}
+const staffColumns = [
+    { key: 'staff', label: 'Сотрудник', width: 'minmax(220px, 1.5fr)' },
+    { key: 'email', label: 'Эл. почта / логин', width: 'minmax(200px, 1.2fr)' },
+    { key: 'role', label: 'Роль', width: 'minmax(130px, 0.7fr)' },
+    { key: 'groups', label: 'Группы', width: 'minmax(160px, 1fr)' },
+    { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.9fr)' },
+    { key: 'actions', label: 'Действия', width: '120px', align: 'center' }
+]
 
-const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
-const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
-const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
-
+const staffTableColumns = staffColumns.map((column) => column.width).join(' ')
 const staffList = ref([])
 const studentList = ref([])
 const isLoading = ref(false)
@@ -62,30 +68,28 @@ const roleFilterOptions = [
     { value: 'assistant', label: 'Помощники' }
 ]
 
+const onAdminTabChange = (val) => {
+    activeAdminTab.value = val
+    if (router && route) {
+        router.replace({ query: { ...route.query, tab: val === 'staff' ? undefined : val } })
+    }
+}
+
 const getUserFullName = (user) => {
     const fullName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim()
     return fullName || user?.email || `ID: ${user?.id}`
 }
 
 const getInitials = (user) => {
-    const first = String(user?.first_name || '')
-        .trim()
-        .charAt(0)
-    const last = String(user?.last_name || '')
-        .trim()
-        .charAt(0)
-    const email = String(user?.email || '')
-        .trim()
-        .charAt(0)
+    const first = String(user?.first_name || '').trim().charAt(0)
+    const last = String(user?.last_name || '').trim().charAt(0)
+    const email = String(user?.email || '').trim().charAt(0)
     return `${first}${last}`.trim().toUpperCase() || email.toUpperCase() || '?'
 }
 
 const avatarKey = (type, user) => `${type}:${user?.id}:${user?.avatar || ''}`
-
-const hasAvatar = (type, user) => {
-    return Boolean(user?.avatar) && !failedAvatarIds.value.has(avatarKey(type, user))
-}
-
+const hasAvatar = (type, user) =>
+    Boolean(user?.avatar) && !failedAvatarIds.value.has(avatarKey(type, user))
 const markAvatarFailed = (type, user) => {
     failedAvatarIds.value = new Set([...failedAvatarIds.value, avatarKey(type, user)])
 }
@@ -105,7 +109,7 @@ const normalizeUserGroups = (groups = []) => {
     if (!Array.isArray(groups)) return []
     return groups
         .map((group) => {
-            const id = Number(group?.id ?? group?.group_id ?? group?.group_id)
+            const id = Number(group?.id ?? group?.group_id)
             if (!id) return null
             const sourceGroup = groupsStore.groups.find((item) => Number(item.id) === id)
             return {
@@ -119,24 +123,6 @@ const normalizeUserGroups = (groups = []) => {
 
 const getUserGroups = (user) => normalizeUserGroups(user?.groups || user?.admin_groups || [])
 
-const getRoleCount = (role) => {
-    if (role === 'all') return staffList.value.length
-    if (role === 'admin')
-        return staffList.value.filter((user) => isAdminRole(user.role) || user.isSuperAdmin).length
-    return staffList.value.filter((user) => roleMapToDb(user.role) === role).length
-}
-
-const staffStats = computed(() => {
-    const withGroups = staffList.value.filter((user) => getUserGroups(user).length > 0).length
-
-    return [
-        { label: 'Сотрудники', value: staffList.value.length },
-        { label: 'Ученики', value: studentList.value.length },
-        { label: 'Онлайн', value: onlineStudents.value.length },
-        { label: 'С группами', value: withGroups }
-    ]
-})
-
 const loadStaff = async () => {
     isLoading.value = true
     try {
@@ -144,10 +130,7 @@ const loadStaff = async () => {
             api.get(apiConfig.staffList),
             api.post(apiConfig.adminGroups, {})
         ])
-
-        if (staffResult.status === 'rejected') {
-            throw staffResult.reason
-        }
+        if (staffResult.status === 'rejected') throw staffResult.reason
 
         const staffResponse = staffResult.value
         if (staffResponse.data && staffResponse.data.success) {
@@ -164,15 +147,11 @@ const loadStaff = async () => {
                 acc[adminId].push(group)
                 return acc
             }, {})
-
             staffList.value = staff.map((user) => {
                 const directGroups = normalizeUserGroups(user.groups || user.admin_groups || [])
                 return {
                     ...user,
-                    groups:
-                        directGroups.length > 0
-                            ? directGroups
-                            : linksByAdminId[Number(user.id)] || []
+                    groups: directGroups.length > 0 ? directGroups : linksByAdminId[Number(user.id)] || []
                 }
             })
         }
@@ -194,11 +173,7 @@ const extractStudents = (data) => {
 
 const loadStudentsPresence = async () => {
     try {
-        const response = await api.get(apiConfig.users, {
-            params: {
-                limit: 10000
-            }
-        })
+        const response = await api.get(apiConfig.users, { params: { limit: 10000 } })
         studentList.value = extractStudents(response.data)
     } catch (error) {
         void error
@@ -211,7 +186,6 @@ const parsePresenceTime = (value) => {
     if (Number.isFinite(numericValue)) {
         return numericValue > 1000000000000 ? numericValue : numericValue * 1000
     }
-
     const parsed = new Date(value).getTime()
     return Number.isNaN(parsed) ? 0 : parsed
 }
@@ -222,39 +196,34 @@ const isFreshPresence = (value) => {
 }
 
 const isStudentOnline = (student) => {
-    const socketPresence =
+    const presence =
         chatStore.usersLastVisit?.[student.id] || chatStore.usersLastVisit?.[String(student.id)]
-    if (socketPresence && Object.prototype.hasOwnProperty.call(socketPresence, 'is_online')) {
-        if (!socketPresence.is_online) return false
-        const last_visit = socketPresence.last_visit
-        return !last_visit || isFreshPresence(last_visit)
+    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
+        if (!presence.is_online) return false
+        return !presence.last_visit || isFreshPresence(presence.last_visit)
     }
-
-    const hasOnlineFlag = Boolean(Number(student?.is_online ?? 0))
-    const last_visit = student?.last_visit || student?.last_seen_at || student?.updated_at
-    return hasOnlineFlag && isFreshPresence(last_visit)
+    const lastVisit = student?.last_visit || student?.last_seen_at || student?.updated_at
+    return Boolean(Number(student?.is_online ?? 0)) && isFreshPresence(lastVisit)
 }
 
 const isStaffOnline = (user) => {
     if (!user?.id) return false
-    const socketPresence =
-        chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
-    if (socketPresence && Object.prototype.hasOwnProperty.call(socketPresence, 'is_online')) {
-        if (!socketPresence.is_online) return false
-        const last_visit = socketPresence.last_visit
-        return !last_visit || isFreshPresence(last_visit)
+    const presence = chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
+    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
+        if (!presence.is_online) return false
+        return !presence.last_visit || isFreshPresence(presence.last_visit)
     }
-
-    const hasOnlineFlag = Boolean(Number(user?.online ?? user?.is_online ?? 0))
-    const last_visit = user?.last_visit || user?.last_seen_at || user?.updated_at
-    return hasOnlineFlag && isFreshPresence(last_visit)
+    const lastVisit = user?.last_visit || user?.last_seen_at || user?.updated_at
+    return Boolean(Number(user?.online ?? user?.is_online ?? 0)) && isFreshPresence(lastVisit)
 }
 
 const getStaffLastVisit = (user) => {
-    const socketPresence =
-        chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
-    return socketPresence?.last_visit || user?.last_visit || null
+    const presence = chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
+    return presence?.last_visit || user?.last_visit || null
 }
+
+const formatStaffLastVisit = (user) =>
+    isStaffOnline(user) ? 'В сети' : formatLastVisit(getStaffLastVisit(user), false, 'Никогда')
 
 const onlineStudents = computed(() => studentList.value.filter(isStudentOnline))
 const visibleOnlineStudents = computed(() => onlineStudents.value.slice(0, 8))
@@ -262,25 +231,26 @@ const hiddenOnlineStudentsCount = computed(() =>
     Math.max(0, onlineStudents.value.length - visibleOnlineStudents.value.length)
 )
 
-onMounted(async () => {
-    await groupsStore.loadGroups()
-    await Promise.all([loadStaff(), loadStudentsPresence()])
-
-    presenceRefreshInterval = setInterval(() => {
-        loadStudentsPresence()
-    }, 30000)
-})
-
-onBeforeUnmount(() => {
-    if (presenceRefreshInterval) {
-        clearInterval(presenceRefreshInterval)
-        presenceRefreshInterval = null
+const getRoleCount = (role) => {
+    if (role === 'all') return staffList.value.length
+    if (role === 'admin') {
+        return staffList.value.filter((user) => isAdminRole(user.role) || user.isSuperAdmin).length
     }
+    return staffList.value.filter((user) => roleMapToDb(user.role) === role).length
+}
+
+const staffStats = computed(() => {
+    const withGroups = staffList.value.filter((user) => getUserGroups(user).length > 0).length
+    return [
+        { label: 'Сотрудники', value: staffList.value.length },
+        { label: 'Ученики', value: studentList.value.length },
+        { label: 'Онлайн', value: onlineStudents.value.length },
+        { label: 'С группами', value: withGroups }
+    ]
 })
 
 const filteredStaff = computed(() => {
     const query = searchQuery.value.toLowerCase().trim()
-
     return staffList.value.filter((user) => {
         const roleKey = roleMapToDb(user.role)
         const roleMatches =
@@ -289,14 +259,10 @@ const filteredStaff = computed(() => {
             (activeRoleFilter.value === 'admin' && (isAdminRole(user.role) || user.isSuperAdmin))
         if (!roleMatches) return false
         if (!query) return true
-
         const fullName = getUserFullName(user).toLowerCase()
         const email = (user.email || '').toLowerCase()
         const role = getRoleLabel(user.role).toLowerCase()
-        const groups = getUserGroups(user)
-            .map((group) => group.name)
-            .join(' ')
-            .toLowerCase()
+        const groups = getUserGroups(user).map((group) => group.name).join(' ').toLowerCase()
         return (
             fullName.includes(query) ||
             email.includes(query) ||
@@ -313,11 +279,8 @@ const currentUserIsSuperAdmin = computed(() => {
     )
 })
 
-const canManageStaff = (user) => {
-    return (
-        (currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role)) && !user?.isSuperAdmin
-    )
-}
+const canManageStaff = (user) =>
+    (currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role)) && !user?.isSuperAdmin
 
 const openStaffProfile = (user) => {
     if (!user?.id) return
@@ -326,7 +289,7 @@ const openStaffProfile = (user) => {
 
 const openEditModal = (user) => {
     if (!canManageStaff(user)) {
-        errorModalStore.openErrorModal('Суперадмина может менять только суперадмин.')
+        errorModalStore.openErrorModal('СуперАдмина может менять только суперадмин.')
         return
     }
     modalStore.openModal('Редактирование сотрудника', StaffForm, { user, onSave: loadStaff })
@@ -334,9 +297,7 @@ const openEditModal = (user) => {
 
 const confirmResetPassword = async (user) => {
     if (!canManageStaff(user)) {
-        errorModalStore.openErrorModal(
-            'Суперадмину может выдать временный пароль только суперадмин.'
-        )
+        errorModalStore.openErrorModal('СуперАдмину может выдать временный пароль только суперадмин.')
         return
     }
     await confirmAction({
@@ -355,13 +316,8 @@ const executePasswordReset = async (user) => {
         })
         if (response.data && response.data.success) {
             const tempPassword = response.data.tempPassword
-            successModalStore.opensuccessModal(
-                'Пароль сброшен',
-                'Новый временный пароль сгенерирован.'
-            )
-            modalStore.openModal('Новый пароль', ShowPasswordModal, {
-                generatedPassword: tempPassword
-            })
+            successModalStore.opensuccessModal('Пароль сброшен', 'Новый временный пароль сгенерирован.')
+            modalStore.openModal('Новый пароль', ShowPasswordModal, { generatedPassword: tempPassword })
         } else {
             errorModalStore.openErrorModal('Не удалось сбросить пароль.')
         }
@@ -370,812 +326,401 @@ const executePasswordReset = async (user) => {
         errorModalStore.openErrorModal('Ошибка при сбросе пароля.')
     }
 }
+
+const resetFilters = () => {
+    searchQuery.value = ''
+    activeRoleFilter.value = 'all'
+}
+
+onMounted(async () => {
+    await groupsStore.loadGroups()
+    await Promise.all([loadStaff(), loadStudentsPresence()])
+    presenceRefreshInterval = setInterval(() => { loadStudentsPresence() }, 30000)
+})
+
+onBeforeUnmount(() => {
+    if (presenceRefreshInterval) {
+        clearInterval(presenceRefreshInterval)
+        presenceRefreshInterval = null
+    }
+})
 </script>
 
 <template>
     <div class="admin-page f fdc g24">
         <div class="scroll h-100">
             <div class="max__height__scroll__container h-100 f fdc g24">
-                <div class="f fdc g24 h-100 m__g__6 m_t_6 content-wrapper" :class="[
-                    { width__auto: isMenuOpenRight },
-                    { width__auto: isMenuOpenLeft },
-                    { height__on__time: isHeadersControls },
+                <div class="f fdc g24 h-100 m__g__6 m_t_6 admin-content" :class="[
+                    { width__auto: modalStore.isMenuOpenRight },
+                    { width__auto: modalStore.isMenuOpenLeft },
+                    { height__on__time: modalStore.resolvedHeadersControls },
                     { full__screen: modalStore.isFullScreen }
                 ]">
-                    <div class="admin-navigation-tabs f faic g12 w-100">
-                        <AppTabs
-                            :model-value="activeAdminTab"
-                            :items="adminTabs"
-                            class="admin-tabs"
-                            @update:model-value="onAdminTabChange"
-                        />
-                    </div>
+                    <AppTabs :model-value="activeAdminTab" :items="adminTabs" class="admin-tabs"
+                        @update:model-value="onAdminTabChange" />
 
                     <template v-if="activeAdminTab === 'staff'">
                         <AppStatSummaryGrid :items="staffStats" />
 
-                        <div class="online-panel f fjcsb faic g12">
+                        <section class="admin-online f fjcsb faic g12">
                             <div class="f fdc g4">
                                 <strong>Ученики онлайн</strong>
-                                <span>{{ onlineStudents.length }} из {{ studentList.length }} сейчас в
-                                    сети</span>
+                                <span>{{ onlineStudents.length }} из {{ studentList.length }} сейчас в сети</span>
                             </div>
-                            <div class="online-users-strip f faic g6">
+                            <div class="admin-online__strip f faic g6">
                                 <template v-if="visibleOnlineStudents.length > 0">
                                     <div v-for="student in visibleOnlineStudents" :key="student.id"
-                                        class="online-user-chip f faic g6">
-                                        <AppAvatar
-                                            :src="hasAvatar('student', student) ? student.avatar : ''"
+                                        class="admin-online__chip f faic g6">
+                                        <AppAvatar size="sm" :src="hasAvatar('student', student) ? student.avatar : ''"
                                             :name="getUserFullName(student)"
-                                            wrap-class="online-avatar f faic fjcc"
-                                            @error="markAvatarFailed('student', student)"
-                                        />
+                                            :initials="getInitials(student)"
+                                            @error="markAvatarFailed('student', student)" />
                                         <span>{{ getUserFullName(student) }}</span>
                                     </div>
-                                    <span v-if="hiddenOnlineStudentsCount > 0" class="online-more">
+                                    <span v-if="hiddenOnlineStudentsCount > 0" class="admin-online__more">
                                         +{{ hiddenOnlineStudentsCount }}
                                     </span>
                                 </template>
-                                <span v-else class="online-empty">Сейчас никого нет онлайн</span>
+                                <span v-else class="admin-online__empty">Сейчас никого нет онлайн</span>
                             </div>
-                        </div>
+                        </section>
 
-                        <div class="admin-toolbar f g12 fjcsb faic w-100">
-                            <AppSearchBar
-                                id="administration-users-search"
-                                v-model="searchQuery"
+                        <section class="admin-toolbar f fdc g12 w-100">
+                            <AppSearchBar id="administration-users-search" v-model="searchQuery"
                                 aria-label="Поиск сотрудников администрации"
-                                placeholder="Поиск по имени, почте, роли или группе..."
-                            />
-                            <div class="role-filter f faic g6">
+                                placeholder="Поиск по имени, почте, роли или группе..." />
+                            <div class="admin-filters f faic g6 fw">
                                 <AppButton v-for="option in roleFilterOptions" :key="option.value"
-                                    class="role-filter-btn if faic g6"
-                                    :class="{ active: activeRoleFilter === option.value }"
+                                    variant="secondary" class="admin-filter-btn"
+                                    :class="{ 'is-active': activeRoleFilter === option.value }"
                                     @click="activeRoleFilter = option.value">
                                     <span>{{ option.label }}</span>
-                                    <strong class="if-center">{{ getRoleCount(option.value) }}</strong>
+                                    <strong>{{ getRoleCount(option.value) }}</strong>
                                 </AppButton>
                             </div>
-                        </div>
+                        </section>
 
-                        <AppCard
-                            variant="panel"
-                            padding="sm"
-                            scrollable
-                            class="admin-panel max__height__scroll scroll"
-                            :loading="isLoading"
+                        <AppDataTable class="admin-table" :columns="staffColumns" :rows="filteredStaff"
+                            :columns-template="staffTableColumns" row-key="id" :loading="isLoading"
                             loading-text="Загружаем сотрудников..."
-                            :empty="filteredStaff.length === 0"
-                            empty-icon="search"
+                            :empty="!isLoading && filteredStaff.length === 0"
                             empty-title="Сотрудники не найдены"
-                            empty-description="Попробуйте изменить параметры поиска или сбросить фильтры"
-                        >
-                            <div class="admin-results f fdc g12">
-                                <div class="admin-list-header">
-                                    <span>Сотрудник</span>
-                                    <span>Эл. почта / логин</span>
-                                    <span>Роль</span>
-                                    <span>Группы</span>
-                                    <span>Последний визит</span>
-                                    <span>Действия</span>
+                            empty-description="Попробуйте изменить параметры поиска или сбросить фильтры">
+                            <template #cell-staff="{ row }">
+                                <AppAvatar :src="hasAvatar('staff', row) ? getAvatarUrl(row.avatar) : ''"
+                                    :name="getUserFullName(row)" :initials="getInitials(row)"
+                                    @error="markAvatarFailed('staff', row)" />
+                                <div class="admin-staff-main f fdc">
+                                    <button type="button" class="admin-profile-link"
+                                        @click="openStaffProfile(row)">
+                                        {{ getUserFullName(row) }}
+                                    </button>
+                                    <span class="admin-staff-id">ID: {{ row.id }}</span>
                                 </div>
-
-                                <AdminUserRow v-for="user in filteredStaff" :key="user.id" mode="desktop" :user="user"
-                                    :groups="getUserGroups(user)" :can-manage="canManageStaff(user)"
-                                    :has-avatar="hasAvatar('staff', user)" :avatar-url="getAvatarUrl(user.avatar)"
-                                    :initials="getInitials(user)" :full-name="getUserFullName(user)"
-                                    :role-label="user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role)"
-                                    :role-db-class="user.isSuperAdmin ? 'superadmin' : roleMapToDb(user.role)"
-                                    :is-online="isStaffOnline(user)" :last-visit="getStaffLastVisit(user)"
-                                    @open-profile="openStaffProfile" @edit="openEditModal"
-                                    @reset-password="confirmResetPassword"
-                                    @avatar-error="markAvatarFailed('staff', $event)" />
-
-                                <div class="mobile-list f fdc g12">
-                                    <AdminUserRow v-for="user in filteredStaff" :key="'mob-' + user.id" mode="mobile"
-                                        :user="user" :groups="getUserGroups(user)" :can-manage="canManageStaff(user)"
-                                        :has-avatar="hasAvatar('staff', user)" :avatar-url="getAvatarUrl(user.avatar)"
-                                        :initials="getInitials(user)" :full-name="getUserFullName(user)"
-                                        :role-label="user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role)"
-                                        :role-db-class="user.isSuperAdmin ? 'superadmin' : roleMapToDb(user.role)"
-                                        :is-online="isStaffOnline(user)" :last-visit="getStaffLastVisit(user)"
-                                        @open-profile="openStaffProfile" @edit="openEditModal"
-                                        @reset-password="confirmResetPassword"
-                                        @avatar-error="markAvatarFailed('staff', $event)" />
+                            </template>
+                            <template #cell-email="{ row }">
+                                <span class="admin-email text-truncate">{{ row.email || 'Эл. почта не указана' }}</span>
+                            </template>
+                            <template #cell-role="{ row }">
+                                <AppBadge :variant="row.isSuperAdmin ? 'primary' : roleMapToDb(row.role) === 'admin' ? 'danger' : roleMapToDb(row.role) === 'tutor' ? 'primary' : 'default'">
+                                    {{ row.isSuperAdmin ? 'Суперадмин' : getRoleLabel(row.role) }}
+                                </AppBadge>
+                            </template>
+                            <template #cell-groups="{ row }">
+                                <div class="admin-groups f fw g6">
+                                    <template v-if="getUserGroups(row).length > 0">
+                                        <AppBadge v-for="group in getUserGroups(row)" :key="group.id">
+                                            {{ group.name }}
+                                        </AppBadge>
+                                    </template>
+                                    <span v-else class="admin-muted">Групп нет</span>
                                 </div>
-                            </div>
-
-                            <template #empty-actions>
-                                <AppButton v-if="searchQuery || activeRoleFilter !== 'all'" variant="primary"
-                                    class="h-44 px-24" @click="
-                                        searchQuery = '';
-                                    activeRoleFilter = 'all';
-                                    ">
+                            </template>
+                            <template #cell-last_visit="{ row }">
+                                <AppBadge v-if="isStaffOnline(row)" variant="success" dot>В сети</AppBadge>
+                                <span v-else class="admin-muted">{{ formatStaffLastVisit(row) }}</span>
+                            </template>
+                            <template #cell-actions="{ row }">
+                                <div class="admin-actions f faic fjcc g6">
+                                    <template v-if="canManageStaff(row)">
+                                        <AppButton variant="secondary" class="admin-icon-btn" title="Редактировать"
+                                            aria-label="Редактировать" @click.stop="openEditModal(row)">
+                                            <AppIcon name="edit" size="16" color="var(--interactive-color)" />
+                                        </AppButton>
+                                        <AppButton variant="secondary" class="admin-icon-btn" title="Сбросить пароль"
+                                            aria-label="Сбросить пароль" @click.stop="confirmResetPassword(row)">
+                                            <AppIcon name="settings" size="16" color="var(--interactive-color)" />
+                                        </AppButton>
+                                    </template>
+                                    <span v-else class="admin-muted">Защищён</span>
+                                </div>
+                            </template>
+                            <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
+                                <strong>Сотрудники не найдены</strong>
+                                <span>Попробуйте изменить параметры поиска</span>
+                                <AppButton variant="primary" class="h-44 px-24" @click="resetFilters">
                                     Сбросить фильтры
                                 </AppButton>
                             </template>
-                        </AppCard>
+                        </AppDataTable>
+
+                        <div class="admin-mobile-list f fdc g12">
+                            <article v-for="user in filteredStaff" :key="'mob-' + user.id" class="admin-mobile-card f fdc g12">
+                                <div class="f faic fjcsb g12">
+                                    <div class="f faic g12 min-w-0">
+                                        <AppAvatar size="sm" :src="hasAvatar('staff', user) ? getAvatarUrl(user.avatar) : ''"
+                                            :name="getUserFullName(user)" :initials="getInitials(user)"
+                                            @error="markAvatarFailed('staff', user)" />
+                                        <div class="f fdc min-w-0">
+                                            <button type="button" class="admin-profile-link"
+                                                @click="openStaffProfile(user)">
+                                                {{ getUserFullName(user) }}
+                                            </button>
+                                            <span class="admin-muted text-truncate">{{ user.email || 'Эл. почта не указана' }}</span>
+                                        </div>
+                                    </div>
+                                    <AppBadge :variant="user.isSuperAdmin ? 'primary' : roleMapToDb(user.role) === 'admin' ? 'danger' : roleMapToDb(user.role) === 'tutor' ? 'primary' : 'default'">
+                                        {{ user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role) }}
+                                    </AppBadge>
+                                </div>
+                                <div class="f fdc g6">
+                                    <span class="admin-label">Группы</span>
+                                    <div class="f fw g6">
+                                        <template v-if="getUserGroups(user).length > 0">
+                                            <AppBadge v-for="group in getUserGroups(user)" :key="group.id">
+                                                {{ group.name }}
+                                            </AppBadge>
+                                        </template>
+                                        <span v-else class="admin-muted">Групп нет</span>
+                                    </div>
+                                </div>
+                                <div class="f faic fjcsb g6">
+                                    <span class="admin-label">Последний визит</span>
+                                    <AppBadge v-if="isStaffOnline(user)" variant="success" dot>В сети</AppBadge>
+                                    <span v-else class="admin-muted">{{ formatStaffLastVisit(user) }}</span>
+                                </div>
+                                <div class="f g12">
+                                    <template v-if="canManageStaff(user)">
+                                        <AppButton variant="primary" class="w-100 h-44 f faic fjcc g6"
+                                            @click="openEditModal(user)">
+                                            <AppIcon name="edit" size="16" color="var(--white)" />
+                                            <span>Изменить</span>
+                                        </AppButton>
+                                        <AppButton variant="danger" class="w-100 h-44 f faic fjcc g6"
+                                            @click="confirmResetPassword(user)">
+                                            <AppIcon name="settings" size="16" color="var(--white)" />
+                                            <span>Пароль</span>
+                                        </AppButton>
+                                    </template>
+                                    <span v-else class="admin-muted w-100">Защищён</span>
+                                </div>
+                            </article>
+                        </div>
                     </template>
 
-                    <template v-else-if="activeAdminTab === 'activity'">
-                        <ActivityLogView />
-                    </template>
+                    <ActivityLogView v-else-if="activeAdminTab === 'activity'" />
                 </div>
             </div>
         </div>
     </div>
 </template>
+
 <style scoped>
 .admin-page {
-    color: var(--blue__white);
+    color: var(--text-primary);
     height: 100%;
 }
 
-.content-wrapper {
-    height: 100%;
-    min-height: 0;
-}
-
-.content-wrapper.height__on__time {
+.admin-content {
     height: 100%;
     min-height: 0;
 }
 
-.filter-bar {
-    background-color: var(--surface-primary);
+.admin-online,
+.admin-toolbar,
+.admin-mobile-card {
     border-radius: var(--border-radius-30);
-    padding: var(--padding-12) var(--padding-12);
-    box-shadow: 0 1px 0 0 var(--blue__white) inset;
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
-.search-input-container svg {
-    flex-shrink: 0;
-    margin-right: 6px;
+.admin-online {
+    min-height: 76px;
+    padding: var(--padding-12) var(--padding-16);
 }
 
-.table-container {
-    background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
-    padding: var(--padding-12);
-    box-shadow: 0 1px 0 0 var(--blue__white) inset;
-    height: 100%;
-    overflow-y: auto;
-}
-
-.table__grid {
-    width: 100%;
-}
-
-.table__grid__row {
-    display: grid;
-    grid-template-columns: 2.5fr 2fr 1.5fr 3fr 1.2fr;
-    gap: var(--gap-12);
-    align-items: center;
-    padding: var(--padding-12) var(--padding-12);
-}
-
-.table__grid__row.head-row {
-    font-weight: 700;
-    color: var(--blue__white);
-    opacity: 0.9;
-}
-
-.table__grid__row.data-row {
-    transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.table__grid__row.data-row:hover {
-    background-color: var(--text-secondary);
-}
-
-.table__grid__cell {
-    min-width: 0;
-}
-
-.user-avatar-wrap {
-    width: 38px;
-    height: 38px;
-    border-radius: var(--border-radius-50);
-    overflow: hidden;
-    background-color: var(--interactive-color);
-    flex-shrink: 0;
-    box-shadow: 0 0 0 2px var(--white) inset;
-}
-
-.user-avatar-wrap.small {
-    width: 28px;
-    height: 28px;
-}
-
-.user-avatar {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.user-avatar-fallback {
-    color: var(--white);
-}
-
-.user-name-text {
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--white);
-}
-
-.user-id-text {
-    font-size: 11px;
-    opacity: 0.6;
-}
-
-.role-badge {
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20);
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    display: inline-block;
-}
-
-.role-badge.admin {
-    background-color: var(--status-danger-light-soft);
-    color: var(--status-danger-text);
-}
-
-.role-badge.superadmin {
-    background-color: var(--interactive-color);
-    color: var(--white);
-}
-
-.role-badge.tutor {
-    background-color: var(--accent-cyan-mutted-15);
+.admin-online strong {
+    font-size: var(--font-size-16);
     color: var(--interactive-color);
 }
 
-.role-badge.assistant {
-    background-color: var(--status-success-lime-soft);
-    color: var(--status-success-text);
+.admin-online > div:first-child span,
+.admin-online__empty {
+    font-size: var(--font-size-13);
+    color: var(--text-secondary);
 }
 
-.group-badges-list {
-    max-height: 58px;
-    overflow-y: auto;
-    padding-right: var(--padding-6);
-}
-
-.group-badge {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-6);
-    border-radius: var(--border-radius-12);
-    font-size: 12px;
-    max-width: 100%;
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.no-groups-text {
-    font-size: 12px;
-    color: var(--blue__white);
-    opacity: 0.55;
-}
-
-.protected-staff-note {
-    min-height: 38px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
-    color: var(--blue__white);
-    background-color: var(--main-color-mutted-1);
-    font-size: 12px;
-}
-
-.no-data-msg {
-    padding: var(--padding-24);
-    text-align: center;
-    font-size: 16px;
-    opacity: 0.6;
-}
-
-.custom-overlay-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: var(--overlay-backdrop);
-
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(8px);
-    }
-
-    z-index: 999999;
-}
-
-.modal-card-content {
-    background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
-    padding: var(--padding-24);
-    width: 450px;
-    max-width: 90vw;
-    max-height: 90vh;
-    overflow-y: auto;
-    animation: scaleIn var(--app-transition-speed) var(--motion-ease-emphasized);
-    color: var(--blue__white);
-    box-shadow:
-        0 0 0 1px var(--blue__white-mutted-2) inset,
-        0 20px 50px var(--black-mutted-2);
-}
-
-.modal-card-content.confirmation-dialog {
-    width: 400px;
-}
-
-.modal-card-content.password-display-dialog {
-    width: 420px;
-}
-
-.modal-close-btn {
-    background: var(--transparent);
-    cursor: pointer;
-    padding: var(--padding-6);
-    border-radius: var(--border-radius-50);
-    transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.modal-close-btn:hover {
-    background-color: var(--text-secondary);
-}
-
-.input-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--blue__white);
-    opacity: 0.8;
-}
-
-.select-input {
-    padding: 0 var(--padding-12);
-    background-color: var(--transparent__gray);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
-.select-input option {
-    background-color: var(--interactive-color);
-    color: var(--white);
-}
-
-.groups-checkbox-grid {
-    max-height: 160px;
-    overflow-y: auto;
-    border-radius: var(--border-radius-30);
-    background-color: var(--transparent__gray);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-    padding: var(--padding-12);
-}
-
-.group-checkbox-item {
-    padding: var(--padding-6) var(--padding-12);
-    transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
-    border-radius: var(--border-radius-30);
-    color: var(--blue__white);
-}
-
-.checkbox-visual {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    box-shadow: 0 0 0 2px var(--blue__white);
-    transition:
-        background-color var(--motion-duration-standard) var(--motion-ease-standard),
-        border-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.group-checkbox-item.active .checkbox-visual {
-    background-color: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--white);
-}
-
-.confirm-text {
-    font-size: 15px;
-    line-height: 1.5;
-}
-
-.confirm-warn-text {
-    font-size: 13px;
-    color: var(--status-danger-text);
-    margin-top: 10px;
-}
-
-.desc-text {
-    font-size: 14px;
-    opacity: 0.9;
-}
-
-.warn-text {
-    font-size: 12px;
-    color: var(--status-warning-text);
-    line-height: 1.4;
-}
-
-.mobile-list {
-    display: none;
-}
-
-@media all and (max-width: 1040px) {
-    .table-container {
-        display: none;
-    }
-
-    .mobile-list {
-        display: flex;
-        overflow-y: auto;
-        padding-bottom: var(--padding-24);
-    }
-
-    .mobile-card {
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
-        padding: var(--padding-12);
-        box-shadow: 0 1px 0 0 var(--blue__white) inset;
-    }
-
-    .divider {
-        margin: 0;
-    }
-
-    .label-heading {
-        font-size: 12px;
-        opacity: 0.6;
-    }
-
-    .user-email-text {
-        font-size: 13px;
-        opacity: 0.7;
-    }
-}
-
-@media all and (max-width: 768px) {
-    .content-wrapper {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .content-wrapper.height__on__time {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .max__height__scroll__container {
-        height: 100%;
-        min-height: 0;
-    }
-}
-
-.online-panel {
-    min-height: 76px;
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--surface-primary);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
-.online-panel strong {
-    font-size: 16px;
-}
-
-.online-panel>div:first-child span,
-.online-empty {
-    font-size: 13px;
-    opacity: 0.68;
-}
-
-.online-users-strip {
+.admin-online__strip {
     min-width: 0;
     overflow-x: auto;
     justify-content: flex-end;
 }
 
-.online-user-chip {
+.admin-online__chip {
     flex-shrink: 0;
-    max-width: 190px;
+    max-width: 210px;
     height: 42px;
     padding: var(--padding-6) var(--padding-12) var(--padding-6) var(--padding-6);
     border-radius: var(--border-radius-30);
-    background-color: var(--interactive-color);
-    color: var(--white);
-}
-
-.online-user-chip>span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    font-size: var(--font-size-13);
     font-weight: 600;
 }
 
-.online-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--border-radius-30);
+.admin-online__chip > span {
     overflow: hidden;
-    background-color: var(--surface-raised);
-    color: var(--interactive-color);
-    font-size: 12px;
-    font-weight: 700;
-    box-shadow: 0 0 0 2px var(--white) inset;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.online-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.online-more {
+.admin-online__more {
     flex-shrink: 0;
     height: 34px;
     min-width: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--border-radius-30);
-    background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    background: var(--surface-selected);
+    color: var(--interactive-color);
     padding: 0 var(--padding-12);
+    font-weight: 700;
 }
 
 .admin-toolbar {
-    background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
     padding: var(--padding-12);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
 }
 
-.role-filter {
-    flex-shrink: 0;
-}
-
-.role-filter-btn {
-    align-items: center;
-    gap: var(--gap-6);
-    height: 44px;
-    border-radius: var(--border-radius-30);
+.admin-filter-btn {
+    height: 40px;
     padding: 0 var(--padding-12);
-    background-color: var(--transparent__gray);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    gap: var(--gap-6);
+    border-radius: var(--border-radius-30);
+    background: var(--surface-control);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
-.role-filter-btn strong {
+.admin-filter-btn strong {
     min-width: 24px;
     height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--border-radius-30);
-    background-color: var(--main-color-mutted-1);
-    font-size: 12px;
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    font-size: var(--font-size-12);
 }
 
-.role-filter-btn:hover,
-.role-filter-btn.active {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    box-shadow: 0 0 0 1px var(--main-color) inset;
+.admin-filter-btn.is-active {
+    background: var(--interactive-color);
+    color: var(--text-on-accent);
+    box-shadow: none;
 }
 
-.role-filter-btn:hover strong,
-.role-filter-btn.active strong {
-    background-color: var(--surface-raised);
+.admin-filter-btn.is-active strong {
+    background: var(--surface-primary);
     color: var(--interactive-color);
 }
 
-.admin-panel {
-    height: 100%;
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
+.admin-table {
+    max-height: 100%;
+    min-height: 240px;
 }
 
-.admin-results {
-    min-height: 100%;
-}
-
-.admin-list-header,
-.admin-user-row {
-    display: grid;
-    grid-template-columns: minmax(210px, 1.3fr) minmax(160px, 1fr) minmax(110px, 0.6fr) minmax(180px,
-            1.2fr) minmax(150px, 0.95fr) 106px;
-    gap: var(--gap-12);
-    align-items: center;
-}
-
-.admin-user-row {
-    min-height: 74px;
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--transparent__gray);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-    transition:
-        background-color var(--motion-duration-standard) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-standard) var(--motion-ease-standard),
-        transform var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.admin-user-main {
+.admin-staff-main {
     min-width: 0;
-}
-
-.admin-email-cell {
-    font-size: 15px;
-}
-
-.min-w-0 {
-    min-width: 0;
-}
-
-.admin-user-row .user-name-text,
-.mobile-card .user-name-text {
-    color: var(--blue__white);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.user-id-text,
-.user-email-text,
-.label-heading {
-    color: var(--blue__white);
-    opacity: 0.65;
-}
-
-.avatar-initials {
-    width: 100%;
-    height: 100%;
-    color: var(--white);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0;
-}
-
-.admin-last-visit-cell {
-    font-size: 14px;
-    color: var(--blue__white);
-    min-width: 0;
-}
-
-.online-dot-badge {
-    color: var(--status-success);
-    font-weight: 600;
-    font-size: 13px;
-}
-
-.online-indicator-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--status-success);
-    box-shadow: 0 0 8px var(--status-success);
-    flex-shrink: 0;
-}
-
-.last-visit-text {
-    font-size: 13px;
-    color: var(--blue__white);
-    opacity: 0.9;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.last-visit-text.text-muted {
-    opacity: 0.45;
-}
-
-.admin-mobile-last-visit {
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: 12px;
-    background-color: var(--text-secondary);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-06);
-}
-
-.admin-state {
-    min-height: 260px;
-    color: var(--blue__white);
-    text-align: center;
-}
-
-.admin-state span {
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.mobile-card {
-    background-color: var(--transparent__gray);
-    color: var(--blue__white);
-    border-radius: var(--border-radius-30);
-    padding: var(--padding-12);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
-.modal-header-row h3 {
-    font-size: 20px;
-}
-
-.group-checkbox-item:hover,
-.group-checkbox-item.active {
-    background-color: var(--interactive-color);
-    color: var(--white);
-}
-
-.group-checkbox-item.active .checkbox-visual :deep(path) {
-    stroke: var(--interactive-color);
-}
-
-@media all and (max-width: 1380px) {
-    .admin-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .role-filter {
-        overflow-x: auto;
-        padding-bottom: var(--padding-6);
-    }
-}
-
-@media all and (max-width: 1040px) {
-    .admin-summary-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .online-panel {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .online-users-strip {
-        justify-content: flex-start;
-    }
-
-    .admin-list-header,
-    .admin-user-row {
-        display: none;
-    }
-}
-
-@media all and (max-width: 768px) {
-    .admin-page {
-        gap: var(--gap-12);
-    }
-
-    .role-filter-btn {
-        height: 40px;
-        padding: 0 var(--padding-12);
-    }
-
-    .admin-panel {
-        padding: var(--padding-12);
-    }
-
-    .mobile-card .role-badge {
-        flex-shrink: 0;
-    }
+    align-items: flex-start;
 }
 
 .admin-profile-link {
+    all: unset;
+    cursor: pointer;
     max-width: 100%;
-    padding: 0;
-    background: var(--transparent);
-    color: var(--blue__white);
-    font: inherit;
-    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--interactive-color);
+    font-size: var(--font-size-15);
+    font-weight: 700;
+    line-height: 1.25;
 }
 
-.admin-profile-link:hover {
+.admin-profile-link:hover,
+.admin-profile-link:focus-visible {
+    text-decoration: underline;
+}
+
+.admin-staff-id {
+    font-size: var(--font-size-12);
+    color: var(--text-secondary);
+}
+
+.admin-email {
     color: var(--interactive-color);
+}
+
+.admin-muted {
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+}
+
+.admin-groups {
+    max-height: 58px;
+    overflow: hidden;
+}
+
+.admin-actions {
+    width: 100%;
+}
+
+.admin-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: var(--border-radius-30);
+    background: var(--surface-control);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+}
+
+.admin-mobile-list {
+    display: none;
+}
+
+.admin-mobile-card {
+    padding: var(--padding-12);
+}
+
+.admin-label {
+    font-size: var(--font-size-12);
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+@media all and (max-width: 1040px) {
+    .admin-table {
+        display: none;
+    }
+
+    .admin-mobile-list {
+        display: flex;
+        overflow-y: auto;
+        padding-bottom: var(--padding-24);
+    }
 }
 </style>

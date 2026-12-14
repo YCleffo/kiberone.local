@@ -1,4 +1,5 @@
 <script setup>
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
@@ -199,6 +200,21 @@ const columnWidthsView = ref([
 const gridColumnsView = computed(() =>
     columnWidthsView.value.map((w) => `minmax(${w}, 40px)`).join(' ')
 )
+
+const viewHistoryColumns = [
+    { key: 'index', label: '№', width: 'minmax(44px, 56px)', align: 'center' },
+    { key: 'date', label: 'Дата', width: 'minmax(130px, 1fr)', sortable: true },
+    { key: 'present', label: 'Присутствовал', width: 'minmax(130px, 1fr)', sortable: true },
+    { key: 'cyberon', label: 'Кибероны', width: 'minmax(100px, 0.8fr)', sortable: true },
+    { key: 'typed_word', label: 'Слов', width: 'minmax(90px, 0.7fr)', sortable: true },
+    { key: 'speed', label: 'Скорость', width: 'minmax(100px, 0.8fr)', sortable: true },
+    { key: 'accuracy', label: 'Точность', width: 'minmax(110px, 0.8fr)', sortable: true },
+    { key: 'typing_time', label: 'Время', width: 'minmax(100px, 0.8fr)', sortable: true },
+    { key: 'typing_typed', label: 'Символы', width: 'minmax(100px, 0.8fr)', sortable: true },
+    { key: 'trainerName', label: 'Тренажёр', width: 'minmax(140px, 1fr)', sortable: true }
+]
+
+const viewHistoryRowClass = (row) => ({ 'absent-row': !row.present })
 
 watch(gridColumnsView, (newVal) => {
     document.documentElement.style.setProperty('--grid-columns', newVal)
@@ -457,108 +473,61 @@ onMounted(async () => {
     <div class="student-profile-container f fdc">
         <AppTabs v-model="activeTab" :items="studentTabs" class="student-tabs f g24" />
 
-        <div v-if="activeTab === 'history'" class="table__stock scroll">
-            <div class="table__stock__row header" :style="{ gridTemplateColumns: gridColumnsView }">
-                <div class="table__stock__cell">№</div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('date')">
-                    Дата
-                    <span v-if="attendanceSortColumn === 'date'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('present')">
-                    Присутствовал
-                    <span v-if="attendanceSortColumn === 'present'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('cyberon')">
-                    Кибероны
-                    <span v-if="attendanceSortColumn === 'cyberon'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('typed_word')">
-                    Слов
-                    <span v-if="attendanceSortColumn === 'typed_word'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('speed')">
-                    Скорость
-                    <span v-if="attendanceSortColumn === 'speed'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('accuracy')">
-                    Точность
-                    <span v-if="attendanceSortColumn === 'accuracy'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('typing_time')">
-                    Время
-                    <span v-if="attendanceSortColumn === 'typing_time'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('typing_typed')">
-                    Символы
-                    <span v-if="attendanceSortColumn === 'typing_typed'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-                <div class="table__stock__cell pointer" @click="sortAttendanceBy('trainerName')">
-                    Тренажёр
-                    <span v-if="attendanceSortColumn === 'trainerName'">{{
-                        attendanceSortDirection === 'asc' ? '▲' : '▼'
-                        }}</span>
-                </div>
-            </div>
-
-            <div v-for="(att, idx) in filteredAttendance" :key="att.rowKey || idx" class="table__stock__row"
-                :class="{ 'absent-row': !att.present }" :style="{ gridTemplateColumns: gridColumnsView }">
-                <div class="table__stock__cell">{{ idx + 1 }}</div>
-                <div class="table__stock__cell">{{ formatDate(att.date) }}</div>
-                <div class="table__stock__cell">
-                    <AppBadge :variant="att.present ? 'success' : 'danger'" size="sm">
-                        {{ att.present ? 'Был' : 'Не был' }}
+        <div v-if="activeTab === 'history'" class="view-history-table">
+            <AppDataTable
+                :columns="viewHistoryColumns"
+                :rows="filteredAttendance"
+                :columns-template="gridColumnsView"
+                :row-key="(row, index) => row.rowKey || index"
+                :row-class="viewHistoryRowClass"
+                :empty="filteredAttendance.length === 0"
+                empty-title="Нет посещений"
+                @header-click="sortAttendanceBy($event.sortable ? $event.key : null)"
+            >
+                <template #header="{ column }">
+                    <span>{{ column.label }}</span>
+                    <span v-if="attendanceSortColumn === column.key" class="view-sort-mark">
+                        {{ attendanceSortDirection === 'asc' ? '▲' : '▼' }}
+                    </span>
+                </template>
+                <template #cell-index="{ index }">{{ index + 1 }}</template>
+                <template #cell-date="{ row }">{{ formatDate(row.date) }}</template>
+                <template #cell-present="{ row }">
+                    <AppBadge :variant="row.present ? 'success' : 'danger'" size="sm">
+                        {{ row.present ? 'Был' : 'Не был' }}
                     </AppBadge>
-                </div>
-                <div class="table__stock__cell">{{ att.cyberon || '---' }}</div>
-                <div class="table__stock__cell">{{ att.typed_word || '---' }}</div>
-                <div class="table__stock__cell">{{ att.typing_speed || '---' }}</div>
-                <div class="table__stock__cell">{{ att.typing_accuracy || '---' }}</div>
-                <div class="table__stock__cell">{{ att.typing_time || '---' }}</div>
-                <div class="table__stock__cell">{{ att.typing_typed || '---' }}</div>
-                <div class="table__stock__cell">{{ getTrainerLabel(att.selected_trainer) }}</div>
-            </div>
+                </template>
+                <template #cell-cyberon="{ row }">{{ row.cyberon || '---' }}</template>
+                <template #cell-typed_word="{ row }">{{ row.typed_word || '---' }}</template>
+                <template #cell-speed="{ row }">{{ row.typing_speed || '---' }}</template>
+                <template #cell-accuracy="{ row }">{{ row.typing_accuracy || '---' }}</template>
+                <template #cell-typing_time="{ row }">{{ row.typing_time || '---' }}</template>
+                <template #cell-typing_typed="{ row }">{{ row.typing_typed || '---' }}</template>
+                <template #cell-trainerName="{ row }">{{ getTrainerLabel(row.selected_trainer) }}</template>
+            </AppDataTable>
 
-            <div v-if="filteredAttendance.length === 0" class="table__stock__row"
-                :style="{ gridTemplateColumns: gridColumnsView }">
-                <div class="table__stock__cell all__colums__grid no-shadow">Нет посещений</div>
-            </div>
-
-            <div v-else class="table__stock__row summary" :style="{ gridTemplateColumns: gridColumnsView }">
-                <div class="table__stock__cell" />
-                <div class="table__stock__cell">Итого</div>
-                <div class="table__stock__cell">
+            <AppDataTable
+                v-if="filteredAttendance.length > 0"
+                class="view-history-summary"
+                :columns="viewHistoryColumns"
+                :rows="[{}]"
+                :columns-template="gridColumnsView"
+                row-key="summary"
+            >
+                <template #cell-index>Итого</template>
+                <template #cell-date></template>
+                <template #cell-present>
                     <AppBadge variant="success" size="sm">Был {{ totalPresent }}</AppBadge>
                     <AppBadge variant="danger" size="sm">Не был {{ totalAbsent }}</AppBadge>
-                </div>
-                <div class="table__stock__cell">{{ totalCyberon }}</div>
-                <div class="table__stock__cell">{{ bestDayTypedWord ?? '—' }}</div>
-                <div class="table__stock__cell">
-                    {{ bestDaySpeed ? bestDaySpeed + ' (' + bestDayTrainer + ')' : '—' }}
-                </div>
-                <div class="table__stock__cell">{{ bestDayAccuracy ?? '—' }}</div>
-                <div class="table__stock__cell">{{ bestDayTime ?? '—' }}</div>
-                <div class="table__stock__cell">{{ bestDayTyped ?? '—' }}</div>
-                <div class="table__stock__cell">
-                    Рекорд:
-                    {{ bestDaySpeed ? bestDaySpeed + ' зн/мин (' + bestDayTrainer + ')' : '—' }}
-                </div>
-            </div>
+                </template>
+                <template #cell-cyberon>{{ totalCyberon }}</template>
+                <template #cell-typed_word>{{ bestDayTypedWord ?? '—' }}</template>
+                <template #cell-speed>{{ bestDaySpeed ? bestDaySpeed + ' (' + bestDayTrainer + ')' : '—' }}</template>
+                <template #cell-accuracy>{{ bestDayAccuracy ?? '—' }}</template>
+                <template #cell-typing_time>{{ bestDayTime ?? '—' }}</template>
+                <template #cell-typing_typed>{{ bestDayTyped ?? '—' }}</template>
+                <template #cell-trainerName>Рекорд: {{ bestDaySpeed ? bestDaySpeed + ' зн/мин (' + bestDayTrainer + ')' : '—' }}</template>
+            </AppDataTable>
         </div>
 
         <div v-else-if="activeTab === 'charts'" class="charts-tab f fdc falis">
@@ -958,4 +927,8 @@ onMounted(async () => {
         position: static;
     }
 }
+.view-history-table { display: flex; flex-direction: column; gap: var(--gap-12); min-width: 0; }
+.view-history-table :deep(.app-data-table) { min-width: max-content; }
+.view-history-summary :deep(.app-data-table__cell) { font-weight: 700; }
+.view-sort-mark { font-size: var(--font-size-11); }
 </style>

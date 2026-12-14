@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeRouterBase } from '../index'
+import { normalizeRouterBase } from '../../app/router/index'
 
 describe('normalizeRouterBase', () => {
     it('falls back to root for undefined-like values', () => {

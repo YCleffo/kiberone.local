@@ -5,6 +5,8 @@ import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
+import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
+import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 
 const errorModalStore = useErrorModalStore()
 
@@ -26,6 +28,14 @@ const form = ref({
 
 const confirmPassword = ref('')
 const isPendingScreen = ref(false)
+
+const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } = useDirtySnapshot(() => ({
+    form: form.value,
+    confirmPassword: confirmPassword.value,
+    linkMethod: linkMethod.value,
+    searchQuery: searchQuery.value
+}))
+useFormSafety(isParentRegisterDirty)
 
 const linkMethod = ref('code') // 'code', 'search', 'skip'
 const searchQuery = ref('')
@@ -94,6 +104,7 @@ const handleRegister = async () => {
         const payload = data?.data || data
 
         if (data.success) {
+            resetParentRegisterDirty({ form: form.value, confirmPassword: confirmPassword.value, linkMethod: linkMethod.value, searchQuery: searchQuery.value })
             isPendingScreen.value = true
         } else {
             errorModalStore.openErrorModal(

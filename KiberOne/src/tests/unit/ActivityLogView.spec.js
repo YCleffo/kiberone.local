@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { setupTestPinia } from '@/test/helpers'
+import { setupTestPinia } from '@/tests/helpers'
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
-    const { createAxiosMock } = await vi.importActual('@/test/helpers')
+    const { createAxiosMock } = await vi.importActual('@/tests/helpers')
     return { default: createAxiosMock() }
 })
 

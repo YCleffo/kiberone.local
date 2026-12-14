@@ -5,7 +5,7 @@ import {
     scrollInputIntoView,
     setupVirtualKeyboard,
     useVirtualKeyboard
-} from '../viewportKeyboardPlugin.js'
+} from '../../shared/lib/plugins/viewportKeyboardPlugin.js'
 
 describe('viewportKeyboardPlugin', () => {
     describe('isEditableElement', () => {

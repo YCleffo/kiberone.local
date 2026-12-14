@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+
+const columns = [
+    { key: 'name', label: 'Имя' },
+    { key: 'email', label: 'Почта' }
+]
+
+describe('AppDataTable', () => {
+    it('renders unified rows, custom cell slots and emits header clicks', async () => {
+        const wrapper = mount(AppDataTable, {
+            props: {
+                columns,
+                rows: [
+                    { id: 1, name: 'Иван', email: 'ivan@example.com' },
+                    { id: 2, name: 'Пётр', email: 'petr@example.com' }
+                ]
+            },
+            slots: {
+                'cell-name': '<template #cell-name="{ row }"><strong class="custom-name">{{ row.name }}</strong></template>'
+            }
+        })
+
+        expect(wrapper.findAll('.app-data-table__row')).toHaveLength(3)
+        expect(wrapper.find('.custom-name').text()).toBe('Иван')
+        await wrapper.find('.app-data-table__cell--head').trigger('click')
+        expect(wrapper.emitted('header-click')[0][0].key).toBe('name')
+    })
+
+    it('shows empty state and applies crosshair classes on hover', async () => {
+        const wrapper = mount(AppDataTable, {
+            props: { columns, rows: [], emptyTitle: 'Пусто' }
+        })
+        expect(wrapper.text()).toContain('Пусто')
+
+        const filled = mount(AppDataTable, {
+            props: { columns, rows: [{ id: 1, name: 'A', email: 'a@b.c' }] }
+        })
+        const row = filled.find('.app-data-table__row:not(.app-data-table__row--head)')
+        await row.trigger('mouseenter')
+        const cells = filled.findAll('.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell')
+        await cells[0].trigger('mouseenter')
+        expect(cells[0].classes()).toContain('is-crosshair')
+    })
+})

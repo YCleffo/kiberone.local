@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
-    const { createAxiosMock } = await vi.importActual('@/test/helpers')
+    const { createAxiosMock } = await vi.importActual('@/tests/helpers')
     return { default: createAxiosMock() }
 })
 

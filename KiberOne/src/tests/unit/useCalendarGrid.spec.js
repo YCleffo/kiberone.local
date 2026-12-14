@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { useCalendarGrid } from '../composables/useCalendarGrid.js'
+import { useCalendarGrid } from '../../shared/ui/date-picker/composables/useCalendarGrid.js'
 
 describe('useCalendarGrid', () => {
     it('initializes with the given initialDate or defaults to today', () => {

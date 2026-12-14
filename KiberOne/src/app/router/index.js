@@ -36,6 +36,8 @@ const StaffProfileView = () => import('@/features/profile/views/StaffProfileView
 const LegalDocumentsView = () => import('@/features/legal/views/LegalDocumentsView.vue')
 // const VibrationTestView = () => import('@/features/settings/views/VibrationTestView.vue')
 
+import { hasUnsavedChanges, confirmDiscardUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
+
 const routes = [
     {
         path: '/privacy-policy',
@@ -330,7 +332,13 @@ const router = createRouter({
 })
 
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
+    const isRealNavigation = Boolean(from && from.name && to.name && (to.fullPath !== from.fullPath))
+    if (isRealNavigation && hasUnsavedChanges()) {
+        const confirmed = await confirmDiscardUnsavedChanges()
+        if (!confirmed) return false
+    }
+
     if (to.name === 'login') {
         const authStore = useAuthStore()
         const userStore = useUserStore()

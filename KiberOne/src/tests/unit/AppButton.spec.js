@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import AppButton from '../AppButton.vue'
+import AppButton from '../../shared/ui/actions/AppButton.vue'
 
 const mountButton = (props = {}, slots = {}) =>
     mount(AppButton, {

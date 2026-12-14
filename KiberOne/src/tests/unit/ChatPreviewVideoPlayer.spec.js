@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import ChatPreviewVideoPlayer from '../ChatPreviewVideoPlayer.vue'
+import ChatPreviewVideoPlayer from '../../features/media/components/video/ChatPreviewVideoPlayer.vue'
 
 const sourceUrl = 'https://storage.kiberone.local/files/chat/video.mp4?download=1#preview'
 

@@ -6,7 +6,7 @@ import {
     createModalStoreMock,
     createRouterMock,
     createSuccessModalStoreMock
-} from '@/test/helpers'
+} from '@/tests/helpers'
 
 const mocks = {
     chatStore: {

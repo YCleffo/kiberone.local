@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createStorageMock } from '@/test/helpers'
+import { createStorageMock } from '@/tests/helpers'
 
 const mockState = vi.hoisted(() => {
     const state = {
@@ -69,7 +69,7 @@ describe('axios auth interceptors', () => {
         mockState.openErrorModal.mockClear()
         mockState.create.mockClear()
         mockState.create.mockReturnValue(mockState.instance)
-        await import('../axios')
+        await import('../../shared/lib/http/axios')
     })
 
     it('attaches bearer from authStore instead of localStorage', () => {
