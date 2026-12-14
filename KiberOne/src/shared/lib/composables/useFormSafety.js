@@ -21,11 +21,12 @@ export function useFormSafety(isDirty, customBeforeClose = null) {
     const checkSafety = (onConfirm, onCancel = null) => {
         if (readDirty()) {
             confirmAction({
-                title: 'Несохраненные изменения',
+                title: 'Несохранённые изменения',
                 message:
-                    'У вас есть несохраненные изменения. Вы уверены, что хотите выйти без сохранения?',
+                    'У вас есть несохранённые изменения. Вы уверены, что хотите выйти без сохранения?',
                 variant: 'warning',
                 confirmText: 'Выйти',
+                cancelText: 'Остаться',
                 action: () => {
                     onConfirm()
                 }
@@ -47,11 +48,12 @@ export function useFormSafety(isDirty, customBeforeClose = null) {
         }
         if (readDirty()) {
             confirmAction({
-                title: 'Несохраненные изменения',
+                title: 'Несохранённые изменения',
                 message:
-                    'У вас есть несохраненные изменения. Вы уверены, что хотите закрыть окно?',
+                    'У вас есть несохранённые изменения. Вы уверены, что хотите закрыть окно?',
                 variant: 'warning',
                 confirmText: 'Закрыть',
+                cancelText: 'Остаться',
                 action: () => {
                     modalStore.resetBeforeClose()
                     modalStore.closeModal()

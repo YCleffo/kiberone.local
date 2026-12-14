@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use InvalidArgumentException;
 use yii\db\ActiveRecord;
 
 /**
@@ -45,6 +46,13 @@ class AccountSettings extends ActiveRecord
         ];
     }
 
+    public function beforeSave($insert)
+    {
+        $this->payload_json = $this->normalizePayloadForStorage($this->payload_json);
+
+        return parent::beforeSave($insert);
+    }
+
     public function getPayload(): array
     {
         if (is_array($this->payload_json)) {
@@ -66,5 +74,41 @@ class AccountSettings extends ActiveRecord
     {
         $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $this->payload_json = $encoded;
+    }
+
+    /**
+     * MySQL JSON columns are wrapped into yii\db\JsonExpression by Yii, which
+     * encodes strings as JSON strings (double encoding). Convert the payload
+     * to an array/object before saving so MySQL stores a real JSON object.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    private function normalizePayloadForStorage($value)
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
+                throw new InvalidArgumentException('Некорректный JSON настроек.');
+            }
+            while (is_string($decoded)) {
+                $next = json_decode($decoded, true);
+                if ($next === null && json_last_error() !== JSON_ERROR_NONE) {
+                    throw new InvalidArgumentException('Некорректный JSON настроек.');
+                }
+                $decoded = $next;
+            }
+            $value = $decoded;
+        }
+
+        if (is_array($value)) {
+            return array_is_list($value) ? (object)$value : $value;
+        }
+
+        if ($value instanceof \stdClass) {
+            return $value;
+        }
+
+        throw new InvalidArgumentException('Настройки должны быть JSON-объектом.');
     }
 }

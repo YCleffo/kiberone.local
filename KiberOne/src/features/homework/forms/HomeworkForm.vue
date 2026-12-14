@@ -31,6 +31,14 @@ const props = defineProps({
     group_id: {
         type: [String, Number],
         default: null
+    },
+    group_module_id: {
+        type: [String, Number],
+        default: null
+    },
+    onCreated: {
+        type: Function,
+        default: null
     }
 })
 
@@ -43,7 +51,7 @@ const errorModalStore = useErrorModalStore()
 
 // Cascading selectors if lesson_id is not passed directly
 const selectedGroupId = ref(props.group_id || modalStore.params?.group_id || null)
-const selectedGroupModuleId = ref(null)
+const selectedGroupModuleId = ref(props.group_module_id || modalStore.params?.group_module_id || null)
 const selectedLessonId = ref(props.lesson_id || modalStore.params?.lesson_id || null)
 
 const newHw = ref({
@@ -226,6 +234,9 @@ const { isLoading: isUploading, execute: executeSubmitHomework } = useAsyncActio
 
         if (success) {
             resetDirty()
+            if (typeof props.onCreated === 'function') {
+                await props.onCreated()
+            }
             modalStore.resetBeforeClose()
             modalStore.closeModal()
         }
@@ -284,7 +295,10 @@ onMounted(async () => {
         if (selectedGroupId.value && !props.lesson_id) {
             const gms = await groupModulesStore.loadGroupModules(selectedGroupId.value)
             if (gms && gms.length > 0) {
-                const active = gms.find((m) => m.status === 'active') || gms[0]
+                const preselected = selectedGroupModuleId.value
+                    ? gms.find((m) => Number(m.id) === Number(selectedGroupModuleId.value))
+                    : null
+                const active = preselected || gms.find((m) => m.status === 'active') || gms[0]
                 selectedGroupModuleId.value = active.id
                 const lessons = await lessonsStore.loadLessons(active.id)
                 if (lessons && lessons.length > 0) {
@@ -345,6 +359,12 @@ onBeforeUnmount(() => {
                     :options="optionsLessons"
                     :searchable="false"
                 />
+                <div
+                    v-if="selectedGroupModuleId && optionsLessons.length === 0"
+                    class="p-12 br-8 bg-subtle text-muted f-s-13"
+                >
+                    В выбранном модуле ещё нет занятий. Создайте занятие во вкладке «Модули» или через посещаемость.
+                </div>
             </template>
 
             <AppInput

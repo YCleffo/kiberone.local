@@ -9,6 +9,7 @@
         :required="required"
         :minlength="minlength"
         :label="newPasswordLabel"
+        :error="newPasswordError"
         class="restore-field"
         @update:model-value="emit('update:newPassword', $event)"
     />
@@ -23,6 +24,7 @@
         :required="required"
         :minlength="minlength"
         :label="confirmPasswordLabel"
+        :error="confirmPasswordError"
         class="restore-field"
         @update:model-value="emit('update:confirmPassword', $event)"
     />
@@ -64,11 +66,11 @@ defineProps({
     },
     newPasswordPlaceholder: {
         type: String,
-        default: 'Минимум 8 символов'
+        default: '***'
     },
     confirmPasswordPlaceholder: {
         type: String,
-        default: ''
+        default: '***'
     },
     minlength: {
         type: [Number, String],
@@ -81,6 +83,14 @@ defineProps({
     autocomplete: {
         type: String,
         default: 'new-password'
+    },
+    newPasswordError: {
+        type: String,
+        default: ''
+    },
+    confirmPasswordError: {
+        type: String,
+        default: ''
     }
 })
 

@@ -4,9 +4,110 @@ import { ref, onMounted, computed, watch } from 'vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import { useAuthStore } from '@/app/stores/authStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
+import api from '@/shared/lib/http/axios.js'
+import apiConfig from '@/apiConfig'
+import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
+import { isPlaceholderEmail } from '@/shared/lib/email.js'
 
 const studentDirectoryStore = useStudentDirectoryStore()
 const attendanceStore = useAttendanceStore()
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const errorModalStore = useErrorModalStore()
+
+const currentStudent = computed(() => studentDirectoryStore.currentStudent)
+const currentStudentName = computed(() => {
+    const student = currentStudent.value
+    return (
+        `${student?.first_name || ''} ${student?.last_name || ''}`.trim() ||
+        `ID: ${student?.id || ''}`
+    )
+})
+const currentStudentIsPlaceholder = computed(() => isPlaceholderEmail(currentStudent.value?.email))
+const canIssueTemporaryPassword = computed(
+    () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
+)
+const isIssuingPassword = ref(false)
+
+const executeIssueTemporaryPassword = async () => {
+    const student = currentStudent.value
+    if (!student?.id) return
+    try {
+        const response = await api.post(apiConfig.resetAccountPassword, {
+            id: student.id,
+            actor_type: 'student'
+        })
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success) {
+            const tempPassword = payload.tempPassword || responseData.tempPassword
+            if (!tempPassword) {
+                errorModalStore.openErrorModal('Не удалось сбросить пароль.')
+                return
+            }
+            const login =
+                payload.login ||
+                payload.email ||
+                responseData.login ||
+                responseData.email ||
+                student.email ||
+                ''
+            const placeholderEmail = Boolean(
+                payload.placeholderEmail ??
+                    responseData.placeholderEmail ??
+                    isPlaceholderEmail(login)
+            )
+            modalStore.openModal('Временный пароль', TempPasswordModal, {
+                studentName: currentStudentName.value,
+                login,
+                tempPassword,
+                emailed: Boolean(payload.emailed ?? responseData.emailed),
+                mustChangePassword: Boolean(
+                    payload.mustChangePassword ?? responseData.mustChangePassword ?? true
+                ),
+                placeholderEmail,
+                message: payload.message || responseData.message || ''
+            })
+            return
+        }
+        errorModalStore.openErrorModal(
+            responseData?.error?.message ||
+                responseData?.message ||
+                'Не удалось сбросить пароль.'
+        )
+    } catch (error) {
+        errorModalStore.openErrorModal(
+            error?._normalizedMessage ||
+                error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
+                'Ошибка при сбросе пароля.'
+        )
+    }
+}
+
+const issueTemporaryPassword = async () => {
+    if (!currentStudent.value?.id || isIssuingPassword.value) return
+    await confirmAction({
+        message: `Выдать временный пароль ученику ${currentStudentName.value}? Все текущие сессии будут завершены, при входе ученик должен будет сменить временный пароль.`,
+        action: async () => {
+            if (isIssuingPassword.value) return
+            isIssuingPassword.value = true
+            try {
+                await executeIssueTemporaryPassword()
+            } finally {
+                isIssuingPassword.value = false
+            }
+        }
+    })
+}
 
 const searchQuery = ref('')
 const attendanceSortColumn = ref('date')
@@ -471,6 +572,31 @@ onMounted(async () => {
 
 <template>
     <div class="student-profile-container f fdc">
+        <div class="student-profile-info f faic fjcsb g12 fwrap">
+            <div class="f fdc g6">
+                <span class="student-profile-email">
+                    {{ currentStudent?.email || 'Эл. почта не указана' }}
+                </span>
+                <AppBadge
+                    v-if="currentStudentIsPlaceholder"
+                    variant="warning"
+                    size="sm"
+                >
+                    Email-заглушка
+                </AppBadge>
+            </div>
+            <AppButton
+                v-if="canIssueTemporaryPassword && currentStudent?.id"
+                variant="primary"
+                class="h-44 px-24"
+                :loading="isIssuingPassword"
+                :disabled="isIssuingPassword"
+                @click="issueTemporaryPassword"
+            >
+                Выдать временный пароль
+            </AppButton>
+        </div>
+
         <AppTabs v-model="activeTab" :items="studentTabs" class="student-tabs f g24" />
 
         <div v-if="activeTab === 'history'" class="view-history-table">
@@ -702,6 +828,22 @@ onMounted(async () => {
     --student-chart-accent-soft: var(--main-color-mutted-1);
     --student-chart-accent-shadow: var(--main-color-mutted-3);
     --student-chart-muted-text: var(--white-mutted-5);
+}
+
+.student-profile-info {
+    width: 100%;
+    padding: var(--padding-12);
+    margin-bottom: var(--gap-12);
+    border-radius: var(--border-radius-12);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.student-profile-email {
+    color: var(--text-primary);
+    font-size: var(--font-size-14);
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .student-tabs {

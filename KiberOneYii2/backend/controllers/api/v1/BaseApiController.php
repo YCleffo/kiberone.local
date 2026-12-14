@@ -7,7 +7,6 @@ use backend\components\auth\ApiBearerAuth;
 use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
 use backend\components\auth\PrincipalResolver;
-use backend\filters\AuditActionFilter;
 use Yii;
 use yii\filters\ContentNegotiator;
 use yii\filters\Cors;
@@ -23,6 +22,8 @@ class BaseApiController extends Controller
         'api/v1/auth/sessions',
         'api/v1/auth/revoke-session',
         'api/v1/auth/revoke-other-sessions',
+        'api/v1/auth/request-email-change',
+        'api/v1/auth/confirm-email-change',
         'api/v1/staff/profile/password',
         'api/v1/student/profile/password',
         'api/v1/parent/profile/password',
@@ -48,9 +49,6 @@ class BaseApiController extends Controller
         $behaviors['authenticator'] = [
             'class' => ApiBearerAuth::class,
             'except' => $this->publicActions(),
-        ];
-        $behaviors['audit'] = [
-            'class' => AuditActionFilter::class,
         ];
 
         return $behaviors;

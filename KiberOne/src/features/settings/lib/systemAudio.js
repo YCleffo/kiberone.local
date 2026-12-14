@@ -1,12 +1,52 @@
 const SYSTEM_SOUND_STORAGE_KEY = 'isNotificationSoundEnabled'
+const NOTIFICATION_SOUND_DEFAULTS_VERSION_KEY = 'notificationSoundDefaultsVersion'
+const NOTIFICATION_SOUND_DEFAULTS_VERSION = '2'
 
 let audioUnlockInProgress = false
 
-const readStoredSoundState = () => {
-    if (typeof window === 'undefined') return false
+const getLocalStorage = () => {
+    try {
+        if (typeof localStorage !== 'undefined') return localStorage
+        if (typeof window !== 'undefined') return window.localStorage
+    } catch {
+        return null
+    }
+
+    return null
+}
+
+export const migrateNotificationSoundDefaults = () => {
+    const storage = getLocalStorage()
+    if (!storage) return false
 
     try {
-        const saved = window.localStorage.getItem(SYSTEM_SOUND_STORAGE_KEY)
+        if (
+            storage.getItem(NOTIFICATION_SOUND_DEFAULTS_VERSION_KEY) ===
+            NOTIFICATION_SOUND_DEFAULTS_VERSION
+        ) {
+            return false
+        }
+
+        storage.setItem(SYSTEM_SOUND_STORAGE_KEY, 'false')
+        storage.setItem('isHapticAudioEnabled', 'false')
+        storage.setItem(
+            NOTIFICATION_SOUND_DEFAULTS_VERSION_KEY,
+            NOTIFICATION_SOUND_DEFAULTS_VERSION
+        )
+        return true
+    } catch {
+        return false
+    }
+}
+
+const readStoredSoundState = () => {
+    if (typeof window === 'undefined' && typeof localStorage === 'undefined') return false
+
+    try {
+        migrateNotificationSoundDefaults()
+        const storage = getLocalStorage()
+        if (!storage) return false
+        const saved = storage.getItem(SYSTEM_SOUND_STORAGE_KEY)
         if (saved === null) return false
         return JSON.parse(saved) === true
     } catch {

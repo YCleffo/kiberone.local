@@ -1,30 +1,40 @@
 <template>
-    <div class="time-picker f faic fjcc w-100 u__s g12">
-        <div class="time-block f faic g6">
-            <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementHours">
-                <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
-            </AppButton>
-            <input :id="`${inputId}-hours`" :name="`${inputName}_hours`" type="text" inputmode="numeric"
-                class="time-input" :value="hoursLocal" aria-label="Часы" autocomplete="off" @blur="onHoursBlur"
-                @input="onHoursInput" @keydown.enter.prevent maxlength="2" />
-            <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementHours">
-                <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
-            </AppButton>
-        </div>
+    <div class="time-picker-wrapper f fdc g6 w-100">
+        <div class="time-picker f faic fjcc w-100 u__s g12" role="group" :aria-label="groupLabel">
+            <div class="time-block f faic g6">
+                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementHours">
+                    <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
+                </AppButton>
+                <input :id="`${inputId}-hours`" :name="`${inputName}_hours`" type="text" inputmode="numeric"
+                    class="time-input" :value="hoursLocal" placeholder="ЧЧ" aria-label="Часы" autocomplete="off"
+                    :aria-invalid="error ? 'true' : undefined"
+                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                    @blur="onHoursBlur"
+                    @input="onHoursInput" @keydown.enter.prevent maxlength="2" />
+                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementHours">
+                    <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
+                </AppButton>
+            </div>
 
-        <span class="separator f faic">:</span>
+            <span class="separator f faic">:</span>
 
-        <div class="time-block f faic g6">
-            <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementMinutes">
-                <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
-            </AppButton>
-            <input :id="`${inputId}-minutes`" :name="`${inputName}_minutes`" type="text" inputmode="numeric"
-                class="time-input" :value="minutesLocal" aria-label="Минуты" autocomplete="off" @blur="onMinutesBlur"
-                @input="onMinutesInput" @keydown.enter.prevent maxlength="2" />
-            <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementMinutes">
-                <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
-            </AppButton>
+            <div class="time-block f faic g6">
+                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementMinutes">
+                    <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
+                </AppButton>
+                <input :id="`${inputId}-minutes`" :name="`${inputName}_minutes`" type="text" inputmode="numeric"
+                    class="time-input" :value="minutesLocal" placeholder="ММ" aria-label="Минуты" autocomplete="off"
+                    :aria-invalid="error ? 'true' : undefined"
+                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                    @blur="onMinutesBlur"
+                    @input="onMinutesInput" @keydown.enter.prevent maxlength="2" />
+                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementMinutes">
+                    <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
+                </AppButton>
+            </div>
         </div>
+        <span v-if="error" :id="errorId" class="field-error time-picker-error">{{ error }}</span>
+        <span v-else-if="hint" :id="hintId" class="time-picker-hint">{{ hint }}</span>
     </div>
 </template>
 
@@ -44,6 +54,18 @@ const props = defineProps({
     name: {
         type: String,
         default: ''
+    },
+    error: {
+        type: String,
+        default: ''
+    },
+    hint: {
+        type: String,
+        default: ''
+    },
+    ariaLabel: {
+        type: String,
+        default: 'Время'
     }
 })
 
@@ -57,6 +79,9 @@ const minutesLocal = ref('00')
 const generatedId = useId()
 const inputId = computed(() => props.id || `time-picker-${generatedId}`)
 const inputName = computed(() => props.name || inputId.value.replace(/-/g, '_'))
+const errorId = computed(() => `${inputId.value}-error`)
+const hintId = computed(() => `${inputId.value}-hint`)
+const groupLabel = computed(() => props.ariaLabel || 'Время')
 
 const formatNumber = (num) => num.toString().padStart(2, '0')
 
@@ -201,5 +226,13 @@ watch(
     font-weight: 800;
     color: var(--interactive-color);
     margin: 0 10px;
+}
+
+.time-picker-error {
+    color: var(--status-danger-text);
+}
+
+.time-picker-hint {
+    color: var(--text-secondary);
 }
 </style>

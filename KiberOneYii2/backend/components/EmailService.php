@@ -7,6 +7,10 @@ use yii\base\Component;
 
 class EmailService extends Component
 {
+    /** @var array<int, array{to: string, message: string, params: array<string, mixed>}> */
+    private static array $pendingSecurityAlerts = [];
+    private static bool $securityAlertShutdownRegistered = false;
+
     public static function sendEmail(string $to, string $subject, string $text): bool
     {
         return Yii::$app->mailer->compose()
@@ -110,6 +114,41 @@ class EmailService extends Component
         return self::sendTemplateEmail($to, 'Уведомление безопасности KiberOne', 'securityAlert', array_merge($params, [
             'message' => $message,
         ]));
+    }
+
+    public static function sendSecurityAlertDeferred(string $to, string $message, array $params = []): bool
+    {
+        $to = trim($to);
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        self::$pendingSecurityAlerts[] = [
+            'to' => $to,
+            'message' => $message,
+            'params' => $params,
+        ];
+        if (!self::$securityAlertShutdownRegistered) {
+            self::$securityAlertShutdownRegistered = true;
+            register_shutdown_function(static function (): void {
+                if (function_exists('fastcgi_finish_request')) {
+                    @fastcgi_finish_request();
+                }
+                $alerts = self::$pendingSecurityAlerts;
+                self::$pendingSecurityAlerts = [];
+                foreach ($alerts as $alert) {
+                    try {
+                        self::sendSecurityAlert($alert['to'], $alert['message'], $alert['params']);
+                    } catch (\Throwable $exception) {
+                        if (class_exists(Yii::class, false) && Yii::$app !== null) {
+                            Yii::warning(['event' => 'security_alert_email_failed'], __METHOD__);
+                        }
+                    }
+                }
+            });
+        }
+
+        return true;
     }
 
     /** @return array<string, string> */

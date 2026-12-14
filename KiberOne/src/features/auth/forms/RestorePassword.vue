@@ -97,7 +97,8 @@ const goLogin = () => {
             <PasswordConfirmFields v-model:new-password="newPassword" v-model:confirm-password="confirmPassword"
                 new-password-id="restore-new-password" confirm-password-id="restore-confirm-password"
                 new-password-name="newPassword" confirm-password-name="confirmPassword"
-                confirm-password-label="Повторите пароль" confirm-password-placeholder="Еще раз новый пароль" />
+                confirm-password-label="Повторите пароль" confirm-password-placeholder="***"
+                :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''" />
         </template>
 
         <template v-else>
@@ -110,6 +111,7 @@ const goLogin = () => {
                 label="Эл. почта"
                 placeholder="mail@example.com"
                 required
+                :error="error"
                 class="restore-field"
             />
 

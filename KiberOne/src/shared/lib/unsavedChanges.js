@@ -41,10 +41,10 @@ export async function confirmDiscardUnsavedChanges() {
     try {
         const entry = dirty[0]
         const confirmed = await confirmAction({
-            title: entry.title,
+            title: entry.title || 'Несохранённые изменения',
             message: entry.message,
             variant: 'warning',
-            confirmText: 'Уйти без сохранения',
+            confirmText: 'Выйти',
             cancelText: 'Остаться',
             action: () => true
         })

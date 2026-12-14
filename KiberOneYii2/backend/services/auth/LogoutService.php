@@ -57,10 +57,6 @@ final class LogoutService
             return;
         }
 
-        try {
-            EmailService::sendSecurityAlert($email, $message);
-        } catch (\Throwable $exception) {
-            Yii::warning(['event' => 'security_alert_email_failed', 'actor_type' => $actorType, 'actor_id' => $actorId], __METHOD__);
-        }
+        EmailService::sendSecurityAlertDeferred($email, $message);
     }
 }

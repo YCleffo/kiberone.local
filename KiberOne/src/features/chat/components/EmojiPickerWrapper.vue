@@ -1,9 +1,8 @@
 <script setup>
-import { computed, ref, onBeforeUnmount } from 'vue'
-import { Picker, EmojiIndex } from '@/vendor/emoji-mart/src'
-import data from '@/vendor/emoji-mart/data/all.json'
-import '@/vendor/emoji-mart/css/emoji-mart.css'
+import { defineAsyncComponent, ref, onBeforeUnmount } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+
+const EmojiPickerPanel = defineAsyncComponent(() => import('./EmojiPickerPanel.vue'))
 
 defineProps({
     showPicker: {
@@ -26,15 +25,6 @@ const emit = defineEmits([
 ])
 
 const pickerMounted = ref(false)
-let cachedEmojiIndex = null
-const emojiIndex = computed(() => {
-    if (!pickerMounted.value) return null
-    if (!cachedEmojiIndex) {
-        cachedEmojiIndex = new EmojiIndex(data)
-    }
-    return cachedEmojiIndex
-})
-
 const pickerWarmupTask = ref(null)
 
 const ensurePickerMounted = () => {
@@ -107,7 +97,7 @@ defineExpose({
         <transition name="move__bottom">
             <div v-if="pickerMounted" v-show="showPicker" class="emoji-picker" @mousemove="emit('mouse-move-picker')"
                 @mouseleave="emit('mouse-leave-picker')">
-                <Picker :data="emojiIndex" set="apple" @select="handleSelect" />
+                <EmojiPickerPanel @select="handleSelect" />
             </div>
         </transition>
     </div>

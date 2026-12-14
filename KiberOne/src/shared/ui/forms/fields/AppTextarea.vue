@@ -93,6 +93,20 @@ const generatedId = useId()
 
 const computedId = computed(() => props.id || generatedId)
 const computedName = computed(() => props.name || props.id || computedId.value)
+const errorId = computed(() => `${computedId.value}-error`)
+const hintId = computed(() => `${computedId.value}-hint`)
+
+const effectivePlaceholder = computed(() => {
+    const explicit = String(props.placeholder || '').trim()
+    if (explicit) return explicit
+    const label = String(props.label || '').trim()
+    return label || 'Введите текст'
+})
+
+const hasValue = computed(() => {
+    const value = model.value
+    return value !== '' && value !== null && value !== undefined
+})
 
 const currentLength = computed(() => String(model.value || '').length)
 
@@ -144,13 +158,16 @@ defineExpose({
         </template>
 
         <div class="relative textarea__cont__container w-100 app-textarea-field" :class="fieldClass">
-            <label :for="computedId" class="textarea__cont w-100">
+            <label :for="computedId" class="textarea__cont w-100 relative" :class="{ 'has-value': hasValue }">
+                <i v-if="effectivePlaceholder" class="app-textarea-floating-placeholder" aria-hidden="true">
+                    {{ effectivePlaceholder }}
+                </i>
                 <textarea
                     :id="computedId"
                     ref="textareaRef"
                     v-model="model"
                     :name="computedName"
-                    :placeholder="placeholder"
+                    :placeholder="effectivePlaceholder"
                     :autocomplete="autocomplete"
                     :disabled="disabled"
                     :readonly="readonly"
@@ -159,8 +176,10 @@ defineExpose({
                     :cols="cols"
                     :minlength="minlength"
                     :maxlength="maxlength"
-                    :aria-label="ariaLabel || label || placeholder"
-                    :class="['input w-100 scroll', textareaClass]"
+                    :aria-label="ariaLabel || label || effectivePlaceholder"
+                    :aria-invalid="error ? 'true' : undefined"
+                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                    :class="['input w-100 scroll has-floating-placeholder', textareaClass]"
                     v-bind="forwardedAttrs"
                     @input="handleInput"
                 />
@@ -168,12 +187,12 @@ defineExpose({
         </div>
 
         <template #error v-if="error || $slots.error">
-            <span class="field-error app-textarea-error">
+            <span :id="errorId" class="field-error app-textarea-error">
                 <slot name="error">{{ error }}</slot>
             </span>
         </template>
         <template #hint v-else-if="hint || $slots.hint">
-            <span class="app-textarea-hint">
+            <span :id="hintId" class="app-textarea-hint">
                 <slot name="hint">{{ hint }}</slot>
             </span>
         </template>
@@ -181,5 +200,40 @@ defineExpose({
 </template>
 
 <style scoped>
+.app-textarea-floating-placeholder {
+    position: absolute;
+    font-style: normal;
+    left: var(--padding-16);
+    top: var(--padding-12);
+    max-width: calc(100% - var(--padding-24));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--font-size-15);
+    line-height: 1.5;
+    pointer-events: none;
+    z-index: 1;
+    transition:
+        transform var(--motion-duration-standard) var(--motion-ease-standard),
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        color var(--motion-duration-standard) var(--motion-ease-standard);
+}
 
+.textarea__cont:focus-within .app-textarea-floating-placeholder,
+.textarea__cont.has-value .app-textarea-floating-placeholder {
+    transform: translateY(-8px) scale(0.96);
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-textarea-floating-placeholder {
+        transition: none;
+    }
+
+    .textarea__cont:focus-within .app-textarea-floating-placeholder,
+    .textarea__cont.has-value .app-textarea-floating-placeholder {
+        transform: none;
+    }
+}
 </style>

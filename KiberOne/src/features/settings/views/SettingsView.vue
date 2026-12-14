@@ -8,6 +8,8 @@ import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
 import ThemePickerOverlay from '@/features/settings/components/ThemePickerOverlay.vue'
 import TransitionSpeedPickerOverlay from '@/features/settings/components/TransitionSpeedPickerOverlay.vue'
 import NotificationDurationPickerOverlay from '@/features/notifications/components/NotificationDurationPickerOverlay.vue'
+import NotificationSettingsPanel from '@/features/settings/components/NotificationSettingsPanel.vue'
+import TwoFactorSettingsPanel from '@/features/settings/components/TwoFactorSettingsPanel.vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import PrivacySettingsPanel from '@/features/privacy/components/PrivacySettingsPanel.vue'
 import { usePrivacySettingsStore } from '@/features/privacy/stores/privacySettingsStore.js'
@@ -37,9 +39,6 @@ const isDatepickerToggle = computed(() => modalStore.isDatepickerToggle)
 const transitionSpeed = computed(() => modalStore.transitionSpeed)
 const isCustomCursorEnabled = computed(() => modalStore.isCustomCursorEnabled)
 const isBackVideo = computed(() => modalStore.isBackVideo)
-const isNotificationSoundEnabled = computed(() => modalStore.isNotificationSoundEnabled)
-const isHapticsEnabled = computed(() => modalStore.isHapticsEnabled)
-const isHapticAudioEnabled = computed(() => modalStore.isHapticAudioEnabled)
 const notificationDuration = computed(() => modalStore.notificationDuration)
 
 const activeCategoryPage = computed({
@@ -154,58 +153,12 @@ const currentTransitionSpeedLabel = computed(() => {
     }
 })
 
-const currentNotificationDurationLabel = computed(() => {
-    switch (notificationDuration.value) {
-        case 3000:
-            return '3 секунды (Быстро)'
-        case 5000:
-            return '5 секунд (Обычно)'
-        case 8000:
-            return '8 секунд (Долго)'
-        case 0:
-            return 'Не скрывать (Вручную)'
-        default:
-            return `${notificationDuration.value / 1000} сек.`
-    }
-})
-
-const deviceLayoutLabel = computed(() => {
-    return modalStore.deviceViewMode === 'list' ? 'Список' : 'Сетка'
-})
-
-const deviceGridDensityLabel = computed(() => {
-    switch (modalStore.deviceGridDensity) {
-        case 'compact':
-            return 'Компактная'
-        case 'wide':
-            return 'Крупная'
-        default:
-            return 'Обычная'
-    }
-})
-
-const setDevicePreference = (key, value) => {
-    modalStore.setDeviceDisplayPreference(key, value)
-}
-
 const setTransitionSpeed = (speed) => {
     modalStore.setTransitionSpeed(speed)
 }
 
 const toggleCursor = () => {
     modalStore.toggleSetting('isCustomCursorEnabled')
-}
-
-const toggleSystemSounds = () => {
-    modalStore.toggleSetting('isNotificationSoundEnabled')
-}
-
-const toggleHaptics = () => {
-    modalStore.toggleSetting('isHapticsEnabled')
-}
-
-const toggleHapticAudio = () => {
-    modalStore.toggleSetting('isHapticAudioEnabled')
 }
 
 const toggleHeaders = () => {
@@ -294,10 +247,10 @@ const categories = computed(() => {
     if (!isStudent.value) {
         list.push({ key: 'typing', label: 'Скоропечатание', icon: 'task' })
     }
-    if (!isStudent.value) {
-        list.push({ key: 'devices', label: 'Ноутбуки', icon: 'devices' })
-    }
     list.push({ key: 'notifications', label: 'Звук и уведомления', icon: 'bell' })
+    if (!isStudent.value) {
+        list.push({ key: 'security', label: 'Двухфакторная защита', icon: 'security' })
+    }
     list.push({ key: 'privacy', label: 'Конфиденциальность', icon: 'security' })
     return list
 })
@@ -643,73 +596,6 @@ const bgButtons = computed(() => [
     }
 ])
 
-const deviceSettings = computed(() => [
-    {
-        key: 'deviceAutoRefresh',
-        label: 'Автообновление статусов',
-        checked: modalStore.deviceAutoRefresh,
-        description: modalStore.deviceAutoRefresh
-            ? 'Страница ноутбуков обновляется автоматически'
-            : 'Страница ноутбуков обновляется только вручную',
-        action: () => modalStore.toggleSetting('deviceAutoRefresh')
-    },
-    {
-        key: 'deviceShowOffline',
-        label: 'Показывать офлайн',
-        checked: modalStore.deviceShowOffline,
-        description: modalStore.deviceShowOffline
-            ? 'Офлайн-ноутбуки остаются в списке и сетке'
-            : 'Офлайн-ноутбуки скрываются из выдачи',
-        action: () => modalStore.toggleSetting('deviceShowOffline')
-    },
-    {
-        key: 'deviceShowRevoked',
-        label: 'Показывать отозванные',
-        checked: modalStore.deviceShowRevoked,
-        description: modalStore.deviceShowRevoked
-            ? 'Отозванные устройства отображаются для контроля'
-            : 'Отозванные устройства скрываются из выдачи',
-        action: () => modalStore.toggleSetting('deviceShowRevoked')
-    }
-])
-
-const notificationSettings = computed(() => [
-    {
-        type: 'switch',
-        label: 'Системные звуки',
-        description: isNotificationSoundEnabled.value
-            ? 'Отключить звуки уведомлений, ошибок и вызовов'
-            : 'Включить звуки уведомлений, ошибок и вызовов',
-        checked: isNotificationSoundEnabled.value,
-        action: toggleSystemSounds
-    },
-    {
-        type: 'switch',
-        label: 'Тактильный отклик',
-        description: isHapticsEnabled.value
-            ? 'Вибрация (Включена)'
-            : 'Вибрация (Отключена)',
-        checked: isHapticsEnabled.value,
-        action: toggleHaptics
-    },
-    {
-        type: 'switch',
-        label: 'Звук нажатия',
-        description: isHapticAudioEnabled.value
-            ? 'Мягкий щелчок (Включен)'
-            : 'Мягкий щелчок (Отключен)',
-        checked: isHapticAudioEnabled.value,
-        action: toggleHapticAudio
-    },
-    {
-        type: 'picker',
-        label: 'Время показа',
-        value: currentNotificationDurationLabel.value,
-        description: 'Как долго показывать всплывающие системные уведомления',
-        action: () => navigateSubPage('notificationDuration')
-    }
-])
-
 onMounted(async () => {
     themeStore.applyTheme()
     await privacySettingsStore.load()
@@ -773,41 +659,6 @@ onMounted(async () => {
                                         <SettingsRow v-for="setting in typingSettings" :key="setting.key" type="switch"
                                             :label="setting.label"
                                             :description="setting.checked ? setting.descActive : setting.descInactive"
-                                            :checked="setting.checked" @update:checked="setting.action" />
-                                    </div>
-                                </div>
-
-
-                                <div v-else-if="!isStudent && activeCategoryPage === 'devices'">
-                                    <div class="overlay-section-title u__s">Отображение устройств</div>
-                                    <div class="overlay-list no-box-shadow">
-                                        <SettingsRow type="custom" label="Режим отображения"
-                                            :description="`Сейчас выбран режим: ${deviceLayoutLabel}`">
-                                            <template #right>
-                                                <BubbleTabs :model-value="modalStore.deviceViewMode" :options="[
-                                                    { value: 'grid', label: 'Сетка' },
-                                                    { value: 'list', label: 'Список' }
-                                                ]" @update:model-value="
-                                                    (val) => setDevicePreference('deviceViewMode', val)
-                                                " />
-                                            </template>
-                                        </SettingsRow>
-
-                                        <SettingsRow type="custom" label="Размер карточек"
-                                            :description="`Сетка Veyon: ${deviceGridDensityLabel}`">
-                                            <template #right>
-                                                <BubbleTabs :model-value="modalStore.deviceGridDensity" :options="[
-                                                    { value: 'compact', label: 'Компактно' },
-                                                    { value: 'normal', label: 'Обычно' },
-                                                    { value: 'wide', label: 'Крупно' }
-                                                ]" @update:model-value="
-                                                    (val) => setDevicePreference('deviceGridDensity', val)
-                                                " />
-                                            </template>
-                                        </SettingsRow>
-
-                                        <SettingsRow v-for="setting in deviceSettings" :key="setting.key" type="switch"
-                                            :label="setting.label" :description="setting.description"
                                             :checked="setting.checked" @update:checked="setting.action" />
                                     </div>
                                 </div>
@@ -910,13 +761,12 @@ onMounted(async () => {
 
                                 <div v-else-if="activeCategoryPage === 'notifications'">
                                     <div class="overlay-section-title u__s">Звуки, вибрация и уведомления</div>
-                                    <div class="overlay-list no-box-shadow">
-                                        <SettingsRow v-for="(setting, idx) in notificationSettings"
-                                            :key="`notif-${idx}`" :type="setting.type" :label="setting.label"
-                                            :description="setting.description" :checked="setting.checked"
-                                            :value="setting.value" @update:checked="setting.action"
-                                            @action="setting.action" />
-                                    </div>
+                                    <NotificationSettingsPanel @pick-duration="navigateSubPage('notificationDuration')" />
+                                </div>
+
+                                <div v-else-if="!isStudent && activeCategoryPage === 'security'">
+                                    <div class="overlay-section-title u__s">Безопасность аккаунта</div>
+                                    <TwoFactorSettingsPanel />
                                 </div>
                             </div>
                         </Transition>

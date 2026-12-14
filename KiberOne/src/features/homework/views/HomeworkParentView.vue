@@ -37,12 +37,12 @@ watch(
 
 <template>
     <div class="parent-scope parent-page parent-homework-page site-wrapper pb">
-        <section class="section section-p">
-            <div class="container__big">
+        <section class="section section-p parent-homework-page__section">
+            <div class="container__big parent-homework-page__container">
                 <div class="f faic fjcsb section__head parent-page-head parent-page-head--homework">
                     <div class="f fdc g6 min-w-0">
                         <h2
-                            class="title__section title__section-two"
+                            class="title__section title__section-two parent-homework-page__title"
                             data-aos="fade-up"
                             data-aos-duration="1000"
                         >
@@ -74,3 +74,120 @@ watch(
         </section>
     </div>
 </template>
+
+<style scoped>
+.parent-homework-page {
+    width: 100%;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.parent-homework-page__section {
+    width: 100%;
+}
+
+.parent-homework-page__container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-24);
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 0 var(--padding-24);
+}
+
+.parent-page-head--homework {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-12);
+    min-width: 0;
+}
+
+.parent-homework-page__title {
+    margin: 0;
+    color: var(--blue__white);
+    font-size: var(--font-size-28);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.parent-page-subtitle {
+    margin: 0;
+    max-width: 720px;
+    color: var(--text-secondary);
+    font-size: var(--font-size-16);
+    line-height: 1.4;
+}
+
+.parent-page-subtitle strong {
+    color: var(--blue__white);
+    font-weight: 700;
+}
+
+.parent-back-btn {
+    flex: 0 0 auto;
+    min-height: var(--control-height-medium);
+    padding: 0 var(--padding-24);
+    border-radius: var(--border-radius-30);
+    background: var(--surface-primary);
+    color: var(--blue__white);
+    text-decoration: none;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    transition: background-color var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.parent-back-btn:hover {
+    background: var(--surface-hover);
+}
+
+.parent-icon-rotate-90 {
+    transform: rotate(90deg);
+}
+
+.parent-loading {
+    padding: var(--padding-24) 0;
+    color: var(--blue__white);
+}
+
+.parent-homework-wrap {
+    width: 100%;
+    min-width: 0;
+}
+
+.parent-empty-inline {
+    color: var(--text-secondary);
+    font-size: var(--font-size-16);
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .parent-page-head--homework {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .parent-back-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .parent-homework-page__container {
+        gap: var(--gap-12);
+        padding-bottom: var(--padding-12);
+    }
+
+    .parent-homework-page__title {
+        font-size: var(--font-size-24);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .parent-back-btn {
+        transition: none;
+    }
+}
+</style>

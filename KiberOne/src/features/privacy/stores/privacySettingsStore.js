@@ -7,9 +7,6 @@ import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.
 
 const defaults = Object.freeze({
     allow_messages: true,
-    allow_audio_calls: true,
-    allow_video_calls: true,
-    allow_screen_share: true,
     show_online_status: true
 })
 

@@ -27,8 +27,14 @@ class HomeworkController extends BaseStaffApiController
     {
         $actor = $this->getActor();
         $isAdmin = $actor->isAdmin();
+        $request = Yii::$app->request;
+        $filters = [
+            'group_id' => $request->get('group_id') ? (int)$request->get('group_id') : null,
+            'group_module_id' => $request->get('group_module_id') ? (int)$request->get('group_module_id') : null,
+            'lesson_id' => $request->get('lesson_id') ? (int)$request->get('lesson_id') : null,
+        ];
         return $this->success([
-            'homeworks' => (new HomeworkService())->listForStaff((int)$actor->id, $isAdmin),
+            'homeworks' => (new HomeworkService())->listForStaff((int)$actor->id, $isAdmin, $filters),
         ]);
     }
 

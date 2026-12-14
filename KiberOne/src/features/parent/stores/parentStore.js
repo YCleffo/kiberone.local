@@ -5,6 +5,11 @@ import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/app/stores/authStore.js'
+import {
+    extractTotpChallenge,
+    isTotpRelatedResponse,
+    readTotpErrorMessage
+} from '@/features/auth/lib/twoFactor.js'
 
 export const useParentStore = defineStore('parent', () => {
     const router = useRouter()
@@ -17,13 +22,42 @@ export const useParentStore = defineStore('parent', () => {
     const errorModalStore = useErrorModalStore()
     const authStore = useAuthStore()
 
-    const login = async (email, password) => {
+    const login = async (email, password, twoFactor = {}) => {
+        const totpCode = String(twoFactor?.totp_code ?? twoFactor?.code ?? '').trim()
+        const challengeToken = twoFactor?.challenge_token ? String(twoFactor.challenge_token) : null
+        const isRecovery = twoFactor?.recovery === true
+        const payload = { email, password, account_type: 'parent' }
+        if (totpCode) {
+            payload.totp_code = totpCode
+            payload.two_factor_code = totpCode
+        }
+        if (challengeToken) {
+            payload.challenge_token = challengeToken
+        }
+        if (isRecovery && totpCode) {
+            payload.recovery_code = totpCode
+        }
         try {
-            const response = await api.post(
-                apiConfig.authLoginV1,
-                { email, password, account_type: 'parent' },
-                { skipUnauthorizedLogout: true }
-            )
+            const response = await api.post(apiConfig.authLoginV1, payload, {
+                skipUnauthorizedLogout: true
+            })
+            const totpChallenge = extractTotpChallenge(response)
+            if (totpChallenge) {
+                return {
+                    ...totpChallenge,
+                    challengeToken: totpChallenge.challengeToken || challengeToken,
+                    isError: Boolean(totpCode)
+                }
+            }
+            if (isTotpRelatedResponse(response)) {
+                return {
+                    requiresTwoFactor: true,
+                    code: 'totp_required',
+                    challengeToken,
+                    message: readTotpErrorMessage(response),
+                    isError: Boolean(totpCode)
+                }
+            }
             const apiSession = response.data?.data || {}
 
             if (response.data.success && apiSession.account) {
@@ -83,6 +117,16 @@ export const useParentStore = defineStore('parent', () => {
                 return false
             }
         } catch (error) {
+            if (isTotpRelatedResponse(error)) {
+                const totpChallenge = extractTotpChallenge(error)
+                return {
+                    requiresTwoFactor: true,
+                    code: totpChallenge?.code || 'totp_required',
+                    challengeToken: totpChallenge?.challengeToken || challengeToken,
+                    message: readTotpErrorMessage(error, 'Неверный код подтверждения'),
+                    isError: Boolean(totpCode)
+                }
+            }
             const message = error.response?.data?.message || 'Ошибка авторизации'
             errorModalStore.openErrorModal(message)
             throw error

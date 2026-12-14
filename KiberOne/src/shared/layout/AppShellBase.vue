@@ -13,7 +13,7 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import AppNavigation from '@/shared/layout/AppNavigation.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
-import { isNotificationUnread } from '@/features/notifications/lib/notificationsFormatter.js'
+import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
 import { getRoleLabel, isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import AppSearchSpotlight from './AppSearchSpotlight.vue'
 import AppPageHeader from './AppPageHeader.vue'
@@ -332,12 +332,11 @@ const notificationsStore = useNotificationsStore()
 const isNotificationsOpen = ref(false)
 const notificationsContainer = ref(null)
 let notificationsInterval = null
-const previewNotifications = computed(() => notificationsStore.notifications.slice(0, 5))
 
 const toggleNotifications = () => {
     isNotificationsOpen.value = !isNotificationsOpen.value
     if (isNotificationsOpen.value) {
-        notificationsStore.fetchNotifications()
+        notificationsStore.fetchNotifications({ silent: true })
     }
 }
 
@@ -352,51 +351,6 @@ const handleNotificationClick = async (item) => {
 const openNotificationsHistory = () => {
     isNotificationsOpen.value = false
     router.push({ name: 'notifications' })
-}
-
-const formatNotificationType = (type) => {
-    const types = {
-        parent_registered: 'Регистрация родителя',
-        parent_linked: 'Привязка родителя',
-        parent_rejected: 'Отказ привязки',
-        system: 'Системное'
-    }
-    return types[type] || 'Уведомление'
-}
-
-const formatNotificationPayload = (item) => {
-    if (!item.payload) return ''
-    try {
-        const payload = typeof item.payload === 'string' ? JSON.parse(item.payload) : item.payload
-        if (item.type === 'parent_registered') {
-            return `Зарегистрировался родитель ${payload.parent_name || ''} (${payload.parent_email || ''})`
-        }
-        if (item.type === 'parent_linked') {
-            return `Родитель ${payload.parent_name || ''} привязал ученика ${payload.student_name || ''}`
-        }
-        if (item.type === 'parent_rejected') {
-            return `Родитель ${payload.parent_name || ''} отклонил привязку к ${payload.student_name || ''}`
-        }
-        return payload.message || payload.text || JSON.stringify(payload)
-    } catch {
-        return item.payload
-    }
-}
-
-const formatNotificationTime = (timestamp) => {
-    if (!timestamp) return ''
-    const numericTimestamp = Number(timestamp)
-    const date = Number.isFinite(numericTimestamp)
-        ? new Date(numericTimestamp * 1000)
-        : new Date(timestamp)
-    if (Number.isNaN(date.getTime())) return ''
-    return date.toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    })
 }
 
 const handleOutsideClick = (event) => {
@@ -422,21 +376,23 @@ const clearPollingIntervals = () => {
 
 const startPollingIntervals = () => {
     clearPollingIntervals()
-    if (!userStore.isAuthenticated || !isTutor.value) return
+    if (!isAuthenticated.value) return
 
-    attendanceStore.refreshNavigationStats()
-    statsInterval = setInterval(() => {
-        if (userStore.isAuthenticated && isTutor.value) {
-            attendanceStore.refreshNavigationStats()
-        } else {
-            clearPollingIntervals()
-        }
-    }, 60000)
+    if (userStore.isAuthenticated && isTutor.value) {
+        attendanceStore.refreshNavigationStats()
+        statsInterval = setInterval(() => {
+            if (userStore.isAuthenticated && isTutor.value) {
+                attendanceStore.refreshNavigationStats()
+            } else {
+                clearPollingIntervals()
+            }
+        }, 60000)
+    }
 
-    notificationsStore.fetchNotifications()
+    notificationsStore.fetchNotifications({ silent: true })
     notificationsInterval = setInterval(() => {
-        if (userStore.isAuthenticated && isTutor.value) {
-            notificationsStore.fetchNotifications()
+        if (isAuthenticated.value) {
+            notificationsStore.fetchNotifications({ silent: true })
         } else {
             clearPollingIntervals()
         }
@@ -444,14 +400,13 @@ const startPollingIntervals = () => {
 }
 
 watch(
-    [() => userStore.isAuthenticated, () => isTutor.value],
-    ([authenticated, tutor]) => {
-        if (authenticated && tutor) {
+    [() => userStore.isAuthenticated, () => parentStore.isAuthenticated, () => isTutor.value],
+    ([userAuthenticated, parentAuthenticated]) => {
+        if (userAuthenticated || parentAuthenticated) {
             startPollingIntervals()
         } else {
             clearPollingIntervals()
-            notificationsStore.notifications = []
-            notificationsStore.unreadCount = 0
+            notificationsStore.reset()
         }
     }
 )
@@ -469,7 +424,7 @@ onMounted(() => {
         closeRightMenu()
     }
 
-    if (userStore.isAuthenticated && isTutor.value) {
+    if (isAuthenticated.value) {
         startPollingIntervals()
     }
 })
@@ -552,6 +507,21 @@ onUnmounted(() => {
                                 <span>Чат</span>
                                 <AppIcon name="chat" />
                             </RouterLink>
+                            <RouterLink v-if="isStaffAdmin" to="/administration/reports"
+                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Отчёты</span>
+                                <AppIcon name="module" />
+                            </RouterLink>
+                            <RouterLink v-if="isStaffAdmin" to="/administration/bulk"
+                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
+                                <span>Массовые операции</span>
+                                <AppIcon name="students" />
+                            </RouterLink>
+                            <RouterLink to="/notifications" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Уведомления</span>
+                                <AppIcon name="notification" />
+                            </RouterLink>
                             <RouterLink to="/settings" class="nav__link f faic fjcc"
                                 @click="closeMenusBeforeNavigation">
                                 <span>Настройки</span>
@@ -565,10 +535,20 @@ onUnmounted(() => {
                                 <span>{{ isParent ? 'Кабинет' : 'Сводка' }}</span>
                                 <AppIcon name="calendar" />
                             </RouterLink>
+                            <RouterLink to="/progress" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Успеваемость</span>
+                                <AppIcon name="module" />
+                            </RouterLink>
                             <RouterLink :to="isParent ? '/homework-parent' : '/homework-student'"
                                 class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
                                 <span>ДЗ</span>
                                 <AppIcon name="homework" />
+                            </RouterLink>
+                            <RouterLink to="/notifications" class="nav__link f faic fjcc"
+                                @click="closeMenusBeforeNavigation">
+                                <span>Уведомления</span>
+                                <AppIcon name="notification" />
                             </RouterLink>
 
                             <RouterLink v-if="!isParent" to="/cyberon" class="nav__link f faic fjcc"
@@ -690,44 +670,15 @@ onUnmounted(() => {
                                 </span>
                             </AppButton>
                             <Transition name="dropdown-fade">
-                                <div v-if="isNotificationsOpen"
-                                    class="notifications-dropdown notifications-dropdown--left f fdc">
-                                    <div class="header-title f fjcsb faic">
-                                        <h4>Уведомления</h4>
-                                        <AppButton v-if="notificationsStore.unreadCount > 0" @click="markAllAsRead"
-                                            class="mark-all-btn">
-                                            Прочитать все
-                                        </AppButton>
-                                    </div>
-                                    <div class="notifications-list scroll"
-                                        v-if="notificationsStore.notifications.length > 0">
-                                        <div v-for="item in previewNotifications" :key="item.id"
-                                            class="notification-item f fdc"
-                                            :class="{ unread: isNotificationUnread(item) }"
-                                            @click="handleNotificationClick(item)">
-                                            <span class="notification-type">{{
-                                                formatNotificationType(item.type)
-                                            }}</span>
-                                            <span class="notification-text">{{
-                                                formatNotificationPayload(item)
-                                            }}</span>
-                                            <span class="notification-time">{{
-                                                formatNotificationTime(item.created_at)
-                                            }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="notifications-empty f fdc faic fjcc g6" v-else>
-                                        <AppIcon name="notification" size="28" />
-                                        <span>Нет уведомлений</span>
-                                    </div>
-                                    <div class="notifications-footer"
-                                        v-if="notificationsStore.notifications.length > 0">
-                                        <AppButton variant="primary" class="notifications-view-all w-100"
-                                            @click="openNotificationsHistory">
-                                            Смотреть всё
-                                        </AppButton>
-                                    </div>
-                                </div>
+                                <NotificationsDropdown
+                                    v-if="isNotificationsOpen"
+                                    align="left"
+                                    :notifications="notificationsStore.notifications"
+                                    :unread-count="notificationsStore.unreadCount"
+                                    @mark-all="markAllAsRead"
+                                    @select="handleNotificationClick"
+                                    @view-all="openNotificationsHistory"
+                                />
                             </Transition>
                         </div>
                     </div>
@@ -747,6 +698,29 @@ onUnmounted(() => {
                 <AppNavigation type="pc" :role="role" />
 
                 <div class="f faic g12 header-right-section">
+                    <div v-if="!isTutor" ref="notificationsContainer"
+                        class="notifications-container relative f faic g12" @click.stop>
+                        <AppButton aria-label="Уведомления" @click="toggleNotifications"
+                            class="notifications-bell f faic fjcc relative pointer" :class="{
+                                'has-unread': notificationsStore.unreadCount > 0
+                            }">
+                            <AppIcon name="notification" size="24" />
+                            <span v-if="notificationsStore.unreadCount > 0" class="notifications-badge f faic fjcc">
+                                {{ notificationsStore.unreadCount }}
+                            </span>
+                        </AppButton>
+                        <Transition name="dropdown-fade">
+                            <NotificationsDropdown
+                                v-if="isNotificationsOpen"
+                                align="right"
+                                :notifications="notificationsStore.notifications"
+                                :unread-count="notificationsStore.unreadCount"
+                                @mark-all="markAllAsRead"
+                                @select="handleNotificationClick"
+                                @view-all="openNotificationsHistory"
+                            />
+                        </Transition>
+                    </div>
                     <div @click="openRightMenu" :class="[
                         'nav__right__box relative pointer pointer',
                         { open: isMenuOpenRight },
@@ -910,6 +884,16 @@ onUnmounted(() => {
                             @click="closeMenusBeforeNavigation" class="w-100 h-55 f faic fjcsb g12">
                             Личный кабинет
                             <AppIcon name="lk" />
+                        </AppButton>
+                        <AppButton to="/progress" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Успеваемость
+                            <AppIcon name="module" />
+                        </AppButton>
+                        <AppButton to="/notifications" variant="primary" @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12">
+                            Уведомления
+                            <AppIcon name="notification" />
                         </AppButton>
 
                         <div v-if="isParent && parentStore.children.length > 0"
@@ -1522,107 +1506,6 @@ onUnmounted(() => {
     justify-content: center;
 }
 
-.notifications-dropdown {
-    position: absolute;
-    top: 100%;
-    margin-top: 12px;
-    right: 0;
-    width: 320px;
-    max-height: 460px;
-    background: var(--surface-primary);
-    border-radius: var(--border-radius-20);
-    box-shadow: 0 16px 36px var(--black-solid-mutted-15);
-    z-index: 999;
-    overflow: hidden;
-}
-
-.notifications-dropdown--left {
-    right: auto;
-    left: 0;
-}
-
-.header-title {
-    padding: var(--padding-12) var(--padding-24);
-    background: var(--transparent__gray);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.mark-all-btn {
-    background: var(--transparent);
-    color: var(--blue__white);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.mark-all-btn:hover {
-    opacity: 0.8;
-}
-
-.notifications-list {
-    overflow-y: auto;
-    max-height: 300px;
-}
-
-.notification-item {
-    padding: var(--padding-12) var(--padding-24);
-    cursor: pointer;
-    transition: background var(--motion-duration-standard);
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-}
-
-.notification-item:hover {
-    background: var(--white-mutted-1);
-}
-
-.notification-item.unread {
-    background: var(--main-color-mutted-1);
-    box-shadow: inset 3px 0 0 var(--blue__white);
-}
-
-.notification-item.unread:hover {
-    background: var(--main-color-mutted-2);
-}
-
-.notification-type {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--blue__white);
-    margin-bottom: 4px;
-    letter-spacing: 0.5px;
-}
-
-.notification-text {
-    font-size: 14px;
-    color: var(--blue__white);
-    line-height: 1.4;
-    margin-bottom: 6px;
-}
-
-.notification-time {
-    font-size: 11px;
-    color: var(--text-secondary);
-}
-
-.notifications-empty {
-    min-height: 120px;
-    padding: var(--padding-24) var(--padding-24);
-    text-align: center;
-    color: var(--blue__white);
-    font-size: 14px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .nav-user-name {
     line-height: 1.1;
     min-width: 0;
@@ -1633,22 +1516,6 @@ onUnmounted(() => {
     font-size: 12px;
     font-weight: 500;
     opacity: 0.72;
-}
-
-.notifications-empty svg {
-    opacity: 0.8;
-}
-
-.notifications-footer {
-    padding: var(--padding-12);
-    background: var(--transparent__gray);
-}
-
-.notifications-view-all {
-    height: 42px;
-    border-radius: var(--border-radius-30);
-    font-size: 13px;
-    font-weight: 700;
 }
 
 @media (max-height: 590px) {

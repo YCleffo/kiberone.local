@@ -31,13 +31,16 @@ final class AccessControlRegressionTest extends TestCase
         $this->assertStringContainsString('$canBackendRoute($id, \'index\')', $layout);
     }
 
-    public function testBackend404UsesAppLayoutAndLocalAliasRewrite(): void
+    public function testBackend404UsesAppLayoutAndCleanRootHtaccess(): void
     {
         $rootHtaccess = $this->repoFile('.htaccess');
         $errorView = $this->repoFile('backend/views/site/error.php');
 
-        $this->assertStringContainsString('^admin\.kiber-?one\.local$', $rootHtaccess);
-        $this->assertStringContainsString('/backend/web/$1', $rootHtaccess);
+        $this->assertStringContainsString('Options -Indexes', $rootHtaccess);
+        $this->assertStringNotContainsString('frontend/web', $rootHtaccess);
+        $this->assertStringNotContainsString('/backend/web/$1', $rootHtaccess);
+        $this->assertStringNotContainsString('admin\.kiber', $rootHtaccess);
+        $this->assertStringContainsString('HTTP:X-Forwarded-Proto', $rootHtaccess);
         $this->assertStringContainsString('backend-error-refresh', $errorView);
         $this->assertStringContainsString('backend-error-redirect', $errorView);
         $this->assertStringContainsString('/pages/index', $errorView);

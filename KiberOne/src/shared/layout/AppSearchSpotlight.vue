@@ -1,10 +1,9 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import SearchResultItem from '@/shared/ui/navigation/lists/SearchResultItem.vue'
+import SearchSpotlightResults from '@/features/search/components/SearchSpotlightResults.vue'
+import { useStaffSearch } from '@/features/search/composables/useStaffSearch.js'
 import { useSearchNavigation } from '@/shared/lib/composables/useSearchNavigation.js'
 
 const props = defineProps({
@@ -17,20 +16,34 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const router = useRouter()
-const query = ref('')
-const results = ref([])
-const totalCount = ref(0)
-const isLoading = ref(false)
-const errorMessage = ref('')
+const {
+    query,
+    results,
+    hasMore,
+    isLoading,
+    errorMessage,
+    reset
+} = useStaffSearch({ debounceMs: 200, cacheTtlMs: 30000 })
 const selectedIndex = ref(-1)
 const inputRef = ref(null)
 const pointerStartedOnBackdrop = ref(false)
 
-let debounceTimeout = null
-let searchRequestId = 0
+let focusTimer = null
+
+const { selectResult } = useSearchNavigation({
+    router,
+    onSelect: () => close()
+})
 
 const setBodyLock = (locked) => {
     document.body.classList.toggle('search-spotlight-open', locked)
+}
+
+const focusInput = () => {
+    clearTimeout(focusTimer)
+    focusTimer = setTimeout(() => {
+        inputRef.value?.focus()
+    }, 60)
 }
 
 watch(
@@ -38,61 +51,21 @@ watch(
     (newVal) => {
         if (newVal) {
             setBodyLock(true)
-            setTimeout(() => {
-                if (inputRef.value) inputRef.value.focus()
-            }, 100) // small delay for transition to start
+            focusInput()
         } else {
             setBodyLock(false)
-            query.value = ''
-            results.value = []
-            totalCount.value = 0
-            errorMessage.value = ''
+            reset()
+            selectedIndex.value = -1
         }
     }
 )
 
-const performSearch = async () => {
-    const searchText = query.value.trim()
-    if (searchText.length < 2) {
-        results.value = []
-        totalCount.value = 0
-        errorMessage.value = ''
-        return
-    }
-    const requestId = ++searchRequestId
-    isLoading.value = true
-    errorMessage.value = ''
-    try {
-        const response = await api.get(apiConfig.staffSearch, { params: { q: searchText } })
-        if (requestId !== searchRequestId) return
-        if (response.data?.success) {
-            results.value = response.data.data.results || []
-            totalCount.value = response.data.data.totalCount || 0
-            selectedIndex.value = -1
-        } else {
-            results.value = []
-            totalCount.value = 0
-            errorMessage.value = 'Поиск временно недоступен'
-        }
-    } catch (e) {
-        void e
-        if (requestId !== searchRequestId) return
-        results.value = []
-        totalCount.value = 0
-        errorMessage.value = 'Не удалось выполнить поиск'
-    } finally {
-        if (requestId === searchRequestId) {
-            isLoading.value = false
-        }
-    }
-}
-
-watch(query, () => {
-    clearTimeout(debounceTimeout)
-    debounceTimeout = setTimeout(performSearch, 300)
+watch(results, () => {
+    selectedIndex.value = -1
 })
 
 const close = () => {
+    reset()
     emit('close')
 }
 
@@ -101,14 +74,16 @@ const handleBackdropPointerDown = (event) => {
 }
 
 const handleBackdropClick = (event) => {
-    const shouldClose =
-        pointerStartedOnBackdrop.value && event.target === event.currentTarget
+    const shouldClose = pointerStartedOnBackdrop.value && event.target === event.currentTarget
     pointerStartedOnBackdrop.value = false
     if (shouldClose) close()
 }
 
 const showAllResults = () => {
-    router.push({ name: 'search', query: { q: query.value } })
+    const searchText = query.value.trim()
+    if (searchText.length >= 2) {
+        router.push({ name: 'search', query: { q: searchText } })
+    }
     close()
 }
 
@@ -130,70 +105,78 @@ const handleKeydown = (e) => {
         e.preventDefault()
         if (selectedIndex.value >= 0 && selectedIndex.value < results.value.length) {
             selectResult(results.value[selectedIndex.value])
-        } else if (totalCount.value > 0 && query.value.trim().length >= 2) {
+        } else if (query.value.trim().length >= 2) {
             showAllResults()
         }
     }
 }
 
-const { selectResult, quickAction } = useSearchNavigation({
-    router,
-    onSelect: () => close()
-})
-
 onMounted(() => {
     document.addEventListener('keydown', handleKeydown)
     setBodyLock(props.isOpen)
-    setTimeout(() => {
-        if (inputRef.value) inputRef.value.focus()
-    }, 100)
+    focusInput()
 })
 
 onUnmounted(() => {
     document.removeEventListener('keydown', handleKeydown)
     setBodyLock(false)
-    clearTimeout(debounceTimeout)
+    clearTimeout(focusTimer)
 })
 </script>
 
 <template>
     <teleport to="body">
         <Transition name="dropdown-fade">
-            <div v-if="isOpen" class="search-spotlight-overlay f faic fjcc" @pointerdown="handleBackdropPointerDown"
-                @click="handleBackdropClick">
+            <div
+                v-if="isOpen"
+                class="search-spotlight-overlay f faic fjcc"
+                @pointerdown="handleBackdropPointerDown"
+                @click="handleBackdropClick"
+            >
                 <div class="search-spotlight-container f fdc" @click.stop>
                     <div class="search-spotlight-header f faic g12">
                         <AppIcon name="search" size="24" color="var(--blue__white)" class="blue-white" />
-                        <input ref="inputRef" v-model="query" id="global-search-query" name="global_search_query"
-                            type="text" placeholder="Поиск по ученикам, группам, сотрудникам..."
-                            class="search-spotlight-input w-100" autocomplete="off" autocorrect="off"
-                            autocapitalize="off" spellcheck="false" />
+                        <input
+                            ref="inputRef"
+                            v-model="query"
+                            id="global-search-query"
+                            name="global_search_query"
+                            type="text"
+                            placeholder="Поиск по ученикам, группам, сотрудникам..."
+                            class="search-spotlight-input w-100"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                        />
                         <AppButton @click="close" class="close__btn f faic fjcc" aria-label="Закрыть окно">
                             <AppIcon name="close-frame" size="36" color="var(--blue__white)" viewBox="0 0 36 36" />
-                            <AppIcon name="close-cross" size="18" color="var(--blue__white)" class="close__btn__cross"
-                                viewBox="0 0 36 36" />
+                            <AppIcon
+                                name="close-cross"
+                                size="18"
+                                color="var(--blue__white)"
+                                class="close__btn__cross"
+                                viewBox="0 0 36 36"
+                            />
                         </AppButton>
                     </div>
 
-                    <div class="search-spotlight-results scroll" v-if="results.length > 0 || isLoading || errorMessage">
-                        <AppLoading v-if="isLoading" text="Поиск..." class="search-spotlight-loading p-24" />
-                        <AppEmptyState v-else-if="errorMessage" :title="errorMessage" class="search-spotlight-empty p-24" />
-                        <template v-else>
-                            <SearchResultItem v-for="(item, index) in results" :key="index" :item="item"
-                                variant="spotlight" :is-selected="index === selectedIndex"
-                                @mouseenter="selectedIndex = index" @select="selectResult" @quick-action="
-                                    ({ item: targetItem, action }) =>
-                                        quickAction(targetItem, action)
-                                " />
-
-                            <div v-if="totalCount > results.length"
-                                class="search-spotlight-item search-spotlight-show-all f faic fjcc pointer mt-12"
-                                @click="showAllResults">
-                                <span>Показать все результаты ({{ totalCount }})</span>
-                            </div>
-                        </template>
-                    </div>
-                    <AppEmptyState v-else-if="query.length >= 2" title="Ничего не найдено" class="search-spotlight-empty p-24" />
+                    <SearchSpotlightResults
+                        v-if="results.length > 0 || isLoading || errorMessage"
+                        :results="results"
+                        :selected-index="selectedIndex"
+                        :is-loading="isLoading"
+                        :error-message="errorMessage"
+                        :has-more="hasMore"
+                        @hover="selectedIndex = $event"
+                        @close="close"
+                        @show-all="showAllResults"
+                    />
+                    <AppEmptyState
+                        v-else-if="query.trim().length >= 2"
+                        title="Ничего не найдено"
+                        class="search-spotlight-empty p-24"
+                    />
                 </div>
             </div>
         </Transition>
@@ -245,34 +228,8 @@ onUnmounted(() => {
     padding: 0;
 }
 
-.search-spotlight-results {
-    max-height: 450px;
-    overflow-y: auto;
-}
-
-.search-spotlight-item {
-    padding: var(--padding-12) var(--padding-24);
-    box-shadow: 0 1px 0 var(--border__line);
-    transition: background-color var(--motion-duration-standard);
-}
-
-.search-spotlight-item:last-child {
-    box-shadow: none;
-}
-
-.search-spotlight-item.is-selected {
-    background-color: var(--main-color-mutted-1);
-}
-
 .p-24 {
     padding: var(--padding-24);
-}
-
-.search-spotlight-show-all {
-    padding-top: var(--padding-12);
-    color: var(--interactive-color);
-    font-weight: 600;
-    box-shadow: inset 0 1px 0 var(--border__line);
 }
 </style>
 
@@ -281,4 +238,3 @@ onUnmounted(() => {
     overflow: hidden;
 }
 </style>
-

@@ -98,6 +98,8 @@ const generatedId = useId()
 
 const computedId = computed(() => props.id || generatedId)
 const computedName = computed(() => props.name || props.id || computedId.value)
+const errorId = computed(() => `${computedId.value}-error`)
+const hintId = computed(() => `${computedId.value}-hint`)
 const currentType = computed(() => {
     if (props.type === 'password') {
         return isPasswordVisible.value ? 'text' : 'password'
@@ -108,6 +110,23 @@ const currentType = computed(() => {
 const togglePasswordVisibility = () => {
     isPasswordVisible.value = !isPasswordVisible.value
 }
+
+const effectivePlaceholder = computed(() => {
+    if (props.type === 'password') {
+        return '***'
+    }
+    const explicit = String(props.placeholder || '').trim()
+    if (explicit) {
+        return explicit
+    }
+    const label = String(props.label || '').trim()
+    return label || 'Введите значение'
+})
+
+const hasValue = computed(() => {
+    const value = model.value
+    return value !== '' && value !== null && value !== undefined
+})
 
 const attrs = useAttrs()
 const forwardedAttrs = computed(() => {
@@ -141,29 +160,40 @@ defineExpose({
             </span>
         </template>
 
-        <label :for="computedId" class="w-100 app-input-field relative" :class="fieldClass">
+        <label
+            :for="computedId"
+            class="w-100 app-input-field relative"
+            :class="[fieldClass, { 'has-value': hasValue }]"
+        >
             <slot name="prefix" />
 
-            <input
-                :id="computedId"
-                ref="inputRef"
-                v-model="model"
-                :type="currentType"
-                :name="computedName"
-                :placeholder="placeholder"
-                :autocomplete="autocomplete"
-                :disabled="disabled"
-                :readonly="readonly"
-                :required="required"
-                :min="min"
-                :max="max"
-                :step="step"
-                :minlength="minlength"
-                :maxlength="maxlength"
-                :aria-label="ariaLabel || label || placeholder"
-                :class="['input w-100 h-44', inputClass]"
-                v-bind="forwardedAttrs"
-            />
+            <div class="app-input-control relative">
+                <i v-if="effectivePlaceholder" class="app-input-floating-placeholder" aria-hidden="true">
+                    {{ effectivePlaceholder }}
+                </i>
+                <input
+                    :id="computedId"
+                    ref="inputRef"
+                    v-model="model"
+                    :type="currentType"
+                    :name="computedName"
+                    :placeholder="effectivePlaceholder"
+                    :autocomplete="autocomplete"
+                    :disabled="disabled"
+                    :readonly="readonly"
+                    :required="required"
+                    :min="min"
+                    :max="max"
+                    :step="step"
+                    :minlength="minlength"
+                    :maxlength="maxlength"
+                    :aria-label="ariaLabel || label || effectivePlaceholder"
+                    :aria-invalid="error ? 'true' : undefined"
+                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                    :class="['input w-100 h-44 has-floating-placeholder', inputClass]"
+                    v-bind="forwardedAttrs"
+                />
+            </div>
 
             <slot name="suffix">
                 <AppButton
@@ -179,12 +209,12 @@ defineExpose({
         </label>
 
         <template #error v-if="error || $slots.error">
-            <span class="field-error app-input-error">
+            <span :id="errorId" class="field-error app-input-error">
                 <slot name="error">{{ error }}</slot>
             </span>
         </template>
         <template #hint v-else-if="hint || $slots.hint">
-            <span class="app-input-hint">
+            <span :id="hintId" class="app-input-hint">
                 <slot name="hint">{{ hint }}</slot>
             </span>
         </template>
@@ -224,13 +254,49 @@ defineExpose({
     color: var(--status-danger-text);
 }
 
+.app-input-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+}
+
+.app-input-floating-placeholder {
+    position: absolute;
+    font-style: normal;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    max-width: calc(100% - var(--padding-6));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--font-size-15);
+    line-height: 1;
+    pointer-events: none;
+    z-index: 1;
+    transition:
+        transform var(--motion-duration-standard) var(--motion-ease-standard),
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        color var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.app-input-field:focus-within .app-input-floating-placeholder,
+.app-input-field.has-value .app-input-floating-placeholder {
+    transform: translateY(-50%) translateY(-10px) scale(0.92);
+    opacity: 0;
+}
+
 .input {
     min-width: 0;
     flex: 1 1 auto;
     padding: var(--padding-12);
     background-color: var(--transparent);
     color: var(--text-primary);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     letter-spacing: 0;
     outline: none;
     box-shadow: none;
@@ -241,8 +307,9 @@ defineExpose({
 }
 
 .input::placeholder {
-    color: var(--text-secondary);
-    transition: color var(--motion-duration-standard) var(--motion-ease-standard);
+    color: var(--transparent);
+    opacity: 0;
+    transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
 .white__input {
@@ -274,6 +341,19 @@ defineExpose({
 .eye-btn:focus-visible {
     outline-offset: -4px;
     border-radius: var(--control-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-input-floating-placeholder,
+    .input,
+    .input::placeholder {
+        transition: none;
+    }
+
+    .app-input-field:focus-within .app-input-floating-placeholder,
+    .app-input-field.has-value .app-input-floating-placeholder {
+        transform: translateY(-50%);
+    }
 }
 </style>
 

@@ -8,6 +8,11 @@ import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { roleMapToDb } from '@/features/auth/lib/roleLabels.js'
+import {
+    extractTotpChallenge,
+    isTotpRelatedResponse,
+    readTotpErrorMessage
+} from '@/features/auth/lib/twoFactor.js'
 
 export const useUserStore = defineStore('user', () => {
     const user = ref(null)
@@ -56,17 +61,46 @@ export const useUserStore = defineStore('user', () => {
         return account
     }
 
-    const login = async (email, password, accountType = 'staff') => {
+    const login = async (email, password, accountType = 'staff', twoFactor = {}) => {
+        const totpCode = String(twoFactor?.totp_code ?? twoFactor?.code ?? '').trim()
+        const challengeToken = twoFactor?.challenge_token ? String(twoFactor.challenge_token) : null
+        const isRecovery = twoFactor?.recovery === true
+        const payload = {
+            email,
+            password,
+            account_type: accountType
+        }
+        if (totpCode) {
+            payload.totp_code = totpCode
+            payload.two_factor_code = totpCode
+        }
+        if (challengeToken) {
+            payload.challenge_token = challengeToken
+        }
+        if (isRecovery && totpCode) {
+            payload.recovery_code = totpCode
+        }
         try {
-            const response = await api.post(
-                apiConfig.authLoginV1,
-                {
-                    email,
-                    password,
-                    account_type: accountType
-                },
-                { skipUnauthorizedLogout: true }
-            )
+            const response = await api.post(apiConfig.authLoginV1, payload, {
+                skipUnauthorizedLogout: true
+            })
+            const totpChallenge = extractTotpChallenge(response)
+            if (totpChallenge) {
+                return {
+                    ...totpChallenge,
+                    challengeToken: totpChallenge.challengeToken || challengeToken,
+                    isError: Boolean(totpCode)
+                }
+            }
+            if (isTotpRelatedResponse(response)) {
+                return {
+                    requiresTwoFactor: true,
+                    code: 'totp_required',
+                    challengeToken,
+                    message: readTotpErrorMessage(response),
+                    isError: Boolean(totpCode)
+                }
+            }
             const apiSession = unwrapApiData(response)
 
             if (isSuccessfulResponse(response) && apiSession.account) {
@@ -106,6 +140,16 @@ export const useUserStore = defineStore('user', () => {
                 return false
             }
         } catch (error) {
+            if (isTotpRelatedResponse(error)) {
+                const totpChallenge = extractTotpChallenge(error)
+                return {
+                    requiresTwoFactor: true,
+                    code: totpChallenge?.code || 'totp_required',
+                    challengeToken: totpChallenge?.challengeToken || challengeToken,
+                    message: readTotpErrorMessage(error, 'Неверный код подтверждения'),
+                    isError: Boolean(totpCode)
+                }
+            }
             const message =
                 error.response?.data?.error?.message ||
                 error.response?.data?.message ||

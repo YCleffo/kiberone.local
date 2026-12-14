@@ -29,6 +29,9 @@ const HomeworkTutorView = () => import('@/features/homework/views/HomeworkTutorV
 const ParentHomeView = () => import('@/features/parent/views/ParentHomeView.vue')
 const HomeworkParentView = () => import('@/features/homework/views/HomeworkParentView.vue')
 const AdministrationView = () => import('@/features/staff/views/AdministrationView.vue')
+const ReportsView = () => import('@/features/staff/views/ReportsView.vue')
+const BulkStudentsView = () => import('@/features/staff/views/BulkStudentsView.vue')
+const ProgressView = () => import('@/features/progress/views/ProgressView.vue')
 const NotificationsView = () => import('@/features/notifications/views/NotificationsView.vue')
 const ChatProfileView = () => import('@/features/chat/views/ChatProfileView.vue')
 const SearchView = () => import('@/app/search/SearchView.vue')
@@ -100,12 +103,49 @@ const routes = [
         name: 'administration',
         component: AdministrationView,
         beforeEnter: authGuard,
-        meta: { title: 'Администрирование', subtitle: 'Управление сотрудниками, ролями и группами' }
+        meta: {
+            title: 'Администрирование',
+            subtitle: 'Управление сотрудниками, ролями и группами',
+            requiresAdmin: true
+        }
     },
     {
         path: '/administration/activity-log',
         name: 'administration-activity-log',
         redirect: { path: '/administration', query: { tab: 'activity' } }
+    },
+    {
+        path: '/administration/reports',
+        name: 'administration-reports',
+        component: ReportsView,
+        beforeEnter: authGuard,
+        meta: {
+            title: 'Отчёты',
+            subtitle: 'Посещаемость, выполнение модулей и проверка домашних заданий',
+            requiresAdmin: true
+        }
+    },
+    {
+        path: '/reports',
+        redirect: '/administration/reports'
+    },
+    {
+        path: '/administration/bulk',
+        name: 'administration-bulk',
+        component: BulkStudentsView,
+        beforeEnter: authGuard,
+        meta: {
+            title: 'Массовые операции',
+            subtitle: 'Экспорт, импорт и сброс паролей учеников и групп',
+            requiresAdmin: true
+        }
+    },
+    {
+        path: '/progress',
+        name: 'progress',
+        component: ProgressView,
+        beforeEnter: authGuard,
+        meta: { title: 'Успеваемость', shellHeader: false }
     },
     {
         path: '/',

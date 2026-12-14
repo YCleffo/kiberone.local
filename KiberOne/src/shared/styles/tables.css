@@ -19,11 +19,6 @@
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.table__grid__row:nth-child(even):not(:first-child),
-.table__stock__row:nth-child(even):not(:first-child) {
-    background: var(--surface-subtle);
-}
-
 .table__grid__row:nth-child(1),
 .table__stock__row:nth-child(1),
 .table__grid > .attendance-table-header {
@@ -111,7 +106,7 @@
 .table__stock {
     border-radius: var(--border-radius-20);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    box-shadow: none;
     overflow: auto;
 }
 
@@ -131,6 +126,32 @@
     box-shadow: -1px -1px 0 0 var(--border-color-card) inset;
 }
 
+/* Remove outer edge lines from last cells while keeping inner dividers */
+.table__grid__row .table__grid__cell:nth-last-child(1),
+.table__grid__row:nth-child(1) .table__grid__cell:nth-last-child(1) {
+    box-shadow: 0 -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.table__grid__row:nth-last-child(1):not(:first-child) .table__grid__cell {
+    box-shadow: -1px 0 0 0 var(--border-color-card) inset !important;
+}
+
+.table__grid__row:nth-last-child(1):not(:first-child) .table__grid__cell:nth-last-child(1) {
+    box-shadow: none !important;
+}
+
+.table__stock__row .table__stock__cell:nth-last-child(1) {
+    box-shadow: 0 -1px 0 0 var(--border-color-card) inset;
+}
+
+.table__stock__row:nth-last-child(1) .table__stock__cell {
+    box-shadow: -1px 0 0 0 var(--border-color-card) inset;
+}
+
+.table__stock__row:nth-last-child(1) .table__stock__cell:nth-last-child(1) {
+    box-shadow: none;
+}
+
 /* Activity log aligned to the same table surface */
 .activity-log-view .activity-list {
     display: flex;
@@ -139,7 +160,7 @@
     border-radius: var(--border-radius-20);
     overflow: auto;
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    box-shadow: none;
 }
 
 .activity-log-view .activity-table-header,
@@ -167,10 +188,6 @@
     box-shadow: inset 0 1px 0 0 var(--border-color-card);
     background: var(--surface-primary);
     color: var(--text-primary);
-}
-
-.activity-log-view .activity-row:nth-child(odd) {
-    background: var(--surface-subtle);
 }
 
 .activity-log-view .activity-row .activity-row-main:hover {
@@ -257,17 +274,16 @@
 }
 
 .students-page .table__stock__cell {
-    color: var(--interactive-color);
+    color: var(--text-primary);
 }
 
 .students-page .table__stock__row:nth-child(1) .table__stock__cell {
-    color: var(--interactive-color);
+    color: var(--text-secondary);
     font-weight: 700;
 }
 
-.students-page .table__stock__row:nth-child(1) .table__stock__cell:nth-child(3),
 .students-page .table__stock__row .table__stock__cell:nth-child(3) {
-    color: var(--interactive-color);
+    color: var(--text-primary);
 }
 
 
@@ -280,23 +296,19 @@
     overflow: auto;
     border-radius: var(--border-radius-20);
     background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    color: var(--text-primary);
+    box-shadow: none;
 }
 
 .app-data-table__row {
     display: grid;
-    grid-template-columns: var(--data-table-columns, minmax(0, 1fr));
+    grid-template-columns: var(--data-table-columns, minmax(120px, 1fr));
     align-items: center;
     min-height: 58px;
-    min-width: 100%;
+    min-width: max(100%, var(--data-table-min-width, 0px));
     background: var(--surface-primary);
-    color: var(--interactive-color);
+    color: var(--text-primary);
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.app-data-table__row:nth-child(odd):not(.app-data-table__row--head) {
-    background: var(--surface-subtle);
 }
 
 .app-data-table__row--head {
@@ -305,7 +317,7 @@
     z-index: 3;
     min-height: var(--control-height-large);
     background: var(--surface-primary);
-    color: var(--interactive-color);
+    color: var(--text-secondary);
     font-weight: 700;
 }
 
@@ -318,13 +330,27 @@
     padding: var(--padding-12);
     color: inherit;
     font-size: var(--font-size-14);
+    line-height: 1.35;
     box-shadow: inset -1px -1px 0 0 var(--border-color-card);
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .app-data-table__cell > * {
     min-width: 0;
+}
+
+.app-data-table__row .app-data-table__cell:last-child {
+    box-shadow: inset 0 -1px 0 0 var(--border-color-card);
+}
+
+.app-data-table__row:last-child .app-data-table__cell {
+    box-shadow: inset -1px 0 0 0 var(--border-color-card);
+}
+
+.app-data-table__row:last-child .app-data-table__cell:last-child {
+    box-shadow: none;
 }
 
 .app-data-table__cell--head {
@@ -366,6 +392,6 @@
 }
 
 .app-data-table__state strong {
-    color: var(--interactive-color);
+    color: var(--text-primary);
     font-size: var(--font-size-16);
 }

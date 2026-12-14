@@ -8,7 +8,6 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
-import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
@@ -43,12 +42,12 @@ const adminTabs = [
 ]
 
 const staffColumns = [
-    { key: 'staff', label: 'Сотрудник', width: 'minmax(220px, 1.5fr)' },
-    { key: 'email', label: 'Эл. почта / логин', width: 'minmax(200px, 1.2fr)' },
-    { key: 'role', label: 'Роль', width: 'minmax(130px, 0.7fr)' },
-    { key: 'groups', label: 'Группы', width: 'minmax(160px, 1fr)' },
-    { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.9fr)' },
-    { key: 'actions', label: 'Действия', width: '120px', align: 'center' }
+    { key: 'staff', label: 'Сотрудник', width: 'minmax(220px, 1.6fr)' },
+    { key: 'email', label: 'Эл. почта / логин', width: 'minmax(220px, 1.3fr)' },
+    { key: 'role', label: 'Роль', width: 'minmax(140px, 0.75fr)' },
+    { key: 'groups', label: 'Группы', width: 'minmax(190px, 1.15fr)' },
+    { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.85fr)' },
+    { key: 'actions', label: 'Действия', width: 'minmax(116px, 0.6fr)', align: 'center' }
 ]
 
 const staffTableColumns = staffColumns.map((column) => column.width).join(' ')
@@ -226,10 +225,6 @@ const formatStaffLastVisit = (user) =>
     isStaffOnline(user) ? 'В сети' : formatLastVisit(getStaffLastVisit(user), false, 'Никогда')
 
 const onlineStudents = computed(() => studentList.value.filter(isStudentOnline))
-const visibleOnlineStudents = computed(() => onlineStudents.value.slice(0, 8))
-const hiddenOnlineStudentsCount = computed(() =>
-    Math.max(0, onlineStudents.value.length - visibleOnlineStudents.value.length)
-)
 
 const getRoleCount = (role) => {
     if (role === 'all') return staffList.value.length
@@ -347,65 +342,64 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="admin-page f fdc g24">
-        <div class="scroll h-100">
-            <div class="max__height__scroll__container h-100 f fdc g24">
-                <div class="f fdc g24 h-100 m__g__6 m_t_6 admin-content" :class="[
-                    { width__auto: modalStore.isMenuOpenRight },
-                    { width__auto: modalStore.isMenuOpenLeft },
-                    { height__on__time: modalStore.resolvedHeadersControls },
-                    { full__screen: modalStore.isFullScreen }
-                ]">
-                    <AppTabs :model-value="activeAdminTab" :items="adminTabs" class="admin-tabs"
-                        @update:model-value="onAdminTabChange" />
+    <div class="admin-page f fdc g12" :class="[
+        { width__auto: modalStore.isMenuOpenRight },
+        { width__auto: modalStore.isMenuOpenLeft },
+        { height__on__time: modalStore.resolvedHeadersControls },
+        { full__screen: modalStore.isFullScreen }
+    ]">
+        <header class="admin-top f faic fjcsb g12 fw-w">
+            <div class="admin-top__left f faic g12 fw-w min-w-0">
+                <AppTabs :model-value="activeAdminTab" :items="adminTabs" class="admin-tabs"
+                    @update:model-value="onAdminTabChange" />
+                <div v-if="activeAdminTab === 'staff'" class="admin-summary f faic g6 fw-w"
+                    aria-label="Сводка по администрации">
+                    <div v-for="stat in staffStats" :key="stat.label" class="admin-summary__item f faic g6">
+                        <span class="admin-summary__label">{{ stat.label }}</span>
+                        <strong class="admin-summary__value">{{ stat.value }}</strong>
+                    </div>
+                </div>
+            </div>
 
-                    <template v-if="activeAdminTab === 'staff'">
-                        <AppStatSummaryGrid :items="staffStats" />
+            <nav class="admin-quick-links f faic g6 fw-w" aria-label="Дополнительные разделы администрирования">
+                <AppButton to="/administration/reports" variant="secondary"
+                    class="h-44 px-24 f faic g6">
+                    <AppIcon name="module" size="18" />
+                    <span>Отчёты</span>
+                </AppButton>
+                <AppButton to="/administration/bulk" variant="secondary"
+                    class="h-44 px-24 f faic g6">
+                    <AppIcon name="students" size="18" />
+                    <span>Массовые операции</span>
+                </AppButton>
+            </nav>
+        </header>
 
-                        <section class="admin-online f fjcsb faic g12">
-                            <div class="f fdc g4">
-                                <strong>Ученики онлайн</strong>
-                                <span>{{ onlineStudents.length }} из {{ studentList.length }} сейчас в сети</span>
-                            </div>
-                            <div class="admin-online__strip f faic g6">
-                                <template v-if="visibleOnlineStudents.length > 0">
-                                    <div v-for="student in visibleOnlineStudents" :key="student.id"
-                                        class="admin-online__chip f faic g6">
-                                        <AppAvatar size="sm" :src="hasAvatar('student', student) ? student.avatar : ''"
-                                            :name="getUserFullName(student)"
-                                            :initials="getInitials(student)"
-                                            @error="markAvatarFailed('student', student)" />
-                                        <span>{{ getUserFullName(student) }}</span>
-                                    </div>
-                                    <span v-if="hiddenOnlineStudentsCount > 0" class="admin-online__more">
-                                        +{{ hiddenOnlineStudentsCount }}
-                                    </span>
-                                </template>
-                                <span v-else class="admin-online__empty">Сейчас никого нет онлайн</span>
-                            </div>
-                        </section>
+        <template v-if="activeAdminTab === 'staff'">
+            <section class="admin-toolbar f faic g12 fw w-100">
+                <div class="admin-search min-w-0">
+                    <AppSearchBar id="administration-users-search" v-model="searchQuery"
+                        aria-label="Поиск сотрудников администрации"
+                        placeholder="Поиск по имени, почте, роли или группе..." />
+                </div>
+                <div class="admin-filters f faic g6 fw">
+                    <AppButton v-for="option in roleFilterOptions" :key="option.value"
+                        variant="secondary" class="admin-filter-btn"
+                        :class="{ 'is-active': activeRoleFilter === option.value }"
+                        @click="activeRoleFilter = option.value">
+                        <span>{{ option.label }}</span>
+                        <strong>{{ getRoleCount(option.value) }}</strong>
+                    </AppButton>
+                </div>
+            </section>
 
-                        <section class="admin-toolbar f fdc g12 w-100">
-                            <AppSearchBar id="administration-users-search" v-model="searchQuery"
-                                aria-label="Поиск сотрудников администрации"
-                                placeholder="Поиск по имени, почте, роли или группе..." />
-                            <div class="admin-filters f faic g6 fw">
-                                <AppButton v-for="option in roleFilterOptions" :key="option.value"
-                                    variant="secondary" class="admin-filter-btn"
-                                    :class="{ 'is-active': activeRoleFilter === option.value }"
-                                    @click="activeRoleFilter = option.value">
-                                    <span>{{ option.label }}</span>
-                                    <strong>{{ getRoleCount(option.value) }}</strong>
-                                </AppButton>
-                            </div>
-                        </section>
-
-                        <AppDataTable class="admin-table" :columns="staffColumns" :rows="filteredStaff"
-                            :columns-template="staffTableColumns" row-key="id" :loading="isLoading"
-                            loading-text="Загружаем сотрудников..."
-                            :empty="!isLoading && filteredStaff.length === 0"
-                            empty-title="Сотрудники не найдены"
-                            empty-description="Попробуйте изменить параметры поиска или сбросить фильтры">
+            <div class="admin-table-wrap">
+                <AppDataTable class="admin-table scroll" :columns="staffColumns" :rows="filteredStaff"
+                    :columns-template="staffTableColumns" row-key="id" :loading="isLoading"
+                    loading-text="Загружаем сотрудников..."
+                    :empty="!isLoading && filteredStaff.length === 0"
+                    empty-title="Сотрудники не найдены"
+                    empty-description="Попробуйте изменить параметры поиска или сбросить фильтры">
                             <template #cell-staff="{ row }">
                                 <AppAvatar :src="hasAvatar('staff', row) ? getAvatarUrl(row.avatar) : ''"
                                     :name="getUserFullName(row)" :initials="getInitials(row)"
@@ -462,9 +456,10 @@ onBeforeUnmount(() => {
                                     Сбросить фильтры
                                 </AppButton>
                             </template>
-                        </AppDataTable>
+                </AppDataTable>
+            </div>
 
-                        <div class="admin-mobile-list f fdc g12">
+            <div class="admin-mobile-list scroll f fdc g12">
                             <article v-for="user in filteredStaff" :key="'mob-' + user.id" class="admin-mobile-card f fdc g12">
                                 <div class="f faic fjcsb g12">
                                     <div class="f faic g12 min-w-0">
@@ -515,12 +510,11 @@ onBeforeUnmount(() => {
                                     <span v-else class="admin-muted w-100">Защищён</span>
                                 </div>
                             </article>
-                        </div>
-                    </template>
-
-                    <ActivityLogView v-else-if="activeAdminTab === 'activity'" />
-                </div>
             </div>
+        </template>
+
+        <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scroll">
+            <ActivityLogView />
         </div>
     </div>
 </template>
@@ -529,14 +523,45 @@ onBeforeUnmount(() => {
 .admin-page {
     color: var(--text-primary);
     height: 100%;
-}
-
-.admin-content {
-    height: 100%;
     min-height: 0;
 }
 
-.admin-online,
+.admin-top {
+    flex-shrink: 0;
+}
+
+.admin-top__left {
+    min-width: 0;
+}
+
+.admin-summary {
+    min-width: 0;
+}
+
+.admin-summary__item {
+    height: 30px;
+    padding: 0 var(--padding-12);
+    border-radius: var(--border-radius-30);
+    background: var(--surface-control);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    white-space: nowrap;
+}
+
+.admin-summary__label {
+    font-size: var(--font-size-12);
+    color: var(--text-secondary);
+}
+
+.admin-summary__value {
+    font-size: var(--font-size-13);
+    font-weight: 700;
+    color: var(--interactive-color);
+}
+
+.admin-quick-links {
+    flex-shrink: 0;
+}
+
 .admin-toolbar,
 .admin-mobile-card {
     border-radius: var(--border-radius-30);
@@ -545,62 +570,17 @@ onBeforeUnmount(() => {
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
-.admin-online {
-    min-height: 76px;
-    padding: var(--padding-12) var(--padding-16);
-}
-
-.admin-online strong {
-    font-size: var(--font-size-16);
-    color: var(--interactive-color);
-}
-
-.admin-online > div:first-child span,
-.admin-online__empty {
-    font-size: var(--font-size-13);
-    color: var(--text-secondary);
-}
-
-.admin-online__strip {
-    min-width: 0;
-    overflow-x: auto;
-    justify-content: flex-end;
-}
-
-.admin-online__chip {
-    flex-shrink: 0;
-    max-width: 210px;
-    height: 42px;
-    padding: var(--padding-6) var(--padding-12) var(--padding-6) var(--padding-6);
-    border-radius: var(--border-radius-30);
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-    font-size: var(--font-size-13);
-    font-weight: 600;
-}
-
-.admin-online__chip > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.admin-online__more {
-    flex-shrink: 0;
-    height: 34px;
-    min-width: 34px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--border-radius-30);
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-    padding: 0 var(--padding-12);
-    font-weight: 700;
-}
-
 .admin-toolbar {
+    flex-shrink: 0;
     padding: var(--padding-12);
+}
+
+.admin-search {
+    flex: 1 1 280px;
+}
+
+.admin-filters {
+    flex: 0 1 auto;
 }
 
 .admin-filter-btn {
@@ -636,9 +616,33 @@ onBeforeUnmount(() => {
     color: var(--interactive-color);
 }
 
+.admin-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
 .admin-table {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
     max-height: 100%;
-    min-height: 240px;
+}
+
+.admin-table :deep(.app-data-table__row) {
+    min-width: 1056px;
+}
+
+.admin-table :deep(.app-data-table__row:not(.app-data-table__row--head)) {
+    background: var(--surface-primary);
+}
+
+.admin-activity {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .admin-staff-main {
@@ -713,12 +717,14 @@ onBeforeUnmount(() => {
 }
 
 @media all and (max-width: 1040px) {
-    .admin-table {
+    .admin-table-wrap {
         display: none;
     }
 
     .admin-mobile-list {
         display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
         padding-bottom: var(--padding-24);
     }

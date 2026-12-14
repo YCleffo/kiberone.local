@@ -7,16 +7,53 @@ use app\models\ParentInvites;
 use app\models\Parents;
 use app\models\ParentStudent;
 use app\models\Users;
+use backend\services\audit\SecurityEventService;
+use backend\services\security\RateLimitService;
 use Exception;
+use Throwable;
 use Yii;
 
 final class ParentRegistrationService
 {
     private const DEFAULT_RELATION = 'опекун';
 
+    private const FIND_CHILD_IP_MAX_ATTEMPTS = 12;
+    private const FIND_CHILD_IP_WINDOW_SECONDS = 60;
+    private const FIND_CHILD_QUERY_MAX_ATTEMPTS = 30;
+    private const FIND_CHILD_QUERY_WINDOW_SECONDS = 60;
+
+    private const REGISTER_IP_MAX_ATTEMPTS = 5;
+    private const REGISTER_IP_WINDOW_SECONDS = 600;
+    private const REGISTER_EMAIL_MAX_ATTEMPTS = 5;
+    private const REGISTER_EMAIL_WINDOW_SECONDS = 600;
+
     public function findChild(string $query): array
     {
         $query = trim($query);
+
+        $ipLimit = $this->consumeRateLimit(
+            'parent.find_child.ip',
+            $this->clientIp(),
+            self::FIND_CHILD_IP_MAX_ATTEMPTS,
+            self::FIND_CHILD_IP_WINDOW_SECONDS
+        );
+        if (!$ipLimit['allowed']) {
+            return $this->rateLimited('parent.find_child.rate_limited', $ipLimit['retry_after']);
+        }
+
+        if (mb_strlen($query) >= 3) {
+            $normalizedQuery = mb_strtolower((string)preg_replace('/\s+/u', ' ', $query));
+            $queryLimit = $this->consumeRateLimit(
+                'parent.find_child.query',
+                hash('sha256', $normalizedQuery),
+                self::FIND_CHILD_QUERY_MAX_ATTEMPTS,
+                self::FIND_CHILD_QUERY_WINDOW_SECONDS
+            );
+            if (!$queryLimit['allowed']) {
+                return $this->rateLimited('parent.find_child.rate_limited', $queryLimit['retry_after']);
+            }
+        }
+
         if (mb_strlen($query) < 3) {
             return [
                 'success' => false,
@@ -25,7 +62,7 @@ final class ParentRegistrationService
         }
 
         $words = explode(' ', $query);
-        $dbQuery = Users::find()->with('currentGroup');
+        $dbQuery = Users::find()->select(['id', 'first_name', 'last_name']);
 
         foreach ($words as $word) {
             $word = trim($word);
@@ -46,7 +83,6 @@ final class ParentRegistrationService
                 'id' => (int) $student->id,
                 'first_name' => $student->first_name,
                 'last_name' => $student->last_name,
-                'group' => $student->currentGroup ? $student->currentGroup->name : null,
             ];
         }, $students);
 
@@ -59,6 +95,29 @@ final class ParentRegistrationService
     public function register(array $data): array
     {
         $email = mb_strtolower(trim((string) ($data['email'] ?? '')));
+
+        $ipLimit = $this->consumeRateLimit(
+            'parent.register.ip',
+            $this->clientIp(),
+            self::REGISTER_IP_MAX_ATTEMPTS,
+            self::REGISTER_IP_WINDOW_SECONDS
+        );
+        if (!$ipLimit['allowed']) {
+            return $this->rateLimited('parent.registration.rate_limited', $ipLimit['retry_after']);
+        }
+
+        if ($email !== '') {
+            $emailLimit = $this->consumeRateLimit(
+                'parent.register.email',
+                hash('sha256', $email),
+                self::REGISTER_EMAIL_MAX_ATTEMPTS,
+                self::REGISTER_EMAIL_WINDOW_SECONDS
+            );
+            if (!$emailLimit['allowed']) {
+                return $this->rateLimited('parent.registration.rate_limited', $emailLimit['retry_after']);
+            }
+        }
+
         $password = (string) ($data['password'] ?? '');
         $first_name = trim((string) ($data['first_name'] ?? ''));
         $last_name = trim((string) ($data['last_name'] ?? ''));
@@ -160,6 +219,75 @@ final class ParentRegistrationService
                 'message' => 'Не удалось сохранить заявку на регистрацию.',
             ];
         }
+    }
+
+    /**
+     * @return array{allowed: bool, hits: int, retry_after: int}
+     */
+    private function consumeRateLimit(string $bucket, string $scope, int $maxAttempts, int $windowSeconds): array
+    {
+        try {
+            $result = (new RateLimitService())->attempt($bucket, $scope, $maxAttempts, $windowSeconds);
+        } catch (Throwable $exception) {
+            Yii::warning([
+                'event' => 'rate_limit_unavailable',
+                'bucket' => $bucket,
+                'error' => get_class($exception),
+            ], __METHOD__);
+
+            return ['allowed' => true, 'hits' => 0, 'retry_after' => 0];
+        }
+
+        if (!empty($result['allowed'])) {
+            return [
+                'allowed' => true,
+                'hits' => (int)($result['hits'] ?? 0),
+                'retry_after' => 0,
+            ];
+        }
+
+        $now = time();
+        $retryAfter = $windowSeconds - ($now % $windowSeconds);
+
+        return [
+            'allowed' => false,
+            'hits' => (int)($result['hits'] ?? 0),
+            'retry_after' => max(1, (int)$retryAfter),
+        ];
+    }
+
+    private function rateLimited(string $event, int $retryAfter): array
+    {
+        Yii::warning([
+            'event' => $event,
+            'reason' => 'rate_limited',
+            'retry_after' => $retryAfter,
+        ], __METHOD__);
+
+        try {
+            (new SecurityEventService())->record($event, 'failure', ['reason' => 'rate_limited']);
+        } catch (Throwable $exception) {
+            // Logging failures must never break the rate-limit response.
+        }
+
+        return [
+            'success' => false,
+            'code' => 'rate_limited',
+            'status' => 429,
+            'retry_after' => $retryAfter,
+            'message' => 'Слишком много запросов. Попробуйте позже.',
+        ];
+    }
+
+    private function clientIp(): string
+    {
+        try {
+            $ip = (string)(Yii::$app->request->userIP ?? '');
+        } catch (Throwable $exception) {
+            $ip = '';
+        }
+
+        return $ip !== '' ? $ip : 'unknown';
     }
 
     private function logRegistrationFailure(string $event, array $errors = []): void

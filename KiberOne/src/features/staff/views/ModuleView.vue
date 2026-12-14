@@ -13,6 +13,12 @@ import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirecto
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import ModuleForm from '@/features/staff/forms/ModuleForm.vue'
+import LessonForm from '@/features/staff/forms/LessonForm.vue'
+import LessonHomeworksModal from '@/features/staff/forms/LessonHomeworksModal.vue'
+import ModuleCard from '@/features/staff/components/ModuleCard.vue'
+import ModuleLessonsPanel from '@/features/staff/components/ModuleLessonsPanel.vue'
+import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useGroupSelection } from '@/features/staff/composables/useGroupSelection.js'
 
 const modalStore = useModalStore()
@@ -22,9 +28,11 @@ const groupModulesStore = useGroupModulesStore()
 const studentDirectoryStore = useStudentDirectoryStore()
 const successModalStore = useSuccessModalStore()
 const errorModalStore = useErrorModalStore()
+const lessonsStore = useLessonsStore()
 
 const activeTab = ref('groups') // 'groups' | 'catalog'
 const selectedGroupId = ref(null)
+const expandedModuleId = ref(null)
 const dropdownStates = ref({})
 
 const { selectGroupByTime } = useGroupSelection(
@@ -46,18 +54,94 @@ const getStudentCountByGroup = (group_id) => {
     return studentDirectoryStore.group_id_student_counts[group_id] || 0
 }
 
-const formatDate = (dateString) => {
-    if (!dateString) return '—'
-    const options = { day: 'numeric', month: 'long', year: 'numeric' }
-    return new Intl.DateTimeFormat('ru-RU', options).format(new Date(dateString))
-}
-
 const selectGroup = async (group_id) => {
     selectedGroupId.value = group_id
+    expandedModuleId.value = null
     dropdownStates.value['groupDropdown'] = false
     if (group_id) {
         await groupModulesStore.loadGroupModules(group_id, true)
     }
+}
+
+const toggleModuleLessons = (gm) => {
+    expandedModuleId.value = expandedModuleId.value === gm.id ? null : gm.id
+}
+
+const refreshModuleData = async (groupModuleId) => {
+    if (!selectedGroupId.value) return
+    await Promise.all([
+        groupModulesStore.loadGroupModules(selectedGroupId.value, true),
+        groupModuleId ? lessonsStore.loadLessons(groupModuleId, true) : Promise.resolve([])
+    ])
+}
+
+const openCreateLesson = (gm) => {
+    modalStore.openModal('Новое занятие', LessonForm, {
+        mode: 'create',
+        groupModuleId: gm.id,
+        onSaved: async () => {
+            await refreshModuleData(gm.id)
+        }
+    })
+}
+
+const openEditLesson = (gm, lesson) => {
+    modalStore.openModal(`Занятие №${lesson.lesson_number}`, LessonForm, {
+        mode: 'edit',
+        lesson,
+        groupModuleId: gm.id,
+        onSaved: async () => {
+            await refreshModuleData(gm.id)
+        }
+    })
+}
+
+const handleDeleteLesson = async (gm, lesson) => {
+    await confirmAction({
+        title: 'Удалить занятие?',
+        message: `Занятие №${lesson.lesson_number} будет удалено вместе с посещаемостью и домашними заданиями.`,
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            const result = await lessonsStore.deleteLesson(lesson.id, gm.id)
+            if (result && result.success !== false) {
+                await refreshModuleData(gm.id)
+                return true
+            }
+            errorModalStore.openErrorModal(result?.message || 'Не удалось удалить занятие.')
+            return false
+        }
+    })
+}
+
+const handleCancelLesson = async (gm, lesson) => {
+    await confirmAction({
+        title: 'Отменить занятие?',
+        message: `Занятие №${lesson.lesson_number} будет отмечено как отменённое. Посещаемость и домашние задания сохранятся.`,
+        variant: 'danger',
+        confirmText: 'Отменить занятие',
+        action: async () => {
+            const result = await lessonsStore.cancelLessons([lesson.id], '', gm.id)
+            if (result && result.success !== false) {
+                await refreshModuleData(gm.id)
+                return true
+            }
+            errorModalStore.openErrorModal(result?.message || 'Не удалось отменить занятие.')
+            return false
+        }
+    })
+}
+
+const openLessonHomeworks = (gm, lesson) => {
+    modalStore.openModal(`ДЗ занятия №${lesson.lesson_number}`, LessonHomeworksModal, {
+        lessonId: lesson.id,
+        lessonNumber: lesson.lesson_number,
+        groupId: selectedGroupId.value,
+        groupModuleId: gm.id,
+        onChanged: async () => {
+            await refreshModuleData(gm.id)
+        }
+    })
 }
 
 const openAddCatalogModuleModal = () => {
@@ -74,6 +158,7 @@ const handleActivateGroupModule = async (gm) => {
         const res = await groupModulesStore.activateGroupModule(gm.id, selectedGroupId.value)
         if (res && res.success !== false) {
             successModalStore.opensuccessModal('Успех', 'Модуль группы активирован!')
+            await refreshModuleData(gm.id)
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось активировать модуль.')
         }
@@ -87,6 +172,7 @@ const handleCompleteGroupModule = async (gm) => {
         const res = await groupModulesStore.completeGroupModule(gm.id, selectedGroupId.value)
         if (res && res.success !== false) {
             successModalStore.opensuccessModal('Успех', 'Модуль группы завершен!')
+            await refreshModuleData(gm.id)
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось завершить модуль.')
         }
@@ -265,63 +351,25 @@ watch(
                     </div>
 
                     <div v-else class="modules-grid">
-                        <div
+                        <ModuleCard
                             v-for="gm in currentGroupModules"
                             :key="gm.id"
-                            class="module-card f fdc fjcsb"
-                            :class="{
-                                'active-module': gm.status === 'active',
-                                'passed-module': gm.status === 'completed'
-                            }"
+                            :group-module="gm"
+                            :expanded="expandedModuleId === gm.id"
+                            @activate="handleActivateGroupModule(gm)"
+                            @complete="handleCompleteGroupModule(gm)"
+                            @toggle-lessons="toggleModuleLessons(gm)"
                         >
-                            <div class="module-card-header f fjcsb faic">
-                                <AppBadge
-                                    :variant="gm.status === 'active' ? 'success' : gm.status === 'completed' ? 'secondary' : 'warning'"
-                                    class="module-badge"
-                                >
-                                    {{ gm.status === 'active' ? 'Активен' : gm.status === 'completed' ? 'Завершен' : 'Запланирован' }}
-                                </AppBadge>
-                                <span class="f-s-13 text-muted">Позиция: {{ gm.position }}</span>
-                            </div>
-
-                            <div class="module-card-body f fdc g12">
-                                <h4 class="module-title">{{ gm.module_name || gm.name || 'Учебный модуль' }}</h4>
-                                <p v-if="gm.module_description || gm.description" class="module-desc">
-                                    {{ gm.module_description || gm.description }}
-                                </p>
-                                <div class="f faic fjcsb g12 text-muted f-s-13">
-                                    <span>Уроков: {{ gm.module_lessons_count || gm.lessons_count || 8 }}</span>
-                                </div>
-                            </div>
-
-                            <div class="module-card-footer f fdc g8">
-                                <div v-if="gm.started_at" class="date-row f faic g6 f-s-12 text-muted">
-                                    <span>Начат: {{ formatDate(gm.started_at) }}</span>
-                                </div>
-                                <div v-if="gm.finished_at" class="date-row f faic g6 f-s-12 text-muted">
-                                    <span>Завершен: {{ formatDate(gm.finished_at) }}</span>
-                                </div>
-
-                                <div class="f faic g8 m_t_8">
-                                    <AppButton
-                                        v-if="gm.status === 'planned'"
-                                        variant="primary"
-                                        class="h-36 px-16 f-s-13 w-100"
-                                        @click="handleActivateGroupModule(gm)"
-                                    >
-                                        Сделать активным
-                                    </AppButton>
-                                    <AppButton
-                                        v-if="gm.status === 'active'"
-                                        variant="outline"
-                                        class="h-36 px-16 f-s-13 w-100"
-                                        @click="handleCompleteGroupModule(gm)"
-                                    >
-                                        Завершить модуль
-                                    </AppButton>
-                                </div>
-                            </div>
-                        </div>
+                            <ModuleLessonsPanel
+                                v-if="expandedModuleId === gm.id"
+                                :group-module="gm"
+                                @add-lesson="openCreateLesson(gm)"
+                                @edit-lesson="(lesson) => openEditLesson(gm, lesson)"
+                                @cancel-lesson="(lesson) => handleCancelLesson(gm, lesson)"
+                                @delete-lesson="(lesson) => handleDeleteLesson(gm, lesson)"
+                                @open-homeworks="(lesson) => openLessonHomeworks(gm, lesson)"
+                            />
+                        </ModuleCard>
                     </div>
                 </div>
 

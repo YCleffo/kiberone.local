@@ -29,20 +29,6 @@
                 </g>
             </symbol>
 
-            <symbol id="icon-call-video" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path
-                        d="M3 8.4C3 6.74 4.34 5.4 6 5.4H12.6C14.26 5.4 15.6 6.74 15.6 8.4V15.6C15.6 17.26 14.26 18.6 12.6 18.6H6C4.34 18.6 3 17.26 3 15.6V8.4Z"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path
-                        d="M15.6 10.2L20.2 7.7C20.87 7.34 21.68 7.82 21.68 8.58V15.42C21.68 16.18 20.87 16.66 20.2 16.3L15.6 13.8"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-
-                </g>
-            </symbol>
-
             <symbol id="icon-call-mic" viewBox="0 0 24 24" fill="none" overflow="visible">
                 <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
                     <path
@@ -58,28 +44,6 @@
                 </g>
             </symbol>
 
-            <symbol id="icon-call-mic-off" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path d="M4 4L20 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path
-                        d="M9 8.5V5.5C9 3.84 10.34 2.5 12 2.5C13.66 2.5 15 3.84 15 5.5V11.5C15 12.03 14.86 12.53 14.61 12.96"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path d="M9.4 13.4C9.95 14.08 10.79 14.5 12 14.5C12.41 14.5 12.8 14.42 13.15 14.27"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path d="M5 10.5V11.5C5 15.37 8.13 18.5 12 18.5C13.1 18.5 14.14 18.25 15.06 17.79"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path d="M19 10.5V11.5C19 12.58 18.76 13.61 18.34 14.52" stroke="currentColor"
-                        stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
-                    <path d="M12 18.5V21.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-
-                </g>
-            </symbol>
-
             <symbol id="icon-call-screen" viewBox="0 0 24 24" fill="none" overflow="visible">
                 <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
                     <path
@@ -89,60 +53,6 @@
                     <path d="M9 20H15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
                         stroke-linejoin="round" pathLength="1" />
                     <path d="M12 17V20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-
-                </g>
-            </symbol>
-
-            <symbol id="icon-call-screen-stop" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path d="M4 4L20 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M7 4H18C19.66 4 21 5.34 21 7V14C21 15.06 20.45 15.99 19.63 16.53" stroke="currentColor"
-                        stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
-                    <path d="M16.5 17H6C4.34 17 3 15.66 3 14V7C3 6.05 3.44 5.2 4.13 4.65" stroke="currentColor"
-                        stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
-                    <path d="M9 20H15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M12 17V20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-
-                </g>
-            </symbol>
-
-            <symbol id="icon-call-end" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path
-                        d="M4.5 14.6C9.1 11.65 14.9 11.65 19.5 14.6C20.16 15.02 20.35 15.9 19.93 16.56L18.82 18.29C18.43 18.9 17.66 19.14 17 18.85L14.83 17.9C14.31 17.67 14 17.16 14 16.6V15.78C12.69 15.52 11.31 15.52 10 15.78V16.6C10 17.16 9.69 17.67 9.17 17.9L7 18.85C6.34 19.14 5.57 18.9 5.18 18.29L4.07 16.56C3.65 15.9 3.84 15.02 4.5 14.6Z"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-
-                </g>
-            </symbol>
-
-            <symbol id="icon-call-expand" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path d="M8 4H4V8" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M4 4L9 9" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M16 20H20V16" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M20 20L15 15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-
-                </g>
-            </symbol>
-
-            <symbol id="icon-call-collapse" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path d="M9 9H5V5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M4 10L9 5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M15 15H19V19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M20 14L15 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
                         stroke-linejoin="round" pathLength="1" />
 
                 </g>
@@ -3293,31 +3203,6 @@
                     d="M20.5899 7.12006C20.5899 5.89006 19.6499 4.53006 18.4999 4.10006L13.5099 2.23006C12.6799 1.92006 11.3199 1.92006 10.4899 2.23006L5.49991 4.11006C4.34991 4.54006 3.40991 5.90006 3.40991 7.12006V14.5501C3.40991 15.7301 4.18991 17.2801 5.13991 17.9901L9.43991 21.2001C10.8499 22.2601 13.1699 22.2601 14.5799 21.2001L18.8799 17.9901C19.8299 17.2801 20.6099 15.7301 20.6099 14.5501V11.0301"
                     stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
                     pathLength="1" />
-            </symbol>
-            <symbol id="icon-devices" viewBox="0 0 24 24" fill="none" overflow="visible">
-                <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                    <path d="M2 6.74C2 3.37 2.84 2.53 6.21 2.53H16.74C20.11 2.53 20.95 3.37 20.95 6.74"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path d="M10 16.95H6.21C2.84 16.95 2 16.11 2 12.74V10.85" stroke="currentColor"
-                        stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" pathLength="1" />
-                    <path d="M10 21.47V16.95" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M2 12.95H10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path d="M6.74 21.47H10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-                    <path
-                        d="M22 12.8C22 10.43 21.41 9.84 19.04 9.84H15.49C13.12 9.84 12.53 10.43 12.53 12.8V18.51C12.53 20.88 13.12 21.47 15.49 21.47H19.04C21.41 21.47 22 20.88 22 18.51V16.94"
-                        stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"
-                        pathLength="1" />
-                    <path d="M17.24 18.25H17.25" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"
-                        stroke-linejoin="round" pathLength="1" />
-
-                </g>
-            </symbol>
-            <symbol id="devices" viewBox="0 0 24 24" fill="none">
-                <use href="#icon-devices" />
             </symbol>
             <symbol id="icon-monitor" viewBox="0 0 24 24" fill="none" overflow="visible">
                 <g transform="translate(12 12) scale(1.12) translate(-12 -12)">

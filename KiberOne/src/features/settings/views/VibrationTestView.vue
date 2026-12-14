@@ -442,6 +442,7 @@ function playChokedMotor(pauseMs) {
                                     type="number"
                                     min="1"
                                     :value="step"
+                                    placeholder="1"
                                     class="step-num-input"
                                     @input="onStepInput(idx, $event.target.value)"
                                 />

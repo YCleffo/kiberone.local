@@ -78,6 +78,7 @@ function callHandler(handler, ...args) {
 
     <AppSelect v-if="showSpeed" class="viewer-video-speed-select" :data-testid="resolveTestId('speed')"
         :name="`${volumeSliderName}-speed`" :model-value="speed" :options="resolvedSpeedOptions" :min-width="100"
+        placeholder="Скорость"
         :searchable="false" :close-on-hover-leave="true" :aria-label="resolvedSpeedLabel" :hint-u="speedHint"
         @update:model-value="callHandler(onSetSpeed, $event)" @open="callHandler(onSpeedOpen)"
         @close="callHandler(onSpeedClose)" @focusin="callHandler(onSpeedFocusIn)"
@@ -85,6 +86,7 @@ function callHandler(handler, ...args) {
 
     <AppSelect v-if="showQuality" class="viewer-video-speed-select" :data-testid="resolveTestId('quality')"
         :name="`${volumeSliderName}-quality`" :model-value="quality" :options="resolvedQualityOptions" :min-width="110"
+        placeholder="Качество"
         :searchable="false" :close-on-hover-leave="true" :aria-label="resolvedQualityLabel" :hint-u="qualityHint"
         @update:model-value="callHandler(onSetQuality, $event)" @open="callHandler(onQualityOpen)"
         @close="callHandler(onQualityClose)" @focusin="callHandler(onQualityFocusIn)"

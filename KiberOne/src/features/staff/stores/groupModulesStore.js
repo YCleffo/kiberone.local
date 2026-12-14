@@ -8,10 +8,17 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
     const groupModulesByGroup = ref({})
     const currentGroupModule = ref(null)
     const isLoading = ref(false)
+    const pendingLoads = new Map()
 
     const setCurrentGroupModule = (groupModule) => {
         currentGroupModule.value = groupModule
     }
+
+    const pickDefaultModule = (list) =>
+        list.find((m) => m.status === 'active') ||
+        list.find((m) => m.status === 'planned') ||
+        list[0] ||
+        null
 
     const loadGroupModules = async (groupId, force = false) => {
         if (!groupId) return []
@@ -19,27 +26,36 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         if (!force && groupModulesByGroup.value[gid]) {
             return groupModulesByGroup.value[gid]
         }
+        if (!force && pendingLoads.has(gid)) {
+            return pendingLoads.get(gid)
+        }
 
         isLoading.value = true
-        try {
-            const response = await api.get(apiConfig.groupModules(gid))
-            const data = unwrapApiData(response, response?.data?.data || [])
-            const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : [])
-            groupModulesByGroup.value[gid] = list
+        const request = (async () => {
+            try {
+                const response = await api.get(apiConfig.groupModules(gid))
+                const data = unwrapApiData(response, response?.data?.data || [])
+                const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : [])
+                groupModulesByGroup.value[gid] = list
 
-            // Automatically set currentGroupModule if active
-            const active = list.find((m) => m.status === 'active') || list[0] || null
-            if (!currentGroupModule.value || currentGroupModule.value.group_id === gid) {
-                currentGroupModule.value = active
+                if (!currentGroupModule.value || currentGroupModule.value.group_id === gid) {
+                    const currentId = currentGroupModule.value?.id
+                    currentGroupModule.value =
+                        list.find((m) => m.id === currentId) || pickDefaultModule(list)
+                }
+
+                return list
+            } catch (error) {
+                void error
+                return []
+            } finally {
+                isLoading.value = false
+                pendingLoads.delete(gid)
             }
+        })()
 
-            return list
-        } catch (error) {
-            void error
-            return []
-        } finally {
-            isLoading.value = false
-        }
+        pendingLoads.set(gid, request)
+        return request
     }
 
     const assignModule = async (groupId, { module_id, position = 1 }) => {
@@ -55,7 +71,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
             return response.data
         } catch (error) {
             void error
-            return null
+            return error?.response?.data || null
         }
     }
 
@@ -71,7 +87,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
             return response.data
         } catch (error) {
             void error
-            return null
+            return error?.response?.data || null
         }
     }
 
@@ -87,7 +103,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
             return response.data
         } catch (error) {
             void error
-            return null
+            return error?.response?.data || null
         }
     }
 
@@ -107,6 +123,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
     const resetLocalState = () => {
         groupModulesByGroup.value = {}
         currentGroupModule.value = null
+        pendingLoads.clear()
     }
 
     return {
@@ -114,6 +131,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         currentGroupModule,
         isLoading,
         completedModulesByGroup,
+        pickDefaultModule,
         setCurrentGroupModule,
         loadGroupModules,
         assignModule,

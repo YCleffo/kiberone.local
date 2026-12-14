@@ -4,6 +4,8 @@ namespace app\models;
 
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\db\Expression;
+use yii\db\Query;
 
 /**
  * This is the model class for table "group_modules".
@@ -138,11 +140,46 @@ class GroupModule extends ActiveRecord
 
     public function getCompletedLessonsCount(): int
     {
-        return (int)$this->getLessons()->where(['status' => Lesson::STATUS_COMPLETED])->count();
+        return (int)Lesson::find()
+            ->alias('l')
+            ->where(['l.group_module_id' => $this->id])
+            ->andWhere([
+                'or',
+                ['l.status' => Lesson::STATUS_COMPLETED],
+                [
+                    'exists',
+                    (new Query())
+                        ->select(new Expression('1'))
+                        ->from(Attendance::tableName() . ' a')
+                        ->where('a.lesson_id = l.id'),
+                ],
+            ])
+            ->count();
     }
 
     public function getTotalLessonsCount(): int
     {
         return $this->module ? (int)$this->module->lessons_count : 8;
+    }
+
+    public function syncStatusFromProgress(): bool
+    {
+        if ($this->status !== self::STATUS_ACTIVE) {
+            return false;
+        }
+        $totalLessons = $this->getTotalLessonsCount();
+        if ($totalLessons < 1) {
+            return false;
+        }
+        if ($this->getCompletedLessonsCount() < $totalLessons) {
+            return false;
+        }
+
+        $this->status = self::STATUS_COMPLETED;
+        if (empty($this->finished_at)) {
+            $this->finished_at = date('Y-m-d H:i:s');
+        }
+
+        return (bool)$this->save(false);
     }
 }

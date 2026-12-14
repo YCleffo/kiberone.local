@@ -5,6 +5,7 @@ namespace backend\serializers;
 use app\models\ParentStudent;
 use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
+use backend\services\auth\PasswordService;
 use backend\services\settings\SettingsService;
 use yii\db\ActiveRecord;
 
@@ -15,6 +16,12 @@ final class AccountSerializer
      */
     public static function serialize(string $actorType, $actor): array
     {
+        $mustChangePassword = $actor instanceof ActiveRecord && $actor->hasAttribute('must_change')
+            ? ((int)$actor->getAttribute('must_change') === 1)
+            : false;
+        $email = (string)($actor->email ?? '');
+        $emailIsPlaceholder = PasswordService::isPlaceholderEmail($email);
+
         $account = [
             'actor_type' => $actorType,
             'id' => (int) $actor->id,
@@ -31,9 +38,11 @@ final class AccountSerializer
             'online' => $actor instanceof ActiveRecord && $actor->hasAttribute('online')
                 ? ((int)$actor->getAttribute('online') === 1)
                 : false,
-            'mustChangePassword' => $actor instanceof ActiveRecord && $actor->hasAttribute('must_change')
-                ? ((int)$actor->getAttribute('must_change') === 1)
-                : false,
+            'mustChangePassword' => $mustChangePassword,
+            'emailIsPlaceholder' => $emailIsPlaceholder,
+            'needsEmailSetup' => $actorType === PrincipalResolver::ACTOR_STUDENT
+                && $mustChangePassword
+                && $emailIsPlaceholder,
         ];
 
         if ($actorType === PrincipalResolver::ACTOR_STAFF) {

@@ -13,8 +13,11 @@ use backend\services\audit\AuditService;
 use backend\services\audit\SecurityEventService;
 use backend\services\security\RateLimitService;
 use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
 use Yii;
 use yii\db\ActiveRecord;
+use yii\web\Request;
 use yii\web\TooManyRequestsHttpException;
 
 final class AuthService
@@ -23,12 +26,17 @@ final class AuthService
     private const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = 10;
     private const LOGIN_RATE_LIMIT_WINDOW_SECONDS = 900;
     private const PARENT_LOGIN_ALLOWED_STATUS = 'active';
+    private const TWO_FACTOR_CHALLENGE_TTL = 300;
+
+    private static array $usedNonces = [];
 
     private SessionService $sessionService;
+    private TwoFactorService $twoFactorService;
 
-    public function __construct(?SessionService $sessionService = null)
+    public function __construct(?SessionService $sessionService = null, ?TwoFactorService $twoFactorService = null)
     {
         $this->sessionService = $sessionService ?: new SessionService();
+        $this->twoFactorService = $twoFactorService ?: new TwoFactorService();
     }
 
     public function login(
@@ -37,10 +45,12 @@ final class AuthService
         string $accountType,
         ?string $userAgent = null,
         ?string $ipAddress = null,
-        array $deviceSnapshot = []
+        array $deviceSnapshot = [],
+        string $twoFactorCode = ''
     ): ?array {
         $email = mb_strtolower(trim($email));
         $accountType = $accountType ?: 'auto';
+        $twoFactorCode = trim($twoFactorCode);
         $allowed = [
             PrincipalResolver::ACTOR_STAFF,
             PrincipalResolver::ACTOR_STUDENT,
@@ -54,12 +64,19 @@ final class AuthService
 
         $rateLimiter = new RateLimitService();
         $rateLimitScope = $this->loginRateLimitScope($accountType, $email, $ipAddress, $userAgent);
-        $this->assertLoginRateLimit($rateLimiter, $accountType, $email, $rateLimitScope);
-        $attemptsInWindow = $rateLimiter->currentHits(
+        $rateLimit = $rateLimiter->attempt(
             self::LOGIN_RATE_LIMIT_BUCKET,
             $rateLimitScope,
+            $this->loginRateLimitMaxAttempts(),
             $this->loginRateLimitWindowSeconds()
         );
+        if (!$rateLimit['allowed']) {
+            (new SecurityEventService())->record('auth.login.rate_limited', 'failure', [
+                'account_type' => $accountType,
+            ], $email);
+            throw new TooManyRequestsHttpException('Слишком много попыток входа. Попробуйте позже.');
+        }
+        $attemptsInWindow = $rateLimit['hits'];
 
         $principal = $this->authenticateByType($email, $password, $accountType);
         if ($principal === null) {
@@ -70,6 +87,159 @@ final class AuthService
         }
 
         [$actorType, $actor] = $principal;
+
+        if ($actorType === PrincipalResolver::ACTOR_STAFF
+            && $actor instanceof Admins
+            && $this->twoFactorService->isEnabled($actor)) {
+            if ($twoFactorCode === '') {
+                (new SecurityEventService())->record('auth.login.2fa_required', 'success', [
+                    'account_type' => $accountType,
+                ], $email);
+
+                return [
+                    'two_factor_required' => true,
+                    'challenge_token' => $this->issueChallengeToken($actor),
+                    'expires_in' => self::TWO_FACTOR_CHALLENGE_TTL,
+                ];
+            }
+
+            $verification = $this->twoFactorService->verifySecondFactor($actor, $twoFactorCode);
+            if (empty($verification['success'])) {
+                (new SecurityEventService())->record('auth.login.2fa_failed', 'failure', [
+                    'account_type' => $accountType,
+                ], $email);
+                throw new TwoFactorVerificationException('Неверный код двухфакторной аутентификации.');
+            }
+
+            (new SecurityEventService())->record('auth.login.2fa_success', 'success', [
+                'account_type' => $accountType,
+                'method' => (string)($verification['method'] ?? 'totp'),
+            ], $email);
+        }
+
+        return $this->finishLogin(
+            $actorType,
+            $actor,
+            $accountType,
+            $email,
+            $userAgent,
+            $ipAddress,
+            $deviceSnapshot,
+            $rateLimiter,
+            $rateLimitScope,
+            $attemptsInWindow
+        );
+    }
+
+    public function loginWithChallenge(
+        string $challengeToken,
+        string $twoFactorCode,
+        ?string $userAgent = null,
+        ?string $ipAddress = null,
+        array $deviceSnapshot = []
+    ): ?array {
+        $challengeToken = trim($challengeToken);
+        $twoFactorCode = trim($twoFactorCode);
+        if ($challengeToken === '') {
+            return null;
+        }
+
+        $payload = $this->decodeChallengeToken($challengeToken);
+        if ($payload === null) {
+            (new SecurityEventService())->record('auth.login.2fa_challenge_invalid', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ]);
+            return null;
+        }
+
+        $admin = Admins::findOne((int)$payload['sub']);
+        if (!$admin instanceof Admins || !$this->challengeMatchesAdmin($payload, $admin)) {
+            (new SecurityEventService())->record('auth.login.2fa_challenge_invalid', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ]);
+            return null;
+        }
+
+        $email = mb_strtolower(trim((string)$admin->email));
+        $rateLimiter = new RateLimitService();
+        $rateLimitScope = $this->loginRateLimitScope(
+            PrincipalResolver::ACTOR_STAFF,
+            $email,
+            $ipAddress,
+            $userAgent
+        );
+        $rateLimit = $rateLimiter->attempt(
+            self::LOGIN_RATE_LIMIT_BUCKET,
+            $rateLimitScope,
+            $this->loginRateLimitMaxAttempts(),
+            $this->loginRateLimitWindowSeconds()
+        );
+        if (!$rateLimit['allowed']) {
+            (new SecurityEventService())->record('auth.login.rate_limited', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ], $email);
+            throw new TooManyRequestsHttpException('Слишком много попыток входа. Попробуйте позже.');
+        }
+        $attemptsInWindow = $rateLimit['hits'];
+
+        $nonce = (string)$payload['nonce'];
+        if ($this->isChallengeNonceUsed($nonce)) {
+            (new SecurityEventService())->record('auth.login.2fa_challenge_replayed', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ], $email);
+            return null;
+        }
+
+        if ($twoFactorCode === '') {
+            throw new TwoFactorVerificationException('Введите код двухфакторной аутентификации.');
+        }
+
+        $verification = $this->twoFactorService->verifySecondFactor($admin, $twoFactorCode);
+        if (empty($verification['success'])) {
+            (new SecurityEventService())->record('auth.login.2fa_failed', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ], $email);
+            throw new TwoFactorVerificationException('Неверный код двухфакторной аутентификации.');
+        }
+
+        if (!$this->consumeChallengeNonce($nonce)) {
+            (new SecurityEventService())->record('auth.login.2fa_challenge_replayed', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ], $email);
+            return null;
+        }
+
+        (new SecurityEventService())->record('auth.login.2fa_success', 'success', [
+            'account_type' => PrincipalResolver::ACTOR_STAFF,
+            'method' => (string)($verification['method'] ?? 'totp'),
+        ], $email);
+
+        return $this->finishLogin(
+            PrincipalResolver::ACTOR_STAFF,
+            $admin,
+            PrincipalResolver::ACTOR_STAFF,
+            $email,
+            $userAgent,
+            $ipAddress,
+            $deviceSnapshot,
+            $rateLimiter,
+            $rateLimitScope,
+            $attemptsInWindow
+        );
+    }
+
+    private function finishLogin(
+        string $actorType,
+        ActiveRecord $actor,
+        string $accountType,
+        string $email,
+        ?string $userAgent,
+        ?string $ipAddress,
+        array $deviceSnapshot,
+        RateLimitService $rateLimiter,
+        string $rateLimitScope,
+        int $attemptsInWindow
+    ): array {
         $rateLimiter->reset(
             self::LOGIN_RATE_LIMIT_BUCKET,
             $rateLimitScope,
@@ -102,6 +272,173 @@ final class AuthService
         ];
     }
 
+    private function issueChallengeToken(Admins $admin): string
+    {
+        $payload = [
+            'sub' => (int)$admin->id,
+            'exp' => time() + self::TWO_FACTOR_CHALLENGE_TTL,
+            'nonce' => bin2hex(random_bytes(16)),
+            'pw' => $this->passwordFingerprint($admin),
+            'sec' => $this->secretFingerprint($admin),
+        ];
+        $encodedPayload = $this->base64UrlEncode(
+            json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+        );
+        $signature = hash_hmac('sha256', $encodedPayload, $this->challengeSigningKey(), true);
+
+        return $encodedPayload . '.' . $this->base64UrlEncode($signature);
+    }
+
+    private function decodeChallengeToken(string $token): ?array
+    {
+        $parts = explode('.', $token);
+        if (count($parts) !== 2 || $parts[0] === '' || $parts[1] === '') {
+            return null;
+        }
+
+        [$encodedPayload, $encodedSignature] = $parts;
+        $providedSignature = $this->base64UrlDecode($encodedSignature);
+        if ($providedSignature === null) {
+            return null;
+        }
+
+        try {
+            $expectedSignature = hash_hmac('sha256', $encodedPayload, $this->challengeSigningKey(), true);
+        } catch (Throwable $exception) {
+            return null;
+        }
+        if (!hash_equals($expectedSignature, $providedSignature)) {
+            return null;
+        }
+
+        $json = $this->base64UrlDecode($encodedPayload);
+        if ($json === null) {
+            return null;
+        }
+
+        $payload = json_decode($json, true);
+        if (!is_array($payload)) {
+            return null;
+        }
+
+        foreach (['sub', 'exp', 'nonce', 'pw', 'sec'] as $requiredKey) {
+            if (!array_key_exists($requiredKey, $payload)) {
+                return null;
+            }
+        }
+
+        if ((int)$payload['sub'] <= 0 || (int)$payload['exp'] <= time()) {
+            return null;
+        }
+        if (!is_string($payload['nonce']) || strlen($payload['nonce']) < 16) {
+            return null;
+        }
+
+        return $payload;
+    }
+
+    private function challengeMatchesAdmin(array $payload, Admins $admin): bool
+    {
+        if (!$this->twoFactorService->isEnabled($admin)) {
+            return false;
+        }
+        if (!hash_equals($this->passwordFingerprint($admin), (string)$payload['pw'])) {
+            return false;
+        }
+
+        return hash_equals($this->secretFingerprint($admin), (string)$payload['sec']);
+    }
+
+    private function passwordFingerprint(Admins $admin): string
+    {
+        return substr(hash('sha256', (string)$admin->password), 0, 32);
+    }
+
+    private function secretFingerprint(Admins $admin): string
+    {
+        $secret = $admin->hasAttribute('totp_secret') ? (string)$admin->getAttribute('totp_secret') : '';
+
+        return substr(hash('sha256', $secret), 0, 32);
+    }
+
+    private function challengeSigningKey(): string
+    {
+        $rawKey = trim((string)getenv('API_SESSION_HMAC_KEY'));
+        if ($rawKey === '') {
+            $rawKey = trim((string)getenv('COOKIE_VALIDATION_KEY'));
+        }
+        if ($rawKey === '' && Yii::$app !== null && Yii::$app->has('request') && Yii::$app->request instanceof Request) {
+            $rawKey = trim((string)Yii::$app->request->cookieValidationKey);
+        }
+        if ($rawKey === '') {
+            throw new RuntimeException('Ключ подписи 2FA не настроен.');
+        }
+
+        return hash('sha256', 'kiberone-2fa-challenge:' . $rawKey, true);
+    }
+
+    private function isChallengeNonceUsed(string $nonce): bool
+    {
+        if (isset(self::$usedNonces[$nonce]) && self::$usedNonces[$nonce] > time()) {
+            return true;
+        }
+
+        if (Yii::$app !== null && Yii::$app->has('cache')) {
+            try {
+                return (bool)Yii::$app->cache->get($this->challengeNonceKey($nonce));
+            } catch (Throwable $exception) {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private function consumeChallengeNonce(string $nonce): bool
+    {
+        $ttl = self::TWO_FACTOR_CHALLENGE_TTL + 60;
+        $cacheKey = $this->challengeNonceKey($nonce);
+
+        if (Yii::$app !== null && Yii::$app->has('cache')) {
+            try {
+                if (!Yii::$app->cache->add($cacheKey, 1, $ttl)) {
+                    return false;
+                }
+            } catch (Throwable $exception) {
+                // Fall back to the in-process store below.
+            }
+        }
+
+        if (isset(self::$usedNonces[$nonce]) && self::$usedNonces[$nonce] > time()) {
+            return false;
+        }
+        self::$usedNonces[$nonce] = time() + $ttl;
+
+        return true;
+    }
+
+    private function challengeNonceKey(string $nonce): string
+    {
+        return 'auth:2fa:nonce:' . hash('sha256', $nonce);
+    }
+
+    private function base64UrlEncode(string $data): string
+    {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+
+    private function base64UrlDecode(string $data): ?string
+    {
+        $padded = strtr($data, '-_', '+/');
+        $remainder = strlen($padded) % 4;
+        if ($remainder !== 0) {
+            $padded .= str_repeat('=', 4 - $remainder);
+        }
+        $decoded = base64_decode($padded, true);
+
+        return $decoded === false ? null : $decoded;
+    }
+
     private function authenticateByType(string $email, string $password, string $accountType): ?array
     {
         $resolvers = [
@@ -112,7 +449,7 @@ final class AuthService
 
         $order = $accountType === 'auto'
             ? array_keys($resolvers)
-            : array_values(array_unique([$accountType, ...array_keys($resolvers)]));
+            : [$accountType];
 
         foreach ($order as $type) {
             if (isset($resolvers[$type])) {
@@ -178,24 +515,6 @@ final class AuthService
         return $modelClass::find()->where('LOWER(email) = :email', [':email' => $email])->one();
     }
 
-    private function assertLoginRateLimit(RateLimitService $rateLimiter, string $accountType, string $email, string $scope): void
-    {
-        if ($rateLimiter->hit(
-            self::LOGIN_RATE_LIMIT_BUCKET,
-            $scope,
-            $this->loginRateLimitMaxAttempts(),
-            $this->loginRateLimitWindowSeconds()
-        )) {
-            return;
-        }
-
-        (new SecurityEventService())->record('auth.login.rate_limited', 'failure', [
-            'account_type' => $accountType,
-        ], $email);
-
-        throw new TooManyRequestsHttpException('Слишком много попыток входа. Попробуйте позже.');
-    }
-
     private function loginRateLimitScope(string $accountType, string $email, ?string $ipAddress, ?string $userAgent): string
     {
         $ip = trim((string)$ipAddress);
@@ -230,18 +549,14 @@ final class AuthService
         $email = trim((string)($actor->email ?? ''));
         $emailed = false;
         if ($email !== '') {
-            try {
-                $emailed = EmailService::sendSecurityAlert(
-                    $email,
-                    'Зафиксирован вход в аккаунт KiberOne с нового устройства или браузера.',
-                    [
-                        'name' => $this->actorName($actor),
-                        'actionUrl' => $this->panelUrl(),
-                    ]
-                );
-            } catch (\Throwable $exception) {
-                Yii::warning(['event' => 'new_device_login_email_failed'], __METHOD__);
-            }
+            $emailed = EmailService::sendSecurityAlertDeferred(
+                $email,
+                'Зафиксирован вход в аккаунт KiberOne с нового устройства или браузера.',
+                [
+                    'name' => $this->actorName($actor),
+                    'actionUrl' => $this->panelUrl(),
+                ]
+            );
         }
 
         (new SecurityEventService())->record('auth.login.new_device', 'success', [

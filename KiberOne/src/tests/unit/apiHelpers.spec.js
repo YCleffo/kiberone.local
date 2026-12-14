@@ -6,7 +6,11 @@ import {
     unwrapApiEnvelope,
     unwrapApiData,
     isSuccessfulResponse,
-    getApiErrorMessage
+    isTimeoutError,
+    isNetworkError,
+    getApiErrorMessage,
+    TIMEOUT_ERROR_MESSAGE,
+    NETWORK_ERROR_MESSAGE
 } from '../../shared/lib/http/apiHelpers.js'
 
 describe('apiHelpers.js', () => {
@@ -250,6 +254,30 @@ describe('apiHelpers.js', () => {
             expect(isSuccessfulResponse(null)).toBe(false)
             expect(isSuccessfulResponse(undefined)).toBe(false)
             expect(isSuccessfulResponse('')).toBe(false)
+        })
+    })
+
+    describe('timeout and network error helpers', () => {
+        it('detects timeout errors by code, flag, or message', () => {
+            expect(isTimeoutError({ code: 'ECONNABORTED' })).toBe(true)
+            expect(isTimeoutError({ code: 'ETIMEDOUT' })).toBe(true)
+            expect(isTimeoutError({ _isTimeout: true })).toBe(true)
+            expect(isTimeoutError({ message: 'timeout of 20000ms exceeded' })).toBe(true)
+            expect(isTimeoutError({ code: 'ERR_NETWORK', message: 'Network Error' })).toBe(false)
+        })
+
+        it('detects network errors without a response', () => {
+            expect(isNetworkError({ code: 'ERR_NETWORK' })).toBe(true)
+            expect(isNetworkError({ isAxiosError: true })).toBe(true)
+            expect(isNetworkError({ response: { status: 500 } })).toBe(false)
+            expect(isNetworkError({ code: 'ECONNABORTED' })).toBe(false)
+        })
+
+        it('returns friendly messages for normalized timeout and network errors', () => {
+            expect(getApiErrorMessage({ code: 'ECONNABORTED' })).toBe(TIMEOUT_ERROR_MESSAGE)
+            expect(getApiErrorMessage({ _isTimeout: true })).toBe(TIMEOUT_ERROR_MESSAGE)
+            expect(getApiErrorMessage({ _isNetworkError: true })).toBe(NETWORK_ERROR_MESSAGE)
+            expect(getApiErrorMessage({ code: 'ERR_NETWORK' })).toBe(NETWORK_ERROR_MESSAGE)
         })
     })
 

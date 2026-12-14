@@ -1,28 +1,16 @@
-RewriteEngine On
-
-RewriteCond %{HTTP_HOST} ^admin\.kiber-?one\.local$ [NC]
-RewriteCond %{REQUEST_URI} !^/backend/web/
-RewriteRule ^(.*)$ /backend/web/$1 [L,QSA]
-
-RewriteCond %{HTTP_HOST} ^kiber-?one\.local$ [NC]
-RewriteCond %{REQUEST_URI} !^/frontend/web/
-RewriteRule ^(.*)$ /frontend/web/$1 [L,QSA]
-
 Options -Indexes
 
+<IfModule mod_rewrite.c>
+    RewriteEngine On
 
-#writeEngine On
-#
-#writeCond %{HTTP_HOST} ^admin\.journal-kiber-one\.ru$ [NC]
-#writeCond %{REQUEST_URI} !^/backend/web/
-#writeRule ^(.*)$ /backend/web/$1 [L,QSA]
-#
-#writeCond %{HTTP_HOST} ^journal-kiber-one\.ru$ [NC]
-#writeCond %{REQUEST_URI} !^/frontend/web/
-#writeRule ^(.*)$ /frontend/web/$1 [L,QSA]
-#
-#writeCond %{HTTPS} !=on
-#writeRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-#
-#tions -Indexes
-#
+    # ACME validation must stay reachable over plain HTTP.
+    RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
+    RewriteRule (^|/)\. - [R=404,END]
+
+    # Shared hosting serves Vue and the API entry point from public_html,
+    # while KiberOneYii2 must remain outside the webroot. If this tree is ever
+    # reached over HTTP, redirect to HTTPS (supports reverse proxy headers).
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,QSA]
+</IfModule>

@@ -125,6 +125,7 @@ export default {
     parentChildData: apiV1Url('/parents/me/children'),
     parentRegister: apiV1Url('/parents/register'),
     parentFindChild: apiV1Url('/parents/find-child'),
+    parentCaptcha: apiV1Url('/parents/captcha'),
     homeworkIndex: apiV1Url('/staff/homeworks'),
     homeworkCreate: apiV1Url('/staff/homeworks'),
     lessonHomeworkCreate: (lessonId) => apiV1Url(`/staff/lessons/${lessonId}/homeworks`),
@@ -137,5 +138,26 @@ export default {
         ? `/students/me/homework-assignments/${assignmentId}/submission`
         : '/students/me/homeworks/submit'),
     notifications: apiV1Url('/staff/notifications'),
-    readNotification: apiV1Url('/staff/notifications/read')
+    readNotification: apiV1Url('/staff/notifications/read'),
+    notificationsUser: apiV1Url('/notifications'),
+    readNotificationUser: apiV1Url('/notifications/read'),
+
+    progressStudent: apiV1Url('/students/me/progress'),
+    progressParent: (studentId) => apiV1Url(`/parents/me/children/${studentId}/progress`),
+    progressParentQuery: apiV1Url('/parents/me/children/progress'),
+
+    staffReports: apiV1Url('/staff/reports'),
+    bulkStudentsExport: apiV1Url('/staff/bulk/students/export'),
+    bulkGroupsExport: apiV1Url('/staff/bulk/groups/export'),
+    bulkStudentsImport: apiV1Url('/staff/bulk/students/import'),
+    bulkGroupsImport: apiV1Url('/staff/bulk/groups/import'),
+    bulkResetPasswords: apiV1Url('/staff/bulk/reset-passwords'),
+
+    twoFactorStatus: apiV1Url('/staff/me/2fa/status'),
+    twoFactorSetup: apiV1Url('/staff/me/2fa/setup'),
+    twoFactorConfirm: apiV1Url('/staff/me/2fa/confirm'),
+    twoFactorDisable: apiV1Url('/staff/me/2fa/disable'),
+
+    lessonReschedule: (id) => apiV1Url(`/staff/lessons/${id}/reschedule`),
+    cancelLessonsBatch: apiV1Url('/staff/lessons/cancel-batch')
 }

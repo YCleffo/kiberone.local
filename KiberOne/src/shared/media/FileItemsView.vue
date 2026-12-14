@@ -109,7 +109,8 @@ watch(
                 <span v-if="editingId === file.id" class="file-item-edit f faic g4" @click.stop>
                     <input :id="`file-item-name-${file.id}`" ref="editInputRef" :value="editName"
                         :name="`file_item_name_${file.id}`" type="text" class="file-item-input" autocomplete="off"
-                        aria-label="Название файла" @input="emit('update:editName', $event.target.value)"
+                        placeholder="Название файла" aria-label="Название файла"
+                        @input="emit('update:editName', $event.target.value)"
                         @keydown.enter.stop="emit('save-edit', file)" @keydown.esc.stop="emit('cancel-edit')"
                         @keydown.space.stop @blur="emit('save-edit', file)" />
                     <span class="file-item-ext">{{

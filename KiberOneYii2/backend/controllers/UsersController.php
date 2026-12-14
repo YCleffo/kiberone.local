@@ -6,16 +6,21 @@ use Yii;
 use app\models\Users;
 use app\models\Admins;
 use app\models\StudentGroupMembership;
+use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
 use backend\policies\AdminPanelAccessPolicy;
 use backend\services\admin\AdminPanelScopeService;
+use backend\services\auth\PasswordGenerator;
+use backend\services\auth\PasswordService;
 use backend\services\avatar\AvatarService;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Html;
 use yii\helpers\Url;
 use app\models\ChangePasswordForm;
 use app\models\LoginFormStudent;
@@ -78,6 +83,7 @@ class UsersController extends Controller
                     'actions' => [
                         'delete' => ['POST'],
                         'delete-multiple' => ['POST'],
+                        'issue-temporary-password' => ['POST'],
                     ],
                 ],
             ]
@@ -226,6 +232,7 @@ class UsersController extends Controller
             'title' => trim($model->first_name . ' ' . $model->last_name),
             'showBack' => !$isStudentSelfService,
             'showDelete' => !$isStudentSelfService && $this->isAdminStaff(),
+            'extraActions' => $isStudentSelfService ? [] : $this->userExtraActions($model),
         ]);
     }
 
@@ -311,7 +318,8 @@ class UsersController extends Controller
 
         if ($this->request->isPost) {
             if ($this->loadUserForm($model)) {
-                $model->password = Yii::$app->security->generatePasswordHash(Yii::$app->security->generateRandomString(48));
+                $temporaryPassword = PasswordGenerator::generate();
+                $model->password = Yii::$app->security->generatePasswordHash($temporaryPassword);
                 $this->adminPanelScope()->assertTargetAllowed($this->currentStaff(), 'users', $model);
                 if ($model->hasAttribute('must_change')) {
                     $model->must_change = 1;
@@ -334,6 +342,11 @@ class UsersController extends Controller
                         ]);
                         $newM->save(false);
                     }
+                    $this->storeTemporaryPasswordFlash(
+                        (string)$model->email,
+                        $temporaryPassword,
+                        'Ученик создан. Передайте временный пароль вручную — при первом входе потребуется его сменить.'
+                    );
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
@@ -446,6 +459,35 @@ class UsersController extends Controller
             'model' => $model,
             'title' => 'Изменить пароль',
         ]);
+    }
+
+    /**
+     * @param int|string $id
+     * @return Response
+     */
+    public function actionIssueTemporaryPassword($id): Response
+    {
+        $this->assertStaffOnly();
+        $user = $this->findModel($id);
+        $issuer = $this->currentStaff();
+
+        $result = (new PasswordService())->issueTemporaryPassword(
+            $issuer,
+            PrincipalResolver::ACTOR_STUDENT,
+            (int)$user->id
+        );
+
+        if (($result['success'] ?? false) === true) {
+            $this->storeTemporaryPasswordFlash(
+                (string)$user->email,
+                (string)($result['tempPassword'] ?? ''),
+                (string)($result['message'] ?? 'Временный пароль создан.')
+            );
+        } else {
+            Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
+        }
+
+        return $this->redirect(['view', 'id' => $user->id]);
     }
 
     public function actionLogin()
@@ -586,7 +628,13 @@ class UsersController extends Controller
                 'value' => static fn(Users $model): string => $model->currentGroup ? $model->currentGroup->name : '(не указана)',
                 'label' => 'Группа',
             ],
-            'email',
+            [
+                'attribute' => 'email',
+                'format' => 'raw',
+                'value' => function (Users $model): string {
+                    return $this->emailDisplay((string)$model->email);
+                },
+            ],
         ], true, true, true, static function ($action, Users $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
@@ -601,7 +649,13 @@ class UsersController extends Controller
                 'attribute' => 'birthdate',
                 'format' => ['date', 'php:d.m.Y'],
             ],
-            'email',
+            [
+                'attribute' => 'email',
+                'format' => 'raw',
+                'value' => function (Users $model): string {
+                    return $this->emailDisplay((string)$model->email);
+                },
+            ],
         ];
 
         if (!Yii::$app->user->isGuest) {
@@ -684,12 +738,42 @@ class UsersController extends Controller
     {
         return [
             [
+                'label' => 'Выдать временный пароль',
+                'url' => ['issue-temporary-password', 'id' => $model->id],
+                'class' => 'btn btn__blue f-g-1 w-100',
+                'title' => 'Выдать временный пароль',
+                'visible' => !$model->isNewRecord && !Yii::$app->user->isGuest && $this->isAdminStaff(),
+                'data' => [
+                    'confirm' => 'Выдать временный пароль ученику? Старые сессии будут отозваны.',
+                    'method' => 'post',
+                ],
+            ],
+            [
                 'label' => 'Изменить пароль',
                 'url' => ['change-password', 'id' => $model->id],
                 'class' => 'btn btn__red f-g-1 w-100',
                 'visible' => !$model->isNewRecord && !Yii::$app->user->isGuest,
             ],
         ];
+    }
+
+    private function emailDisplay(string $email): string
+    {
+        $html = Html::encode($email);
+        if (PasswordService::isPlaceholderEmail($email)) {
+            $html .= ' <span class="status-badge status-badge--pending email-placeholder-badge">Email-заглушка</span>';
+        }
+
+        return $html;
+    }
+
+    private function storeTemporaryPasswordFlash(string $login, string $password, string $message): void
+    {
+        Yii::$app->session->setFlash('temp_password', [
+            'login' => $login,
+            'password' => $password,
+            'message' => $message,
+        ]);
     }
 
     private function groupList(): array

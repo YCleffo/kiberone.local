@@ -1150,7 +1150,9 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                     const chatName = chatInList?.name || 'Новое сообщение'
                     const preview =
                         previewText.length > 60 ? previewText.slice(0, 60) + '...' : previewText
-                    const shouldPlaySound = chatNotificationSettings.shouldPlaySound(msg.chat_id)
+                    const shouldPlaySound =
+                        chatNotificationSettings.shouldPlaySound(msg.chat_id) &&
+                        modalStore.isNotificationSoundEnabled === true
 
                     toastStore.addToast({
                         groupKey: `chat:${msg.chat_id}`,
@@ -1171,7 +1173,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                         title: chatName,
                         body: preview || 'Вложение',
                         chatId: msg.chat_id,
-                        silent: !shouldPlaySound
+                        silent: true
                     })
                 } catch (e) {
                     void e

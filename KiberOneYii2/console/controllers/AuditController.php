@@ -26,7 +26,6 @@ class AuditController extends Controller
             'password_reset_token' => 'expires_at',
             'rate_limit_bucket' => 'expires_at',
             'api_session' => 'expires_at',
-            'outbox_event' => 'created_at',
         ] as $table => $column) {
             if (Yii::$app->db->getTableSchema('{{%' . $table . '}}', true) === null) {
                 continue;

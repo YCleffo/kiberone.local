@@ -58,7 +58,6 @@ class AuditEventsController extends BaseStaffApiController
                 'staff' => ['staff.update_groups', 'staff.update_role', 'admins.create', 'admins.update', 'admins.delete'],
                 'auth' => ['auth.login.success', 'auth.logout', 'auth.logout_all', 'auth.password.change'],
                 'settings' => ['settings.patch'],
-                'device' => ['device.remove_requested', 'device.removed', 'device.enrolled', 'device.revoked'],
             ];
 
             if (isset($categoryMap[$category])) {
@@ -282,7 +281,6 @@ class AuditEventsController extends BaseStaffApiController
         if (str_starts_with($action, 'staff.') || str_starts_with($action, 'admins.')) return 'staff';
         if (str_starts_with($action, 'auth.')) return 'auth';
         if (str_starts_with($action, 'settings.')) return 'settings';
-        if (str_starts_with($action, 'device.')) return 'device';
 
         return 'other';
     }

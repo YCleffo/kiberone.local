@@ -390,6 +390,9 @@ const destroyAudioGraph = () => {
     masterGainNodeRef.value = null
     analyserNodeRef.value = null
     reverbKey.value = ''
+    if (typeof window !== 'undefined') {
+        delete window.globalPlayerAnalyser
+    }
 }
 
 const pauseAudio = () => {
@@ -551,6 +554,21 @@ watch(
     () => playerStore.pauseRequestId,
     () => {
         pauseAudio()
+    }
+)
+
+watch(
+    () => playerStore.isVisible,
+    (visible) => {
+        if (!visible) {
+            pauseAudio()
+            destroyAudioGraph()
+            syncGlobalAudioState()
+            return
+        }
+        void nextTick(() => {
+            syncGlobalAudioState()
+        })
     }
 )
 

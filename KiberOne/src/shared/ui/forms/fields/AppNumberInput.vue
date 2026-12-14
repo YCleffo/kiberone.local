@@ -56,6 +56,14 @@ const props = defineProps({
     disabled: {
         type: Boolean,
         default: false
+    },
+    error: {
+        type: String,
+        default: ''
+    },
+    hint: {
+        type: String,
+        default: ''
     }
 })
 
@@ -66,6 +74,14 @@ const inputRef = ref(null)
 const generatedId = useId()
 const inputId = computed(() => props.id || `input-number-${generatedId}`)
 const inputName = computed(() => props.name || inputId.value.replace(/-/g, '_'))
+const errorId = computed(() => `${inputId.value}-error`)
+const hintId = computed(() => `${inputId.value}-hint`)
+const effectivePlaceholder = computed(() => {
+    const explicit = String(props.placeholder || '').trim()
+    if (explicit) return explicit
+    const aria = String(props.ariaLabel || '').trim()
+    return aria || '0'
+})
 const inputAriaLabel = computed(() => props.ariaLabel || props.placeholder || 'Числовое значение')
 const inputClass = computed(() => attrs.class)
 const inputStyle = computed(() => attrs.style)
@@ -183,31 +199,49 @@ const changeByStep = (direction) => {
 </script>
 
 <template>
-    <div class="app-number-input f faic" :class="{ 'app-number-input--controlled': controls }">
-        <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
-            :disabled="disabled || (numericMin !== null && Number(modelValue) <= numericMin)"
-            :aria-label="`Уменьшить: ${inputAriaLabel}`" @click="changeByStep(-1)">
-            <AppIcon name="minus" size="16" stroke-width="2" />
-        </AppButton>
+    <div class="app-number-input-area f fdc g6 w-100">
+        <div class="app-number-input f faic" :class="{ 'app-number-input--controlled': controls }">
+            <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
+                :disabled="disabled || (numericMin !== null && Number(modelValue) <= numericMin)"
+                :aria-label="`Уменьшить: ${inputAriaLabel}`" @click="changeByStep(-1)">
+                <AppIcon name="minus" size="16" stroke-width="2" />
+            </AppButton>
 
-        <input ref="inputRef" :id="inputId" :name="inputName" :type="type" :maxlength="maxlength"
-            :placeholder="placeholder" :value="modelValue" :autocomplete="autocomplete" :aria-label="inputAriaLabel"
-            :min="min" :max="max" :step="step" :disabled="disabled" inputmode="decimal" @input="onInput"
-            @keydown="onKeydown" @paste="onPaste" @blur="onBlur" :class="['input h-44 w-100', inputClass]"
-            :style="inputStyle" v-bind="forwardedAttrs" />
+            <input ref="inputRef" :id="inputId" :name="inputName" :type="type" :maxlength="maxlength"
+                :placeholder="effectivePlaceholder" :value="modelValue" :autocomplete="autocomplete"
+                :aria-label="inputAriaLabel" :aria-invalid="error ? 'true' : undefined"
+                :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                :min="min" :max="max" :step="step" :disabled="disabled" inputmode="decimal" @input="onInput"
+                @keydown="onKeydown" @paste="onPaste" @blur="onBlur" :class="['input h-44 w-100', inputClass]"
+                :style="inputStyle" v-bind="forwardedAttrs" />
 
-        <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
-            :disabled="disabled || (numericMax !== null && Number(modelValue) >= numericMax)"
-            :aria-label="`Увеличить: ${inputAriaLabel}`" @click="changeByStep(1)">
-            <AppIcon name="plus" size="16" stroke-width="2" />
-        </AppButton>
+            <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
+                :disabled="disabled || (numericMax !== null && Number(modelValue) >= numericMax)"
+                :aria-label="`Увеличить: ${inputAriaLabel}`" @click="changeByStep(1)">
+                <AppIcon name="plus" size="16" stroke-width="2" />
+            </AppButton>
+        </div>
+        <span v-if="error" :id="errorId" class="field-error app-number-input-error">{{ error }}</span>
+        <span v-else-if="hint" :id="hintId" class="app-number-input-hint">{{ hint }}</span>
     </div>
 </template>
 
 <style scoped>
+.app-number-input-area {
+    min-width: 0;
+}
+
 .app-number-input {
     min-width: 0;
     width: 100%;
+}
+
+.app-number-input-error {
+    color: var(--status-danger-text);
+}
+
+.app-number-input-hint {
+    color: var(--text-secondary);
 }
 
 .app-number-input--controlled {

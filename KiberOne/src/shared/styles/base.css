@@ -1554,8 +1554,8 @@ button.disabled {
 }
 
 .app-confirm-dialog__icon-wrap--warning {
-    background: var(--status-warning-soft);
-    color: var(--status-warning-text);
+    background: color-mix(in srgb, var(--interactive-color) 16%, var(--surface-primary));
+    color: var(--interactive-color);
 }
 
 .app-confirm-dialog__icon-wrap--primary,

@@ -36,9 +36,35 @@ const selectedGroupModule = computed({
     get: () => props.modelValue,
     set: (val) => {
         emit('update:modelValue', val)
-        emit('change', val)
     }
 })
+
+const notifyModuleChanged = (val) => {
+    emit('update:modelValue', val)
+    emit('change', val)
+}
+
+const selectedProgress = computed(() => {
+    const mod = selectedGroupModule.value
+    if (!mod) return null
+    const total = Number(mod.total_lessons ?? mod.module_lessons_count ?? mod.lessons_count ?? 0)
+    const completed = Number(mod.completed_lessons ?? 0)
+    const percent = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0
+    return {
+        total,
+        completed,
+        created: Number(mod.lessons_created ?? 0),
+        homework: Number(mod.homework_count ?? 0),
+        percent
+    }
+})
+
+const moduleProgressLabel = (mod) => {
+    const total = Number(mod.total_lessons ?? mod.module_lessons_count ?? mod.lessons_count ?? 0)
+    const completed = Number(mod.completed_lessons ?? 0)
+    const homework = Number(mod.homework_count ?? 0)
+    return `${completed}/${total} зан. · ДЗ: ${homework}`
+}
 
 const groupModules = computed(() => {
     if (!props.selectedGroupId) return []
@@ -63,8 +89,14 @@ watch(
         if (newId) {
             const list = await groupModulesStore.loadGroupModules(newId)
             if (list && list.length > 0) {
-                const active = list.find((m) => m.status === 'active') || list[list.length - 1]
-                selectedGroupModule.value = active
+                const current = props.modelValue
+                    ? list.find((m) => Number(m.id) === Number(props.modelValue.id))
+                    : null
+                if (current) {
+                    selectedGroupModule.value = current
+                } else if (!props.modelValue) {
+                    selectedGroupModule.value = groupModulesStore.pickDefaultModule(list)
+                }
             } else {
                 selectedGroupModule.value = null
             }
@@ -76,7 +108,7 @@ watch(
 )
 
 const selectGroupModule = (gm) => {
-    selectedGroupModule.value = gm
+    notifyModuleChanged(gm)
     dropdownStates.value['moduleDropdown'] = false
 }
 
@@ -87,7 +119,7 @@ const activateModule = async (gm) => {
             successModalStore.opensuccessModal('Успех', 'Модуль активирован!')
             const updated = groupModules.value.find((m) => m.id === gm.id)
             if (updated) {
-                selectedGroupModule.value = updated
+                notifyModuleChanged(updated)
             }
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось активировать модуль.')
@@ -112,7 +144,7 @@ const assignCatalogModule = async () => {
             successModalStore.opensuccessModal('Успех', 'Модуль назначен группе!')
             const list = groupModulesStore.getModulesByGroup(props.selectedGroupId)
             if (list.length > 0) {
-                selectedGroupModule.value = list[list.length - 1]
+                notifyModuleChanged(list[list.length - 1])
             }
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось назначить модуль.')
@@ -159,7 +191,10 @@ onMounted(() => {
                             :class="{ active: selectedGroupModule && selectedGroupModule.id === mod.id }"
                             @click="selectGroupModule(mod)"
                         >
-                            <span>{{ mod.module_name || mod.name }}</span>
+                            <span class="module-option-text f fdc g4">
+                                <span>{{ mod.module_name || mod.name }}</span>
+                                <span class="f-s-12 text-muted">{{ moduleProgressLabel(mod) }}</span>
+                            </span>
                             <span class="lesson-count-badge">
                                 {{ mod.status === 'active' ? 'Активен' : mod.status === 'completed' ? 'Завершён' : 'Запланирован' }}
                             </span>
@@ -229,5 +264,44 @@ onMounted(() => {
                 </AppButton>
             </div>
         </div>
+
+        <div v-if="selectedGroupModule && selectedProgress && !showAssignModule" class="module-progress f fdc g6">
+            <div class="module-progress-head f faic fjcsb g12 f-s-12">
+                <span>Пройдено: {{ selectedProgress.completed }} из {{ selectedProgress.total }} занятий ({{ selectedProgress.percent }}%)</span>
+                <span class="text-muted">Создано: {{ selectedProgress.created }} · ДЗ: {{ selectedProgress.homework }}</span>
+            </div>
+            <div class="module-progress-track">
+                <div class="module-progress-fill" :style="{ width: `${selectedProgress.percent}%` }"></div>
+            </div>
+        </div>
     </div>
 </template>
+
+<style scoped>
+.module-option-text {
+    min-width: 0;
+    text-align: left;
+}
+
+.module-progress {
+    padding: var(--padding-12) 0 0;
+}
+
+.module-progress-head {
+    flex-wrap: wrap;
+}
+
+.module-progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--white-mutted-1);
+    overflow: hidden;
+}
+
+.module-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--interactive-color);
+    transition: width var(--motion-duration-standard);
+}
+</style>

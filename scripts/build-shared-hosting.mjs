@@ -96,7 +96,7 @@ if (existsSync(favicon)) copyFile(favicon, join(webRoot, 'backend/favicon.ico'))
 const baseline = 'console/schema/kiberone_baseline.sql'
 copyFile(join(backend, baseline), join(yiiRoot, baseline))
 
-const production = join(backend, 'environments', 'prod')
+const production = join(templates, 'config')
 for (const app of ['backend', 'common', 'console']) {
     for (const file of ['main-local.php', 'params-local.php']) {
         const config = join(app, 'config', file)
@@ -107,6 +107,8 @@ copyFile(join(production, 'yii'), join(yiiRoot, 'yii'))
 copyFile(join(templates, 'backend.env.example'), join(yiiRoot, '.env.example'))
 copyFile(join(templates, '.htaccess'), join(webRoot, '.htaccess'))
 copyFile(join(templates, 'backend-index.php'), join(webRoot, 'backend', 'index.php'))
+copyFile(join(templates, 'backup.sh'), join(yiiRoot, 'scripts', 'backup.sh'))
+copyFile(join(templates, 'cron.example'), join(yiiRoot, 'scripts', 'cron.example'))
 copyFile(join(templates, 'DEPLOY.md'), join(output, 'DEPLOY.md'))
 
 const frontendFonts = join(frontend, 'src', 'assets', 'fonts')

@@ -760,3 +760,15 @@
     animation-duration: var(--motion-duration-reduced) !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: var(--motion-duration-reduced) !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: var(--motion-duration-reduced) !important;
+        transition-delay: var(--motion-duration-none) !important;
+        scroll-behavior: auto !important;
+    }
+}
+

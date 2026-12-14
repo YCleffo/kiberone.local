@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend (Node.js 24)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KiberOne
+    env:
+      VITE_SHARED_HOSTING: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: KiberOne/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check style architecture
+        run: npm run check:styles
+
+      - name: Check component usage
+        run: npm run check:components
+
+      - name: Check imports
+        run: npm run check:imports
+
+      - name: Check form attributes
+        run: npm run check:forms
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Validate production environment
+        run: npm run build:check-env
+
+      - name: npm audit (high+)
+        run: npm audit --audit-level=high
+
+  backend:
+    name: Backend (PHP 8.3 + MySQL 8)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KiberOneYii2
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: kiberone_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv
+          coverage: none
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Composer audit
+        run: composer audit --no-interaction
+
+      - name: Prepare test environment
+        run: |
+          cp .env.example .env
+          sed -i 's|^YII_ENV=.*|YII_ENV=test|' .env
+          sed -i 's|^YII_DEBUG=.*|YII_DEBUG=true|' .env
+          sed -i 's|^DB_DSN=.*|DB_DSN=mysql:host=127.0.0.1;port=3306;dbname=kiberone_test|' .env
+          sed -i 's|^DB_USERNAME=.*|DB_USERNAME=root|' .env
+          sed -i 's|^DB_PASSWORD=.*|DB_PASSWORD=root|' .env
+          sed -i "s|^COOKIE_VALIDATION_KEY=.*|COOKIE_VALIDATION_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^API_SESSION_HMAC_KEY=.*|API_SESSION_HMAC_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^AUDIT_HMAC_KEY=.*|AUDIT_HMAC_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^EMAIL_CHANGE_HMAC_KEY=.*|EMAIL_CHANGE_HMAC_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^MEDIA_DOWNLOAD_SIGNING_KEY=.*|MEDIA_DOWNLOAD_SIGNING_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^CHAT_KEY_ENCRYPTION_KID=.*|CHAT_KEY_ENCRYPTION_KID=ci-v1|" .env
+          sed -i "s|^CHAT_KEY_ENCRYPTION_KEY=.*|CHAT_KEY_ENCRYPTION_KEY=base64:$(openssl rand -base64 32)|" .env
+          sed -i 's|^SMTP_USE_FILE_TRANSPORT=.*|SMTP_USE_FILE_TRANSPORT=true|' .env
+
+      - name: Run migrations
+        run: php yii migrate --interactive=0
+
+      - name: Verify schema requirements
+        run: php yii project/schema-check
+
+      - name: Schema smoke check
+        env:
+          KIBERONE_DB_SCHEMA_SMOKE_RESET: "1"
+        run: php scripts/db_schema_smoke.php
+
+      - name: PHPUnit
+        run: php vendor/bin/phpunit -c phpunit.xml --do-not-cache-result

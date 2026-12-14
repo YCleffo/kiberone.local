@@ -15,6 +15,7 @@ use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\policies\HomeworkAccessPolicy;
 use backend\services\media\MediaAssetService;
+use backend\services\notifications\HomeworkNotificationService;
 use DomainException;
 use RuntimeException;
 use Throwable;
@@ -69,13 +70,33 @@ final class HomeworkService
         }
     }
 
-    public function listForStaff(int $tutorId, bool $isAdmin = false): array
+    public function listForStaff(int $tutorId, bool $isAdmin = false, array $filters = []): array
     {
         $query = Homework::find()
             ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'author', 'mediaAttachments.mediaAsset', 'assignments.student', 'assignments.submission']);
 
         if (!$isAdmin) {
             $query->andWhere(['author_id' => $tutorId]);
+        }
+        if (!empty($filters['lesson_id'])) {
+            $query->andWhere(['lesson_id' => (int)$filters['lesson_id']]);
+        } elseif (!empty($filters['group_module_id'])) {
+            $query->andWhere([
+                'in',
+                'lesson_id',
+                Lesson::find()
+                    ->select('lessons.id')
+                    ->where(['group_module_id' => (int)$filters['group_module_id']]),
+            ]);
+        } elseif (!empty($filters['group_id'])) {
+            $query->andWhere([
+                'in',
+                'lesson_id',
+                Lesson::find()
+                    ->select('lessons.id')
+                    ->innerJoin('group_modules', 'group_modules.id = lessons.group_module_id')
+                    ->where(['group_modules.group_id' => (int)$filters['group_id']]),
+            ]);
         }
 
         $items = $query->orderBy(['id' => SORT_DESC])->all();
@@ -150,6 +171,7 @@ final class HomeworkService
 
             // Assign homework to all eligible students of the lesson atomically
             $eligibleStudents = $lesson->getEligibleStudentsQuery()->all();
+            $assignedStudentIds = [];
             foreach ($eligibleStudents as $student) {
                 $assignment = new HomeworkAssignment([
                     'homework_id' => (int)$homework->id,
@@ -163,6 +185,7 @@ final class HomeworkService
                         'message' => 'Не удалось назначить задание ученику ' . $student->id . ': ' . json_encode($assignment->getErrors()),
                     ];
                 }
+                $assignedStudentIds[] = (int)$student->id;
             }
 
             $assetService = new MediaAssetService();
@@ -175,6 +198,8 @@ final class HomeworkService
                 ->where(['id' => (int)$homework->id])
                 ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'mediaAttachments.mediaAsset', 'assignments.student'])
                 ->one() ?: $homework;
+
+            (new HomeworkNotificationService())->notifyHomeworkCreated($homework, $lesson, $assignedStudentIds);
 
             return [
                 'success' => true,
@@ -207,7 +232,7 @@ final class HomeworkService
         foreach ($assignments as $assignment) {
             $homework = $assignment->homework;
             if ($homework) {
-                $result[] = $this->serializeStudentHomework($homework, $student);
+                $result[] = $this->serializeStudentHomework($homework, $student, $assignment);
             }
         }
 
@@ -219,13 +244,6 @@ final class HomeworkService
         $assignmentId = (int)($data['homework_assignment_id'] ?? 0);
         $homeworkId = (int)($data['homework_id'] ?? 0);
         $content = trim((string)($data['content'] ?? ''));
-
-        if ($content === '') {
-            return [
-                'success' => false,
-                'message' => 'Требуется текст ответа (content).',
-            ];
-        }
 
         $assignment = null;
         if ($assignmentId > 0) {
@@ -251,11 +269,31 @@ final class HomeworkService
             ];
         }
 
-        $submission = HomeworkSubmission::findOne(['homework_assignment_id' => $assignment->id]) ?: new HomeworkSubmission();
+        $existingSubmission = HomeworkSubmission::findOne(['homework_assignment_id' => $assignment->id]);
+        if ($existingSubmission && in_array($existingSubmission->status, [
+            HomeworkSubmission::STATUS_SUBMITTED,
+            HomeworkSubmission::STATUS_IN_REVIEW,
+            HomeworkSubmission::STATUS_ACCEPTED,
+        ], true)) {
+            return [
+                'success' => false,
+                'message' => 'Ответ уже отправлен на проверку или принят.',
+            ];
+        }
+
+        if ($content === '' && !$uploadedFile) {
+            return [
+                'success' => false,
+                'message' => 'Добавьте текст ответа или прикрепите файл.',
+            ];
+        }
+
+        $submission = $existingSubmission ?: new HomeworkSubmission();
         $submission->homework_assignment_id = (int)$assignment->id;
-        $submission->content = $content;
+        $submission->content = $content !== '' ? $content : 'Файл прикреплён';
         $submission->status = HomeworkSubmission::STATUS_SUBMITTED;
         $submission->submitted_at = date('Y-m-d H:i:s');
+        $submission->checked_at = null;
         $submission->tutor_comment = null;
 
         $asset = null;
@@ -347,11 +385,17 @@ final class HomeworkService
             ];
         }
 
+        $oldStatus = (string)($submission->status ?? '');
+        $oldComment = (string)($submission->tutor_comment ?? '');
         $submission->status = $status;
         $submission->tutor_comment = $comment;
         $submission->checked_at = date('Y-m-d H:i:s');
 
         if ($submission->save()) {
+            if ($oldStatus !== $status || $oldComment !== $comment) {
+                (new HomeworkNotificationService())->notifyHomeworkChecked($submission, $status, $comment);
+            }
+
             return [
                 'success' => true,
                 'submission' => $this->serializeSubmission($submission),
@@ -381,16 +425,20 @@ final class HomeworkService
             'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
             'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
             'group_id' => $group ? (int)$group->id : null,
+            'group_module_id' => $groupModule ? (int)$groupModule->id : null,
             'module' => $module ? ['id' => (int)$module->id, 'name' => $module->name] : null,
             'module_id' => $module ? (int)$module->id : null,
+            'lesson' => $this->serializeLessonInfo($homework),
             'assigned_count' => count($homework->assignments),
             'submissions_count' => count($homework->submissions),
         ];
     }
 
-    private function serializeStudentHomework(Homework $homework, Users $student): array
+    private function serializeStudentHomework(Homework $homework, Users $student, ?HomeworkAssignment $assignment = null): array
     {
-        $assignment = HomeworkAssignment::findOne(['homework_id' => $homework->id, 'student_id' => $student->id]);
+        if ($assignment === null) {
+            $assignment = HomeworkAssignment::findOne(['homework_id' => $homework->id, 'student_id' => $student->id]);
+        }
         $submission = $assignment ? $assignment->submission : null;
 
         $group = $homework->group;
@@ -407,7 +455,11 @@ final class HomeworkService
             'attached_file' => $this->firstAttachmentUrl($homework->mediaAttachments),
             'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
             'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
+            'group_id' => $group ? (int)$group->id : null,
+            'group_module_id' => $groupModule ? (int)$groupModule->id : null,
             'module' => $module ? ['id' => (int)$module->id, 'name' => $module->name] : null,
+            'module_id' => $module ? (int)$module->id : null,
+            'lesson' => $this->serializeLessonInfo($homework),
             'tutor' => $homework->author ? [
                 'first_name' => $homework->author->first_name,
                 'last_name' => $homework->author->last_name,
@@ -423,6 +475,23 @@ final class HomeworkService
                 'attached_file' => $this->firstAttachmentUrl($submission->mediaAttachments),
                 'attachments' => $this->serializeMediaAttachments($submission->mediaAttachments),
             ] : null,
+        ];
+    }
+
+    private function serializeLessonInfo(Homework $homework): ?array
+    {
+        $lesson = $homework->lesson;
+        if (!$lesson) {
+            return null;
+        }
+
+        return [
+            'id' => (int)$lesson->id,
+            'lesson_number' => (int)$lesson->lesson_number,
+            'starts_at' => $lesson->starts_at,
+            'ends_at' => $lesson->ends_at,
+            'status' => $lesson->status,
+            'group_module_id' => (int)$lesson->group_module_id,
         ];
     }
 

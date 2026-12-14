@@ -14,21 +14,6 @@ const rows = computed(() => [
         description: 'Разрешить другим участникам школы начинать и продолжать личные диалоги.'
     },
     {
-        key: 'allow_audio_calls',
-        label: 'Аудиозвонки',
-        description: 'Разрешить собеседникам звонить без камеры.'
-    },
-    {
-        key: 'allow_video_calls',
-        label: 'Видеозвонки',
-        description: 'Разрешить собеседникам начинать звонки с камерой.'
-    },
-    {
-        key: 'allow_screen_share',
-        label: 'Демонстрация экрана',
-        description: 'Разрешить демонстрацию экрана во время звонка.'
-    },
-    {
         key: 'show_online_status',
         label: 'Статус в сети',
         description: 'Показывать участникам школы, что вы сейчас в сети.'

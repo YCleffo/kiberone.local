@@ -16,7 +16,6 @@ use yii\db\ActiveQuery;
  * @property string|null $revoked_at
  * @property string|null $user_agent
  * @property string|null $user_agent_hash
- * @property string|null $device_id_hash
  * @property string|null $device_snapshot_json
  * @property string|null $ip_address
  * @property string|null $ip_hash
@@ -39,7 +38,7 @@ class ApiSession extends ActiveRecord
             [['token_hash'], 'unique'],
             [['user_agent'], 'string', 'max' => 255],
             [['ip_address'], 'string', 'max' => 45],
-            [['user_agent_hash', 'device_id_hash', 'ip_hash'], 'string', 'length' => 64],
+            [['user_agent_hash', 'ip_hash'], 'string', 'length' => 64],
         ];
     }
 
@@ -72,7 +71,7 @@ class ApiSession extends ActiveRecord
     public function fields()
     {
         $fields = parent::fields();
-        unset($fields['token_hash'], $fields['user_agent'], $fields['ip_address'], $fields['user_agent_hash'], $fields['device_id_hash'], $fields['device_snapshot_json'], $fields['ip_hash']);
+        unset($fields['token_hash'], $fields['user_agent'], $fields['ip_address'], $fields['user_agent_hash'], $fields['device_snapshot_json'], $fields['ip_hash']);
 
         return $fields;
     }

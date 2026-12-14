@@ -5,15 +5,16 @@ import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirecto
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useAuthStore } from '@/app/stores/authStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
 import StudentForm from '@/features/student/forms/StudentForm.vue'
 import ViewStudent from '@/features/student/components/ViewStudent.vue'
+import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
@@ -21,7 +22,6 @@ import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import {
     scrollDropdownIntoView,
@@ -29,6 +29,8 @@ import {
 } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
+import { isPlaceholderEmail } from '@/shared/lib/email.js'
+import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -36,8 +38,12 @@ const attendanceStore = useAttendanceStore()
 const chatStore = useChatStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
-const successModalStore = useSuccessModalStore()
+const authStore = useAuthStore()
 modalStore.loadStateFromLocalStorage()
+
+const canIssueTemporaryPassword = computed(
+    () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
+)
 
 const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
 
@@ -223,7 +229,7 @@ const confirmResetStudentPassword = async (student) => {
     const fullName =
         `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
     await confirmAction({
-        message: `Сбросить пароль ученика ${fullName}? Все текущие сессии будут завершены, при входе ученик должен будет сменить временный пароль.`,
+        message: `Выдать временный пароль ученику ${fullName}? Все текущие сессии будут завершены, при входе ученик должен будет сменить временный пароль.`,
         action: async () => {
             await executeStudentPasswordReset(student)
         }
@@ -231,29 +237,60 @@ const confirmResetStudentPassword = async (student) => {
 }
 
 const executeStudentPasswordReset = async (student) => {
+    const fullName =
+        `${student?.first_name || ''} ${student?.last_name || ''}`.trim() ||
+        `ID: ${student?.id}`
     try {
         const response = await api.post(apiConfig.resetAccountPassword, {
             id: student.id,
             actor_type: 'student'
         })
-        if (response.data && response.data.success) {
-            const tempPassword = response.data.data?.tempPassword || response.data.tempPassword
-            successModalStore.opensuccessModal(
-                'Пароль сброшен',
-                'Новый временный пароль сгенерирован.'
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success) {
+            const tempPassword = payload.tempPassword || responseData.tempPassword
+            if (!tempPassword) {
+                errorModalStore.openErrorModal('Не удалось сбросить пароль.')
+                return
+            }
+            const login =
+                payload.login ||
+                payload.email ||
+                responseData.login ||
+                responseData.email ||
+                student.email ||
+                ''
+            const placeholderEmail = Boolean(
+                payload.placeholderEmail ??
+                    responseData.placeholderEmail ??
+                    isPlaceholderEmail(login)
             )
-            modalStore.openModal('Новый пароль', ShowPasswordModal, {
-                generatedPassword: tempPassword
+            modalStore.openModal('Временный пароль', TempPasswordModal, {
+                studentName: fullName,
+                login,
+                tempPassword,
+                emailed: Boolean(payload.emailed ?? responseData.emailed),
+                mustChangePassword: Boolean(
+                    payload.mustChangePassword ?? responseData.mustChangePassword ?? true
+                ),
+                placeholderEmail,
+                message: payload.message || responseData.message || ''
             })
             return
         }
         errorModalStore.openErrorModal(
-            response.data?.error?.message || response.data?.message || 'Не удалось сбросить пароль.'
+            responseData?.error?.message ||
+                responseData?.message ||
+                'Не удалось сбросить пароль.'
         )
     } catch (error) {
         errorModalStore.openErrorModal(
             error?._normalizedMessage ||
                 error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
                 'Ошибка при сбросе пароля.'
         )
     }
@@ -280,7 +317,7 @@ const columnWidths = ref([
     '110px',
     '320px',
     '220px',
-    '190px'
+    '340px'
 ])
 
 const studentColumns = [
@@ -294,7 +331,7 @@ const studentColumns = [
     { key: 'contract', label: 'Договор', width: '110px', sortable: true },
     { key: 'parents', label: 'ФИО Родителя', width: '320px' },
     { key: 'phone', label: 'Номер телефона', width: '220px' },
-    { key: 'actions', label: 'Редактирование', width: '190px' }
+    { key: 'actions', label: 'Редактирование', width: '340px' }
 ]
 
 const onStudentHeaderClick = (column) => {
@@ -655,9 +692,20 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-name="{ row }">
-                <button type="button" class="student-name-link" @click="openViewStudent(row)">
-                    {{ row.first_name + ' ' + row.last_name }}
-                </button>
+                <div class="student-name-cell f fdc g6">
+                    <button type="button" class="student-name-link" @click="openViewStudent(row)">
+                        {{ row.first_name + ' ' + row.last_name }}
+                    </button>
+                    <AppBadge
+                        v-if="isPlaceholderEmail(row.email)"
+                        variant="warning"
+                        size="sm"
+                        class="student-placeholder-badge"
+                        :title="`Email-заглушка: ${row.email}`"
+                    >
+                        Email-заглушка
+                    </AppBadge>
+                </div>
             </template>
 
             <template #cell-group="{ row }">
@@ -702,7 +750,14 @@ onBeforeUnmount(() => {
             <template #cell-actions="{ row }">
                 <div class="student-row-actions f faic g12">
                     <button type="button" class="student-action-link" @click="openChangeStudent(row)">Редактировать</button>
-                    <button type="button" class="student-action-link" @click="confirmResetStudentPassword(row)">Пароль</button>
+                    <button
+                        v-if="canIssueTemporaryPassword"
+                        type="button"
+                        class="student-action-link"
+                        @click="confirmResetStudentPassword(row)"
+                    >
+                        Выдать временный пароль
+                    </button>
                     <button type="button" class="student-action-link is-danger" @click="deleteStudent(row)">Удалить</button>
                 </div>
             </template>
@@ -865,7 +920,7 @@ onBeforeUnmount(() => {
                                 @update:model-value="toggleStudentSelection(student)"
                                 @click.stop
                             />
-                            <div class="f fjcsb">
+                            <div class="f fjcsb faic g6 fwrap">
                                 <span
                                     >{{
                                         isPaginationEnabled
@@ -873,6 +928,14 @@ onBeforeUnmount(() => {
                                             : index + 1
                                     }}. {{ student.first_name + ' ' + student.last_name }}</span
                                 >
+                                <AppBadge
+                                    v-if="isPlaceholderEmail(student.email)"
+                                    variant="warning"
+                                    size="sm"
+                                    class="student-placeholder-badge"
+                                >
+                                    Email-заглушка
+                                </AppBadge>
                                 <span>{{ getStudentGroupName(student) }}</span>
                             </div>
                             <AppIcon name="arrow-down" color="var(--blue__white)" />
@@ -880,6 +943,20 @@ onBeforeUnmount(() => {
                         <div v-if="openStudentId === student.id" class="dropdown__menu f fdc g6 scroll">
                             
                             <div class="student-card-section">
+                                <div class="student-card-row" v-if="student.email">
+                                    <span class="student-card-label">Эл. почта</span>
+                                    <span class="student-card-value f faic g6 fwrap">
+                                        <span class="text-truncate">{{ student.email }}</span>
+                                        <AppBadge
+                                            v-if="isPlaceholderEmail(student.email)"
+                                            variant="warning"
+                                            size="sm"
+                                        >
+                                            Email-заглушка
+                                        </AppBadge>
+                                    </span>
+                                </div>
+                                <div class="student-card-divider" v-if="student.email" />
                                 <div class="student-card-row">
                                     <span class="student-card-label">День рождения</span>
                                     <span
@@ -987,10 +1064,11 @@ onBeforeUnmount(() => {
                                     Изменить
                                 </AppButton>
                                 <AppButton
+                                    v-if="canIssueTemporaryPassword"
                                     class="student-btn-edit f-g-1"
                                     @click="confirmResetStudentPassword(student)"
                                 >
-                                    Пароль
+                                    Выдать временный пароль
                                 </AppButton>
                                 <AppButton
                                     class="student-btn-delete f-g-1"
@@ -1035,10 +1113,21 @@ onBeforeUnmount(() => {
     font: inherit;
 }
 
+.student-name-cell {
+    min-width: 0;
+    align-items: flex-start;
+}
+
 .student-name-link {
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.student-placeholder-badge {
+    max-width: 100%;
     white-space: nowrap;
 }
 
@@ -1053,8 +1142,9 @@ onBeforeUnmount(() => {
 }
 
 .student-row-actions {
-    flex-wrap: nowrap;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    white-space: normal;
+    row-gap: 6px;
 }
 
 .student-sort-mark {

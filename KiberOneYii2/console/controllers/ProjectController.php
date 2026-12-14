@@ -31,7 +31,7 @@ final class ProjectController extends Controller
             'homework_assignments' => ['homework_id', 'student_id'],
             'homework_submissions' => ['homework_assignment_id', 'status'],
             'media_asset' => ['id', 'storage_disk', 'storage_key'],
-            'outbox_event' => ['id', 'topic', 'payload_json', 'idempotency_key', 'status', 'available_at'],
+            'admin_notifications' => ['id', 'type', 'recipient_type', 'recipient_id', 'is_read', 'created_at'],
             'parent_invites' => ['id', 'token_hash', 'expires_at', 'revoked_at'],
         ];
 

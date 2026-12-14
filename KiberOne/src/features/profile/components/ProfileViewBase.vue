@@ -258,7 +258,7 @@ const startOrSaveInlineEdit = (field, value) => {
                             ">
                             <input v-if="inlineEditField === 'first_name'" id="inline-input-first_name"
                                 :value="inlineEditValue" name="inline_first_name" type="text" autocomplete="given-name"
-                                aria-label="Имя" class="inline-edit-input"
+                                placeholder="Введите имя" aria-label="Имя" class="inline-edit-input"
                                 @input="$emit('update:inlineEditValue', $event.target.value)"
                                 @keydown.enter="saveInlineEdit('first_name')" @keydown.esc="$emit('cancel-inline-edit')"
                                 @blur="saveInlineEdit('first_name')" />
@@ -281,7 +281,7 @@ const startOrSaveInlineEdit = (field, value) => {
                             ">
                             <input v-if="inlineEditField === 'last_name'" id="inline-input-last_name"
                                 :value="inlineEditValue" name="inline_last_name" type="text" autocomplete="family-name"
-                                aria-label="Фамилия" class="inline-edit-input"
+                                placeholder="Введите фамилию" aria-label="Фамилия" class="inline-edit-input"
                                 @input="$emit('update:inlineEditValue', $event.target.value)"
                                 @keydown.enter="saveInlineEdit('last_name')" @keydown.esc="$emit('cancel-inline-edit')"
                                 @blur="saveInlineEdit('last_name')" />

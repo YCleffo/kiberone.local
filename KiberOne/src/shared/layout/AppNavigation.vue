@@ -98,6 +98,11 @@ const navItems = computed(() => {
                 icon: 'calendar'
             },
             {
+                text: 'Успеваемость',
+                to: '/progress',
+                icon: 'module'
+            },
+            {
                 text: 'ДЗ',
                 to: isParent ? '/homework-parent' : '/homework-student',
                 icon: 'homework',

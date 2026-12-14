@@ -43,4 +43,22 @@ describe('AppDataTable', () => {
         await cells[0].trigger('mouseenter')
         expect(cells[0].classes()).toContain('is-crosshair')
     })
+
+    it('uses themed scrolling and keeps column min widths from collapsing', () => {
+        const wrapper = mount(AppDataTable, {
+            props: {
+                columns: [
+                    { key: 'name', label: 'Имя' },
+                    { key: 'email', label: 'Почта', width: 'minmax(0, 1fr)' }
+                ],
+                rows: [{ id: 1, name: 'Иван', email: 'ivan@example.com' }]
+            }
+        })
+
+        expect(wrapper.classes()).toContain('scroll')
+        const style = wrapper.attributes('style') || ''
+        expect(style).toContain('--data-table-min-width')
+        expect(style).not.toContain('minmax(0')
+        expect(style).toContain('minmax(120px, 1fr)')
+    })
 })

@@ -8,7 +8,10 @@ use Yii;
 
 final class RateLimitService
 {
-    public function hit(string $bucketName, string $scope, int $maxAttempts, int $windowSeconds): bool
+    /**
+     * @return array{allowed: bool, hits: int}
+     */
+    public function attempt(string $bucketName, string $scope, int $maxAttempts, int $windowSeconds): array
     {
         if ($maxAttempts < 1 || $windowSeconds < 1) {
             throw new RuntimeException('Некорректная настройка ограничения запросов.');
@@ -35,7 +38,7 @@ final class RateLimitService
             $bucket->updated_at = $dateNow;
 
             if ($bucket->save(false)) {
-                return true;
+                return ['allowed' => true, 'hits' => 1];
             }
 
             $bucket = RateLimitBucket::findOne($bucketKey);
@@ -50,19 +53,26 @@ final class RateLimitService
             $bucket->hits = 1;
             $bucket->version = (int)$bucket->version + 1;
             $bucket->updated_at = $dateNow;
+            $saved = (bool)$bucket->save(false, ['window_started_at', 'expires_at', 'hits', 'version', 'updated_at']);
 
-            return (bool)$bucket->save(false, ['window_started_at', 'expires_at', 'hits', 'version', 'updated_at']);
+            return ['allowed' => $saved, 'hits' => 1];
         }
 
         if ((int)$bucket->hits >= $maxAttempts) {
-            return false;
+            return ['allowed' => false, 'hits' => (int)$bucket->hits];
         }
 
         $bucket->hits = (int)$bucket->hits + 1;
         $bucket->version = (int)$bucket->version + 1;
         $bucket->updated_at = $dateNow;
+        $saved = (bool)$bucket->save(false, ['hits', 'version', 'updated_at']);
 
-        return (bool)$bucket->save(false, ['hits', 'version', 'updated_at']);
+        return ['allowed' => $saved, 'hits' => (int)$bucket->hits];
+    }
+
+    public function hit(string $bucketName, string $scope, int $maxAttempts, int $windowSeconds): bool
+    {
+        return $this->attempt($bucketName, $scope, $maxAttempts, $windowSeconds)['allowed'];
     }
 
     public function currentHits(string $bucketName, string $scope, int $windowSeconds): int

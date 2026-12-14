@@ -100,11 +100,11 @@ $config = [
             'targets' => [
                 [
                     'class'       => \yii\log\FileTarget::class,
-                    'levels'      => ['error', 'warning', 'info'],
+                    'levels'      => ['error', 'warning'],
                     'logVars'     => [],
                     'logFile'     => '@runtime/logs/app.log',
                     'maxFileSize' => 1024 * 2,
-                    'maxLogFiles' => 10,
+                    'maxLogFiles' => 3,
                     'prefix'      => function () {
                         return Yii::$app->has('requestId') ? '[req:' . Yii::$app->requestId->get() . ']' : '[req:-]';
                     },
@@ -147,10 +147,11 @@ $config = [
                 'SecurityEvents/<action>' => 'security-events/<action>',
                 'TrainerNotes' => 'trainer-notes/index',
                 'TrainerNotes/<action>' => 'trainer-notes/<action>',
-                'GET api/v1/metrics' => 'api/v1/metrics/index',
                 'POST api/v1/staff/groups/update' => 'api/v1/staff/groups/update',
 
                 'OPTIONS api/v1/<path:.*>' => 'api/v1/auth/options',
+                'GET api/v1/health' => 'api/v1/health/index',
+                'GET api/v1/parents/captcha' => 'api/v1/parent/registration/captcha',
                 'POST api/v1/auth/login' => 'api/v1/auth/login',
                 'POST api/v1/auth/logout' => 'api/v1/auth/logout',
                 'POST api/v1/auth/logout-all' => 'api/v1/auth/logout-all',
@@ -190,6 +191,11 @@ $config = [
                 'POST api/v1/parents/me/children/notes' => 'api/v1/parent/children/notes',
                 'GET api/v1/parents/me/children/homeworks' => 'api/v1/parent/homework/index',
                 'GET api/v1/parents/me/children/<studentId:\d+>/homeworks' => 'api/v1/parent/homework/index',
+                'GET api/v1/parents/me/children/<studentId:\d+>/progress' => 'api/v1/parent/progress/index',
+                'GET api/v1/parents/me/children/progress' => 'api/v1/parent/progress/index',
+
+                'GET api/v1/notifications' => 'api/v1/notifications/index',
+                'POST api/v1/notifications/read' => 'api/v1/notifications/read',
 
                 'POST api/v1/students/me/update' => 'api/v1/student/profile/update',
                 'POST api/v1/students/me/attendance' => 'api/v1/student/profile/attendance',
@@ -201,6 +207,7 @@ $config = [
                 'GET api/v1/students/me/settings' => 'api/v1/settings/view',
                 'GET api/v1/students/me/homeworks' => 'api/v1/student/homework/index',
                 'POST api/v1/students/me/homeworks/submit' => 'api/v1/student/homework/submit',
+                'GET api/v1/students/me/progress' => 'api/v1/student/progress/index',
 
                 'GET api/v1/chats' => 'api/v1/chat/chat/index',
                 'POST api/v1/chats' => 'api/v1/chat/chat/create',
@@ -257,6 +264,10 @@ $config = [
                 'PUT api/v1/staff/lessons/<id:\d+>/attendance' => 'api/v1/staff/lessons/attendance',
                 'POST api/v1/staff/lessons/<id:\d+>/attendance' => 'api/v1/staff/lessons/attendance',
                 'POST api/v1/staff/lessons/<id:\d+>/homeworks' => 'api/v1/staff/homework/create',
+                'PATCH api/v1/staff/lessons/<id:\d+>/reschedule' => 'api/v1/staff/lessons/reschedule',
+                'POST api/v1/staff/lessons/<id:\d+>/reschedule' => 'api/v1/staff/lessons/reschedule',
+                'POST api/v1/staff/lessons/reschedule' => 'api/v1/staff/lessons/reschedule',
+                'POST api/v1/staff/lessons/cancel-batch' => 'api/v1/staff/lessons/cancel-batch',
 
                 'POST api/v1/staff/students/transfer' => 'api/v1/staff/users/transfer',
                 'POST api/v1/staff/students/<id:\d+>/transfer' => 'api/v1/staff/users/transfer',
@@ -279,6 +290,10 @@ $config = [
                 'GET api/v1/staff/me/settings' => 'api/v1/settings/view',
                 'POST api/v1/me/settings' => 'api/v1/settings/save',
                 'GET api/v1/me/settings' => 'api/v1/settings/view',
+                'GET api/v1/staff/me/2fa/status' => 'api/v1/staff/two-factor/status',
+                'POST api/v1/staff/me/2fa/setup' => 'api/v1/staff/two-factor/setup',
+                'POST api/v1/staff/me/2fa/confirm' => 'api/v1/staff/two-factor/confirm',
+                'POST api/v1/staff/me/2fa/disable' => 'api/v1/staff/two-factor/disable',
                 'POST api/v1/staff/users/groups' => 'api/v1/staff/users/groups',
                 'POST api/v1/staff/users/role' => 'api/v1/staff/users/role',
                 'GET api/v1/staff/users/staff-list' => 'api/v1/staff/users/staff-list',
@@ -316,6 +331,12 @@ $config = [
                 'POST api/v1/staff/admin-groups' => 'api/v1/staff/attendance/admin-groups',
                 'GET api/v1/staff/trainers' => 'api/v1/staff/attendance/trainers',
                 'GET api/v1/staff/search' => 'api/v1/staff/search/index',
+                'GET api/v1/staff/reports' => 'api/v1/staff/reports/index',
+                'GET api/v1/staff/bulk/students/export' => 'api/v1/staff/bulk/export-students',
+                'GET api/v1/staff/bulk/groups/export' => 'api/v1/staff/bulk/export-groups',
+                'POST api/v1/staff/bulk/students/import' => 'api/v1/staff/bulk/import-students',
+                'POST api/v1/staff/bulk/groups/import' => 'api/v1/staff/bulk/import-groups',
+                'POST api/v1/staff/bulk/reset-passwords' => 'api/v1/staff/bulk/reset-passwords',
 
                 'GET api/v1/staff/homeworks' => 'api/v1/staff/homework/index',
                 'GET api/v1/staff/homework' => 'api/v1/staff/homework/index',
@@ -359,7 +380,6 @@ $config = [
         ],
     ],
     'on beforeRequest' => static function (): void {
-        Yii::$app->params['request_start_time'] = microtime(true);
         $request = Yii::$app->request;
         $path = trim((string) $request->pathInfo, '/');
         $routeFromQuery = trim((string) $request->get('r', ''), '/');
@@ -424,36 +444,6 @@ $config = [
         ];
         Yii::$app->response->send();
         Yii::$app->end();
-    },
-
-    'on afterRequest' => static function (): void {
-        if (isset(Yii::$app->params['request_start_time'])) {
-            $duration = microtime(true) - Yii::$app->params['request_start_time'];
-            $request = Yii::$app->request;
-            $response = Yii::$app->response;
-            
-            $route = Yii::$app->requestedRoute ?: 'unknown';
-            $method = $request->method;
-            $status = $response->statusCode;
-            
-            if ($route !== 'api/v1/metrics/index') {
-                \backend\components\audit\MetricsTracker::increment('kiberone_backend_requests_total', [
-                    'method' => $method,
-                    'route' => $route,
-                    'status' => $status,
-                ], 1);
-                
-                \backend\components\audit\MetricsTracker::increment('kiberone_backend_request_duration_seconds_sum', [
-                    'method' => $method,
-                    'route' => $route,
-                ], $duration);
-                
-                \backend\components\audit\MetricsTracker::increment('kiberone_backend_request_duration_seconds_count', [
-                    'method' => $method,
-                    'route' => $route,
-                ], 1);
-            }
-        }
     },
 
     'params' => $params,

@@ -6,6 +6,7 @@ use app\models\Admins;
 use app\models\Attendance;
 use app\models\GroupModule;
 use app\models\Groups;
+use app\models\Homework;
 use app\models\Lesson;
 use app\models\Module;
 use app\models\Tasks;
@@ -198,22 +199,44 @@ final class StaffDomainSerializer
      */
     public static function groupModule(GroupModule $groupModule): array
     {
+        $lessonsLoaded = $groupModule->isRelationPopulated('lessons');
+        $lessons = $lessonsLoaded ? $groupModule->lessons : $groupModule->getLessons()->all();
+        $lessonsCreated = count($lessons);
         $completedLessons = $groupModule->getCompletedLessonsCount();
+        $homeworkCount = 0;
+        foreach ($lessons as $lesson) {
+            if ($lesson->isRelationPopulated('homeworks')) {
+                $homeworkCount += count($lesson->homeworks);
+            } else {
+                $homeworkCount += (int)Homework::find()->where(['lesson_id' => $lesson->id])->count();
+            }
+        }
         $totalLessons = $groupModule->getTotalLessonsCount();
         $module = $groupModule->module;
+        $progress = $totalLessons > 0
+            ? min(100, round(($completedLessons / $totalLessons) * 100, 1))
+            : 0;
 
         return [
             'id' => (int)$groupModule->id,
             'group_id' => (int)$groupModule->group_id,
             'module_id' => (int)$groupModule->module_id,
             'name' => $module ? $module->name : 'Без названия',
+            'module_name' => $module ? $module->name : 'Без названия',
             'description' => $module ? $module->description : null,
+            'module_description' => $module ? $module->description : null,
+            'lessons_count' => $totalLessons,
+            'module_lessons_count' => $totalLessons,
+            'lessons_created' => $lessonsCreated,
             'position' => (int)$groupModule->position,
             'status' => $groupModule->status,
             'started_at' => $groupModule->started_at,
+            'finished_at' => $groupModule->finished_at,
             'completed_lessons' => $completedLessons,
             'total_lessons' => $totalLessons,
-            'progress' => $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100, 1) : 0,
+            'homework_count' => $homeworkCount,
+            'progress' => $progress,
+            'next_lesson_number' => $lessonsCreated > 0 ? max(array_map(static fn (Lesson $l): int => (int)$l->lesson_number, $lessons)) + 1 : 1,
         ];
     }
 
@@ -221,18 +244,37 @@ final class StaffDomainSerializer
      * Lesson item.
      *
      * @param Lesson $lesson
+     * @param array<string,int> $stats
      * @return array<string,mixed>
      */
-    public static function lesson(Lesson $lesson): array
+    public static function lesson(Lesson $lesson, array $stats = []): array
     {
         $group = $lesson->group;
         $groupModule = $lesson->groupModule;
         $module = $groupModule ? $groupModule->module : null;
         $tutor = $lesson->tutor;
 
+        $attendanceCount = array_key_exists('attendance_count', $stats)
+            ? (int)$stats['attendance_count']
+            : ($lesson->isRelationPopulated('attendance') ? count($lesson->attendance) : 0);
+        $presentCount = array_key_exists('present_count', $stats)
+            ? (int)$stats['present_count']
+            : ($lesson->isRelationPopulated('attendance')
+                ? count(array_filter($lesson->attendance, static fn (Attendance $a): bool => in_array($a->status, [Attendance::STATUS_PRESENT, Attendance::STATUS_LATE], true)))
+                : 0);
+        $absentCount = array_key_exists('absent_count', $stats)
+            ? (int)$stats['absent_count']
+            : ($lesson->isRelationPopulated('attendance')
+                ? count(array_filter($lesson->attendance, static fn (Attendance $a): bool => in_array($a->status, [Attendance::STATUS_ABSENT, Attendance::STATUS_EXCUSED], true)))
+                : 0);
+        $homeworkCount = array_key_exists('homework_count', $stats)
+            ? (int)$stats['homework_count']
+            : ($lesson->isRelationPopulated('homeworks') ? count($lesson->homeworks) : 0);
+
         return [
             'id' => (int)$lesson->id,
             'group_module_id' => (int)$lesson->group_module_id,
+            'module_id' => $groupModule ? (int)$groupModule->module_id : null,
             'group_id' => $group ? (int)$group->id : null,
             'group_name' => $group ? $group->name : null,
             'module_name' => $module ? $module->name : null,
@@ -242,6 +284,10 @@ final class StaffDomainSerializer
             'status' => $lesson->status,
             'tutor_id' => $lesson->tutor_id ? (int)$lesson->tutor_id : null,
             'tutor_name' => $tutor ? trim($tutor->first_name . ' ' . $tutor->last_name) : null,
+            'attendance_count' => $attendanceCount,
+            'present_count' => $presentCount,
+            'absent_count' => $absentCount,
+            'homework_count' => $homeworkCount,
         ];
     }
 

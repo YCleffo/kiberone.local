@@ -487,7 +487,7 @@ export class AudioHapticDriver {
         window.addEventListener('touchstart', unlock, { passive: true, capture: true })
     }
 
-    playClick(power = 0.10, freq = 75, duration = 0.008) {
+    playClick(power = 0.04, freq = 75, duration = 0.008) {
         const ctx = this._getContext()
         if (!ctx) return false
 
@@ -500,7 +500,6 @@ export class AudioHapticDriver {
             osc.frequency.setValueAtTime(freq, now)
             osc.frequency.exponentialRampToValueAtTime(35, now + duration)
 
-            // Sharp attack, 10% volume (power = 0.10), clean decay
             gain.gain.setValueAtTime(0.0001, now)
             gain.gain.exponentialRampToValueAtTime(power, now + 0.0015)
             gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
@@ -536,7 +535,7 @@ const safeGetBool = (key, defaultVal = true) => {
 export class HapticEngine {
     constructor() {
         this._enabled = safeGetBool('isHapticsEnabled', true)
-        this._audioClickEnabled = safeGetBool('isHapticAudioEnabled', true)
+        this._audioClickEnabled = safeGetBool('isHapticAudioEnabled', false)
         this._isPaused = false
         this._intensity = 1.0 // 0.1 to 2.0 multiplier
         this._lastTriggerTime = 0
@@ -664,9 +663,8 @@ export class HapticEngine {
             typeName === 'selection' ||
             typeName === 'keyboard'
 
-        // 1. Play tactile audio click (10% volume) if enabled
         if (this.isAudioClickEnabled && isClickType) {
-            audioHaptic.playClick(0.10)
+            audioHaptic.playClick(0.04)
         }
 
         // 2. Hardware vibration

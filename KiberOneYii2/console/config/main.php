@@ -28,6 +28,9 @@ return [
                 [
                     'class' => \yii\log\FileTarget::class,
                     'levels' => ['error', 'warning'],
+                    'logVars' => [],
+                    'maxFileSize' => 1024 * 2,
+                    'maxLogFiles' => 3,
                 ],
             ],
         ],

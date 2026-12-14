@@ -2,7 +2,12 @@
     <div class="modal__system-backdrop" :class="backdropClass" role="alertdialog" aria-modal="true"
         :aria-labelledby="titleId" :aria-describedby="messageId" @pointerdown.stop="handleBackdropPointerDown"
         @mousedown.stop @mouseup.stop @click.stop="handleBackdropClick">
-        <div class="modal__error__content f fdc g24 u__s" @click.stop>
+        <div
+            ref="dialogRef"
+            class="modal__error__content f fdc g24 u__s"
+            tabindex="-1"
+            @click.stop
+        >
             <h3 :id="titleId">
                 <slot name="title">{{ title }}</slot>
             </h3>
@@ -32,6 +37,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useFocusTrap } from '@/shared/lib/composables/useFocusTrap.js'
 
 const props = defineProps({
     title: {
@@ -86,6 +92,9 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel', 'close'])
 const pointerStartedOnBackdrop = ref(false)
+const dialogRef = ref(null)
+
+useFocusTrap(dialogRef, true)
 
 const handleBackdropPointerDown = (event) => {
     pointerStartedOnBackdrop.value = event.target === event.currentTarget

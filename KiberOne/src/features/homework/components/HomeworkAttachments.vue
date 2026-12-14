@@ -34,7 +34,7 @@ const handleClick = () => {
 
 <template>
     <div class="homework-attachments f fdc g6">
-        <AppButton variant="secondary" class="f faic g6" @click="handleClick">
+        <AppButton variant="secondary" class="homework-attachments__button f faic fjcc g6" @click="handleClick">
             Прикрепленные файлы
             <AppIcon name="download" color="var(--main-color)" size="18" />
         </AppButton>

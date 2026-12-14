@@ -193,7 +193,8 @@ const handleDelete = async () => {
                     -
                 </AppButton>
                 <AppInput id="module-lessons-count" v-model.number="selectedLessonsCount" name="lessons_count"
-                    type="number" min="1" max="100" class="w-100 text-center" aria-label="Количество уроков" />
+                    type="number" min="1" max="100" class="w-100 text-center" placeholder="Количество уроков"
+                    aria-label="Количество уроков" />
                 <AppButton type="button" variant="outline" class="h-44 px-16 f-s-18" @click="incrementCount">
                     +
                 </AppButton>

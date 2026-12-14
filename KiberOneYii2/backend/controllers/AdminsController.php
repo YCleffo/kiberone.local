@@ -5,7 +5,10 @@ namespace backend\controllers;
 use app\models\Admins;
 use app\models\ChangePasswordForm;
 use app\models\Groups;
+use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
+use backend\services\auth\PasswordGenerator;
+use backend\services\auth\PasswordService;
 use backend\services\avatar\AvatarService;
 use Yii;
 use yii\db\ActiveQuery;
@@ -61,7 +64,13 @@ class AdminsController extends AdminCrudController
 
         return CrudGridConfig::columns([
             'id',
-            'email:email',
+            [
+                'attribute' => 'email',
+                'format' => 'raw',
+                'value' => function (Admins $model): string {
+                    return $this->emailDisplay((string)$model->email);
+                },
+            ],
             'first_name',
             'last_name',
             [
@@ -122,7 +131,13 @@ class AdminsController extends AdminCrudController
 
         return [
             'id',
-            'email:email',
+            [
+                'attribute' => 'email',
+                'format' => 'raw',
+                'value' => function (Admins $model): string {
+                    return $this->emailDisplay((string)$model->email);
+                },
+            ],
             'first_name',
             'last_name',
             [
@@ -174,17 +189,39 @@ class AdminsController extends AdminCrudController
         ];
     }
 
+    protected function crudViewParams(ActiveRecord $model): array
+    {
+        if (!$model instanceof Admins) {
+            return [];
+        }
+
+        return [
+            'extraActions' => [
+                $this->temporaryPasswordAction($model),
+            ],
+        ];
+    }
+
     public function actionCreate()
     {
         $model = new Admins();
 
         if ($this->request->isPost && $this->loadAdminForm($model)) {
             $this->assertCanSaveAdmin($model);
-            $model->password = Yii::$app->security->generatePasswordHash(Yii::$app->security->generateRandomString(48));
+            $temporaryPassword = PasswordGenerator::generate();
+            $model->password = Yii::$app->security->generatePasswordHash($temporaryPassword);
+            if ($model->hasAttribute('must_change')) {
+                $model->must_change = 1;
+            }
             $this->prepareAdminForSave($model);
 
             if ($this->saveWithAvatar($model)) {
                 $this->syncGroups($model);
+                $this->storeTemporaryPasswordFlash(
+                    (string)$model->email,
+                    $temporaryPassword,
+                    'Сотрудник создан. Передайте временный пароль вручную — при первом входе потребуется его сменить.'
+                );
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         } else {
@@ -228,6 +265,7 @@ class AdminsController extends AdminCrudController
             $this->formRenderParams($model, 'Редактировать администратора'),
             [
                 'extraActions' => [
+                    $this->temporaryPasswordAction($model),
                     [
                         'label' => 'Изменить пароль',
                         'url' => ['change-password', 'id' => $model->id],
@@ -258,6 +296,40 @@ class AdminsController extends AdminCrudController
             'model' => $model,
             'title' => 'Изменение пароля',
         ]);
+    }
+
+    /**
+     * @param int|string $id
+     * @return Response
+     * @throws NotFoundHttpException
+     */
+    public function actionIssueTemporaryPassword($id): Response
+    {
+        $admin = $this->requireCrudModel($this->findModel($id), Admins::class);
+        $issuer = Yii::$app->user->identity;
+
+        if (!$issuer instanceof Admins) {
+            Yii::$app->session->setFlash('error', 'Требуется авторизация администратора.');
+            return $this->redirect(['view', 'id' => $admin->id]);
+        }
+
+        $result = (new PasswordService())->issueTemporaryPassword(
+            $issuer,
+            PrincipalResolver::ACTOR_STAFF,
+            (int)$admin->id
+        );
+
+        if (($result['success'] ?? false) === true) {
+            $this->storeTemporaryPasswordFlash(
+                (string)$admin->email,
+                (string)($result['tempPassword'] ?? ''),
+                (string)($result['message'] ?? 'Временный пароль создан.')
+            );
+        } else {
+            Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
+        }
+
+        return $this->redirect(['view', 'id' => $admin->id]);
     }
 
     /**
@@ -545,5 +617,39 @@ class AdminsController extends AdminCrudController
         if (file_exists($avatarPath)) {
             @unlink($avatarPath);
         }
+    }
+
+    private function temporaryPasswordAction(Admins $model): array
+    {
+        return [
+            'label' => 'Выдать временный пароль',
+            'url' => ['issue-temporary-password', 'id' => $model->id],
+            'title' => 'Выдать временный пароль',
+            'class' => 'btn btn__blue f-g-1 w-100',
+            'visible' => !$model->isNewRecord && !$model->isSuperAdmin(),
+            'data' => [
+                'confirm' => 'Выдать временный пароль сотруднику? Старые сессии будут отозваны.',
+                'method' => 'post',
+            ],
+        ];
+    }
+
+    private function emailDisplay(string $email): string
+    {
+        $html = Html::encode($email);
+        if (PasswordService::isPlaceholderEmail($email)) {
+            $html .= ' <span class="status-badge status-badge--pending email-placeholder-badge">Email-заглушка</span>';
+        }
+
+        return $html;
+    }
+
+    private function storeTemporaryPasswordFlash(string $login, string $password, string $message): void
+    {
+        Yii::$app->session->setFlash('temp_password', [
+            'login' => $login,
+            'password' => $password,
+            'message' => $message,
+        ]);
     }
 }

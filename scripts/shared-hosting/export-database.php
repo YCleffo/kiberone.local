@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/legacy-education.php';
-
 function exportSource(string $backend): PDO
 {
     require $backend . '/common/config/env.php';
@@ -176,6 +174,10 @@ function exportMigrationRows(PDO $source, bool $hasHistory, string $snapshot): a
         'm260913_140000_create_current_database_baseline',
         'm260918_230000_refactor_educational_domain',
         'm261214_160000_restore_profile_columns',
+        'm261214_180000_drop_storage_device_calls',
+        'm261214_190000_cleanup_legacy_tables_and_indexes',
+        'm261214_200000_remove_removed_feature_remnants',
+        'm261214_210000_remove_device_display_settings',
     ] as $version) {
         if (!isset($recorded[$version])) {
             $history[] = ['version' => $version, 'apply_time' => strtotime($snapshot . ' UTC')];
@@ -191,46 +193,26 @@ function exportDatabase(PDO $source, string $baseline, $stream): array
         throw new RuntimeException('The baseline schema could not be read.');
     }
     $tables = exportReadSchema($ddl);
-    $archive = exportReadSchema(<<<'SQL'
-CREATE TABLE `legacy_education_rows` (
-  `source_table` varchar(32) NOT NULL,
-  `source_id` bigint unsigned NOT NULL,
-  `target_id` bigint unsigned DEFAULT NULL,
-  `reason` varchar(32) DEFAULT NULL,
-  `source_row` json NOT NULL,
-  PRIMARY KEY (`source_table`, `source_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    $tables += exportReadSchema(<<<'SQL'
 CREATE TABLE `migration` (
   `version` varchar(180) NOT NULL,
   `apply_time` int DEFAULT NULL,
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 SQL);
-    $tables += $archive;
     $from = exportSourceColumns($source);
     $snapshot = $source->query('SELECT UTC_TIMESTAMP()')->fetchAll(PDO::FETCH_COLUMN)[0];
-    $converting = isset($from['attendance']['user_id'], $from['users']['group_id'], $from['moduls']);
-    $converted = [];
-    if ($converting) {
-        foreach (['modules', 'group_modules', 'lessons', 'homework_assignments', 'student_group_memberships', 'legacy_education_rows'] as $table) {
-            if (isset($from[$table]) && exportHasRows($source, $table)) {
-                throw new RuntimeException("Source already has rows in $table alongside the legacy schema.");
-            }
-        }
-        $converted = convertLegacyEducation($source, $snapshot);
-        unset($from['users']['group_id'], $from['moduls']);
-    }
     foreach (array_diff_key($from, $tables) as $table => $_) {
         if (exportHasRows($source, $table)) {
             throw new RuntimeException("The populated table $table is missing from the destination schema.");
         }
     }
-    foreach (array_diff_key($tables, $from, $converted, $archive) as $table => $_) {
-        if (!$converting || $table !== 'homework_assignments') {
-            throw new RuntimeException("The table $table is missing from the source database.");
-        }
+    foreach (array_diff_key($tables, $from) as $table => $_) {
+        throw new RuntimeException("The table $table is missing from the source database.");
     }
-    $converted['migration'] = exportMigrationRows($source, isset($from['migration']), $snapshot);
+    $converted = [
+        'migration' => exportMigrationRows($source, isset($from['migration']), $snapshot),
+    ];
 
     exportWrite($stream, <<<'SQL'
 -- KiberOne database. Import into a new, empty MySQL 8 database.
@@ -302,7 +284,6 @@ try {
 
     printf("Database exported: %d students, %d group memberships, %d attendance rows, %d typing records.\n",
         $counts['users'], $counts['student_group_memberships'], $counts['attendance'], $counts['typing_records']);
-    printf("Legacy source rows retained for reference: %d.\n", $counts['legacy_education_rows']);
 } catch (Throwable $error) {
     if (is_resource($stream)) {
         fclose($stream);

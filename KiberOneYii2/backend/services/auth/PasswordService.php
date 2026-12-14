@@ -119,8 +119,9 @@ final class PasswordService
         $this->resetActorPassword($actorType, $actor, $temporaryPassword, true);
 
         $email = $this->actorEmail($actor);
+        $placeholderEmail = self::isPlaceholderEmail($email);
         $emailed = false;
-        if ($email !== '') {
+        if (!$placeholderEmail && $email !== '') {
             try {
                 $emailed = EmailService::sendTemporaryPassword(
                     $email,
@@ -134,6 +135,14 @@ final class PasswordService
             }
         }
 
+        if ($placeholderEmail) {
+            $message = 'Email аккаунта является заглушкой (@kiberone.local). Временный пароль создан, но письмо не отправлено — передайте пароль вручную.';
+        } elseif ($emailed) {
+            $message = 'Временный пароль создан и отправлен на почту.';
+        } else {
+            $message = 'Временный пароль создан. Почта не указана или письмо не отправлено.';
+        }
+
         (new AuditService())->record('auth.temporary_password.issue', 'success', [
             'actor_type' => PrincipalResolver::ACTOR_STAFF,
             'actor_id' => (int)$issuer->id,
@@ -141,6 +150,7 @@ final class PasswordService
             'subject_id' => $actorId,
             'metadata' => [
                 'emailed' => $emailed,
+                'placeholder_email' => $placeholderEmail,
                 'must_change_password' => $this->hasMustChangeColumn($actor),
             ],
         ]);
@@ -149,17 +159,27 @@ final class PasswordService
             'target_type' => $actorType,
             'target_id' => $actorId,
             'emailed' => $emailed,
+            'placeholder_email' => $placeholderEmail,
         ], $email !== '' ? $email : null);
 
         return [
             'success' => true,
             'tempPassword' => $temporaryPassword,
             'emailed' => $emailed,
+            'placeholderEmail' => $placeholderEmail,
             'mustChangePassword' => $this->hasMustChangeColumn($actor),
-            'message' => $emailed
-                ? 'Временный пароль создан и отправлен на почту.'
-                : 'Временный пароль создан. Почта не указана или письмо не отправлено.',
+            'message' => $message,
         ];
+    }
+
+    public static function isPlaceholderEmail(string $email): bool
+    {
+        $normalized = mb_strtolower(trim($email), 'UTF-8');
+        if ($normalized === '') {
+            return true;
+        }
+
+        return str_ends_with($normalized, '@kiberone.local') || str_ends_with($normalized, '.local');
     }
 
     public function actorEmail(object $actor): string
@@ -202,9 +222,9 @@ final class PasswordService
         }
     }
 
-    private function generateTemporaryPassword(): string
+    public function generateTemporaryPassword(): string
     {
-        return 'Kb1-' . substr(strtr(base64_encode(random_bytes(12)), '+/', 'AZ'), 0, 12);
+        return PasswordGenerator::generate(PasswordGenerator::DEFAULT_LENGTH);
     }
 
     private function panelUrl(): string

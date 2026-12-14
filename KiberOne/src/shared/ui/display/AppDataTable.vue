@@ -20,10 +20,65 @@ defineEmits(['header-click', 'row-click'])
 
 const hoveredColumn = ref(-1)
 const hoveredRow = ref(-1)
+const DEFAULT_COLUMN_MIN_WIDTH = '120px'
+
+const normalizeMinWidth = (value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) return `${value}px`
+    const raw = String(value ?? '').trim()
+    return raw || DEFAULT_COLUMN_MIN_WIDTH
+}
+
+const normalizeColumnWidth = (column) => {
+    const width = typeof column.width === 'number' ? `${column.width}px` : String(column.width ?? '').trim()
+    const minWidth = normalizeMinWidth(column.minWidth ?? column.min_width)
+    if (!width) return `minmax(${minWidth}, 1fr)`
+    if (/^minmax\(/i.test(width)) {
+        return width.replace(/^minmax\(\s*0(?:px)?\s*,/i, `minmax(${minWidth},`)
+    }
+    if (/^\d+(?:\.\d+)?(?:px|rem|em|%)$/i.test(width)) return width
+    return `minmax(${minWidth}, ${width})`
+}
+
+const ensureColumnMinimums = (template) =>
+    template.replace(/minmax\(\s*0(?:px)?\s*,/gi, `minmax(${DEFAULT_COLUMN_MIN_WIDTH},`)
 
 const templateColumns = computed(() => {
-    if (props.columnsTemplate) return props.columnsTemplate
-    return props.columns.map((column) => column.width || 'minmax(0, 1fr)').join(' ')
+    if (props.columnsTemplate) return ensureColumnMinimums(props.columnsTemplate)
+    return props.columns.map((column) => normalizeColumnWidth(column)).join(' ')
+})
+
+const splitGridTracks = (template) => {
+    const tracks = []
+    let depth = 0
+    let current = ''
+    for (const char of template) {
+        if (char === '(') depth++
+        if (char === ')') depth--
+        if (/\s/.test(char) && depth === 0) {
+            if (current) tracks.push(current)
+            current = ''
+            continue
+        }
+        current += char
+    }
+    if (current) tracks.push(current)
+    return tracks
+}
+
+const getTrackMinWidth = (track) => {
+    const minmaxMatch = track.match(/^minmax\(\s*([^,]+),/i)
+    const raw = (minmaxMatch ? minmaxMatch[1] : track).trim()
+    const pxMatch = raw.match(/^(\d+(?:\.\d+)?)px$/i)
+    if (pxMatch) return Number(pxMatch[1])
+    const numberMatch = raw.match(/^(\d+(?:\.\d+)?)$/)
+    if (numberMatch) return Number(numberMatch[1])
+    return Number.parseFloat(DEFAULT_COLUMN_MIN_WIDTH)
+}
+
+const tableMinWidth = computed(() => {
+    const template = templateColumns.value
+    if (!template) return 0
+    return splitGridTracks(template).reduce((sum, track) => sum + getTrackMinWidth(track), 0)
 })
 
 const getRowKey = (row, index) => {
@@ -40,8 +95,9 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
 </script>
 
 <template>
-    <div class="app-data-table" :class="{ 'app-data-table--sticky': stickyHeader }"
-        :style="{ '--data-table-columns': templateColumns }" @mouseleave="hoveredColumn = -1; hoveredRow = -1">
+    <div class="app-data-table scroll" :class="{ 'app-data-table--sticky': stickyHeader }"
+        :style="{ '--data-table-columns': templateColumns, '--data-table-min-width': `${tableMinWidth}px` }"
+        @mouseleave="hoveredColumn = -1; hoveredRow = -1">
         <div v-if="columns.length > 0" class="app-data-table__row app-data-table__row--head" role="row">
             <div v-for="(column, columnIndex) in columns" :key="column.key || columnIndex"
                 class="app-data-table__cell app-data-table__cell--head"

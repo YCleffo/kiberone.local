@@ -10,9 +10,6 @@ final class PrivacySettingsService
 {
     public const DEFAULTS = [
         'allow_messages' => true,
-        'allow_audio_calls' => true,
-        'allow_video_calls' => true,
-        'allow_screen_share' => true,
         'show_online_status' => true,
     ];
 
@@ -59,7 +56,7 @@ final class PrivacySettingsService
 
         foreach ($this->recipientPrincipals($chatId, $actorChatUserId) as $principal) {
             $recipient = $this->load($principal['type'], $principal['id']);
-            foreach (['allow_messages', 'allow_audio_calls', 'allow_video_calls', 'allow_screen_share'] as $key) {
+            foreach (array_keys(self::DEFAULTS) as $key) {
                 $capabilities[$key] = $capabilities[$key] && $recipient[$key];
             }
         }
@@ -71,15 +68,6 @@ final class PrivacySettingsService
     {
         if (!$this->capabilitiesForChat($chatId, $actorChatUserId)['allow_messages']) {
             throw new ForbiddenHttpException('Собеседник запретил личные сообщения.');
-        }
-    }
-
-    public function assertCanStartCall(int $chatId, int $actorChatUserId, string $mode): void
-    {
-        $capabilities = $this->capabilitiesForChat($chatId, $actorChatUserId);
-        $key = $mode === 'video' ? 'allow_video_calls' : 'allow_audio_calls';
-        if (!$capabilities[$key]) {
-            throw new ForbiddenHttpException('Собеседник запретил этот тип звонков.');
         }
     }
 

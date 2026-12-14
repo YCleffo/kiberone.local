@@ -33,7 +33,15 @@ export const authGuard = async (to) => {
     }
 
     if (parentStore.isAuthenticated) {
-        if (!['parent-home', 'homework-parent', ...LEGAL_ROUTE_NAMES].includes(to.name)) {
+        if (
+            ![
+                'parent-home',
+                'homework-parent',
+                'progress',
+                'notifications',
+                ...LEGAL_ROUTE_NAMES
+            ].includes(to.name)
+        ) {
             return { name: 'parent-home' }
         }
         return true
@@ -49,6 +57,8 @@ export const authGuard = async (to) => {
             'chat',
             'lk-student',
             'homework-student',
+            'progress',
+            'notifications',
             'settings',
             ...LEGAL_ROUTE_NAMES
         ].includes(to.name)
@@ -59,11 +69,7 @@ export const authGuard = async (to) => {
     const isStaffAdmin =
         authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role || role)
 
-
-    if (
-        to.name === 'administration' &&
-        !isStaffAdmin
-    ) {
+    if ((to.name === 'administration' || to.meta?.requiresAdmin) && !isStaffAdmin) {
         return { name: 'lk' }
     }
 

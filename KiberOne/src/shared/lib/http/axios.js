@@ -2,10 +2,19 @@ import axios from 'axios'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { API_BASE_URL } from '@/apiConfig'
+import {
+    isTimeoutError,
+    isNetworkError,
+    TIMEOUT_ERROR_MESSAGE,
+    NETWORK_ERROR_MESSAGE
+} from './apiHelpers.js'
+
+export const API_TIMEOUT_MS = 20000
 
 const api = axios.create({
     baseURL: API_BASE_URL,
     withCredentials: true,
+    timeout: API_TIMEOUT_MS,
     headers: {
         'Content-Type': 'application/json'
     }
@@ -68,11 +77,38 @@ api.interceptors.response.use(
         return response
     },
     (error) => {
+        const requestConfig = error?.config || {}
+        const suppressErrorModal = Boolean(requestConfig.suppressErrorModal)
+
+        if (!error?.response) {
+            const isCancelled =
+                error?.code === 'ERR_CANCELED' ||
+                error?.name === 'CanceledError' ||
+                error?.name === 'AbortError'
+            if (isCancelled) {
+                return Promise.reject(error)
+            }
+
+            const timeout = isTimeoutError(error)
+            const normalizedMessage = timeout ? TIMEOUT_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE
+
+            error._normalizedMessage = normalizedMessage
+            error._isTimeout = timeout
+            error._isNetworkError = !timeout && isNetworkError(error)
+            error._retryable = true
+
+            if (!suppressErrorModal) {
+                const errorModalStore = useErrorModalStore()
+                errorModalStore.openErrorModal(normalizedMessage)
+            }
+
+            return Promise.reject(error)
+        }
+
         if (error.response) {
             const status = error.response.status
             const data = error.response.data
-            const skipUnauthorizedLogout = Boolean(error.config?.skipUnauthorizedLogout)
-            const suppressErrorModal = Boolean(error.config?.suppressErrorModal)
+            const skipUnauthorizedLogout = Boolean(requestConfig.skipUnauthorizedLogout)
             const errorCode = data?.error?.code || data?.code
 
             // Normalize the error message from the server response
@@ -134,6 +170,21 @@ api.interceptors.response.use(
     }
 )
 
+export const retryRequest = (error, overrides = {}) => {
+    const originalConfig = error?.config
+    if (!originalConfig) {
+        return Promise.reject(error || new Error('Невозможно повторить запрос: нет конфигурации.'))
+    }
+
+    const nextConfig = {
+        ...originalConfig,
+        ...overrides,
+        _retried: true
+    }
+
+    return api.request(nextConfig)
+}
+
 export default api
 export {
     isAxiosResponse,
@@ -142,5 +193,7 @@ export {
     unwrapApiEnvelope,
     unwrapApiData,
     isSuccessfulResponse,
+    isTimeoutError,
+    isNetworkError,
     getApiErrorMessage
 } from './apiHelpers.js'

@@ -47,7 +47,7 @@ onMounted(async () => {
                             Кабинет Родителя
                         </h2>
                         <p class="parent-page-subtitle">
-                            Выберите ребёнка, чтобы посмотреть домашние задания
+                            Выберите ребёнка, чтобы посмотреть успеваемость и домашние задания
                         </p>
                     </div>
                 </div>
@@ -129,10 +129,17 @@ onMounted(async () => {
                             </AppButton>
                             <div v-else class="parent-active-actions f fdc g12">
                                 <AppButton
+                                    to="/progress"
+                                    class="parent-action-btn parent-action-btn--progress f faic fjcc g12"
+                                >
+                                    <AppIcon name="module" />
+                                    <span>Успеваемость</span>
+                                </AppButton>
+                                <AppButton
                                     to="/homework-parent"
                                     class="parent-action-btn parent-action-btn--homework f faic fjcc g12"
                                 >
-                                    <AppIcon name="module" />
+                                    <AppIcon name="homework" />
                                     <span>Домашние задания</span>
                                 </AppButton>
                             </div>

@@ -2,9 +2,21 @@ Options -Indexes -MultiViews
 DirectoryIndex index.html
 RewriteEngine On
 
-# ACME validation for the hosting provider.
+# ACME validation for the hosting provider (allowed over plain HTTP).
 RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
 RewriteRule (^|/)\. - [R=404,END]
+
+# Mark HTTPS requests (direct TLS or shared-hosting reverse proxy) for HSTS.
+RewriteCond %{HTTPS} on [OR]
+RewriteCond %{HTTP:X-Forwarded-Proto} ^https$ [NC]
+RewriteRule ^ - [E=KIBERONE_HTTPS:1]
+
+# Force HTTPS, keeping ACME challenges and proxied HTTPS requests on HTTP internally.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,QSA]
+
 RewriteRule ^KiberOneYii2(?:/|$) - [R=404,END]
 
 # Yii has a single public PHP entry point.
@@ -24,5 +36,11 @@ RewriteRule ^backend/ backend/index.php [END]
 RewriteRule ^ index.html [END]
 
 <IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=KIBERONE_HTTPS
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    Header always set X-Frame-Options "DENY"
     Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
 </IfModule>

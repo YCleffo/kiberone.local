@@ -1,5 +1,6 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useFocusTrap } from '@/shared/lib/composables/useFocusTrap.js'
 
 const props = defineProps({
     modelValue: {
@@ -156,17 +157,14 @@ const handleKeydown = (event) => {
     }
 }
 
+useFocusTrap(dialogRef, () => props.modelValue)
+
 watch(
     () => props.modelValue,
     (isOpen) => {
         if (typeof window === 'undefined') return
         if (isOpen) {
             window.addEventListener('keydown', handleKeydown)
-            nextTick(() => {
-                if (dialogRef.value?.focus) {
-                    dialogRef.value.focus()
-                }
-            })
         } else {
             window.removeEventListener('keydown', handleKeydown)
         }

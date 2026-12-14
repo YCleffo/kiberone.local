@@ -42,6 +42,14 @@ onMounted(attendanceStore.loadStudentAttendance)
             class="empty__message w-100 h-100 u__s"
         />
         <div class="scroll f fdc g24 user__calendar w-100" v-else>
+            <div class="f faic g12 fw-w student-home-actions">
+                <AppButton to="/progress" variant="primary" class="h-44 px-24">
+                    Успеваемость
+                </AppButton>
+                <AppButton to="/notifications" variant="outline" class="h-44 px-24">
+                    Уведомления
+                </AppButton>
+            </div>
             <div v-for="entry in entries" :key="entry.id"
                 class="user__calendar__day__row w-100 f faic f-sh"
                 :class="{ none: entry.absent }">
@@ -119,6 +127,10 @@ onMounted(attendanceStore.loadStudentAttendance)
     margin: 12px 24px;
     overflow: auto;
     border-radius: var(--border-radius-30);
+}
+
+.student-home-actions {
+    width: 100%;
 }
 
 .user__calendar__day__data__item {

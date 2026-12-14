@@ -18,6 +18,7 @@ use app\models\HomeworkAssignment;
 use app\models\HomeworkSubmission;
 use app\models\StudentGroupMembership;
 use backend\services\staff\StaffApiService;
+use backend\serializers\StaffDomainSerializer;
 
 final class EducationalDomainBusinessScenariosTest extends TestCase
 {
@@ -514,5 +515,75 @@ final class EducationalDomainBusinessScenariosTest extends TestCase
 
         $this->expectException(\yii\db\Exception::class);
         $sub2->save(false);
+    }
+
+    public function testModuleProgressCountsCompletedLessonsAndAutoCompletes(): void
+    {
+        $admin = new Admins(['email' => 'admin_' . uniqid() . '@test.com', 'role' => 'admin', 'first_name' => 'Ad', 'last_name' => 'Min', 'password' => 'hash']);
+        $this->assertTrue($admin->save(false));
+
+        $group = new Groups(['name' => 'Progress Group', 'day' => 'Mon', 'time' => '10:00']);
+        $this->assertTrue($group->save(false));
+
+        $module = new Module(['name' => 'Progress Module', 'lessons_count' => 2]);
+        $this->assertTrue($module->save(false));
+
+        $gm = new GroupModule([
+            'group_id' => $group->id,
+            'module_id' => $module->id,
+            'position' => 1,
+            'status' => GroupModule::STATUS_ACTIVE,
+        ]);
+        $this->assertTrue($gm->save(false));
+
+        $lesson1 = new Lesson([
+            'group_id' => $group->id,
+            'group_module_id' => $gm->id,
+            'lesson_number' => 1,
+            'starts_at' => '2026-06-01 10:00:00',
+            'status' => Lesson::STATUS_COMPLETED,
+        ]);
+        $this->assertTrue($lesson1->save(false));
+
+        $lesson2 = new Lesson([
+            'group_id' => $group->id,
+            'group_module_id' => $gm->id,
+            'lesson_number' => 2,
+            'starts_at' => '2026-06-08 10:00:00',
+            'status' => Lesson::STATUS_COMPLETED,
+        ]);
+        $this->assertTrue($lesson2->save(false));
+
+        $homework = new Homework([
+            'lesson_id' => $lesson1->id,
+            'group_module_id' => $gm->id,
+            'author_id' => $admin->id,
+            'title' => 'Module HW',
+        ]);
+        $this->assertTrue($homework->save(false));
+
+        $serialized = StaffDomainSerializer::groupModule($gm);
+        $this->assertSame(2, $serialized['completed_lessons']);
+        $this->assertSame(2, $serialized['total_lessons']);
+        $this->assertSame(100, $serialized['progress']);
+        $this->assertSame(2, $serialized['lessons_created']);
+        $this->assertSame(1, $serialized['homework_count']);
+        $this->assertSame(3, $serialized['next_lesson_number']);
+
+        $lessonSerialized = StaffDomainSerializer::lesson($lesson1, [
+            'attendance_count' => 3,
+            'present_count' => 2,
+            'absent_count' => 1,
+            'homework_count' => 1,
+        ]);
+        $this->assertSame(3, $lessonSerialized['attendance_count']);
+        $this->assertSame(2, $lessonSerialized['present_count']);
+        $this->assertSame(1, $lessonSerialized['absent_count']);
+        $this->assertSame(1, $lessonSerialized['homework_count']);
+
+        $this->assertTrue($gm->syncStatusFromProgress());
+        $this->assertSame(GroupModule::STATUS_COMPLETED, $gm->status);
+        $this->assertNotEmpty($gm->finished_at);
+        $this->assertFalse($gm->syncStatusFromProgress());
     }
 }

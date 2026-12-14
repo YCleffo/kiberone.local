@@ -4,6 +4,45 @@
 const PROTOCOL_SUCCESS_STATUSES = new Set(['success', 'ok'])
 const PROTOCOL_ERROR_STATUSES = new Set(['error', 'fail', 'failed'])
 
+export const TIMEOUT_ERROR_MESSAGE =
+    'Превышено время ожидания ответа сервера. Проверьте подключение и попробуйте ещё раз.'
+export const NETWORK_ERROR_MESSAGE =
+    'Не удалось подключиться к серверу. Проверьте подключение и попробуйте ещё раз.'
+
+/**
+ * Checks whether an error is caused by a request timeout.
+ *
+ * @param {any} error
+ * @returns {boolean}
+ */
+export function isTimeoutError(error) {
+    if (!error || typeof error !== 'object') return false
+    if (error._isTimeout === true) return true
+
+    const code = String(error.code || '').toUpperCase()
+    if (code === 'ECONNABORTED' || code === 'ETIMEDOUT') return true
+
+    if (error.response) return false
+    return /timeout|timed out/i.test(String(error.message || ''))
+}
+
+/**
+ * Checks whether an error is a network error (no HTTP response received).
+ *
+ * @param {any} error
+ * @returns {boolean}
+ */
+export function isNetworkError(error) {
+    if (!error || typeof error !== 'object') return false
+    if (error._isNetworkError === true) return true
+    if (error.response || isTimeoutError(error)) return false
+
+    const code = String(error.code || '').toUpperCase()
+    if (code === 'ERR_NETWORK') return true
+    if (error.isAxiosError === true && !error.response) return true
+    return Boolean(error.request) && /network/i.test(String(error.message || ''))
+}
+
 
 /**
  * Standard property keys present on API transport envelopes.
@@ -308,6 +347,19 @@ export function getApiErrorMessage(errorOrResponse, fallback = 'Произошл
 
     if (errorOrResponse._normalizedMessage) {
         return String(errorOrResponse._normalizedMessage)
+    }
+
+    const errorCode = String(errorOrResponse?.code || '').toUpperCase()
+    if (
+        errorOrResponse._isTimeout === true ||
+        errorCode === 'ECONNABORTED' ||
+        errorCode === 'ETIMEDOUT'
+    ) {
+        return TIMEOUT_ERROR_MESSAGE
+    }
+
+    if (errorOrResponse._isNetworkError === true || errorCode === 'ERR_NETWORK') {
+        return NETWORK_ERROR_MESSAGE
     }
 
     // Find payload data: could be error.response?.data, error.data, response.data, or direct object

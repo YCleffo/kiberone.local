@@ -45,6 +45,57 @@
     opacity: 1;
 }
 
+input:not(.has-floating-placeholder)::placeholder,
+textarea:not(.has-floating-placeholder)::placeholder {
+    transition:
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        color var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+input:not(.has-floating-placeholder):focus::placeholder,
+textarea:not(.has-floating-placeholder):focus::placeholder {
+    opacity: 0.55;
+}
+
+.app-input-field .input.has-floating-placeholder::placeholder,
+.app-textarea-field .input.has-floating-placeholder::placeholder,
+.textarea__cont textarea.has-floating-placeholder::placeholder {
+    color: var(--transparent) !important;
+    opacity: 0 !important;
+}
+
+.app-select-placeholder {
+    transition:
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        transform var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.app-select.is-open .app-select-placeholder {
+    opacity: 0.55;
+    transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-input-field .input::placeholder,
+    .app-textarea-field .input::placeholder,
+    input:not(.has-floating-placeholder)::placeholder,
+    textarea:not(.has-floating-placeholder)::placeholder,
+    .app-select-placeholder,
+    .app-input-floating-placeholder,
+    .app-textarea-floating-placeholder {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .app-input-field:focus-within .app-input-floating-placeholder,
+    .app-input-field.has-value .app-input-floating-placeholder,
+    .textarea__cont:focus-within .app-textarea-floating-placeholder,
+    .textarea__cont.has-value .app-textarea-floating-placeholder,
+    .app-select.is-open .app-select-placeholder {
+        transform: none;
+    }
+}
+
 .app-textarea-field .textarea__cont,
 .form label.textarea__cont:not(.checkbox-wrapper):not(.btn-radio) {
     display: block;
@@ -347,6 +398,18 @@
     color: var(--text-primary) !important;
     font-size: var(--font-size-15) !important;
     background: var(--transparent) !important;
+}
+
+#app .app-input-field .input.has-floating-placeholder::placeholder,
+#app .app-textarea-field .input.has-floating-placeholder::placeholder,
+#app .textarea__cont textarea.has-floating-placeholder::placeholder {
+    color: var(--transparent) !important;
+    opacity: 0 !important;
+}
+
+#app .app-select.is-open .app-select-placeholder {
+    opacity: 0.55 !important;
+    transform: translateY(-2px);
 }
 
 #app .app-input-field:focus-within,

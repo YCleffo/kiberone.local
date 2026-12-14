@@ -10,6 +10,7 @@ use app\models\GroupModule;
 use app\models\Groups;
 use app\models\Homework;
 use app\models\HomeworkAssignment;
+use app\models\HomeworkSubmission;
 use app\models\Lesson;
 use app\models\Message;
 use app\models\MessageStatus;
@@ -716,7 +717,7 @@ final class StaffApiService
 
         $gms = GroupModule::find()
             ->where(['group_id' => $groupId])
-            ->with(['module', 'lessons'])
+            ->with(['module', 'lessons.homeworks'])
             ->orderBy(['position' => SORT_ASC])
             ->all();
 
@@ -1013,9 +1014,52 @@ final class StaffApiService
             return $this->fail('Требуется указать group_id или group_module_id.');
         }
 
+        $lessons = $query->all();
+        $lessonIds = array_map(static fn (Lesson $lesson): int => (int)$lesson->id, $lessons);
+        $attendanceStats = [];
+        $homeworkStats = [];
+        if ($lessonIds !== []) {
+            $attendanceRows = (new Query())
+                ->select([
+                    'lesson_id',
+                    'attendance_count' => new Expression('COUNT(*)'),
+                    'present_count' => new Expression("SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END)"),
+                    'absent_count' => new Expression("SUM(CASE WHEN status IN ('absent','excused') THEN 1 ELSE 0 END)"),
+                ])
+                ->from(Attendance::tableName())
+                ->where(['lesson_id' => $lessonIds])
+                ->groupBy('lesson_id')
+                ->all();
+            foreach ($attendanceRows as $row) {
+                $attendanceStats[(int)$row['lesson_id']] = $row;
+            }
+            $homeworkRows = (new Query())
+                ->select([
+                    'lesson_id',
+                    'homework_count' => new Expression('COUNT(*)'),
+                ])
+                ->from(Homework::tableName())
+                ->where(['lesson_id' => $lessonIds])
+                ->groupBy('lesson_id')
+                ->all();
+            foreach ($homeworkRows as $row) {
+                $homeworkStats[(int)$row['lesson_id']] = (int)$row['homework_count'];
+            }
+        }
+
+        $data = array_map(static function (Lesson $lesson) use ($attendanceStats, $homeworkStats): array {
+            $lessonId = (int)$lesson->id;
+            $stats = $attendanceStats[$lessonId] ?? [];
+            if (!isset($stats['homework_count'])) {
+                $stats['homework_count'] = $homeworkStats[$lessonId] ?? 0;
+            }
+
+            return StaffDomainSerializer::lesson($lesson, $stats);
+        }, $lessons);
+
         return [
             'success' => true,
-            'data' => array_map([StaffDomainSerializer::class, 'lesson'], $query->all()),
+            'data' => $data,
         ];
     }
 
@@ -1023,7 +1067,13 @@ final class StaffApiService
     {
         $lesson = Lesson::find()
             ->where(['id' => $lessonId])
-            ->with(['groupModule.group', 'groupModule.module', 'tutor', 'attendance.typingRecords.trainer'])
+            ->with([
+                'groupModule.group',
+                'groupModule.module',
+                'tutor',
+                'attendance.typingRecords.trainer',
+                'homeworks.assignments.submission',
+            ])
             ->one();
 
         if (!$lesson) {
@@ -1039,14 +1089,66 @@ final class StaffApiService
 
         $eligibleStudents = $lesson->getEligibleStudentsQuery()->all();
 
+        $homeworks = [];
+        foreach ($lesson->homeworks as $homework) {
+            $assignments = $homework->assignments;
+            $submissionsCount = 0;
+            $acceptedCount = 0;
+            $pendingCount = 0;
+            foreach ($assignments as $assignment) {
+                $submission = $assignment->submission;
+                if (!$submission) {
+                    continue;
+                }
+                $submissionsCount++;
+                if ($submission->status === HomeworkSubmission::STATUS_ACCEPTED) {
+                    $acceptedCount++;
+                } elseif (in_array($submission->status, [
+                    HomeworkSubmission::STATUS_SUBMITTED,
+                    HomeworkSubmission::STATUS_IN_REVIEW,
+                ], true)) {
+                    $pendingCount++;
+                }
+            }
+            $homeworks[] = [
+                'id' => (int)$homework->id,
+                'lesson_id' => (int)$homework->lesson_id,
+                'title' => $homework->title,
+                'description' => $homework->description,
+                'deadline_at' => $homework->deadline_at,
+                'author_id' => (int)$homework->author_id,
+                'assigned_count' => count($assignments),
+                'submissions_count' => $submissionsCount,
+                'accepted_count' => $acceptedCount,
+                'pending_count' => $pendingCount,
+            ];
+        }
+        usort($homeworks, static fn (array $a, array $b): int => $b['id'] <=> $a['id']);
+
+        $attendanceRows = $lesson->attendance;
+        $presentCount = count(array_filter(
+            $attendanceRows,
+            static fn (Attendance $a): bool => in_array($a->status, [Attendance::STATUS_PRESENT, Attendance::STATUS_LATE], true)
+        ));
+        $absentCount = count(array_filter(
+            $attendanceRows,
+            static fn (Attendance $a): bool => in_array($a->status, [Attendance::STATUS_ABSENT, Attendance::STATUS_EXCUSED], true)
+        ));
+
         return [
             'success' => true,
-            'lesson' => StaffDomainSerializer::lesson($lesson),
+            'lesson' => StaffDomainSerializer::lesson($lesson, [
+                'attendance_count' => count($attendanceRows),
+                'present_count' => $presentCount,
+                'absent_count' => $absentCount,
+                'homework_count' => count($lesson->homeworks),
+            ]),
             'eligible_students' => StaffDomainSerializer::students($eligibleStudents),
             'attendance' => array_map(
                 static fn (Attendance $record): array => StaffDomainSerializer::attendanceWithLesson($record, $lesson),
-                $lesson->attendance
+                $attendanceRows
             ),
+            'homeworks' => $homeworks,
         ];
     }
 
@@ -1073,6 +1175,23 @@ final class StaffApiService
         $startsAt = !empty($data['starts_at']) ? str_replace('T', ' ', trim((string)$data['starts_at'])) : null;
         if (empty($startsAt)) {
             return $this->fail('Требуется starts_at.');
+        }
+
+        $datePart = substr($startsAt, 0, 10);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $datePart)) {
+            $existingLesson = Lesson::find()
+                ->where(['group_module_id' => $groupModuleId])
+                ->andWhere(['>=', 'starts_at', $datePart . ' 00:00:00'])
+                ->andWhere(['<=', 'starts_at', $datePart . ' 23:59:59'])
+                ->orderBy(['id' => SORT_ASC])
+                ->one();
+            if ($existingLesson) {
+                return [
+                    'success' => true,
+                    'data' => StaffDomainSerializer::lesson($existingLesson),
+                    'existing' => true,
+                ];
+            }
         }
 
         $nextNum = Lesson::nextLessonNumber($groupModuleId);
@@ -1527,11 +1646,43 @@ final class StaffApiService
                 }
             }
 
-            // Mark touched lessons as completed
+            // Mark touched lessons as completed and recalculate module progress
+            $touchedModuleIds = [];
             foreach ($touchedLessons as $l) {
                 if ($l->status !== Lesson::STATUS_COMPLETED) {
                     $l->status = Lesson::STATUS_COMPLETED;
                     $l->save(false);
+                }
+                $touchedModuleIds[] = (int)$l->group_module_id;
+            }
+
+            $updatedModules = [];
+            foreach (array_unique($touchedModuleIds) as $groupModuleId) {
+                if ($groupModuleId <= 0) {
+                    continue;
+                }
+                $groupModule = GroupModule::findOne($groupModuleId);
+                if (!$groupModule instanceof GroupModule) {
+                    continue;
+                }
+                if ($groupModule->syncStatusFromProgress()) {
+                    $updatedModules[] = $groupModule;
+                    $nextModule = GroupModule::find()
+                        ->where([
+                            'group_id' => $groupModule->group_id,
+                            'status' => GroupModule::STATUS_PLANNED,
+                        ])
+                        ->andWhere(['>', 'position', $groupModule->position])
+                        ->orderBy(['position' => SORT_ASC])
+                        ->one();
+                    if ($nextModule instanceof GroupModule) {
+                        $nextModule->status = GroupModule::STATUS_ACTIVE;
+                        if (!$nextModule->started_at) {
+                            $nextModule->started_at = date('Y-m-d H:i:s');
+                        }
+                        $nextModule->save(false);
+                        $updatedModules[] = $nextModule;
+                    }
                 }
             }
 
@@ -1544,7 +1695,11 @@ final class StaffApiService
             ]);
 
             $transaction->commit();
-            return ['success' => true, 'data' => $saved];
+            return [
+                'success' => true,
+                'data' => $saved,
+                'modules' => array_map([StaffDomainSerializer::class, 'groupModule'], $updatedModules),
+            ];
         } catch (\Throwable $exception) {
             if ($transaction && $transaction->isActive) {
                 $transaction->rollBack();

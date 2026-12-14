@@ -2,16 +2,8 @@
 
 namespace backend\controllers\api\v1\staff;
 
-use app\models\Users;
-use app\models\Parents;
 use app\models\AdminGroup;
-use app\models\ParentStudent;
-use app\models\Admins;
-use app\models\Tasks;
-use app\models\TrainerNotes;
-use app\models\Groups;
-use app\models\Module;
-use app\models\Homework;
+use yii\db\Query;
 
 class SearchController extends BaseStaffApiController
 {
@@ -25,6 +17,9 @@ class SearchController extends BaseStaffApiController
         'assistant' => 'Помощник',
         'помощник' => 'Помощник',
     ];
+
+    private const QUICK_LIMIT = 5;
+    private const FULL_LIMIT = 50;
 
     public function verbs()
     {
@@ -40,240 +35,251 @@ class SearchController extends BaseStaffApiController
      */
     public function actionIndex($q = '', $full = 0)
     {
-        $q = trim($q);
-        if (empty($q) || mb_strlen($q) < 2) {
-            return $this->success(['results' => [], 'totalCount' => 0]);
+        $q = mb_substr(trim((string)$q), 0, 100);
+        if (mb_strlen($q) < 2) {
+            return $this->success(['results' => [], 'totalCount' => 0, 'hasMore' => false]);
         }
+
+        $isFull = filter_var($full, FILTER_VALIDATE_BOOLEAN) || (string)$full === '1';
+        $limit = $isFull ? self::FULL_LIMIT : self::QUICK_LIMIT;
+        $needle = addcslashes($q, '%_\\');
 
         $actor = $this->getActor();
         $isAdmin = $actor->isAdmin();
-        $allowed_group_ids = [];
+        $allowedGroupIds = [];
         if (!$isAdmin) {
-            $allowed_group_ids = AdminGroup::find()
+            $allowedGroupIds = array_map('intval', AdminGroup::find()
                 ->select('group_id')
                 ->where(['admin_id' => $actor->id])
-                ->column();
-            
-            if (empty($allowed_group_ids)) {
-                $allowed_group_ids = [0];
+                ->column());
+            if ($allowedGroupIds === []) {
+                $allowedGroupIds = [0];
             }
         }
 
         $results = [];
-        $limitPerCategory = $full == 1 ? 500 : 5;
-        $totalCount = 0;
+        $hasMore = false;
 
-        // Search Users (Students)
-        $usersQuery = Users::find()
+        $usersQuery = (new Query())
+            ->select(['id', 'first_name', 'last_name', 'email', 'phone_number', 'last_visit'])
+            ->from('users')
             ->where([
                 'or',
-                ['like', 'first_name', $q],
-                ['like', 'last_name', $q],
-                ['like', 'email', $q],
-                ['like', 'phone_number', $q],
+                ['like', 'first_name', $needle],
+                ['like', 'last_name', $needle],
+                ['like', 'email', $needle],
+                ['like', 'phone_number', $needle],
             ]);
-        
         if (!$isAdmin) {
-            $usersQuery->innerJoin('student_group_memberships sgm', 'sgm.student_id = users.id')
-                ->andWhere(['sgm.group_id' => $allowed_group_ids, 'sgm.status' => 'active', 'sgm.left_at' => null]);
+            $usersQuery->andWhere(['in', 'id', (new Query())
+                ->select('student_id')
+                ->from('student_group_memberships')
+                ->where([
+                    'group_id' => $allowedGroupIds,
+                    'status' => 'active',
+                    'left_at' => null,
+                ])]);
         }
-        $totalCount += (int)$usersQuery->count();
-        $users = $usersQuery->limit($limitPerCategory)->all();
-
-        foreach ($users as $u) {
-            $subtitle = [];
-            if ($u->email) $subtitle[] = $u->email;
-            if ($u->phone_number) $subtitle[] = $u->phone_number;
-
+        $rows = $this->fetchLimited($usersQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
+            $subtitle = array_filter([$row['email'] ?? null, $row['phone_number'] ?? null]);
             $results[] = [
                 'type' => 'student',
-                'id' => $u->id,
-                'title' => trim($u->first_name . ' ' . $u->last_name),
+                'id' => (int)$row['id'],
+                'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
-                'phone' => $u->phone_number,
-                'email' => $u->email,
+                'phone' => $row['phone_number'],
+                'email' => $row['email'],
                 'avatar' => null,
-                'last_visit' => $u->last_visit,
+                'last_visit' => $row['last_visit'],
                 'is_online' => false,
             ];
         }
 
-        // Search Parents
-        $parentsQuery = Parents::find()
+        $parentsQuery = (new Query())
+            ->select(['id', 'first_name', 'last_name', 'email', 'phone', 'avatar'])
+            ->from('parents')
             ->where([
                 'or',
-                ['like', 'first_name', $q],
-                ['like', 'last_name', $q],
-                ['like', 'email', $q],
-                ['like', 'phone', $q],
+                ['like', 'first_name', $needle],
+                ['like', 'last_name', $needle],
+                ['like', 'email', $needle],
+                ['like', 'phone', $needle],
             ]);
-            
         if (!$isAdmin) {
-            $parentIds = ParentStudent::find()
+            $allowedStudentIds = (new Query())
+                ->select('student_id')
+                ->from('student_group_memberships')
+                ->where([
+                    'group_id' => $allowedGroupIds,
+                    'status' => 'active',
+                    'left_at' => null,
+                ]);
+            $parentsQuery->andWhere(['in', 'id', (new Query())
                 ->select('parent_id')
-                ->innerJoin('student_group_memberships sgm', 'sgm.student_id = parent_student.student_id')
-                ->where(['sgm.group_id' => $allowed_group_ids, 'sgm.status' => 'active'])
-                ->column();
-            $parentsQuery->andWhere(['id' => empty($parentIds) ? [0] : $parentIds]);
+                ->from('parent_student')
+                ->where(['in', 'student_id', $allowedStudentIds])]);
         }
-        $totalCount += (int)$parentsQuery->count();
-        $parents = $parentsQuery->limit($limitPerCategory)->all();
-
-        foreach ($parents as $p) {
-            $subtitle = [];
-            if ($p->email) $subtitle[] = $p->email;
-            if ($p->phone) $subtitle[] = $p->phone;
-
+        $rows = $this->fetchLimited($parentsQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
+            $subtitle = array_filter([$row['email'] ?? null, $row['phone'] ?? null]);
             $results[] = [
                 'type' => 'parent',
-                'id' => $p->id,
-                'title' => trim($p->first_name . ' ' . $p->last_name),
+                'id' => (int)$row['id'],
+                'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
-                'phone' => $p->phone,
-                'email' => $p->email,
-                'avatar' => $p->avatar,
+                'phone' => $row['phone'],
+                'email' => $row['email'],
+                'avatar' => $row['avatar'],
                 'is_online' => false,
             ];
         }
 
-        // Search Homeworks
-        $homeworksQuery = Homework::find()
+        $homeworksQuery = (new Query())
+            ->select(['id', 'title', 'description'])
+            ->from('homeworks')
             ->where([
                 'or',
-                ['like', 'title', $q],
-                ['like', 'description', $q],
+                ['like', 'title', $needle],
+                ['like', 'description', $needle],
             ]);
-            
         if (!$isAdmin) {
-            $homeworksQuery->innerJoin('lessons', 'lessons.id = homeworks.lesson_id')
+            $allowedLessonIds = (new Query())
+                ->select('lessons.id')
+                ->from('lessons')
                 ->innerJoin('group_modules', 'group_modules.id = lessons.group_module_id')
-                ->andWhere(['group_modules.group_id' => $allowed_group_ids]);
+                ->where(['group_modules.group_id' => $allowedGroupIds]);
+            $homeworksQuery->andWhere(['in', 'lesson_id', $allowedLessonIds]);
         }
-        $totalCount += (int)$homeworksQuery->count();
-        $homeworks = $homeworksQuery->limit($limitPerCategory)->all();
-
-        foreach ($homeworks as $h) {
+        $rows = $this->fetchLimited($homeworksQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
             $results[] = [
                 'type' => 'homework',
-                'id' => $h->id,
-                'title' => $h->title,
-                'subtitle' => mb_substr(strip_tags($h->description), 0, 50) . '...'
+                'id' => (int)$row['id'],
+                'title' => (string)$row['title'],
+                'subtitle' => $this->previewText($row['description']),
             ];
         }
 
-        // Search Admins
-        $adminsQuery = Admins::find()
+        $adminsQuery = (new Query())
+            ->select(['id', 'first_name', 'last_name', 'email', 'role', 'avatar', 'last_visit', 'online'])
+            ->from('admins')
             ->where([
                 'or',
-                ['like', 'first_name', $q],
-                ['like', 'last_name', $q],
-                ['like', 'email', $q],
+                ['like', 'first_name', $needle],
+                ['like', 'last_name', $needle],
+                ['like', 'email', $needle],
             ]);
-        $totalCount += (int)$adminsQuery->count();
-        $admins = $adminsQuery->limit($limitPerCategory)->all();
-
-        foreach ($admins as $a) {
-            $role = mb_strtolower(trim((string)$a->role), 'UTF-8');
-            $roleLabel = self::ROLE_LABELS[$role] ?? 'Сотрудник';
-            
-            $is_online = (int)$a->online === 1;
-
+        $rows = $this->fetchLimited($adminsQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
+            $role = mb_strtolower(trim((string)($row['role'] ?? '')), 'UTF-8');
             $results[] = [
                 'type' => 'admin',
-                'id' => $a->id,
-                'title' => trim($a->first_name . ' ' . $a->last_name),
-                'subtitle' => $a->email ?: '',
-                'phone' => $a->phone ?? null,
-                'email' => $a->email,
-                'avatar' => $a->avatar,
-                'roleLabel' => $roleLabel,
-                'last_visit' => $a->last_visit,
-                'is_online' => $is_online,
+                'id' => (int)$row['id'],
+                'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
+                'subtitle' => (string)($row['email'] ?? ''),
+                'phone' => null,
+                'email' => $row['email'],
+                'avatar' => $row['avatar'],
+                'roleLabel' => self::ROLE_LABELS[$role] ?? 'Сотрудник',
+                'last_visit' => $row['last_visit'],
+                'is_online' => (int)$row['online'] === 1,
             ];
         }
 
-        // Search Tasks
-        $tasksQuery = Tasks::find()
+        $tasksQuery = (new Query())
+            ->select(['id', 'title', 'description'])
+            ->from('tasks')
             ->where([
                 'or',
-                ['like', 'title', $q],
-                ['like', 'description', $q],
+                ['like', 'title', $needle],
+                ['like', 'description', $needle],
             ])
-            ->andWhere(['admin_id' => $actor->id]); // Tasks are strictly personal
-            
-        $totalCount += (int)$tasksQuery->count();
-        $tasks = $tasksQuery->limit($limitPerCategory)->all();
-
-        foreach ($tasks as $t) {
+            ->andWhere(['admin_id' => (int)$actor->id]);
+        $rows = $this->fetchLimited($tasksQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
             $results[] = [
                 'type' => 'task',
-                'id' => $t->id,
-                'title' => $t->title,
-                'subtitle' => mb_substr(strip_tags($t->description), 0, 50) . '...'
+                'id' => (int)$row['id'],
+                'title' => (string)$row['title'],
+                'subtitle' => $this->previewText($row['description']),
             ];
         }
 
-        // Search TrainerNotes
-        $notesQuery = TrainerNotes::find()
-            ->where(['like', 'note', $q]);
-            
+        $notesQuery = (new Query())
+            ->select(['id', 'date', 'note'])
+            ->from('trainer_notes')
+            ->where(['like', 'note', $needle]);
         if (!$isAdmin) {
-            $notesQuery->andWhere(['group_id' => $allowed_group_ids]);
+            $notesQuery->andWhere(['group_id' => $allowedGroupIds]);
         }
-        $totalCount += (int)$notesQuery->count();
-        $notes = $notesQuery->limit($limitPerCategory)->all();
-
-        foreach ($notes as $n) {
+        $rows = $this->fetchLimited($notesQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
             $results[] = [
                 'type' => 'note',
-                'id' => $n->id,
-                'title' => 'Заметка (' . $n->date . ')',
-                'subtitle' => mb_substr(strip_tags($n->note), 0, 50) . '...'
+                'id' => (int)$row['id'],
+                'title' => 'Заметка (' . $row['date'] . ')',
+                'subtitle' => $this->previewText($row['note']),
             ];
         }
 
-        // Search Groups
-        $groupsQuery = Groups::find()
-            ->where([
-                'or',
-                ['like', 'name', $q]
-            ]);
-            
+        $groupsQuery = (new Query())
+            ->select(['id', 'name', 'day', 'time'])
+            ->from('groups')
+            ->where(['like', 'name', $needle]);
         if (!$isAdmin) {
-            $groupsQuery->andWhere(['id' => $allowed_group_ids]);
+            $groupsQuery->andWhere(['id' => $allowedGroupIds]);
         }
-        $totalCount += (int)$groupsQuery->count();
-        $groups = $groupsQuery->limit($limitPerCategory)->all();
-
-        foreach ($groups as $g) {
+        $rows = $this->fetchLimited($groupsQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
             $results[] = [
                 'type' => 'group',
-                'id' => $g->id,
-                'title' => 'Группа ' . $g->name,
-                'subtitle' => $g->day . ' ' . $g->time
+                'id' => (int)$row['id'],
+                'title' => 'Группа ' . $row['name'],
+                'subtitle' => trim(($row['day'] ?? '') . ' ' . ($row['time'] ?? '')),
             ];
         }
 
-        // Search Modules
-        $modulesQuery = Module::find()
+        $modulesQuery = (new Query())
+            ->select(['id', 'name', 'description'])
+            ->from('modules')
             ->where([
                 'or',
-                ['like', 'name', $q],
-                ['like', 'description', $q],
+                ['like', 'name', $needle],
+                ['like', 'description', $needle],
             ]);
-
-        $totalCount += (int)$modulesQuery->count();
-        $modules = $modulesQuery->limit($limitPerCategory)->all();
-
-        foreach ($modules as $m) {
+        $rows = $this->fetchLimited($modulesQuery, $limit, $hasMore);
+        foreach ($rows as $row) {
             $results[] = [
                 'type' => 'module',
-                'id' => $m->id,
-                'title' => $m->name,
-                'subtitle' => mb_substr(strip_tags((string)$m->description), 0, 50) . '...'
+                'id' => (int)$row['id'],
+                'title' => (string)$row['name'],
+                'subtitle' => $this->previewText($row['description']),
             ];
         }
 
-        return $this->success(['results' => $results, 'totalCount' => $totalCount]);
+        return $this->success([
+            'results' => $results,
+            'totalCount' => count($results),
+            'hasMore' => $hasMore,
+        ]);
+    }
+
+    private function fetchLimited(Query $query, int $limit, bool &$hasMore): array
+    {
+        $rows = $query->orderBy(['id' => SORT_ASC])->limit($limit + 1)->all();
+        if (count($rows) > $limit) {
+            $hasMore = true;
+            array_pop($rows);
+        }
+
+        return $rows;
+    }
+
+    private function previewText(?string $value): string
+    {
+        $plain = trim(strip_tags((string)$value));
+
+        return $plain === '' ? '' : mb_substr($plain, 0, 50) . '...';
     }
 }

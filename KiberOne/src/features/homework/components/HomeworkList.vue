@@ -22,7 +22,7 @@ defineProps({
 </script>
 
 <template>
-    <div v-if="homeworks.length > 0" class="table__group__grid grid">
+    <div v-if="homeworks.length > 0" class="table__group__grid grid homework-list__grid">
         <HomeworkCard v-for="homework in homeworks" :key="homework.id" :homework="homework" v-bind="cardProps">
             <template #actions="slotProps">
                 <slot name="actions" v-bind="slotProps" />
@@ -33,18 +33,48 @@ defineProps({
         </HomeworkCard>
     </div>
 
-    <div v-else :class="emptyClass">
-        <slot name="empty">
-            <AppEmptyState icon="files" :title="emptyText" />
-        </slot>
+    <div v-else class="homework-list__empty">
+        <div :class="['homework-list__empty-inner', emptyClass]">
+            <slot name="empty">
+                <AppEmptyState icon="files" :title="emptyText" />
+            </slot>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.table__group__grid {
+.homework-list__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 680px));
+    justify-content: center;
+    align-items: stretch;
     gap: var(--gap-24);
+    width: 100%;
+    padding: 0 0 var(--padding-24);
+}
+
+.homework-list__empty {
+    display: flex;
+    justify-content: center;
+    width: 100%;
     padding: var(--padding-24) 0;
+}
+
+.homework-list__empty-inner {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+@media (max-width: 640px) {
+    .homework-list__grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--gap-12);
+        padding-bottom: var(--padding-12);
+    }
+
+    .homework-list__empty {
+        padding: var(--padding-12) 0;
+    }
 }
 </style>

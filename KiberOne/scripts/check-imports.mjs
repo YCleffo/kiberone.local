@@ -9,7 +9,6 @@ const aliases = new Map([
     ['@/', sourceRoot],
     ['@app/', path.join(sourceRoot, 'app')],
     ['@auth/', path.join(sourceRoot, 'features/auth')],
-    ['@calls/', path.join(sourceRoot, 'features/calls')],
     ['@chat/', path.join(sourceRoot, 'features/chat')],
     ['@features/', path.join(sourceRoot, 'features')],
     ['@homework/', path.join(sourceRoot, 'features/homework')],
@@ -21,7 +20,6 @@ const aliases = new Map([
     ['@settings/', path.join(sourceRoot, 'features/settings')],
     ['@shared/', path.join(sourceRoot, 'shared')],
     ['@staff/', path.join(sourceRoot, 'features/staff')],
-    ['@storage/', path.join(sourceRoot, 'features/storage')],
     ['@student/', path.join(sourceRoot, 'features/student')],
     ['@vendor/', path.join(sourceRoot, 'vendor')]
 ])

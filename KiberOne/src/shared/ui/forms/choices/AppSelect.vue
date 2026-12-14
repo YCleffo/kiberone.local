@@ -135,9 +135,17 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'change', 'open', 'close', 'search', 'create-tag'])
 
 const baseId = useId()
+const effectivePlaceholder = computed(() => {
+    const explicit = String(props.placeholder || '').trim()
+    if (explicit) return explicit
+    const label = String(props.label || '').trim()
+    return label || 'Выберите значение'
+})
 const selectId = computed(() => props.id || `app-select-${baseId}`)
 const listboxId = computed(() => `${selectId.value}-listbox`)
 const searchInputId = computed(() => `${selectId.value}-search`)
+const errorId = computed(() => `${selectId.value}-error`)
+const hintId = computed(() => `${selectId.value}-hint`)
 
 const rootRef = ref(null)
 const triggerRef = ref(null)
@@ -891,8 +899,10 @@ defineExpose({
         </template>
 
         <div :id="selectId" ref="triggerRef" class="app-select-trigger" role="combobox" :tabindex="disabled ? -1 : 0"
-            :aria-label="ariaLabel || placeholder || 'Выбор'" :aria-expanded="isOpen ? 'true' : 'false'"
+            :aria-label="ariaLabel || effectivePlaceholder || 'Выбор'" :aria-expanded="isOpen ? 'true' : 'false'"
             :aria-controls="listboxId" :aria-haspopup="'listbox'" :aria-disabled="disabled ? 'true' : 'false'"
+            :aria-invalid="error ? 'true' : undefined"
+            :aria-describedby="error ? errorId : hint ? hintId : undefined"
             :aria-activedescendant="activeDescendantId" @click="toggleDropdown" @keydown="onTriggerKeydown"
             @pointerenter="onRootPointerEnter" @pointerleave="onRootPointerLeave">
             <span v-if="multiple" class="app-select-values">
@@ -910,7 +920,7 @@ defineExpose({
                         </AppButton>
                     </span>
                 </template>
-                <span v-else class="app-select-placeholder">{{ placeholder }}</span>
+                <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
             </span>
 
             <span v-else class="app-select-single">
@@ -918,7 +928,7 @@ defineExpose({
                     :value="singleSelectedOption.value">
                     {{ singleSelectedOption.label }}
                 </slot>
-                <span v-else class="app-select-placeholder">{{ placeholder }}</span>
+                <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
             </span>
 
             <span class="app-select-actions">
@@ -992,10 +1002,10 @@ defineExpose({
         </Teleport>
         </div>
 
-        <span v-if="error || $slots.error" class="field-error app-select-error">
+        <span v-if="error || $slots.error" :id="errorId" class="field-error app-select-error">
             <slot name="error">{{ error }}</slot>
         </span>
-        <span v-else-if="hint || $slots.hint" class="app-select-hint">
+        <span v-else-if="hint || $slots.hint" :id="hintId" class="app-select-hint">
             <slot name="hint">{{ hint }}</slot>
         </span>
     </div>

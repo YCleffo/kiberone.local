@@ -9,7 +9,6 @@ import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.j
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
-import { onBeforeRouteLeave } from 'vue-router'
 import ViewStudent from '@/features/student/components/ViewStudent.vue'
 import StudentForm from '@/features/student/forms/StudentForm.vue'
 import HomeworkForm from '@/features/homework/forms/HomeworkForm.vue'
@@ -185,23 +184,6 @@ watch(
     },
     { deep: true }
 )
-
-onBeforeRouteLeave(() => {
-    if (isDirty.value) {
-        return new Promise((resolve) => {
-            checkSafety(
-                () => {
-                    isDirty.value = false
-                    resolve(true)
-                },
-                () => {
-                    resolve(false)
-                }
-            )
-        })
-    }
-    return true
-})
 
 import { getActiveGroupBySchedule, getGroupDate } from '@/features/staff/composables/useGroupSelection.js'
 
@@ -468,10 +450,25 @@ const setSelectedAttendancePresence = async (isPresent) => {
     if (ids.size === 0) return
 
     await confirmAction({
+        title: 'Изменить посещаемость?',
+        variant: 'warning',
+        confirmText: isPresent ? 'Были' : 'Не были',
+        cancelText: 'Отмена',
         message: `Проставить выбранным ученикам (${ids.size}) статус "${isPresent ? 'Были' : 'Не были'}"?`,
         action: () => {
-            attendanceValues.value.forEach((attendance) => {
-                if (!attendance || !ids.has(String(attendance.user_id || attendance.studentId))) return
+            attendanceValues.value.forEach((attendance, index) => {
+                if (!attendance) return
+                const rowIds = [
+                    attendance.user_id,
+                    attendance.student_id,
+                    attendance.studentId,
+                    filteredStudents.value[index]?.id
+                ]
+                const isSelectedRow = rowIds.some(
+                    (id) => id !== null && id !== undefined && id !== '' && ids.has(String(id))
+                )
+                if (!isSelectedRow) return
+
                 attendance.status = isPresent ? 'present' : 'absent'
                 attendance.present = isPresent ? 1 : 0
                 attendance.absent = isPresent ? 0 : 1
@@ -667,7 +664,29 @@ const createAttendanceRow = (student, record = null, typingRecords = []) => {
     }
 }
 
-const handleDateSelection = async () => {
+const handleModuleChange = async (groupModule) => {
+    if (!groupModule) return
+    selectedModule.value = groupModule
+    await handleDateSelection({ preferSelectedModule: true })
+}
+
+const resolveTargetModule = (groupModules, selected, preferSelectedModule) => {
+    const matched = selected
+        ? groupModules.find((m) => Number(m.id) === Number(selected.id))
+        : null
+    if (matched && (preferSelectedModule || matched.status === 'active' || matched.status === 'planned')) {
+        return matched
+    }
+    if (!preferSelectedModule) {
+        const activeOrPlanned =
+            groupModules.find((m) => m.status === 'active') ||
+            groupModules.find((m) => m.status === 'planned')
+        if (activeOrPlanned) return activeOrPlanned
+    }
+    return matched || groupModules[0] || null
+}
+
+const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
     if (!selectedGroupId.value || !selectedDate.value) {
         return
     }
@@ -677,33 +696,68 @@ const handleDateSelection = async () => {
     isAttendanceLoading.value = true
 
     try {
-        let groupModules = groupModulesStore.getModulesByGroup(selectedGroupId.value)
-        if (!groupModules || groupModules.length === 0) {
-            groupModules = await groupModulesStore.loadGroupModules(selectedGroupId.value)
-        }
+        const groupModules = await groupModulesStore.loadGroupModules(selectedGroupId.value)
+        if (loadId !== attendanceLoadId) return
 
-        let activeGm = groupModules.find((m) => m.status === 'active') || groupModules[0]
-        if (!activeGm) {
+        if (!groupModules || groupModules.length === 0) {
             attendanceValues.value = []
             isAttendanceLoading.value = false
             return
         }
 
-        const lessons = await lessonsStore.loadLessons(activeGm.id)
-        let targetLesson = lessons.find((l) => l.starts_at && l.starts_at.startsWith(formattedDate))
+        const allLessons = await lessonsStore.loadGroupLessons(selectedGroupId.value)
+        if (loadId !== attendanceLoadId) return
+
+        const selectedGm = selectedModule.value
+            ? groupModules.find((m) => Number(m.id) === Number(selectedModule.value.id))
+            : null
+        const lessonsOnDate = allLessons.filter(
+            (lesson) => lesson.starts_at && String(lesson.starts_at).slice(0, 10) === formattedDate
+        )
+
+        let targetLesson = null
+        let targetModule = selectedGm
+
+        if (selectedGm) {
+            targetLesson = lessonsOnDate.find(
+                (lesson) => Number(lesson.group_module_id) === Number(selectedGm.id)
+            ) || null
+        }
+
+        if (!targetLesson && !preferSelectedModule) {
+            const fallbackLesson = lessonsOnDate[0] || null
+            if (fallbackLesson) {
+                targetLesson = fallbackLesson
+                targetModule = groupModules.find(
+                    (m) => Number(m.id) === Number(fallbackLesson.group_module_id)
+                ) || selectedGm
+            }
+        }
 
         if (!targetLesson) {
+            targetModule = resolveTargetModule(groupModules, selectedModule.value, preferSelectedModule)
+            if (!targetModule) {
+                attendanceValues.value = []
+                isAttendanceLoading.value = false
+                return
+            }
+
             const groupTime = selectedGroup.value?.time || '18:00'
             const startsAt = `${formattedDate} ${groupTime.length === 5 ? groupTime + ':00' : groupTime}`
-            const createRes = await lessonsStore.createLesson(activeGm.id, { starts_at: startsAt })
-            targetLesson = lessonsStore.getLessons(activeGm.id).find((l) => l.starts_at && l.starts_at.startsWith(formattedDate))
-                || (createRes?.data?.id ? createRes.data : null)
+            const createRes = await lessonsStore.createLesson(targetModule.id, { starts_at: startsAt })
+            if (loadId !== attendanceLoadId) return
+            targetLesson = createRes?.data?.id
+                ? createRes.data
+                : lessonsStore.getLessons(targetModule.id).find(
+                      (l) => l.starts_at && String(l.starts_at).slice(0, 10) === formattedDate
+                  ) || null
         }
 
         if (!targetLesson) {
             throw new Error('Не удалось определить урок')
         }
 
+        selectedModule.value = targetModule || selectedModule.value
         currentLesson.value = targetLesson
         lessonsStore.setCurrentLesson(targetLesson)
 
@@ -959,10 +1013,32 @@ const submitAttendance = async () => {
             return
         }
 
-        const result = await attendanceStore.saveLessonAttendance(currentLesson.value.id, formattedAttendance)
+        const savedLessonId = currentLesson.value.id
+        const savedModuleId = currentLesson.value.group_module_id
+        const result = await attendanceStore.saveLessonAttendance(savedLessonId, formattedAttendance)
         if (result && result.success !== false) {
             isDirty.value = false
             await refreshSelectedTrainerRecords()
+            await Promise.all([
+                groupModulesStore.loadGroupModules(selectedGroupId.value, true),
+                lessonsStore.loadGroupLessons(selectedGroupId.value, true),
+                savedModuleId ? lessonsStore.loadLessons(savedModuleId, true) : Promise.resolve([])
+            ])
+            const refreshedLesson = lessonsStore
+                .getGroupLessons(selectedGroupId.value)
+                .find((lesson) => Number(lesson.id) === Number(savedLessonId))
+            if (refreshedLesson) {
+                currentLesson.value = refreshedLesson
+                lessonsStore.setCurrentLesson(refreshedLesson)
+            }
+            if (selectedModule.value) {
+                const refreshedModule = groupModulesStore
+                    .getModulesByGroup(selectedGroupId.value)
+                    .find((module) => Number(module.id) === Number(selectedModule.value.id))
+                if (refreshedModule) {
+                    selectedModule.value = refreshedModule
+                }
+            }
             successModalStore.opensuccessModal('Посещаемость сохранена', `Сохранено записей: ${formattedAttendance.length}`)
         } else if (result) {
             errorModalStore.openErrorModal(result.message || 'Ошибка при сохранении посещаемости.')
@@ -1098,17 +1174,17 @@ const columnVisibility = computed(() => {
 })
 
 const baseColumns = [
-    [40, '40px'],
-    [50, '50px'],
-    [184, '1.25fr'],
-    [184, '0.95fr'],
-    [128, '0.8fr'],
-    [128, '1fr'],
-    [128, '1fr'],
-    [120, '1fr'],
-    [112, '1fr'],
-    [128, '1fr'],
-    [200, '1.1fr']
+    [48, '48px'],
+    [56, '56px'],
+    [230, '1.25fr'],
+    [160, '0.95fr'],
+    [160, '0.8fr'],
+    [170, '1fr'],
+    [190, '1fr'],
+    [140, '1fr'],
+    [140, '1fr'],
+    [160, '1fr'],
+    [220, '1.1fr']
 ]
 
 const visibleColumns = computed(() => baseColumns.filter((_, index) => index < 5 || columnVisibility.value[index - 5]))
@@ -1232,6 +1308,7 @@ const handleFloatingActionsVisibility = (event) => {
 
 watch(selectedGroupId, () => {
     showModuleControl.value = false
+    selectedModule.value = null
     attendanceSelection.clearSelection({ notify: false })
 })
 
@@ -1420,7 +1497,9 @@ onMounted(() => {
 
                             <transition name="scale-0">
                                 <AttendanceModuleControl v-if="showModuleControl" v-model="selectedModule"
-                                    :selected-group-id="selectedGroupId" class="absolute-module-control" />
+                                    :selected-group-id="selectedGroupId"
+                                    @change="handleModuleChange"
+                                    class="absolute-module-control" />
                             </transition>
                         </div>
                     </teleport>
@@ -1445,6 +1524,28 @@ onMounted(() => {
                             }
                         " class="f fdc g24 table__attendance__form h-100 relative"
                             :class="[{ scroll__dropdown: isMobile }, { scroll: isMobile }, { 'h-100dvh': isMobile }]">
+                            <AttendanceDesktopTable v-if="!isMobile" :filtered-students="filteredStudents"
+                                :attendance-values="attendanceValues" :grid-columns="gridColumns"
+                                :table-min-width="tableMinWidth" @paste-error="errorModalStore.openErrorModal"
+                                :has-any-trainer-selected="hasAnyTrainerSelected"
+                                :selected-student-ids="selectedAttendanceIds"
+                                :is-all-selected="attendanceSelection.isAllSelected.value"
+                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
+                                @toggle-student-selection="toggleAttendanceStudentSelection"
+                                @toggle-all-selection="toggleAllAttendanceStudents"
+                                @set-focus="({ row, column }) => setFocus(row, column)" @attendance-change="
+                                    ({ index, isPresent }) =>
+                                        handleAttendanceChange(index, isPresent)
+                                " @update:item="handleUpdateItem" />
+
+                            <AttendanceMobileList v-else :filtered-students="filteredStudents"
+                                :attendance-values="attendanceValues" :selected-student-ids="selectedAttendanceIds"
+                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
+                                @toggle-student-selection="toggleAttendanceStudentSelection" @attendance-change="
+                                    ({ index, isPresent }) =>
+                                        handleAttendanceChange(index, isPresent)
+                                " @update:item="handleUpdateItem" />
+
                             <div v-if="filteredStudents.length > 0" class="attendance-bulk-toolbar f faic fjcsb g12">
                                 <div class="attendance-bulk-check f faic g6 pointer" @click.stop>
                                     <AppCheckbox :model-value="attendanceSelection.isAllSelected.value"
@@ -1475,28 +1576,6 @@ onMounted(() => {
                                     </AppButton>
                                 </div>
                             </div>
-
-                            <AttendanceDesktopTable v-if="!isMobile" :filtered-students="filteredStudents"
-                                :attendance-values="attendanceValues" :grid-columns="gridColumns"
-                                :table-min-width="tableMinWidth" @paste-error="errorModalStore.openErrorModal"
-                                :has-any-trainer-selected="hasAnyTrainerSelected"
-                                :selected-student-ids="selectedAttendanceIds"
-                                :is-all-selected="attendanceSelection.isAllSelected.value"
-                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
-                                @toggle-student-selection="toggleAttendanceStudentSelection"
-                                @toggle-all-selection="toggleAllAttendanceStudents"
-                                @set-focus="({ row, column }) => setFocus(row, column)" @attendance-change="
-                                    ({ index, isPresent }) =>
-                                        handleAttendanceChange(index, isPresent)
-                                " @update:item="handleUpdateItem" />
-
-                            <AttendanceMobileList v-else :filtered-students="filteredStudents"
-                                :attendance-values="attendanceValues" :selected-student-ids="selectedAttendanceIds"
-                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
-                                @toggle-student-selection="toggleAttendanceStudentSelection" @attendance-change="
-                                    ({ index, isPresent }) =>
-                                        handleAttendanceChange(index, isPresent)
-                                " @update:item="handleUpdateItem" />
                         </form>
                     </div>
 
@@ -1675,6 +1754,14 @@ onMounted(() => {
 
 .table__attendance__form {
     overflow: hidden;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.table__attendance__form > .table__grid,
+.table__attendance__form > .attendance__modile {
+    flex: 1 1 0;
+    min-height: 0;
 }
 
 .full__screen__attendance {
@@ -2396,6 +2483,7 @@ onMounted(() => {
     min-height: 0;
     max-height: none;
     overflow: auto;
+    box-shadow: none !important;
 }
 
 .attendance__page .table__grid__row {
@@ -2404,9 +2492,8 @@ onMounted(() => {
     --attendance-row-background: var(--surface-primary);
 }
 
-.attendance__page .table__grid__row:nth-child(even),
 .attendance__page .attendance-table-header {
-    --attendance-row-background: color-mix(in srgb, var(--attendance-main-color) 4%, var(--surface-primary));
+    --attendance-row-background: var(--surface-primary);
 }
 
 .attendance__page .table__grid__row:not(.attendance-table-header):hover {
@@ -2420,8 +2507,20 @@ onMounted(() => {
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell {
     background-color: var(--attendance-row-background) !important;
-    color: var(--attendance-main-color) !important;
+    color: var(--text-primary) !important;
     box-shadow: -1px -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-last-child(1) {
+    box-shadow: 0 -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page .table__grid .table__grid__row:nth-last-child(1):not(.attendance-table-header) .table__grid__cell {
+    box-shadow: -1px 0 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page .table__grid .table__grid__row:nth-last-child(1):not(.attendance-table-header) .table__grid__cell:nth-last-child(1) {
+    box-shadow: none !important;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell.highlight,
@@ -2441,21 +2540,34 @@ onMounted(() => {
     font-weight: 600;
 }
 
+.attendance__page .table__grid .table__grid__row.attendance-table-header .table__grid__cell,
+.attendance__page .table__grid .table__grid__row.attendance-table-header .table__grid__cell:nth-child(2) {
+    color: var(--text-secondary) !important;
+    font-weight: 700;
+}
+
 .attendance__page .table__grid .table__grid__row .table__grid__cell.non__active {
     background-color: color-mix(in srgb, var(--status-danger-text) 10%, var(--surface-primary)) !important;
 }
 
 .attendance__page .attendance-table-header {
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .attendance__page .input,
-.attendance__page .input::placeholder,
-.attendance__page .attendance-audit-caption,
 .attendance__page .attendance-trainer-select .select-label,
 .attendance__page .attendance-bulk-check,
 .attendance__page .dropdown-student-name,
 .attendance__page .dropdown__menu__iteam {
+    color: var(--text-primary);
+}
+
+.attendance__page .input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.attendance__page .attendance-audit-caption {
     color: var(--attendance-main-color);
 }
 
@@ -2473,6 +2585,7 @@ onMounted(() => {
 .attendance-typing-cell .app-number-input {
     flex: 1 1 auto;
     align-self: stretch;
+    min-width: 0;
     min-height: 0;
 }
 
@@ -2483,9 +2596,10 @@ onMounted(() => {
     gap: var(--gap-6);
     width: 100%;
     height: 100%;
-    min-width: 0;
+    min-width: 100%;
     min-height: 0;
     border-radius: 0;
+    font-size: var(--font-size-14);
 }
 
 .attendance-value-cell .app-number-input,
@@ -2496,13 +2610,21 @@ onMounted(() => {
 .attendance-value-cell .input,
 .attendance-typing-cell .input {
     height: var(--control-height-medium) !important;
-    padding: 0 var(--padding-12) !important;
+    padding: 0 var(--padding-6) !important;
     border-radius: var(--border-radius-30) !important;
     background-color: var(--surface-control) !important;
     box-shadow: inset 0 0 0 1px var(--border-control) !important;
-    color: var(--attendance-main-color) !important;
+    color: var(--text-primary) !important;
+    font-size: var(--font-size-14);
     text-overflow: ellipsis;
     text-align: center;
+}
+
+.attendance-value-cell .input::placeholder,
+.attendance-typing-cell .input::placeholder {
+    color: var(--text-secondary) !important;
+    font-size: var(--font-size-13);
+    opacity: 1;
 }
 
 .attendance-value-cell .input:focus,
@@ -2540,10 +2662,10 @@ onMounted(() => {
 
 .attendance-bulk-toolbar {
     flex-shrink: 0;
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
+    padding: var(--padding-6) var(--padding-12);
+    border-radius: var(--border-radius-24);
+    background-color: var(--surface-control);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .attendance-bulk-actions {

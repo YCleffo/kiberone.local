@@ -5,7 +5,7 @@ const STORAGE_KEY = 'kiberone.chat.notification.settings.v1'
 
 const DEFAULT_SETTINGS = Object.freeze({
     notificationsEnabled: true,
-    soundEnabled: true,
+    soundEnabled: false,
     mutedUntil: null,
     updatedAt: null
 })
@@ -32,7 +32,7 @@ const readStorage = () => {
 
 const normalizeSettings = (raw = {}) => ({
     notificationsEnabled: raw.notificationsEnabled !== false,
-    soundEnabled: raw.soundEnabled !== false,
+    soundEnabled: raw.soundEnabled === true,
     mutedUntil: Number(raw.mutedUntil || 0) > 0 ? Number(raw.mutedUntil) : null,
     updatedAt: raw.updatedAt || null
 })

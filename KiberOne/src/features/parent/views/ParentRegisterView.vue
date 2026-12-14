@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
@@ -28,6 +28,8 @@ const form = ref({
 
 const confirmPassword = ref('')
 const isPendingScreen = ref(false)
+const linkMethod = ref('code') // 'code', 'search', 'skip'
+const searchQuery = ref('')
 
 const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } = useDirtySnapshot(() => ({
     form: form.value,
@@ -37,21 +39,93 @@ const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } =
 }))
 useFormSafety(isParentRegisterDirty)
 
-const linkMethod = ref('code') // 'code', 'search', 'skip'
-const searchQuery = ref('')
 const searchResults = ref([])
 const selectedStudent = ref(null)
 const isSearching = ref(false)
+const isSubmitting = ref(false)
+
+const captchaToken = ref('')
+const captchaQuestion = ref('')
+const captchaAnswer = ref('')
+const captchaError = ref('')
+const captchaAnswerError = ref('')
+const isCaptchaLoading = ref(false)
+const website = ref('')
+
+watch(captchaAnswer, (value) => {
+    if (String(value ?? '').trim() !== '' && captchaAnswerError.value) {
+        captchaAnswerError.value = ''
+    }
+})
+
+const fetchCaptcha = async () => {
+    isCaptchaLoading.value = true
+    captchaError.value = ''
+    try {
+        const { data } = await api.get(apiConfig.parentCaptcha, {
+            suppressErrorModal: true
+        })
+        const payload = data?.data || data
+        const token = payload?.captcha_token || payload?.captchaToken || data?.captcha_token || ''
+        const question = payload?.question || data?.question || ''
+        if (!token || !question) {
+            throw new Error('Некорректный ответ сервера капчи')
+        }
+        captchaToken.value = token
+        captchaQuestion.value = question
+        captchaAnswer.value = ''
+        captchaAnswerError.value = ''
+    } catch {
+        captchaToken.value = ''
+        captchaQuestion.value = ''
+        captchaError.value = 'Не удалось загрузить защитный вопрос. Попробуйте ещё раз.'
+    } finally {
+        isCaptchaLoading.value = false
+    }
+}
+
+const resetCaptchaAttempt = async () => {
+    captchaAnswer.value = ''
+    captchaAnswerError.value = ''
+    await fetchCaptcha()
+}
+
+const ensureCaptchaAnswer = () => {
+    if (!String(captchaAnswer.value ?? '').trim()) {
+        captchaAnswerError.value = 'Введите ответ на защитный вопрос'
+        return false
+    }
+    if (!captchaToken.value) {
+        captchaError.value = 'Защитный вопрос не загружен. Обновите вопрос.'
+        return false
+    }
+    return true
+}
+
+const withCaptcha = (payload) => ({
+    ...payload,
+    captcha_token: captchaToken.value,
+    captcha_answer: String(captchaAnswer.value ?? '').trim(),
+    website: website.value
+})
+
+onMounted(fetchCaptcha)
 
 const handleSearchChild = async () => {
     if (searchQuery.value.length < 3) {
         errorModalStore.openErrorModal('Введите минимум 3 символа для поиска')
         return
     }
+    if (!ensureCaptchaAnswer()) {
+        return
+    }
 
     isSearching.value = true
     try {
-        const { data } = await api.post(apiConfig.parentFindChild, { query: searchQuery.value })
+        const { data } = await api.post(
+            apiConfig.parentFindChild,
+            withCaptcha({ query: searchQuery.value })
+        )
         const payload = data?.data || data
         if (data.success) {
             searchResults.value = payload.results || payload.data || []
@@ -64,11 +138,16 @@ const handleSearchChild = async () => {
             )
         }
     } catch (error) {
-        errorModalStore.openErrorModal(
-            error.response?.data?.error?.message || 'Ошибка при поиске ученика'
-        )
+        const status = error.response?.status
+        const message =
+            status === 429
+                ? error.response?.data?.error?.message ||
+                  'Слишком много запросов. Попробуйте позже.'
+                : error.response?.data?.error?.message || 'Ошибка при поиске ученика'
+        errorModalStore.openErrorModal(message)
     } finally {
         isSearching.value = false
+        await resetCaptchaAttempt()
     }
 }
 
@@ -82,6 +161,10 @@ const handleRegister = async () => {
         errorModalStore.openErrorModal('Пароли не совпадают')
         return
     }
+    if (!ensureCaptchaAnswer()) {
+        return
+    }
+    isSubmitting.value = true
     try {
         // Если выбран поиск, но ученик не выбран, а строка поиска не пустая, можно передать строку поиска как хинт
         if (linkMethod.value === 'search' && !selectedStudent.value && searchQuery.value) {
@@ -100,7 +183,7 @@ const handleRegister = async () => {
             form.value.inviteCode = ''
         }
 
-        const { data } = await api.post(apiConfig.parentRegister, form.value)
+        const { data } = await api.post(apiConfig.parentRegister, withCaptcha(form.value))
         const payload = data?.data || data
 
         if (data.success) {
@@ -112,11 +195,18 @@ const handleRegister = async () => {
             )
         }
     } catch (error) {
+        const status = error.response?.status
         const msg =
-            error.response?.data?.error?.message ||
-            error.response?.data?.message ||
-            'Ошибка регистрации'
+            status === 429
+                ? error.response?.data?.error?.message ||
+                  'Слишком много запросов. Попробуйте позже.'
+                : error.response?.data?.error?.message ||
+                  error.response?.data?.message ||
+                  'Ошибка регистрации'
         errorModalStore.openErrorModal(msg)
+    } finally {
+        isSubmitting.value = false
+        await resetCaptchaAttempt()
     }
 }
 </script>
@@ -164,11 +254,11 @@ const handleRegister = async () => {
             </div>
 
             <AppInput id="parent-password" v-model="form.password" name="parent_password" type="password"
-                placeholder="Придумайте пароль" required autocomplete="new-password" aria-label="Пароль родителя"
+                placeholder="***" required autocomplete="new-password" aria-label="Пароль родителя"
                 class="parent-field parent-password-field" />
 
             <AppInput id="parent-confirm-password" v-model="confirmPassword" name="parent_confirm_password"
-                type="password" placeholder="Подтвердите пароль" required autocomplete="new-password"
+                type="password" placeholder="***" required autocomplete="new-password"
                 aria-label="Подтверждение пароля" class="parent-field parent-password-field" />
 
             <div class="parent-link-section f fdc g12">
@@ -208,7 +298,40 @@ const handleRegister = async () => {
                 </div>
             </div>
 
-            <AppButton type="submit" variant="primary" class="w-100 h-55">Зарегистрироваться</AppButton>
+            <div class="parent-captcha-section f fdc g12">
+                <div class="parent-captcha-header f fjcsb faic g12">
+                    <h3>Проверка безопасности</h3>
+                    <AppButton type="button" variant="secondary" size="sm" aria-label="Обновить вопрос"
+                        :disabled="isCaptchaLoading || isSubmitting || isSearching" @click="fetchCaptcha">
+                        Обновить вопрос
+                    </AppButton>
+                </div>
+
+                <p v-if="isCaptchaLoading" class="parent-captcha-question" role="status">
+                    Загрузка вопроса...
+                </p>
+                <template v-else-if="captchaError">
+                    <p class="parent-captcha-error" role="alert">{{ captchaError }}</p>
+                    <AppButton type="button" variant="secondary" size="sm"
+                        :disabled="isCaptchaLoading" @click="fetchCaptcha">
+                        Повторить
+                    </AppButton>
+                </template>
+                <p v-else class="parent-captcha-question">{{ captchaQuestion }}</p>
+
+                <AppInput id="parent-captcha-answer" v-model="captchaAnswer" name="captcha_answer" type="text"
+                    inputmode="numeric" label="Ответ на защитный вопрос" placeholder="Введите ответ"
+                    autocomplete="off" required :disabled="isCaptchaLoading || isSubmitting"
+                    :error="captchaAnswerError" class="parent-field" />
+
+                <input id="parent-honeypot-website" v-model="website" name="website" type="text" tabindex="-1"
+                    autocomplete="off" aria-hidden="true" class="parent-honeypot" />
+            </div>
+
+            <AppButton type="submit" variant="primary" class="w-100 h-55"
+                :disabled="isSubmitting || isCaptchaLoading">
+                {{ isSubmitting ? 'Отправка...' : 'Зарегистрироваться' }}
+            </AppButton>
             <AppButton to="/login" variant="danger" class="f faic fjcc w-100">Уже есть аккаунт? Войти
             </AppButton>
         </form>
@@ -325,10 +448,38 @@ const handleRegister = async () => {
     background: var(--parent-surface-soft);
 }
 
-.parent-link-section h3 {
+.parent-link-section h3,
+.parent-captcha-header h3 {
     margin: 0;
     color: var(--parent-text);
     font-size: 18px;
+}
+
+.parent-captcha-section {
+    padding: var(--padding-12);
+    border-radius: var(--border-radius-20, 20px);
+    background: var(--parent-surface-soft);
+}
+
+.parent-captcha-question {
+    margin: 0;
+    color: var(--parent-text);
+    font-weight: 600;
+}
+
+.parent-captcha-error {
+    margin: 0;
+    color: var(--parent-danger);
+}
+
+.parent-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .parent-search-btn {

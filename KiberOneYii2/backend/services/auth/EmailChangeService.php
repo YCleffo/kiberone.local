@@ -30,6 +30,14 @@ final class EmailChangeService
         if (!$actor instanceof ActiveRecord) {
             return $this->result(false, 'actor_not_found', 'Учетная запись не найдена.', 404);
         }
+        if (PasswordService::isPlaceholderEmail($newEmail)) {
+            return $this->result(
+                false,
+                'invalid_email',
+                'Укажите реальный email (адреса-заглушки недопустимы).',
+                422
+            );
+        }
         $currentEmail = $this->normalizeEmail((string)$actor->getAttribute('email'));
         if ($newEmail === $currentEmail) {
             return $this->result(false, 'email_unchanged', 'Новый email совпадает с текущим.', 422);
@@ -87,12 +95,22 @@ final class EmailChangeService
             throw new RuntimeException('Не удалось создать запрос на смену email.');
         }
 
-        $sent = EmailService::sendHtmlEmail(
-            $newEmail,
-            'Подтверждение смены email',
-            'change-email-html',
-            ['code' => $code]
-        );
+        try {
+            $sent = EmailService::sendHtmlEmail(
+                $newEmail,
+                'Подтверждение смены email',
+                'change-email-html',
+                ['code' => $code]
+            );
+        } catch (\Throwable $exception) {
+            Yii::warning([
+                'event' => 'email_change_delivery_failed',
+                'actor_type' => $actorType,
+                'actor_id' => $actorId,
+                'error' => $exception->getMessage(),
+            ], __METHOD__);
+            $sent = false;
+        }
 
         if (!$sent) {
             $this->revokeChallengeAfterDeliveryFailure($challenge);
@@ -125,6 +143,14 @@ final class EmailChangeService
         $actor = $this->resolveActor($actorType, $actorId);
         if (!$actor instanceof ActiveRecord) {
             return $this->result(false, 'actor_not_found', 'Учетная запись не найдена.', 404);
+        }
+        if (PasswordService::isPlaceholderEmail($newEmail)) {
+            return $this->result(
+                false,
+                'invalid_email',
+                'Укажите реальный email (адреса-заглушки недопустимы).',
+                422
+            );
         }
         $previousEmail = $this->normalizeEmail((string)$actor->getAttribute('email'));
 
@@ -179,7 +205,11 @@ final class EmailChangeService
             (new SecurityEventService())->record('auth.email_change.confirm', 'success', [], $newEmail, true);
 
             $transaction->commit();
-            if ($previousEmail !== '' && $previousEmail !== $newEmail) {
+            if (
+                $previousEmail !== ''
+                && !PasswordService::isPlaceholderEmail($previousEmail)
+                && $previousEmail !== $newEmail
+            ) {
                 try {
                     EmailService::sendSecurityAlert($previousEmail, 'Email аккаунта KiberOne был изменён.');
                 } catch (\Throwable $exception) {

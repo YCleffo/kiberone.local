@@ -21,6 +21,10 @@ use yii\web\IdentityInterface;
  * @property string $last_visit
  * @property int $online
  * @property string $settings
+ * @property string|null $totp_secret
+ * @property int $totp_enabled
+ * @property string|null $totp_recovery_codes
+ * @property string|null $totp_enabled_at
  * @property-read string $fullName
  * @property bool $isNewRecord
  * 
@@ -260,6 +264,15 @@ class Admins extends ActiveRecord implements IdentityInterface
 
     protected function scenarioExcludedAttributes(): array
     {
-        return ['password', 'avatar', 'settings', 'settings_backend'];
+        return [
+            'password',
+            'avatar',
+            'settings',
+            'settings_backend',
+            'totp_secret',
+            'totp_enabled',
+            'totp_recovery_codes',
+            'totp_enabled_at',
+        ];
     }
 }

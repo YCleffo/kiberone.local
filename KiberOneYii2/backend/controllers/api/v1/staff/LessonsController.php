@@ -2,6 +2,7 @@
 
 namespace backend\controllers\api\v1\staff;
 
+use backend\services\staff\LessonScheduleService;
 use backend\services\staff\StaffApiService;
 use Yii;
 
@@ -16,6 +17,8 @@ class LessonsController extends BaseStaffApiController
             'update' => ['POST', 'PATCH', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
             'attendance' => ['GET', 'POST', 'PUT', 'OPTIONS'],
+            'reschedule' => ['POST', 'PATCH', 'OPTIONS'],
+            'cancel-batch' => ['POST', 'OPTIONS'],
         ]);
     }
 
@@ -46,6 +49,45 @@ class LessonsController extends BaseStaffApiController
     public function actionDelete(int $id): array
     {
         return $this->serviceResult((new StaffApiService())->deleteLesson($this->getActor(), $id));
+    }
+
+    public function actionReschedule(?int $id = null): array
+    {
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $lessonId = $id !== null && $id > 0
+            ? $id
+            : (int)($body['id'] ?? $body['lesson_id'] ?? Yii::$app->request->get('id', Yii::$app->request->get('lesson_id', 0)));
+        if ($lessonId <= 0) {
+            return $this->fail('validation_error', 'Требуется ID занятия.', 422);
+        }
+
+        return $this->serviceResult(
+            (new LessonScheduleService())->reschedule($this->getActor(), $lessonId, $body)
+        );
+    }
+
+    public function actionCancelBatch(): array
+    {
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $rawIds = $body['lesson_ids'] ?? $body['ids'] ?? $body['lessonIds'] ?? Yii::$app->request->get('lesson_ids', Yii::$app->request->get('ids', []));
+        if (is_string($rawIds)) {
+            $decoded = json_decode($rawIds, true);
+            if (is_array($decoded)) {
+                $rawIds = $decoded;
+            } elseif (trim($rawIds) !== '') {
+                $rawIds = array_map('trim', explode(',', $rawIds));
+            } else {
+                $rawIds = [];
+            }
+        }
+        if (!is_array($rawIds)) {
+            $rawIds = ($rawIds !== null && $rawIds !== '') ? [$rawIds] : [];
+        }
+        $reason = $body['reason'] ?? $body['cancel_reason'] ?? $body['cancellation_reason'] ?? null;
+
+        return $this->serviceResult(
+            (new LessonScheduleService())->cancelLessons($this->getActor(), $rawIds, $reason !== null ? (string)$reason : null)
+        );
     }
 
     public function actionAttendance(int $id): array

@@ -20,6 +20,7 @@ import GlobalChatAudioPlayer from '@/features/chat/components/GlobalChatAudioPla
 import SystemAlertModal from '@/shared/ui/feedback/dialogs/SystemAlertModal.vue'
 import { useConfirm, confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
+import { useFocusTrap } from '@/shared/lib/composables/useFocusTrap.js'
 
 const route = useRoute()
 const hiddenPages = [
@@ -112,6 +113,7 @@ const {
 
 const { toggleFullscreen } = useFullscreen()
 const previewModalRef = ref(null)
+const regularModalRef = ref(null)
 const previewControlsVisible = ref(true)
 const previewVideoMiniMode = ref(false)
 let previewControlsTimer = null
@@ -218,6 +220,8 @@ const removePreviewHistoryEntry = () => {
 }
 
 const isModalVisible = computed(() => modalStore.isModalVisible)
+useFocusTrap(regularModalRef, () => isModalVisible.value)
+useFocusTrap(previewModalRef, () => modalStore.isPreviewVisible)
 const anyModalVisible = computed(
     () =>
         isModalVisible.value ||
@@ -624,7 +628,8 @@ onMounted(async () => {
         </teleport>
         <teleport to="body">
             <transition name="scale-2">
-                <div v-if="isModalVisible" class="modal" @pointerdown.stop="handleRegularModalPointerDown"
+                <div v-if="isModalVisible" ref="regularModalRef" class="modal" tabindex="-1"
+                    @pointerdown.stop="handleRegularModalPointerDown"
                     @mousedown.stop @mouseup.stop role="dialog" aria-modal="true" aria-labelledby="app-modal-title"
                     @click.stop="closeRegularModalOnOutsideClick" @keydown.enter="handleModalKeyDown">
                     <div :class="[

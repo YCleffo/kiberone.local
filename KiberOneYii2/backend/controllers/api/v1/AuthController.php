@@ -16,6 +16,7 @@ use backend\services\auth\EmailChangeService;
 use backend\services\auth\LogoutService;
 use backend\services\auth\PasswordResetService;
 use backend\services\auth\SessionService;
+use backend\services\auth\TwoFactorVerificationException;
 use InvalidArgumentException;
 use RuntimeException;
 use Yii;
@@ -53,34 +54,82 @@ class AuthController extends BaseApiController
         $email       = mb_strtolower(trim((string) ($body['email'] ?? '')));
         $password    = (string) ($body['password'] ?? '');
         $accountType = trim((string) ($body['account_type'] ?? 'auto'));
+        $twoFactorCode = trim((string) (
+            $body['totp_code']
+            ?? $body['two_factor_code']
+            ?? $body['code']
+            ?? $body['recovery_code']
+            ?? ''
+        ));
+        $challengeToken = trim((string) (
+            $body['challenge_token']
+            ?? $body['challengeToken']
+            ?? $body['two_factor_token']
+            ?? ''
+        ));
+        $deviceSnapshot = is_array($body['device_snapshot'] ?? null) ? $body['device_snapshot'] : [];
 
-        if ($email === '' || $password === '') {
-            return $this->fail('validation_error', 'Требуются email и пароль.', 422);
-        }
+        if ($challengeToken !== '') {
+            try {
+                $data = (new AuthService())->loginWithChallenge(
+                    $challengeToken,
+                    $twoFactorCode,
+                    Yii::$app->request->userAgent,
+                    Yii::$app->request->userIP,
+                    $deviceSnapshot
+                );
+            } catch (TwoFactorVerificationException $exception) {
+                return $this->fail('invalid_two_factor_code', $exception->getMessage(), 401);
+            } catch (TooManyRequestsHttpException $exception) {
+                return $this->fail('rate_limited', $exception->getMessage(), 429);
+            } catch (RuntimeException $exception) {
+                Yii::warning(['event' => 'auth_login_unavailable'], __METHOD__);
+                return $this->fail('auth_unavailable', 'Authentication is temporarily unavailable.', 503);
+            }
 
-        try {
-            $data = (new AuthService())->login(
-                $email,
-                $password,
-                $accountType,
-                Yii::$app->request->userAgent,
-                Yii::$app->request->userIP,
-                is_array($body['device_snapshot'] ?? null) ? $body['device_snapshot'] : []
-            );
-        } catch (InvalidArgumentException $exception) {
-            return $this->fail('validation_error', $exception->getMessage(), 422);
-        } catch (TooManyRequestsHttpException $exception) {
-            return $this->fail('rate_limited', $exception->getMessage(), 429);
-        } catch (RuntimeException $exception) {
-            Yii::warning(['event' => 'auth_login_unavailable'], __METHOD__);
-            return $this->fail('auth_unavailable', 'Authentication is temporarily unavailable.', 503);
-        }
+            if ($data === null) {
+                return $this->fail(
+                    'invalid_two_factor_challenge',
+                    'Сессия подтверждения недействительна или истекла. Войдите заново.',
+                    401
+                );
+            }
+        } else {
+            if ($email === '' || $password === '') {
+                return $this->fail('validation_error', 'Требуются email и пароль.', 422);
+            }
 
-        if ($data === null) {
-            \backend\components\audit\MetricsTracker::increment('kiberone_backend_auth_failures_total', [
-                'account_type' => $accountType,
-            ]);
-            return $this->fail('invalid_credentials', 'Некорректный email или пароль.', 401);
+            try {
+                $data = (new AuthService())->login(
+                    $email,
+                    $password,
+                    $accountType,
+                    Yii::$app->request->userAgent,
+                    Yii::$app->request->userIP,
+                    $deviceSnapshot,
+                    $twoFactorCode
+                );
+            } catch (InvalidArgumentException $exception) {
+                return $this->fail('validation_error', $exception->getMessage(), 422);
+            } catch (TwoFactorVerificationException $exception) {
+                return $this->fail('invalid_two_factor_code', $exception->getMessage(), 401);
+            } catch (TooManyRequestsHttpException $exception) {
+                return $this->fail('rate_limited', $exception->getMessage(), 429);
+            } catch (RuntimeException $exception) {
+                Yii::warning(['event' => 'auth_login_unavailable'], __METHOD__);
+                return $this->fail('auth_unavailable', 'Authentication is temporarily unavailable.', 503);
+            }
+
+            if ($data === null) {
+                return $this->fail('invalid_credentials', 'Неверный email или пароль.', 401);
+            }
+
+            if (!empty($data['two_factor_required'])) {
+                return $this->twoFactorRequired(
+                    (string)($data['challenge_token'] ?? ''),
+                    (int)($data['expires_in'] ?? 300)
+                );
+            }
         }
 
         $this->setApiSessionCookie((string)$data['token'], (string)$data['expires_at']);
@@ -90,6 +139,32 @@ class AuthController extends BaseApiController
         }
 
         return $this->success($data);
+    }
+
+    private function twoFactorRequired(string $challengeToken, int $expiresIn = 300): array
+    {
+        Yii::$app->response->setStatusCode(200);
+
+        return [
+            'success' => false,
+            'error' => [
+                'code' => 'totp_required',
+                'message' => 'Введите код двухфакторной аутентификации',
+                'fields' => [],
+            ],
+            'challengeToken' => $challengeToken,
+            'challenge_token' => $challengeToken,
+            'twoFactorRequired' => true,
+            'two_factor_required' => true,
+            'expiresIn' => $expiresIn,
+            'data' => [
+                'twoFactorRequired' => true,
+                'two_factor_required' => true,
+                'challengeToken' => $challengeToken,
+                'challenge_token' => $challengeToken,
+                'expiresIn' => $expiresIn,
+            ],
+        ];
     }
 
     public function actionLogout(): array
@@ -336,11 +411,7 @@ class AuthController extends BaseApiController
             return;
         }
 
-        try {
-            EmailService::sendSecurityAlert($email, $message);
-        } catch (\Throwable $exception) {
-            Yii::warning(['event' => 'security_alert_email_failed'], __METHOD__);
-        }
+        EmailService::sendSecurityAlertDeferred($email, $message);
     }
 
     private function clientActorIdMatches(array $body, int $actorId): bool

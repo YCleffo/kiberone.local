@@ -15,6 +15,7 @@ import apiConfig from '@/apiConfig'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import { isPlaceholderEmail } from '@/shared/lib/email.js'
 
 const props = defineProps({
     mode: {
@@ -46,6 +47,7 @@ const formState = useStudentFormState(isEditMode.value ? currentStudent.value : 
 useFormSafety(formState.isDirty)
 
 const { optionsGroup, optionsContract, optionsStatus } = useStudentFormOptions(groupsStore)
+const isEmailPlaceholder = computed(() => isPlaceholderEmail(formState.email.value))
 
 const isToday = (dateObj) => {
     const today = new Date()
@@ -252,9 +254,11 @@ onMounted(async () => {
         </div>
         <div class="f g12 mobile__vertical__gap__768">
             <AppInput id="email" v-model="formState.email.value" type="email" name="student_email" label="Эл. почта"
-                placeholder="Эл. почта" autocomplete="email" aria-label="Эл. почта ученика" class="g12" />
-            <AppInput id="password" v-model="formState.password.value" type="text" name="student_password"
-                label="Пароль" placeholder="Пароль" autocomplete="new-password" aria-label="Пароль ученика"
+                placeholder="Эл. почта" autocomplete="email" aria-label="Эл. почта ученика"
+                :hint="isEmailPlaceholder ? 'Email-заглушка: письма не отправляются. Временный пароль можно выдать вручную в списке учеников.' : ''"
+                class="g12" />
+            <AppInput id="password" v-model="formState.password.value" type="password" name="student_password"
+                label="Пароль" placeholder="***" autocomplete="new-password" aria-label="Пароль ученика"
                 class="g12" />
         </div>
         <div class="f g12 mobile__vertical__gap__768">

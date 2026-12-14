@@ -140,7 +140,7 @@ const getContrastColor = (hexColor) => {
 
                     <template v-else-if="type === 'number'">
                         <AppNumberInput :id="fieldBaseId" :name="fieldName" :model-value="value" :min="min"
-                            :max="max" :step="step" :aria-label="label" controls
+                            :max="max" :step="step" :aria-label="label" placeholder="Значение" controls
                             @update:model-value="onNumberInput" />
                     </template>
 

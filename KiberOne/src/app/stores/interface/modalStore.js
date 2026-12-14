@@ -7,7 +7,11 @@ import { useThemeStore } from '@/app/stores/themeStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
-import { getAppAudioContext, syncSystemSoundsEnabled } from '@/features/settings/lib/systemAudio.js'
+import {
+    getAppAudioContext,
+    migrateNotificationSoundDefaults,
+    syncSystemSoundsEnabled
+} from '@/features/settings/lib/systemAudio.js'
 import { syncHapticsEnabled, syncHapticAudioEnabled } from '@/shared/lib/directives/vVibrate.js'
 
 const safeLocalStorageSet = (key, value) => {
@@ -146,7 +150,7 @@ export const useModalStore = defineStore('modalStore', {
         // Notification & Haptic Settings
         isNotificationSoundEnabled: false,
         isHapticsEnabled: true,
-        isHapticAudioEnabled: true,
+        isHapticAudioEnabled: false,
         notificationDuration: 2500,
 
         // Background & Visualizer Settings
@@ -518,8 +522,8 @@ export const useModalStore = defineStore('modalStore', {
                     osc.frequency.setValueAtTime(freq, startTime)
 
                     gainNode.gain.setValueAtTime(0, startTime)
-                    gainNode.gain.linearRampToValueAtTime(0.15, startTime + 0.05) // Soft attack
-                    gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + duration) // Smooth decay
+                    gainNode.gain.linearRampToValueAtTime(0.045, startTime + 0.05)
+                    gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + duration)
 
                     osc.connect(gainNode)
                     gainNode.connect(ctx.destination)
@@ -663,6 +667,11 @@ export const useModalStore = defineStore('modalStore', {
                     }
                 }
             })
+
+            if (migrateNotificationSoundDefaults()) {
+                this.isNotificationSoundEnabled = false
+                this.isHapticAudioEnabled = false
+            }
 
             syncSystemSoundsEnabled(this.isNotificationSoundEnabled === true)
             if (typeof this.isHapticsEnabled === 'boolean') {
