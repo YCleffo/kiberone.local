@@ -104,20 +104,26 @@ final class AuthService
 
     private function authenticateByType(string $email, string $password, string $accountType): ?array
     {
-        if ($accountType === 'auto') {
-            return $this->authenticateStaff($email, $password)
-                ?: $this->authenticateStudent($email, $password);
+        $resolvers = [
+            PrincipalResolver::ACTOR_STAFF => fn (): ?array => $this->authenticateStaff($email, $password),
+            PrincipalResolver::ACTOR_STUDENT => fn (): ?array => $this->authenticateStudent($email, $password),
+            PrincipalResolver::ACTOR_PARENT => fn (): ?array => $this->authenticateParent($email, $password),
+        ];
+
+        $order = $accountType === 'auto'
+            ? array_keys($resolvers)
+            : array_values(array_unique([$accountType, ...array_keys($resolvers)]));
+
+        foreach ($order as $type) {
+            if (isset($resolvers[$type])) {
+                $principal = $resolvers[$type]();
+                if ($principal !== null) {
+                    return $principal;
+                }
+            }
         }
 
-        if ($accountType === PrincipalResolver::ACTOR_STAFF) {
-            return $this->authenticateStaff($email, $password);
-        }
-
-        if ($accountType === PrincipalResolver::ACTOR_STUDENT) {
-            return $this->authenticateStudent($email, $password);
-        }
-
-        return $this->authenticateParent($email, $password);
+        return null;
     }
 
     private function authenticateStaff(string $email, string $password): ?array
