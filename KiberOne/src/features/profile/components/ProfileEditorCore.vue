@@ -940,7 +940,6 @@ defineExpose({
                                 size="76"
                                 color="var(--white)"
                                 stroke-width="1.5"
-                                viewBox="0 0 25 25"
                             />
                             <span>Фото не загружено</span>
                         </div>

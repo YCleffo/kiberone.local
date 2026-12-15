@@ -5,7 +5,9 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
@@ -50,6 +52,7 @@ const canEditRole = computed(
     () => !isSelf.value && !isTargetSuperAdmin.value && currentUserIsAdmin.value
 )
 const canEditGroups = computed(() => !isTargetSuperAdmin.value && currentUserIsAdmin.value)
+const canResetPassword = computed(() => !isTargetSuperAdmin.value && currentUserIsAdmin.value)
 
 const role = ref(
     isTargetSuperAdmin.value ? 'superadmin' : roleMapToDb(props.user?.role || 'assistant')
@@ -76,6 +79,27 @@ const originalRole = isTargetSuperAdmin.value
     : roleMapToDb(props.user?.role || 'assistant')
 
 const selectedGroups = ref([...originalGroupIds])
+
+const getGroupId = (group) => Number(group?.id ?? group?.group_id)
+const isGroupSelected = (group) => {
+    const id = getGroupId(group)
+    return id > 0 && selectedGroups.value.some((value) => Number(value) === id)
+}
+const toggleGroup = (group) => {
+    if (!canEditGroups.value) return
+    const id = getGroupId(group)
+    if (!id) return
+    const index = selectedGroups.value.findIndex((value) => Number(value) === id)
+    if (index >= 0) {
+        selectedGroups.value = selectedGroups.value.filter((value) => Number(value) !== id)
+    } else {
+        selectedGroups.value = [...selectedGroups.value, id]
+    }
+}
+const clearSelectedGroups = () => {
+    if (!canEditGroups.value) return
+    selectedGroups.value = []
+}
 
 const snapshotForm = () => ({
     first_name: first_name.value,
@@ -153,6 +177,46 @@ const saveChanges = async () => {
     await executeSaveChanges()
 }
 
+const isResettingPassword = ref(false)
+const executePasswordReset = async () => {
+    if (isResettingPassword.value) return
+    isResettingPassword.value = true
+    try {
+        const response = await api.post(apiConfig.resetStaffPassword, { id: props.user?.id })
+        if (response.data?.success) {
+            const tempPassword = response.data.tempPassword
+            successModalStore.opensuccessModal(
+                'Пароль сброшен',
+                'Новый временный пароль сгенерирован.'
+            )
+            modalStore.openModal('Новый пароль', ShowPasswordModal, {
+                generatedPassword: tempPassword
+            })
+        } else {
+            errorModalStore.openErrorModal(response.data?.message || 'Не удалось сбросить пароль.')
+        }
+    } catch (error) {
+        schoolConsole.error('Ошибка при сбросе пароля', error)
+        errorModalStore.openErrorModal(getApiErrorMessage(error, 'Ошибка при сбросе пароля.'))
+    } finally {
+        isResettingPassword.value = false
+    }
+}
+
+const confirmResetPassword = async () => {
+    if (!canResetPassword.value) return
+    const fullName =
+        `${props.user?.first_name || ''} ${props.user?.last_name || ''}`.trim() ||
+        props.user?.email ||
+        `ID: ${props.user?.id}`
+    await confirmAction({
+        message: `Вы действительно хотите сбросить пароль для сотрудника ${fullName}? Все его текущие авторизованные сессии будут немедленно принудительно завершены.`,
+        action: async () => {
+            await executePasswordReset()
+        }
+    })
+}
+
 onMounted(async () => {
     try {
         await groupsStore.loadGroups()
@@ -203,17 +267,60 @@ onMounted(async () => {
         />
 
         <div class="f fdc g6">
-            <span>Доступные группы</span>
-            <div class="groups-list f fdc g6 scrollbar">
-                <AppCheckboxGroup
-                    v-model="selectedGroups"
-                    :items="groupsStore.groups"
+            <div class="f faic fjcsb g12 w-100 staff-groups-head">
+                <span class="staff-groups-title"
+                    >Доступные группы ({{ selectedGroups.length }})</span
+                >
+                <AppButton
+                    v-if="canEditGroups && selectedGroups.length > 0"
+                    type="button"
+                    class="group-clear-btn f faic fjcc"
+                    aria-label="Сбросить выбранные группы"
+                    hint-u="Сбросить выбранные группы"
+                    @click="clearSelectedGroups"
+                >
+                    <AppIcon name="reset-icon" size="18" color="var(--white)" />
+                </AppButton>
+            </div>
+            <div class="scrollbar users__grid group-students-grid staff-groups-grid">
+                <button
+                    v-for="(group, index) in groupsStore.groups"
+                    :key="getGroupId(group) || index"
+                    class="f faic g6 fjcsb users__grid__item group-student-item pointer w-100"
+                    :class="{ selected: isGroupSelected(group), disabled: !canEditGroups }"
+                    type="button"
+                    :aria-pressed="isGroupSelected(group)"
                     :disabled="!canEditGroups"
-                    item-class="group-row"
-                    empty-title="Группы не найдены"
-                />
+                    @click="toggleGroup(group)"
+                >
+                    <span class="group-student-name f faic g6">
+                        <span>{{ index + 1 }}.</span>
+                        <span>{{ group.name }}</span>
+                    </span>
+                    <AppIcon
+                        v-if="isGroupSelected(group)"
+                        name="check"
+                        size="18"
+                        color="var(--white)"
+                    />
+                </button>
+                <div v-if="groupsStore.groups.length === 0" class="group-students-empty">
+                    Группы не найдены
+                </div>
             </div>
         </div>
+
+        <AppButton
+            v-if="canResetPassword"
+            type="button"
+            variant="secondary"
+            class="staff-reset-password-btn w-100 h-44 f faic fjcc g8"
+            :loading="isResettingPassword"
+            @click="confirmResetPassword"
+        >
+            <AppIcon v-if="!isResettingPassword" name="reset-icon" size="18" />
+            <span>Сбросить пароль</span>
+        </AppButton>
 
         <AppFormActions
             :loading="isSubmitting"
@@ -229,52 +336,112 @@ onMounted(async () => {
     text-align: left;
 }
 
-.groups-list {
-    max-height: 240px;
+.staff-groups-title {
+    color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.group-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: var(--border-radius-50) !important;
+    background-color: var(--red) !important;
+    color: var(--white) !important;
+}
+
+.group-students-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap-6);
+    align-items: start;
+    align-content: start;
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 80px;
+    max-height: 44dvh;
     overflow-y: auto;
-    border-radius: var(--border-radius-24);
+    padding-right: 2px;
+    border-radius: 0;
 }
 
-.group-row {
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-10);
-    transition: all var(--motion-duration-moderate) var(--motion-ease-standard);
-    background-color: var(--transparent__gray);
+.group-student-item {
+    height: 40px;
+    min-height: 40px;
+    padding: var(--padding-6) var(--padding-10) !important;
+    border-radius: var(--border-radius-12) !important;
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    font-size: 13px;
+    text-align: left;
 }
 
-.group-row:hover {
-    box-shadow: inset 0 0 0 1px var(--main-color);
+.group-student-item.selected {
+    background-color: var(--interactive-color);
+    color: var(--white);
+    box-shadow: none;
 }
 
-.group-row.disabled {
+.group-student-item.selected::after {
+    display: none !important;
+}
+
+.group-student-item.disabled {
     opacity: 0.55;
     cursor: not-allowed;
 }
 
-.group-row.active {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    box-shadow:
-        inset 0 0 0 1px var(--main-color),
-        0 0 0 2px var(--main-color) inset;
+.group-student-name {
+    min-width: 0;
+    overflow: hidden;
 }
 
-.checkbox-col {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+.group-student-name > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.groups-empty {
-    color: var(--blue__white);
-    opacity: 0.6;
+.group-students-empty {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: 13px;
     text-align: center;
-    padding: var(--padding-12) var(--padding-6);
-    font-size: 14px;
+    padding: 12px;
 }
 
-.checkBoxActive.active path {
-    stroke: var(--white);
+.staff-reset-password-btn {
+    gap: 8px;
+}
+
+@media all and (max-width: 1040px) {
+    .group-students-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: 38dvh;
+        gap: 4px;
+    }
+
+    .group-student-item {
+        height: 36px;
+        min-height: 36px;
+        padding: var(--padding-4) var(--padding-6) !important;
+        font-size: 12px;
+    }
+
+    .staff-groups-title {
+        font-size: 14px;
+    }
+}
+
+@media all and (max-width: 420px) {
+    .group-students-grid {
+        grid-template-columns: 1fr;
+    }
 }
 </style>

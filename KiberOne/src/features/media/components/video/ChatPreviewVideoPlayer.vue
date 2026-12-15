@@ -531,7 +531,6 @@ onBeforeUnmount(() => {
                             name="close-cross"
                             size="18"
                             color="currentColor"
-                            viewBox="0 0 36 36"
                         />
                     </AppButton>
                 </div>

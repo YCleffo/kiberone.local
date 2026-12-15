@@ -6,6 +6,8 @@ use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\ApiSession;
 use app\models\Groups;
+use app\models\Tasks;
+use app\models\TrainerNotes;
 use app\models\Users;
 use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
@@ -536,6 +538,64 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $this->assertStringContainsString('context->actor->id', $student);
         $this->assertStringNotContainsString("request->get('id'", $parent);
         $this->assertStringContainsString('context->actor->id', $parent);
+    }
+
+    public function testAdminCanDeleteStaffAndCleanupRelatedRecords(): void
+    {
+        $actor = $this->createAdmin(200020, 'admin');
+        $target = $this->createAdmin(200021, 'assistant');
+        $group = $this->createGroup('Группа Удаляемого');
+        $this->linkAdminGroup((int)$target->id, (int)$group->id);
+
+        $task = new Tasks();
+        $task->title = 'Задача удаляемого сотрудника';
+        $task->admin_id = (int)$target->id;
+        $task->direction = 'task';
+        $task->save(false);
+
+        $this->authenticateAs($target);
+
+        $service = new StaffApiService();
+        $result = $service->deleteStaff($actor, (int)$target->id);
+
+        self::assertTrue($result['success']);
+        self::assertNull(Admins::findOne((int)$target->id));
+        self::assertSame(0, (int)AdminGroup::find()->where(['admin_id' => (int)$target->id])->count());
+        self::assertSame(0, (int)Tasks::find()->where(['admin_id' => (int)$target->id])->count());
+        self::assertSame(
+            0,
+            (int)ApiSession::find()
+                ->where(['actor_type' => PrincipalResolver::ACTOR_STAFF, 'actor_id' => (int)$target->id])
+                ->andWhere(['revoked_at' => null])
+                ->count()
+        );
+
+        self::assertFalse($service->deleteStaff($actor, (int)$actor->id)['success']);
+        self::assertFalse($service->deleteStaff($target, (int)$actor->id)['success']);
+        self::assertFalse($service->deleteStaff($actor, 999999)['success']);
+    }
+
+    public function testStaffDeleteIsBlockedWhenTrainerNotesExist(): void
+    {
+        $actor = $this->createAdmin(200022, 'admin');
+        $target = $this->createAdmin(200023, 'tutor');
+        $group = $this->createGroup('Группа С Заметкой');
+        $student = $this->createStudent('StaffDeleteNoteStudent', (int)$group->id);
+
+        $note = new TrainerNotes();
+        $note->student_id = (int)$student->id;
+        $note->group_id = (int)$group->id;
+        $note->date = date('Y-m-d');
+        $note->note = 'Заметка тьютора';
+        $note->admin_id = (int)$target->id;
+        $note->save(false);
+
+        $service = new StaffApiService();
+        $result = $service->deleteStaff($actor, (int)$target->id);
+
+        self::assertFalse($result['success']);
+        self::assertStringContainsString('заметки тьютора', (string)$result['message']);
+        self::assertNotNull(Admins::findOne((int)$target->id));
     }
 
     /**

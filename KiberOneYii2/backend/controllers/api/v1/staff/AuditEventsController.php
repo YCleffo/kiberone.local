@@ -337,6 +337,7 @@ class AuditEventsController extends BaseStaffApiController
             'module.delete' => 'Удаление модуля',
             'staff.update_groups' => 'Назначение групп',
             'staff.update_role' => 'Смена роли',
+            'staff.delete' => 'Удаление сотрудника',
             'auth.login.success' => 'Вход в систему',
             'auth.logout' => 'Выход из системы',
             'auth.logout_all' => 'Завершение сессий',

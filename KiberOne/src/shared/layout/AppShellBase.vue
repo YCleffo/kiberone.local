@@ -673,7 +673,6 @@ onUnmounted(() => {
                                     size="100%"
                                     color="var(--white)"
                                     stroke-width="1.5"
-                                    viewBox="0 0 25 25"
                                 />
                             </template>
                             <span class="nav-user-name f fdc">
@@ -847,7 +846,6 @@ onUnmounted(() => {
                                 class="avatar__circle pointer"
                                 size="100%"
                                 stroke-width="1.5"
-                                viewBox="0 0 25 25"
                             />
                         </template>
                         <span class="nav-user-name pointer f fdc">
@@ -1096,7 +1094,6 @@ onUnmounted(() => {
                                             size="100%"
                                             color="var(--white)"
                                             stroke-width="1.5"
-                                            viewBox="0 0 25 25"
                                         />
                                     </template>
                                     <span>{{ child.first_name }}</span>

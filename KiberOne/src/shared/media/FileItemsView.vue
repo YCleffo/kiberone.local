@@ -120,7 +120,7 @@ watch(
                     class="file-item-thumb"
                 />
                 <span v-else class="file-item-icon-wrap f faic fjcc">
-                    <AppIcon :name="file.icon" size="38" viewBox="0 0 20 24" />
+                    <AppIcon :name="file.icon" size="38" />
                     <span class="file-item-icon-ext">{{ getExtensionLabel(file) }}</span>
                 </span>
 

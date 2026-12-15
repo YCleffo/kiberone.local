@@ -91,7 +91,6 @@ const emit = defineEmits(['close'])
                         :size="18"
                         color="var(--blue__white)"
                         class="close__btn__cross"
-                        viewBox="0 0 36 36"
                     />
                 </AppButton>
             </slot>

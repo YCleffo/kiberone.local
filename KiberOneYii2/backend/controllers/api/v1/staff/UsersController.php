@@ -24,6 +24,7 @@ class UsersController extends BaseStaffApiController
             'groups' => ['POST', 'OPTIONS'],
             'role' => ['POST', 'OPTIONS'],
             'update-staff' => ['POST', 'OPTIONS'],
+            'delete-staff' => ['DELETE', 'OPTIONS'],
             'staff-list' => ['GET', 'OPTIONS'],
             'staff-profile' => ['GET', 'OPTIONS'],
             'reset-staff-password' => ['POST', 'OPTIONS'],
@@ -164,6 +165,14 @@ class UsersController extends BaseStaffApiController
             200,
             'password_reset_failed'
         );
+    }
+
+    public function actionDeleteStaff(): array
+    {
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+
+        return $this->serviceResult((new StaffApiService())->deleteStaff($this->getActor(), $id));
     }
 
     public function actionResetStaffPassword(): array

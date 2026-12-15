@@ -125,7 +125,7 @@ onUnmounted(() => {
             </div>
 
             <AppButton v-if="isManualMode" class="toast-close-btn f faic fjcc" @click="handleClose">
-                <AppIcon name="close-cross" :size="20" viewBox="0 0 36 36" />
+                <AppIcon name="close-cross" :size="20" />
             </AppButton>
         </div>
     </transition>

@@ -68,6 +68,7 @@ export default {
     updateStaff: apiV1Url('/staff/users/update-staff'),
     resetStaffPassword: apiV1Url('/staff/users/reset-staff-password'),
     resetAccountPassword: apiV1Url('/staff/users/reset-password'),
+    deleteStaff: apiV1Url('/staff/users/delete-staff'),
 
     modules: apiV1Url('/staff/modules'),
     addModules: apiV1Url('/staff/modules'),

@@ -840,7 +840,6 @@ onMounted(async () => {
                                         size="18"
                                         :color="previewControlIconColor"
                                         class="close__btn__cross"
-                                        viewBox="0 0 36 36"
                                     />
                                 </AppButton>
                             </div>

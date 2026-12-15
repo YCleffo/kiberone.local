@@ -12,13 +12,7 @@
             <slot name="header" :is-open="isOpen">
                 <AppButton class="dropdown__button w-100 h-80 f faic fjcsb">
                     <span>{{ label }}</span>
-                    <AppIcon
-                        name="arrow-down"
-                        :class="{ 'rotate-180': isOpen }"
-                        size="24"
-                        viewBox="0 0 24 25"
-                        stroke-width="1.5"
-                    />
+                    <AppIcon name="arrow-down" :class="{ 'rotate-180': isOpen }" size="24" />
                 </AppButton>
             </slot>
         </div>

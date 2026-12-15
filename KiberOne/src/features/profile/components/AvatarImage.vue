@@ -56,7 +56,6 @@ const handleAvatarLoadError = () => {
             :class="imgClass"
             :style="size ? { width: size + 'px', height: size + 'px' } : {}"
             stroke-width="1.5"
-            viewBox="0 0 25 25"
         />
     </template>
 </template>

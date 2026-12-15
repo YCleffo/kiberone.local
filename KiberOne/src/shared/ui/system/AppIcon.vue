@@ -10,36 +10,7 @@
         overflow="visible"
         :style="{ color: color }"
     >
-        <template v-if="name === 'edit'">
-            <use href="#icon-edit-base" class="edit-base" />
-            <use href="#icon-edit-pen" class="edit-pen" />
-        </template>
-
-        <template v-else-if="name === 'search'">
-            <g transform="translate(12 12) scale(1.12) translate(-12 -12)">
-                <use href="#icon-search-base" />
-
-                <g class="search-dot">
-                    <use href="#icon-search-dot" />
-                </g>
-            </g>
-        </template>
-
-        <template v-else-if="name === 'logout'">
-            <g transform="translate(12 12.5) scale(1.12) translate(-12 -12.5)">
-                <g class="logout-disc">
-                    <use href="#icon-logout-disc" />
-                </g>
-
-                <g class="logout-arrow">
-                    <use href="#icon-logout-arrow" />
-                </g>
-            </g>
-        </template>
-
-        <template v-else>
-            <use :href="`#icon-${name}`" />
-        </template>
+        <use :href="`#icon-${name}`" />
     </svg>
 </template>
 

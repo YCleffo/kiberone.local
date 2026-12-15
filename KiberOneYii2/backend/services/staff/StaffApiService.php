@@ -20,6 +20,7 @@ use app\models\ParentStudent;
 use app\models\Parents;
 use app\models\StudentGroupMembership;
 use app\models\Tasks;
+use app\models\TrainerNotes;
 use app\models\Trainers;
 use app\models\TypingRecords;
 use app\models\Users;
@@ -27,6 +28,7 @@ use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\audit\AuditService;
 use backend\services\attendance\AttendanceRecordsService;
+use backend\services\auth\SessionService;
 use backend\services\chat\ChatParticipantService;
 use DateTime;
 use Yii;
@@ -1387,6 +1389,98 @@ final class StaffApiService
         }
 
         return ['success' => true, 'message' => 'Группы обновлены.'];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function deleteStaff(Admins $actor, int $id): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.');
+        }
+        if ($id <= 0) {
+            return $this->fail('Требуется id сотрудника.');
+        }
+        if ((int)$actor->id === $id) {
+            return $this->fail('Нельзя удалить собственную учётную запись.');
+        }
+
+        $admin = Admins::findOne($id);
+        if (!$admin instanceof Admins) {
+            return $this->fail('Сотрудник не найден.');
+        }
+        if (!$this->canManageStaffTarget($actor, $admin)) {
+            return $this->fail('Системный суперадмин не может быть удалён.');
+        }
+        if ($admin->isAdmin()) {
+            $adminCount = Admins::find()->where(['role' => ['admin', 'Администратор']])->count();
+            if ((int)$adminCount <= 1) {
+                return $this->fail('Нельзя удалить последнего администратора.');
+            }
+        }
+
+        if (Homework::find()->where(['author_id' => $id])->exists()) {
+            return $this->fail('Нельзя удалить сотрудника: у него есть созданные домашние задания.');
+        }
+        if (TrainerNotes::find()->where(['admin_id' => $id])->exists()) {
+            return $this->fail('Нельзя удалить сотрудника: у него есть заметки тьютора.');
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            AdminGroup::deleteAll(['admin_id' => $id]);
+            Tasks::deleteAll(['admin_id' => $id]);
+            ParentInvites::updateAll(['created_by' => (int)$actor->id], ['created_by' => $id]);
+
+            $chatUserId = ChatParticipantService::ADMIN_CHAT_ID_OFFSET + $id;
+            (new ChatParticipantService())->deleteParticipantEverywhereForChatUser($chatUserId);
+            MessageStatus::deleteAll([
+                'or',
+                ['reader_type' => PrincipalResolver::ACTOR_STAFF, 'reader_principal_id' => $id],
+                ['user_id' => $chatUserId],
+            ]);
+            Message::deleteAll([
+                'or',
+                ['sender_type' => PrincipalResolver::ACTOR_STAFF, 'sender_principal_id' => $id],
+                ['sender_id' => $chatUserId],
+            ]);
+
+            (new SessionService())->revokeAll(PrincipalResolver::ACTOR_STAFF, $id);
+
+            $staffName = $admin->fullName;
+            if ($admin->delete() === false) {
+                $transaction->rollBack();
+                $errors = $admin->getErrors();
+                $message = $errors ? (string)reset($errors)[0] : 'Не удалось удалить сотрудника.';
+
+                return $this->fail($message);
+            }
+
+            (new AuditService())->record('staff.delete', 'success', [
+                'actor_type' => PrincipalResolver::ACTOR_STAFF,
+                'actor_id' => $actor->id,
+                'subject_type' => 'staff',
+                'subject_id' => (string)$id,
+                'summary' => 'Удалён сотрудник ' . $staffName,
+                'metadata' => ['staff_id' => $id, 'staff_name' => $staffName, 'staff_email' => $admin->email],
+            ]);
+
+            $transaction->commit();
+
+            return ['success' => true, 'message' => 'Сотрудник удалён.'];
+        } catch (\yii\db\IntegrityException $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+
+            return $this->fail('Нельзя удалить сотрудника: есть связанные данные.');
+        } catch (\Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     /**

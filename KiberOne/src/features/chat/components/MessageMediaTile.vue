@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
         <template v-else>
             <span class="message-media-doc-preview f fdc faic fjcc g6">
                 <span class="message-media-doc-icon-wrap f faic fjcc">
-                    <AppIcon :name="getAttachmentFileIcon(att)" size="42" viewBox="0 0 20 24" />
+                    <AppIcon :name="getAttachmentFileIcon(att)" size="42" />
                     <span class="message-media-doc-ext">{{ getFileExtensionLabel(att) }}</span>
                 </span>
                 <span class="message-media-doc-name">{{ getAttachmentName(att) }}</span>

@@ -9,7 +9,6 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
-import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
@@ -345,6 +344,8 @@ const currentUserIsSuperAdmin = computed(() => {
 
 const canManageStaff = (user) =>
     (currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role)) && !user?.isSuperAdmin
+const canDeleteStaff = (user) =>
+    canManageStaff(user) && Number(user?.id) !== Number(userStore.user?.id)
 
 const openStaffProfile = (user) => {
     if (!user?.id) return
@@ -359,42 +360,37 @@ const openEditModal = (user) => {
     modalStore.openModal('Редактирование сотрудника', StaffForm, { user, onSave: loadStaff })
 }
 
-const confirmResetPassword = async (user) => {
-    if (!canManageStaff(user)) {
-        errorModalStore.openErrorModal(
-            'СуперАдмину может выдать временный пароль только суперадмин.'
-        )
+const confirmDeleteStaff = async (user) => {
+    if (!canDeleteStaff(user)) {
+        errorModalStore.openErrorModal('Недостаточно прав для удаления этого сотрудника.')
         return
     }
     await confirmAction({
-        message: `Вы действительно хотите сбросить пароль для сотрудника ${getUserFullName(user)}? Все его текущие авторизованные сессии будут немедленно принудительно завершены.`,
+        message: `Вы действительно хотите удалить сотрудника ${getUserFullName(user)}? Это действие нельзя будет отменить.`,
         action: async () => {
-            await executePasswordReset(user)
+            await executeDeleteStaff(user)
         }
     })
 }
 
-const executePasswordReset = async (user) => {
+const executeDeleteStaff = async (user) => {
     try {
-        const response = await api.post(apiConfig.resetAccountPassword, {
-            id: user.id,
-            actor_type: 'staff'
+        const response = await api.delete(apiConfig.deleteStaff, {
+            params: { id: user.id }
         })
-        if (response.data && response.data.success) {
-            const tempPassword = response.data.tempPassword
-            successModalStore.opensuccessModal(
-                'Пароль сброшен',
-                'Новый временный пароль сгенерирован.'
-            )
-            modalStore.openModal('Новый пароль', ShowPasswordModal, {
-                generatedPassword: tempPassword
-            })
+        if (response.data?.success) {
+            successModalStore.opensuccessModal('Сотрудник удалён', 'Сотрудник успешно удалён.')
+            await loadStaff()
         } else {
-            errorModalStore.openErrorModal('Не удалось сбросить пароль.')
+            errorModalStore.openErrorModal(
+                response.data?.message || 'Не удалось удалить сотрудника.'
+            )
         }
     } catch (error) {
-        schoolConsole.error('Ошибка при сбросе пароля', error)
-        errorModalStore.openErrorModal('Ошибка при сбросе пароля.')
+        schoolConsole.error('Ошибка при удалении сотрудника', error)
+        errorModalStore.openErrorModal(
+            error.response?.data?.message || 'Ошибка при удалении сотрудника.'
+        )
     }
 }
 
@@ -624,17 +620,14 @@ onBeforeUnmount(() => {
                                     />
                                 </AppButton>
                                 <AppButton
+                                    v-if="canDeleteStaff(row)"
                                     variant="secondary"
-                                    class="admin-icon-btn"
-                                    title="Сбросить пароль"
-                                    aria-label="Сбросить пароль"
-                                    @click.stop="confirmResetPassword(row)"
+                                    class="admin-icon-btn admin-icon-btn--danger"
+                                    title="Удалить"
+                                    aria-label="Удалить"
+                                    @click.stop="confirmDeleteStaff(row)"
                                 >
-                                    <AppIcon
-                                        name="settings"
-                                        size="16"
-                                        color="var(--interactive-color)"
-                                    />
+                                    <AppIcon name="trash" size="16" color="var(--red)" />
                                 </AppButton>
                             </template>
                             <span v-else class="admin-muted">Защищён</span>
