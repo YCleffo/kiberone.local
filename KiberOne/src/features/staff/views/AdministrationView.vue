@@ -438,6 +438,7 @@ onBeforeUnmount(() => {
                         :class="{ 'is-active': activeAdminTab === 'staff' }"
                     >
                         <input
+                            id="admin-section-staff"
                             class="admin-radio-input"
                             type="radio"
                             name="admin-section"
@@ -454,6 +455,7 @@ onBeforeUnmount(() => {
                         :class="{ 'is-active': activeAdminTab === 'activity' }"
                     >
                         <input
+                            id="admin-section-activity"
                             class="admin-radio-input"
                             type="radio"
                             name="admin-section"

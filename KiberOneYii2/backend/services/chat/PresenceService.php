@@ -136,8 +136,13 @@ final class PresenceService
         }
 
         $user = Users::find()
-            ->select(['id', 'group_id', 'last_visit'])
-            ->where(['id' => $chat_user_id])
+            ->alias('u')
+            ->select(['u.id', 'u.last_visit', 'sgm.group_id'])
+            ->leftJoin(
+                'student_group_memberships sgm',
+                "sgm.student_id = u.id AND sgm.status = 'active' AND sgm.left_at IS NULL"
+            )
+            ->where(['u.id' => $chat_user_id])
             ->asArray()
             ->one();
 

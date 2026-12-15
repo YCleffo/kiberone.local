@@ -10,6 +10,8 @@ import apiConfig from '@/apiConfig'
 import { encryptText, decryptText } from '@/features/chat/lib/crypto.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore.js'
 import { useChatConnectivityStore } from './connectivityStore'
 import { useChatParticipantsStore } from './participantsStore'
 
@@ -264,11 +266,81 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         })
     }
 
+    const tryShowNativeNotification = ({ title, body, chatId, silent = false }) => {
+        if (typeof window === 'undefined' || typeof Notification === 'undefined') return
+        if (Notification.permission !== 'granted') return
+
+        const notification = new Notification(title, {
+            body,
+            icon: '/favicon.svg',
+            badge: '/favicon.svg',
+            tag: `chat-${chatId || 'message'}`,
+            silent: Boolean(silent),
+            requireInteraction: true
+        })
+
+        notification.onclick = () => {
+            try {
+                window.focus()
+            } catch (e) {
+                void e
+            }
+        }
+    }
+
+    const notifyIncomingChat = (chat, lastMessage, myId) => {
+        if (!chat?.id || !lastMessage) return
+        if (String(chat.id) === String(currentChat.value?.id)) return
+
+        const senderId = Number(lastMessage.user_id || lastMessage.sender_id || 0)
+        if (senderId > 0 && myId > 0 && senderId === Number(myId)) return
+
+        try {
+            const chatNotificationSettings = useChatNotificationSettingsStore()
+            if (!chatNotificationSettings.shouldShowNotification(chat.id)) return
+
+            const normalized = normalizeMessage(lastMessage)
+            const previewText = normalized.text || ''
+            const preview = previewText.length > 60 ? `${previewText.slice(0, 60)}...` : previewText
+            const chatName = chat.name || chat.title || 'Новое сообщение'
+            const toastStore = useToastStore()
+            const modalStore = useModalStore()
+            const shouldPlaySound =
+                chatNotificationSettings.shouldPlaySound(chat.id) &&
+                modalStore.isNotificationSoundEnabled === true
+
+            toastStore.addToast({
+                groupKey: `chat:${chat.id}`,
+                message: `${chatName}: ${preview || 'Вложение'}`,
+                formatMessage: (count) => {
+                    const extra = Math.max(0, count - 1)
+                    const suffix = extra > 0 ? ` (+${extra})` : ''
+                    return `${chatName}: ${preview || 'Вложение'}${suffix}`
+                },
+                duration: 2500
+            })
+
+            if (shouldPlaySound) {
+                modalStore.playNotificationSound()
+            }
+
+            tryShowNativeNotification({
+                title: chatName,
+                body: preview || 'Вложение',
+                chatId: chat.id,
+                silent: true
+            })
+        } catch (e) {
+            void e
+        }
+    }
+
     const fetchChats = async ({ signal, background = false } = {}) => {
         const connectivityStore = useChatConnectivityStore()
         const userId = connectivityStore.currentUser
         const version = ++chatListVersion
         const latestAtStart = { ...lastMessages.value }
+        const previousChats = new Map(chats.value.map((chat) => [String(chat.id), chat]))
 
         try {
             const response = await api.get(apiConfig.getChats, {
@@ -289,6 +361,22 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             const meIdFromResponse = Array.isArray(payload) ? payload[0]?.me_id : payload?.me_id
             if (meIdFromResponse) {
                 connectivityStore.applyChatIdentityUserId(meIdFromResponse)
+            }
+            const myId = meIdFromResponse || connectivityStore.getChatIdentityUserId()
+            if (background) {
+                rawChats.forEach((chat) => {
+                    const previous = previousChats.get(String(chat.id))
+                    if (!previous || !chat.last_message) return
+                    const previousLastId = previous.last_message?.id
+                    const nextLastId = chat.last_message?.id
+                    const hasNewLastMessage =
+                        nextLastId != null && String(previousLastId ?? '') !== String(nextLastId)
+                    const hasMoreUnread =
+                        Number(chat.unread_count || 0) > Number(previous.unread_count || 0)
+                    if (hasNewLastMessage && hasMoreUnread) {
+                        notifyIncomingChat(chat, chat.last_message, myId)
+                    }
+                })
             }
             chats.value = rawChats.map((chat) => {
                 if (

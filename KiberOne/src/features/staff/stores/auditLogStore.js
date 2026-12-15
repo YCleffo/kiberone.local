@@ -9,6 +9,8 @@ export const useAuditLogStore = defineStore('auditLogStore', {
         total: 0,
         page: 1,
         pageSize: 20,
+        sortBy: '',
+        sortDirection: 'asc',
         searchQuery: '',
         selectedCategory: 'all',
         selectedResult: 'all',
@@ -63,6 +65,11 @@ export const useAuditLogStore = defineStore('auditLogStore', {
                     params.to = this.dateTo
                 }
 
+                if (this.sortBy) {
+                    params.sort_by = this.sortBy
+                    params.sort_dir = this.sortDirection === 'desc' ? 'desc' : 'asc'
+                }
+
                 const response = await api.get(apiConfig.auditEvents, { params })
                 const data = unwrapApiData(response)
 
@@ -87,6 +94,13 @@ export const useAuditLogStore = defineStore('auditLogStore', {
         async setPage(newPage) {
             if (newPage < 1 || (this.total > 0 && newPage > this.totalPages)) return
             this.page = newPage
+            return this.fetchLogs()
+        },
+
+        async setSort(sortBy, sortDirection = 'asc') {
+            this.sortBy = sortBy || ''
+            this.sortDirection = sortDirection === 'desc' ? 'desc' : 'asc'
+            this.page = 1
             return this.fetchLogs()
         },
 

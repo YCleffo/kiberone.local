@@ -29,8 +29,13 @@ describe('Forms Unification Tests', () => {
                 }
             })
 
-            expect(wrapper.find('button[type="submit"]').text()).toBe('Добавить')
-            expect(wrapper.text()).not.toContain('Удалить')
+            expect(wrapper.find('button[type="submit"]').attributes('aria-label')).toBe('Добавить')
+            expect(
+                wrapper
+                    .findAll('button')
+                    .map((button) => button.attributes('aria-label'))
+                    .filter(Boolean)
+            ).not.toContain('Удалить ученика')
         })
 
         it('renders edit mode with "Сохранить", "Удалить", "Создать код" when mode="edit"', () => {
@@ -51,10 +56,10 @@ describe('Forms Unification Tests', () => {
             })
 
             const buttons = wrapper.findAll('button')
-            const buttonTexts = buttons.map((b) => b.text())
-            expect(buttonTexts).toContain('Сохранить')
-            expect(buttonTexts).toContain('Удалить')
-            expect(buttonTexts).toContain('Создать код')
+            const buttonLabels = buttons.map((b) => b.attributes('aria-label')).filter(Boolean)
+            expect(buttonLabels).toContain('Сохранить')
+            expect(buttonLabels).toContain('Удалить ученика')
+            expect(buttonLabels).toContain('Создать код')
         })
     })
 
@@ -151,7 +156,7 @@ describe('Forms Unification Tests', () => {
                 }
             })
 
-            expect(wrapper.find('button[type="submit"]').text()).toBe('Добавить')
+            expect(wrapper.find('button[type="submit"]').attributes('aria-label')).toBe('Добавить')
         })
 
         it('renders edit mode with "Сохранить" submit button when group prop is provided', async () => {
@@ -167,7 +172,7 @@ describe('Forms Unification Tests', () => {
             })
 
             await wrapper.vm.$nextTick()
-            expect(wrapper.find('button[type="submit"]').text()).toBe('Сохранить')
+            expect(wrapper.find('button[type="submit"]').attributes('aria-label')).toBe('Сохранить')
         })
     })
 

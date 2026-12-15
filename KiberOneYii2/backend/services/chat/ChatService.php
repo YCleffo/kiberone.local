@@ -499,7 +499,7 @@ final class ChatService
     private function resolveUserChatProfileById(int $chat_user_id): ?array
     {
         $user = Users::find()
-            ->select(['users.id', 'users.first_name', 'users.last_name', 'users.email', 'student_group_memberships.group_id'])
+            ->select(['users.id', 'users.first_name', 'users.last_name', 'users.avatar', 'users.email', 'users.last_visit', 'student_group_memberships.group_id'])
             ->joinWith('activeMembership', false)
             ->where(['users.id' => $chat_user_id])
             ->asArray()
@@ -515,10 +515,10 @@ final class ChatService
             'id' => (int)($user['id'] ?? 0),
             'first_name' => $user['first_name'] ?? '',
             'last_name' => $user['last_name'] ?? '',
-            'avatar' => null,
+            'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($user['avatar'] ?? null, 150),
             'group_id' => $group_id !== null ? (int)$group_id : null,
             'email' => $user['email'] ?? null,
-            'last_visit' => null,
+            'last_visit' => $user['last_visit'] ?? null,
             'is_online' => 0,
             'chat_role' => empty($group_id) ? 'teacher' : 'student',
         ];

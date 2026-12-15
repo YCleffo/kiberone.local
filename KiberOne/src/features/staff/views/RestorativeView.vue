@@ -128,6 +128,7 @@ const sortByColumn = (columnKey) => {
         sortColumn.value = columnKey
         sortDirection.value = 'asc'
     }
+    currentPage.value = 1
 }
 
 const getGroupName = (groupId) => {

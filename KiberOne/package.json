@@ -4,8 +4,10 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "predev": "node ./scripts/kill-port.mjs",
         "dev": "vite",
         "dev:vite": "vite",
+        "kill:port": "node ./scripts/kill-port.mjs",
         "build": "vite build",
         "build:check-env": "node ./scripts/validate-production-env.mjs",
         "preview": "vite preview",
@@ -17,6 +19,7 @@
         "check:styles": "node ./scripts/check-style-architecture.mjs",
         "check:components": "node ./scripts/check-component-usage.mjs",
         "check:imports": "node ./scripts/check-imports.mjs",
+        "check:api": "node ./scripts/check-api-contracts.mjs",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write src/"
     },

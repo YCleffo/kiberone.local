@@ -102,6 +102,31 @@ describe('auditLogStore', () => {
         expect(store.page).toBe(1)
     })
 
+    it('requests global sorting from the server and resets to page 1', async () => {
+        api.get.mockResolvedValueOnce({
+            data: {
+                data: { items: [], total: 45, page: 1, pageSize: 20 }
+            }
+        })
+
+        const store = useAuditLogStore()
+        store.page = 2
+
+        await store.setSort('actor', 'desc')
+
+        expect(api.get).toHaveBeenCalledWith(apiConfig.auditEvents, {
+            params: {
+                page: 1,
+                pageSize: 20,
+                sort_by: 'actor',
+                sort_dir: 'desc'
+            }
+        })
+        expect(store.sortBy).toBe('actor')
+        expect(store.sortDirection).toBe('desc')
+        expect(store.page).toBe(1)
+    })
+
     it('toggles detail modal with selected event', () => {
         const store = useAuditLogStore()
         const mockEvent = { id: 42, action: 'note.create' }

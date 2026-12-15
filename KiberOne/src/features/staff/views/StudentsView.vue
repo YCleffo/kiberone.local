@@ -94,7 +94,6 @@ const sortDirections = ref({})
 const openStudentId = ref(null)
 const searchQuery = ref('')
 const sortColumn = ref(null)
-const sortDirection = ref('asc')
 const isOpen = ref(false)
 const mobileCont = ref(null)
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
@@ -127,7 +126,7 @@ const toggleFilter = () => {
 const resetFilters = () => {
     searchQuery.value = ''
     sortColumn.value = null
-    sortDirection.value = 'asc'
+    sortDirections.value = {}
 }
 
 const getGroupName = (group_id) => {
@@ -360,6 +359,8 @@ const filteredAndSortedData = computed(() => {
     }
 
     if (sortColumn.value) {
+        const direction = sortDirections.value[sortColumn.value] || 'asc'
+
         data.sort((a, b) => {
             let valA, valB
 
@@ -373,8 +374,8 @@ const filteredAndSortedData = computed(() => {
                     valB = getStudentGroupName(b)
                     break
                 case 'birthdate':
-                    valA = a.birthdate ? new Date(a.birthdate) : new Date(0)
-                    valB = b.birthdate ? new Date(b.birthdate) : new Date(0)
+                    valA = a.birthdate ? new Date(a.birthdate).getTime() : 0
+                    valB = b.birthdate ? new Date(b.birthdate).getTime() : 0
                     break
                 case 'status':
                     valA = a.status ? 'Активный' : 'Неактивный'
@@ -394,8 +395,8 @@ const filteredAndSortedData = computed(() => {
                     break
             }
 
-            if (valA < valB) return sortDirection.value === 'asc' ? -1 : 1
-            if (valA > valB) return sortDirection.value === 'asc' ? 1 : -1
+            if (valA < valB) return direction === 'asc' ? -1 : 1
+            if (valA > valB) return direction === 'asc' ? 1 : -1
             return 0
         })
     }
@@ -519,6 +520,7 @@ const sortBy = (column) => {
         sortColumn.value = column
         sortDirections.value[column] = 'asc'
     }
+    currentPage.value = 1
 }
 
 const gridColumns = computed(() => {

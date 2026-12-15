@@ -7,6 +7,7 @@ use app\models\AuditEvent;
 use app\models\Parents;
 use app\models\Users;
 use Yii;
+use yii\db\Expression;
 use yii\db\Query;
 
 class AuditEventsController extends BaseStaffApiController
@@ -94,8 +95,22 @@ class AuditEventsController extends BaseStaffApiController
 
         $total = (int)(clone $query)->count();
 
+        $sortBy = trim((string)$request->get('sort_by', ''));
+        $sortDirection = strtolower(trim((string)$request->get('sort_dir', ''))) === 'desc'
+            ? SORT_DESC
+            : SORT_ASC;
+        $sortExpression = $this->resolveSortExpression($sortBy);
+
+        if ($sortExpression !== null) {
+            $query->orderBy([
+                new Expression($sortExpression . ($sortDirection === SORT_DESC ? ' DESC' : ' ASC')),
+                'id' => $sortDirection,
+            ]);
+        } else {
+            $query->orderBy(['occurred_at' => SORT_DESC, 'id' => SORT_DESC]);
+        }
+
         $rows = $query
-            ->orderBy(['occurred_at' => SORT_DESC, 'id' => SORT_DESC])
             ->limit($pageSize)
             ->offset(($page - 1) * $pageSize)
             ->all();
@@ -287,7 +302,17 @@ class AuditEventsController extends BaseStaffApiController
 
     private function actionLabel(string $action): string
     {
-        $labels = [
+        $labels = $this->actionLabels();
+
+        return $labels[$action] ?? $action;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function actionLabels(): array
+    {
+        return [
             'attendance.save' => 'Посещаемость',
             'attendance.saveRestorative' => 'Отработка',
             'note.create' => 'Создание заметки',
@@ -318,8 +343,64 @@ class AuditEventsController extends BaseStaffApiController
             'auth.password.change' => 'Смена пароля',
             'settings.patch' => 'Настройки',
         ];
+    }
 
-        return $labels[$action] ?? $action;
+    private function resolveSortExpression(string $sortBy): ?string
+    {
+        switch ($sortBy) {
+            case 'time':
+                return 'occurred_at';
+            case 'actor':
+                return $this->actorSortExpression();
+            case 'action':
+                return $this->actionSortExpression();
+            case 'summary':
+                return "COALESCE(NULLIF(summary, ''), action)";
+            case 'subject':
+                return "CASE WHEN subject_type IS NULL OR subject_type = '' THEN '' ELSE CONCAT(subject_type, ' ', COALESCE(subject_id, '')) END";
+            case 'result':
+                return "CASE result WHEN 'success' THEN 'Успешно' WHEN 'denied' THEN 'Запрещено' ELSE 'Ошибка' END";
+            default:
+                return null;
+        }
+    }
+
+    private function actorSortExpression(): string
+    {
+        $db = Yii::$app->db;
+        $eventTable = $db->quoteTableName(AuditEvent::tableName());
+        $adminsTable = $db->quoteTableName(Admins::tableName());
+        $usersTable = $db->quoteTableName(Users::tableName());
+        $parentsTable = $db->quoteTableName(Parents::tableName());
+        $system = $db->quoteValue('Система');
+
+        return "(CASE
+            WHEN actor_type = 'staff' AND actor_id IS NOT NULL THEN (
+                SELECT COALESCE(NULLIF(TRIM(CONCAT_WS(' ', a.first_name, a.last_name)), ''), a.email)
+                FROM {$adminsTable} a WHERE a.id = {$eventTable}.actor_id LIMIT 1
+            )
+            WHEN actor_type = 'student' AND actor_id IS NOT NULL THEN (
+                SELECT COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), ''), u.email)
+                FROM {$usersTable} u WHERE u.id = {$eventTable}.actor_id LIMIT 1
+            )
+            WHEN actor_type = 'parent' AND actor_id IS NOT NULL THEN (
+                SELECT COALESCE(NULLIF(TRIM(CONCAT_WS(' ', p.first_name, p.last_name)), ''), p.email)
+                FROM {$parentsTable} p WHERE p.id = {$eventTable}.actor_id LIMIT 1
+            )
+            WHEN actor_id IS NOT NULL THEN CONCAT(COALESCE(actor_type, ''), ' #', actor_id)
+            ELSE {$system}
+        END)";
+    }
+
+    private function actionSortExpression(): string
+    {
+        $db = Yii::$app->db;
+        $cases = [];
+        foreach ($this->actionLabels() as $action => $label) {
+            $cases[] = 'WHEN ' . $db->quoteValue($action) . ' THEN ' . $db->quoteValue($label);
+        }
+
+        return "CONCAT((CASE action " . implode(' ', $cases) . ' ELSE action END), \' \', action)';
     }
 
     private function initials(string $name): string

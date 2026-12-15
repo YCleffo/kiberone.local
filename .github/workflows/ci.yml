@@ -45,6 +45,9 @@ jobs:
       - name: Check form attributes
         run: npm run check:forms
 
+      - name: Check API contracts
+        run: npm run check:api
+
       - name: Unit tests
         run: npm run test
 

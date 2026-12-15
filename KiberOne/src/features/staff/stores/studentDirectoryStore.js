@@ -14,19 +14,25 @@ const extractStudentsArray = (response) => {
     return []
 }
 
-const buildStudentGroupPayload = (student, groupId) => ({
-    first_name: student.first_name || '',
-    last_name: student.last_name || '',
-    birthdate: student.birthdate || '',
-    group_id:
-        Number(groupId) > 0 ? Number(groupId) : Number(student.current_membership?.group_id) || 0,
-    status: student.status || '',
-    contract: student.contract || '',
-    full_name_of_parents: student.full_name_of_parents || '',
-    phone_number: student.phone_number || '',
-    email: student.email || '',
-    password: ''
-})
+const buildStudentGroupPayload = (student, groupId) => {
+    const resolvedGroupId =
+        groupId === undefined || groupId === null
+            ? Number(student.current_membership?.group_id) || 0
+            : Math.max(0, Number(groupId) || 0)
+
+    return {
+        first_name: student.first_name || '',
+        last_name: student.last_name || '',
+        birthdate: student.birthdate || '',
+        group_id: resolvedGroupId,
+        status: student.status || '',
+        contract: student.contract || '',
+        full_name_of_parents: student.full_name_of_parents || '',
+        phone_number: student.phone_number || '',
+        email: student.email || '',
+        password: ''
+    }
+}
 
 export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () => {
     const students = ref([])
@@ -165,24 +171,9 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
     }
 
     const updateStudentsGroup = async (studentIds, groupId) => {
-        const ids = (Array.isArray(studentIds) ? studentIds : []).map((id) => Number(id))
-        try {
-            await Promise.all(
-                ids.map((id) =>
-                    api
-                        .post(apiConfig.transferStudent, {
-                            student_id: id,
-                            to_group_id: Number(groupId)
-                        })
-                        .catch(() => null)
-                )
-            )
-            await loadStudents(true)
-            return { success: true, updated: ids.length }
-        } catch {
-            await loadStudents(true)
-            return { success: false, message: 'Ошибка при переводе учеников.' }
-        }
+        return updateStudents(studentIds, {
+            group_id: Math.max(0, Number(groupId) || 0)
+        })
     }
 
     const updateStudentsStatus = async (studentIds, status) => {

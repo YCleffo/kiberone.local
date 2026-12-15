@@ -104,8 +104,10 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
             '--data-table-min-width': `${tableMinWidth}px`
         }"
         @mouseleave="
-            hoveredColumn = -1
-            hoveredRow = -1
+            () => {
+                hoveredColumn = -1
+                hoveredRow = -1
+            }
         "
     >
         <div

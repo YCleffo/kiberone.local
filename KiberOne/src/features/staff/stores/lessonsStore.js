@@ -114,7 +114,8 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
             if (response.data && response.data.success !== false) {
                 invalidateGroupLessons()
                 await loadLessons(gmid, true)
-                const created = response.data.data
+                const payload = unwrapApiData(response)
+                const created = payload?.data ?? payload
                 if (created?.id) {
                     const list = await loadLessons(gmid, true)
                     const matched = list.find((lesson) => Number(lesson.id) === Number(created.id))

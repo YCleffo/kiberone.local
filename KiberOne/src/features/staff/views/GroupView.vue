@@ -60,7 +60,10 @@ const toggleSortState = (keyRef, directionRef, key) => {
     directionRef.value = 'asc'
 }
 const toggleGroupSort = (key) => toggleSortState(groupSortKey, groupSortDirection, key)
-const toggleStudentSort = (key) => toggleSortState(studentSortKey, studentSortDirection, key)
+const toggleStudentSort = (key) => {
+    toggleSortState(studentSortKey, studentSortDirection, key)
+    currentPage.value = 1
+}
 const compareSortValues = (left, right, direction) => {
     const factor = direction === 'desc' ? -1 : 1
     if (typeof left === 'number' && typeof right === 'number') return (left - right) * factor

@@ -13,7 +13,7 @@ class TasksController extends BaseStaffApiController
             'index' => ['GET', 'OPTIONS'],
             'create' => ['POST', 'OPTIONS'],
             'load' => ['GET', 'POST', 'OPTIONS'],
-            'update' => ['POST', 'OPTIONS'],
+            'update' => ['POST', 'PATCH', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
             'birthdays' => ['GET', 'OPTIONS'],
         ]);

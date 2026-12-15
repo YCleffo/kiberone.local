@@ -792,8 +792,10 @@ onMounted(async () => {
                                                 '#2260ff'
                                             "
                                             @reset="
-                                                modalStore.bgWaveCustomColor = '#2260ff'
-                                                modalStore.syncWithDatabase()
+                                                () => {
+                                                    modalStore.bgWaveCustomColor = '#2260ff'
+                                                    modalStore.syncWithDatabase()
+                                                }
                                             "
                                             @action="openCustomColorPicker"
                                         />
@@ -807,8 +809,10 @@ onMounted(async () => {
                                                 '#ffffff'
                                             "
                                             @reset="
-                                                modalStore.bgWaveColorCycle = '#ffffff'
-                                                modalStore.syncWithDatabase()
+                                                () => {
+                                                    modalStore.bgWaveColorCycle = '#ffffff'
+                                                    modalStore.syncWithDatabase()
+                                                }
                                             "
                                             @action="openColorCyclePicker"
                                         />
@@ -868,8 +872,10 @@ onMounted(async () => {
                                                     Number(modalStore.bgVisBassIntensity) !== 10
                                                 "
                                                 @reset="
-                                                    modalStore.bgVisBassIntensity = 10
-                                                    modalStore.syncWithDatabase()
+                                                    () => {
+                                                        modalStore.bgVisBassIntensity = 10
+                                                        modalStore.syncWithDatabase()
+                                                    }
                                                 "
                                                 @update:value="
                                                     (val) => {

@@ -512,8 +512,10 @@ onBeforeUnmount(() => {
                                 :variant="importType === 'students' ? 'primary' : 'outline'"
                                 class="h-40 px-12 f-s-13"
                                 @click="
-                                    resetImportFile()
-                                    importType = 'students'
+                                    () => {
+                                        resetImportFile()
+                                        importType = 'students'
+                                    }
                                 "
                             >
                                 Ученики
@@ -522,8 +524,10 @@ onBeforeUnmount(() => {
                                 :variant="importType === 'groups' ? 'primary' : 'outline'"
                                 class="h-40 px-12 f-s-13"
                                 @click="
-                                    resetImportFile()
-                                    importType = 'groups'
+                                    () => {
+                                        resetImportFile()
+                                        importType = 'groups'
+                                    }
                                 "
                             >
                                 Группы

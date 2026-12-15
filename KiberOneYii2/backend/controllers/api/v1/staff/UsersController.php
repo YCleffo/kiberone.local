@@ -5,6 +5,7 @@ namespace backend\controllers\api\v1\staff;
 use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
 use backend\services\auth\PasswordService;
+use backend\services\avatar\AvatarService;
 use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 use Yii;
@@ -16,7 +17,7 @@ class UsersController extends BaseStaffApiController
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],
             'create' => ['POST', 'OPTIONS'],
-            'update' => ['POST', 'OPTIONS'],
+            'update' => ['POST', 'PATCH', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
             'transfer' => ['POST', 'OPTIONS'],
             'generate-invite' => ['POST', 'OPTIONS'],

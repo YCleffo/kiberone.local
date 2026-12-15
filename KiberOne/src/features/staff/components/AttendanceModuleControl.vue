@@ -215,8 +215,10 @@ onMounted(() => {
                         <div
                             class="module-dropdown-item create-new pointer w-100 font-weight-700"
                             @click="
-                                showAssignModule = true
-                                dropdownStates['moduleDropdown'] = false
+                                () => {
+                                    showAssignModule = true
+                                    dropdownStates['moduleDropdown'] = false
+                                }
                             "
                         >
                             + Назначить модуль из каталога

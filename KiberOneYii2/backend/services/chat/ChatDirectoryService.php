@@ -131,8 +131,10 @@ final class ChatDirectoryService
                 u.id,
                 u.first_name,
                 u.last_name,
+                u.avatar,
                 sgm.group_id,
                 u.email,
+                u.last_visit,
                 'student' AS chat_role
             FROM users u
             LEFT JOIN student_group_memberships sgm ON sgm.student_id = u.id AND sgm.status = 'active' AND sgm.left_at IS NULL
@@ -147,8 +149,8 @@ final class ChatDirectoryService
         return array_map(static function (array $row): array {
             $row['id'] = (int)($row['id'] ?? 0);
             $row['group_id'] = $row['group_id'] ?? null;
-            $row['avatar'] = null;
-            $row['last_visit'] = null;
+            $row['avatar'] = \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'] ?? null, 150);
+            $row['last_visit'] = $row['last_visit'] ?? null;
             $row['is_online'] = 0;
 
             return $row;
@@ -174,9 +176,11 @@ final class ChatDirectoryService
                     u.id,
                     u.first_name,
                     u.last_name,
+                    u.avatar,
                     sgm.group_id,
                     u.email,
-                    u.birthdate
+                    u.birthdate,
+                    u.last_visit
                 FROM users u
                 LEFT JOIN student_group_memberships sgm ON sgm.student_id = u.id AND sgm.status = "active" AND sgm.left_at IS NULL
                 WHERE u.id = :id
@@ -196,14 +200,14 @@ final class ChatDirectoryService
             'id' => (int)$user['id'],
             'first_name' => $user['first_name'] ?? '',
             'last_name' => $user['last_name'] ?? '',
-            'avatar' => null,
+            'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($user['avatar'] ?? null, 150),
             'email' => $user['email'] ?? null,
             'birthdate' => $user['birthdate'] ?? null,
             'group_id' => $group_id ?: null,
             'group_name' => $group['name'] ?? null,
             'group_day' => $group['day'] ?? null,
             'group_time' => $group['time'] ?? null,
-            'last_visit' => null,
+            'last_visit' => $user['last_visit'] ?? null,
             'is_online' => 0,
             'chat_role' => 'student',
             'role_label' => 'Ученик',

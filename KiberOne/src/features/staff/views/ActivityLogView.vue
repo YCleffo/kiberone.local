@@ -7,8 +7,8 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 const auditStore = useAuditLogStore()
 
 const expandedEventId = ref(null)
-const sortKey = ref('')
-const sortDirection = ref('asc')
+const sortKey = computed(() => auditStore.sortBy)
+const sortDirection = computed(() => auditStore.sortDirection)
 const changeSortKey = ref('')
 const changeSortDirection = ref('asc')
 
@@ -56,47 +56,11 @@ const activityColumns = [
     { key: 'result', label: 'Статус' }
 ]
 
-const activitySortValue = (event, key) => {
-    switch (key) {
-        case 'time':
-            return event.created_at || event.sort_time || event.formatted_time || ''
-        case 'actor':
-            return `${event.actor?.name || 'Система'} ${event.actor?.role || ''}`
-        case 'action':
-            return `${event.action_label || event.action || ''} ${event.action || ''}`
-        case 'summary':
-            return `${event.summary || ''} ${event.route || ''}`
-        case 'subject':
-            return event.subject_type ? `${event.subject_type} ${event.subject_id ?? ''}` : ''
-        case 'result':
-            return resultLabel(event.result)
-        default:
-            return ''
-    }
-}
-
-const sortedLogs = computed(() => {
-    const logs = [...(auditStore.logs || [])]
-    if (!sortKey.value) return logs
-    const direction = sortDirection.value === 'desc' ? -1 : 1
-    const collator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
-    return logs.sort((a, b) => {
-        const left = activitySortValue(a, sortKey.value)
-        const right = activitySortValue(b, sortKey.value)
-        if (typeof left === 'number' && typeof right === 'number') {
-            return (left - right) * direction
-        }
-        return collator.compare(String(left ?? ''), String(right ?? '')) * direction
-    })
-})
+const sortedLogs = computed(() => auditStore.logs || [])
 
 const toggleSort = (key) => {
-    if (sortKey.value === key) {
-        sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
-        return
-    }
-    sortKey.value = key
-    sortDirection.value = 'asc'
+    const nextDirection = sortKey.value === key && sortDirection.value === 'asc' ? 'desc' : 'asc'
+    auditStore.setSort(key, nextDirection)
 }
 
 const categoryOptions = [
