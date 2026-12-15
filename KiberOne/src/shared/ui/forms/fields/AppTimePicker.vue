@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount, useId } from 'vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     modelValue: {
@@ -243,7 +244,7 @@ onBeforeUnmount(() => {
                         @wheel="handleWheelHours"
                         @keydown="keysHours"
                     >
-                        <button
+                        <AppButton
                             v-for="item in hoursValues"
                             :key="item"
                             type="button"
@@ -254,7 +255,7 @@ onBeforeUnmount(() => {
                             @click="chooseHours(item)"
                         >
                             {{ pad(item) }}
-                        </button>
+                        </AppButton>
                     </div>
                 </div>
                 <span class="time-wheel-suffix">Часы</span>
@@ -275,7 +276,7 @@ onBeforeUnmount(() => {
                         @wheel="handleWheelMinutes"
                         @keydown="keysMinutes"
                     >
-                        <button
+                        <AppButton
                             v-for="item in minutesValues"
                             :key="item"
                             type="button"
@@ -286,7 +287,7 @@ onBeforeUnmount(() => {
                             @click="chooseMinutes(item)"
                         >
                             {{ pad(item) }}
-                        </button>
+                        </AppButton>
                     </div>
                 </div>
                 <span class="time-wheel-suffix">Минуты</span>
@@ -320,10 +321,10 @@ onBeforeUnmount(() => {
     overscroll-behavior-y: contain;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
-    padding-block: 80px;
+    padding-block: var(--padding-80);
     box-sizing: border-box;
     touch-action: pan-y;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     mask-image: linear-gradient(
         var(--transparent),
         var(--text-primary) 25%,
@@ -343,7 +344,7 @@ onBeforeUnmount(() => {
     min-height: 40px;
     padding: 0;
     border: 0;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     scroll-snap-align: center;
     font-size: 18px;
     font-weight: 500;
@@ -365,7 +366,7 @@ onBeforeUnmount(() => {
     height: 40px;
     inset-inline: 4px;
     background-color: var(--surface-selected);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     pointer-events: none;
     z-index: -1;
 }
@@ -374,7 +375,7 @@ onBeforeUnmount(() => {
     font-size: 26px;
     font-weight: 800;
     color: var(--interactive-color);
-    padding-bottom: 18px;
+    padding-bottom: var(--padding-18);
 }
 
 .time-wheel-suffix {
@@ -402,7 +403,7 @@ onBeforeUnmount(() => {
     .time-wheel {
         width: 64px;
         height: 176px;
-        padding-block: 68px;
+        padding-block: var(--padding-68);
     }
 
     .time-wheel-highlight {

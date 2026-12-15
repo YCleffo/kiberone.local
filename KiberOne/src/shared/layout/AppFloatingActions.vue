@@ -2,6 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const route = useRoute()
@@ -31,7 +32,11 @@ const toggleMobileMenu = () => {
     modalStore.closeSetting('isDatepickerOpen')
     modalStore.closeSetting('iscloseDatepicker')
 }
-const shouldShow = computed(() => shouldMount.value)
+const isShellMenuOpen = computed(() =>
+    Boolean(modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft)
+)
+
+const shouldShow = computed(() => shouldMount.value && !isShellMenuOpen.value)
 
 const floatingTooltipRef = ref(null)
 const floatingTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
@@ -70,13 +75,18 @@ const showFloatingTooltipFor = async (target) => {
     floatingTooltip.value = { visible: true, text, x: 0, y: 0 }
     await nextTick()
     if (activeTooltipTarget !== el) return
+    const zoom = getUiScale()
     const rect = el.getBoundingClientRect()
+    const rectLeft = rect.left / zoom
+    const rectTop = rect.top / zoom
+    const rectWidth = rect.width / zoom
     const tipWidth = floatingTooltipRef.value?.offsetWidth || 0
     const tipHeight = floatingTooltipRef.value?.offsetHeight || 0
+    const viewportWidth = window.innerWidth / zoom
     const margin = 8
-    let x = rect.left + rect.width / 2
-    x = Math.min(Math.max(x, margin + tipWidth / 2), window.innerWidth - margin - tipWidth / 2)
-    let y = rect.top - 8
+    let x = rectLeft + rectWidth / 2
+    x = Math.min(Math.max(x, margin + tipWidth / 2), viewportWidth - margin - tipWidth / 2)
+    let y = rectTop - 8
     if (y - tipHeight < margin) {
         y = margin + tipHeight
     }
@@ -95,15 +105,41 @@ const handleFloatingTooltipOut = (event) => {
 
 const showScrollTop = ref(false)
 const SCROLLABLE_SELECTOR =
-    '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll, .scrollbar'
+    '.scroll__dropdown, .app-data-table, .attendance__page, .max__height__scroll, .scrollbar'
 let lastScrolledContainer = null
 let scrollFrame = null
 let pendingScrollTarget = null
 
+const IGNORED_SCROLL_CONTAINERS =
+    '.dropdown__menu, .app-dropdown, .app-select-dropdown, .nav__mobile__head, .left__menu, .right__menu'
+
 const getScrolledContainer = (target) => {
     if (!(target instanceof Element)) return null
     if (target === document.documentElement || target === document.body) return null
+    if (target.closest(IGNORED_SCROLL_CONTAINERS)) return null
     return target.closest(SCROLLABLE_SELECTOR)
+}
+
+const isVisibleScrollContainer = (element) => {
+    if (!element || !element.isConnected) return false
+    if (element.closest(IGNORED_SCROLL_CONTAINERS)) return false
+    if (element.scrollTop <= 300) return false
+    if (element.getClientRects().length === 0) return false
+
+    const rect = element.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return false
+    if (
+        rect.bottom <= 0 ||
+        rect.right <= 0 ||
+        rect.top >= window.innerHeight ||
+        rect.left >= window.innerWidth
+    ) {
+        return false
+    }
+
+    const style = window.getComputedStyle(element)
+    if (style.display === 'none' || style.visibility === 'hidden') return false
+    return style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowY === 'overlay'
 }
 
 const updateScrollState = (scrollTarget) => {
@@ -121,7 +157,7 @@ const updateScrollState = (scrollTarget) => {
             }
         }
         for (const element of candidates) {
-            if (element.scrollTop > 300 && !element.closest('.dropdown__menu, .app-dropdown')) {
+            if (isVisibleScrollContainer(element)) {
                 scrolled = true
                 activeContainer = element
                 break
@@ -156,7 +192,7 @@ const scrollToTop = () => {
     }
     document
         .querySelectorAll(
-            '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll, .settings-tab-content, .settings-master-scroll, .settings-content-wrapper'
+            '.scroll__dropdown, .app-data-table, .attendance__page, .max__height__scroll, .settings-tab-content, .settings-master-scroll, .settings-content-wrapper'
         )
         .forEach((el) => {
             if (el.scrollTop > 0) targets.add(el)
@@ -183,6 +219,15 @@ watch(
     { immediate: true }
 )
 
+watch(
+    () => route.fullPath,
+    () => {
+        lastScrolledContainer = null
+        showScrollTop.value = false
+        updateScrollState()
+    }
+)
+
 onMounted(() => {
     window.addEventListener('scroll', checkScroll, true)
     updateScrollState()
@@ -205,27 +250,33 @@ onUnmounted(() => {
                 v-if="shouldMount"
                 v-show="shouldShow"
                 class="app-floating-actions"
+                :class="{
+                    'app-floating-actions--calendar': isCalendarPage,
+                    'app-floating-actions--menu-open': modalStore.isMobileHeadMenuOpen
+                }"
                 @mouseover="handleFloatingTooltipOver"
                 @mouseout="handleFloatingTooltipOut"
                 @focusin="handleFloatingTooltipOver"
                 @focusout="handleFloatingTooltipOut"
             >
-                <transition name="scroll-btn-pop">
-                    <AppButton
-                        v-if="showScrollTop && !isCalendarPage"
-                        class="floating-action-btn scroll-top-btn"
-                        @click="scrollToTop"
-                        aria-label="Наверх"
-                        hint-u="Наверх"
-                    >
-                        <AppIcon
-                            name="arrow-down"
-                            size="24"
-                            color="var(--white)"
-                            style="transform: rotate(180deg)"
-                        />
-                    </AppButton>
-                </transition>
+                <AppButton
+                    class="floating-action-btn scroll-top-btn"
+                    :class="{
+                        'scroll-top-btn--hidden': !(showScrollTop && !isCalendarPage)
+                    }"
+                    :aria-hidden="!(showScrollTop && !isCalendarPage)"
+                    :tabindex="showScrollTop && !isCalendarPage ? 0 : -1"
+                    @click="scrollToTop"
+                    aria-label="Наверх"
+                    hint-u="Наверх"
+                >
+                    <AppIcon
+                        name="arrow-down"
+                        size="24"
+                        color="var(--white)"
+                        style="transform: rotate(180deg)"
+                    />
+                </AppButton>
                 <AppButton
                     class="floating-action-btn menu-toggle-btn f faic fjcc pointer"
                     :aria-label="modalStore.isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
@@ -264,7 +315,15 @@ onUnmounted(() => {
     gap: var(--gap-12);
     align-items: center;
     justify-content: flex-end;
-    max-width: calc(100vw - 64px);
+    max-width: calc(calc(100vw / var(--ui-scale, 1)) - 64px);
+}
+
+.app-floating-actions--calendar {
+    z-index: 10000010;
+}
+
+.app-floating-actions--menu-open > *:not(.menu-toggle-btn):not(.app-floating-tooltip) {
+    display: none !important;
 }
 
 .app-floating-actions .floating-action-btn {
@@ -276,7 +335,7 @@ onUnmounted(() => {
     min-width: 44px;
     height: 44px;
     flex: 0 0 44px;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--main-color);
     box-shadow: 0 0 8px 0 var(--black-mutted-4);
     position: relative;
@@ -300,7 +359,7 @@ onUnmounted(() => {
     height: 44px !important;
     padding: 0 !important;
     pointer-events: auto;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 8px 0 var(--black-mutted-4);
 }
 
@@ -324,7 +383,7 @@ onUnmounted(() => {
     transform: translate(-50%, -100%);
     z-index: 100000;
     padding: var(--padding-4) var(--padding-10);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     box-shadow:
@@ -422,6 +481,10 @@ onUnmounted(() => {
     .app-floating-actions .menu-toggle-btn {
         display: flex !important;
     }
+
+    .app-floating-actions .scroll-top-btn {
+        order: -1;
+    }
 }
 
 @media (max-width: 1040px) {
@@ -430,14 +493,14 @@ onUnmounted(() => {
     }
 
     .app-floating-actions {
-        bottom: calc(var(--safe-area-inset-bottom) + 12px);
-        left: 12px;
-        right: 12px;
-        max-width: 94vw;
+        bottom: calc(var(--safe-area-inset-bottom) + 12px + var(--padding-12));
+        left: calc(12px + var(--padding-12));
+        right: calc(12px + var(--padding-12));
+        max-width: calc(94vw / var(--ui-scale, 1));
         flex-wrap: wrap-reverse;
         justify-content: flex-end;
         align-content: flex-end;
-        gap: var(--gap-6);
+        gap: 0;
     }
 
     .app-floating-actions .floating-action-btn,
@@ -457,14 +520,14 @@ onUnmounted(() => {
 
 @media (min-width: 769px) and (max-width: 1240px) {
     .app-floating-actions {
-        left: calc(12px + var(--nav-link-mobile-width, 44px));
+        left: calc(12px + var(--nav-link-mobile-width, 44px) + var(--padding-12));
     }
 }
 
 .app-floating-actions .floating-bulk-controls {
     pointer-events: auto;
     flex-wrap: nowrap;
-    max-width: min(620px, calc(100vw - 160px));
+    max-width: min(620px, calc(calc(100vw / var(--ui-scale, 1)) - 160px));
 }
 
 .app-floating-actions .floating-bulk-select {
@@ -478,7 +541,7 @@ onUnmounted(() => {
     color: var(--text-primary);
     height: 44px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 var(--padding-12);
 }
 
 .app-floating-actions .floating-bulk-apply {
@@ -517,7 +580,7 @@ onUnmounted(() => {
     .app-floating-actions .floating-bulk-select .select-header {
         height: 40px;
         min-height: 40px;
-        padding: 0 12px;
+        padding: 0 var(--padding-12);
         font-size: 13px;
     }
 
@@ -527,23 +590,33 @@ onUnmounted(() => {
 }
 
 .app-floating-actions .scroll-top-btn {
-    position: fixed !important;
-    left: 32px !important;
+    position: relative !important;
+    left: auto !important;
     right: auto !important;
-    bottom: 32px !important;
+    bottom: auto !important;
+    order: 10000;
     z-index: 30;
 }
 
-@media (min-width: 769px) and (max-width: 1240px) {
-    .app-floating-actions .scroll-top-btn {
-        left: calc(var(--nav-link-mobile-width, 44px) + 24px) !important;
-    }
+.app-floating-actions .scroll-top-btn--hidden {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.app-floating-actions.app-floating-actions--menu-open {
+    left: calc(6px + var(--padding-8));
+    bottom: calc(var(--safe-area-inset-bottom) + 6px + var(--padding-8));
+}
+
+.app-floating-actions.app-floating-actions--menu-open .menu-toggle-btn {
+    background-color: var(--interactive-color);
+    box-shadow: none;
 }
 
 @media (max-width: 768px) {
     .app-floating-actions .scroll-top-btn {
-        left: 16px !important;
-        bottom: 20px !important;
+        order: -1;
     }
 }
 </style>

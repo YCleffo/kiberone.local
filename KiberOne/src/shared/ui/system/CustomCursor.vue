@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { getAdaptivePointerColor } from '@/shared/lib/utils/adaptivePointerColor.js'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 const cursor = ref(null)
 const cursor_2 = ref(null)
 const hintEl = ref(null)
@@ -40,7 +41,7 @@ const hoverTargets = [
     'select',
     'label',
     'summary',
-    '.table__stock__cell:not(:nth-child(1))',
+    '.table__grid__cell:not(:nth-child(1))',
     '.content__header',
     '.content__header *',
     '.content__body',
@@ -55,7 +56,9 @@ const hoverTargets = [
     '.viewer-icon-btn *',
     '.mobile-only-picker-link'
 ]
-const hoverTargetsNone = ['input', 'textarea', 'select', '.table__stock__cell']
+const hoverTargetsNone = ['input', 'textarea', 'select', '.table__grid__cell']
+const HOVER_SELECTOR = [...new Set(hoverTargets)].join(',')
+const HOVER_NONE_SELECTOR = hoverTargetsNone.join(',')
 const getInitialX = () =>
     typeof window !== 'undefined' && typeof window.lastMouseX === 'number'
         ? window.lastMouseX
@@ -81,9 +84,9 @@ const closest = (target, selector) => {
     if (!isElement(target)) return null
     return target.closest(selector)
 }
-const matchesAny = (target, selectors) => {
+const matchesSelector = (target, selector) => {
     if (!isElement(target)) return false
-    return selectors.some((selector) => Boolean(target.closest(selector)))
+    return Boolean(target.closest(selector))
 }
 const getHintTarget = (target) => {
     const hintTarget = closest(target, '[hint-u]')
@@ -97,8 +100,8 @@ const getHintTarget = (target) => {
 const readHint = (target) =>
     String(target?.getAttribute('hint-u') || target?.getAttribute('aria-label') || '').trim()
 const updateHoverState = (target) => {
-    isHovered.value = matchesAny(target, hoverTargets)
-    isHoveredImpo.value = matchesAny(target, hoverTargetsNone)
+    isHovered.value = matchesSelector(target, HOVER_SELECTOR)
+    isHoveredImpo.value = matchesSelector(target, HOVER_NONE_SELECTOR)
 }
 const hideHint = () => {
     hintVisible.value = false
@@ -111,23 +114,32 @@ const positionHint = () => {
         hideHint()
         return
     }
-    const rect = target.getBoundingClientRect()
+    const zoom = getUiScale()
+    const rawRect = target.getBoundingClientRect()
+    const rect = {
+        left: rawRect.left / zoom,
+        top: rawRect.top / zoom,
+        bottom: rawRect.bottom / zoom,
+        width: rawRect.width / zoom
+    }
     const tip = hintEl.value
     const edge = 12
     const gap = 10
     const tipWidth = tip?.offsetWidth || Math.min(280, Math.max(94, hintText.value.length * 8 + 28))
     const tipHeight = tip?.offsetHeight || 36
+    const viewportWidth = window.innerWidth / zoom
+    const viewportHeight = window.innerHeight / zoom
     let targetCenterX = rect.left + rect.width / 2
     let left = targetCenterX
-    left = Math.max(edge + tipWidth / 2, Math.min(left, window.innerWidth - edge - tipWidth / 2))
+    left = Math.max(edge + tipWidth / 2, Math.min(left, viewportWidth - edge - tipWidth / 2))
     let top = rect.bottom + gap
     let placement = 'bottom'
-    if (top + tipHeight > window.innerHeight - edge) {
+    if (top + tipHeight > viewportHeight - edge) {
         top = rect.top - gap - tipHeight
         placement = 'top'
     }
     if (top < edge) {
-        top = Math.max(edge, Math.min(window.innerHeight - edge - tipHeight, rect.bottom + gap))
+        top = Math.max(edge, Math.min(viewportHeight - edge - tipHeight, rect.bottom + gap))
         placement = 'bottom'
     }
     hintPlacement.value = placement
@@ -261,12 +273,17 @@ const schedulePointerRefresh = () => {
     if (pointerRefreshRaf !== null) return
     pointerRefreshRaf = requestAnimationFrame(refreshHoverAtPointer)
 }
+let scrollFrameRaf = null
 const handleScrollOrResize = () => {
-    checkPointerSupport()
-    if (hintVisible.value) {
-        positionHint()
-    }
-    schedulePointerRefresh()
+    if (scrollFrameRaf !== null) return
+    scrollFrameRaf = requestAnimationFrame(() => {
+        scrollFrameRaf = null
+        checkPointerSupport()
+        if (hintVisible.value) {
+            positionHint()
+        }
+        schedulePointerRefresh()
+    })
 }
 const handleMouseDown = () => {
     isClicked.value = true
@@ -337,11 +354,12 @@ const renderCursors = (timestamp) => {
             Math.round(positionTwo.value.y)
         )
     }
+    const zoom = getUiScale()
     if (cursor.value) {
-        cursor.value.style.transform = `translate3d(${position.value.x}px, ${position.value.y}px, 0) translate(-50%, -50%)`
+        cursor.value.style.transform = `translate3d(${position.value.x / zoom}px, ${position.value.y / zoom}px, 0) translate(-50%, -50%)`
     }
     if (cursor_2.value) {
-        cursor_2.value.style.transform = `translate3d(${positionTwo.value.x}px, ${positionTwo.value.y}px, 0) translate(-50%, -50%)`
+        cursor_2.value.style.transform = `translate3d(${positionTwo.value.x / zoom}px, ${positionTwo.value.y / zoom}px, 0) translate(-50%, -50%)`
     }
     if (currentAdaptiveColor !== lastAppliedAdaptiveColor) {
         if (cursor.value) {
@@ -390,6 +408,10 @@ onUnmounted(() => {
     if (pointerRefreshRaf !== null) {
         cancelAnimationFrame(pointerRefreshRaf)
         pointerRefreshRaf = null
+    }
+    if (scrollFrameRaf !== null) {
+        cancelAnimationFrame(scrollFrameRaf)
+        scrollFrameRaf = null
     }
     document.removeEventListener('mouseover', handleMouseOver, true)
     document.removeEventListener('mouseout', handleMouseOut, true)
@@ -460,7 +482,7 @@ onUnmounted(() => {
     box-shadow:
         0 0 0 2px var(--main-color),
         0 2px 8px var(--black-mutted-4);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     pointer-events: none;
     transition:
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
@@ -483,7 +505,7 @@ onUnmounted(() => {
     height: 4px;
     background-color: var(--interactive-color);
     box-shadow: 0 2px 8px var(--black-mutted-4);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     z-index: 2147483647;
     will-change: transform;
     backface-visibility: hidden;
@@ -521,9 +543,9 @@ onUnmounted(() => {
 .custom-cursor-hint {
     position: fixed;
     z-index: 2147483647;
-    max-width: min(280px, 94vw);
+    max-width: min(280px, calc(94vw / var(--ui-scale, 1)));
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     box-shadow:

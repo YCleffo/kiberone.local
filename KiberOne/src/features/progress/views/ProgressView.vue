@@ -486,7 +486,7 @@ onMounted(async () => {
 
 .progress-header {
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
@@ -513,14 +513,14 @@ onMounted(async () => {
 .progress-state {
     min-height: 320px;
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .progress-section {
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
@@ -567,7 +567,7 @@ onMounted(async () => {
 .attendance-detail {
     min-width: 120px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
 }
 
@@ -586,7 +586,7 @@ onMounted(async () => {
 .progress-track {
     width: 100%;
     height: 8px;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-selected);
     overflow: hidden;
 }
@@ -606,7 +606,7 @@ onMounted(async () => {
 
 .module-progress-card {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
@@ -632,7 +632,7 @@ onMounted(async () => {
 .homework-stat {
     flex: 1 1 120px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
 }
 
@@ -656,7 +656,7 @@ onMounted(async () => {
 .deadline-row,
 .lesson-progress-row {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }

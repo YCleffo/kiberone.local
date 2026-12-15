@@ -21,6 +21,10 @@ const props = defineProps({
     gapClass: {
         type: String,
         default: 'g12'
+    },
+    inputClass: {
+        type: [String, Array, Object],
+        default: ''
     }
 })
 
@@ -36,28 +40,36 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
         <label
             v-for="option in options"
             :key="option.value"
-            :for="radioId(option.value)"
+            :for="option.id || radioId(option.value)"
             class="btn-radio w-100"
-            :class="{ selected: modelValue === option.value }"
+            :class="[option.class, { selected: modelValue === option.value }]"
         >
             <input
-                :id="radioId(option.value)"
+                :id="option.id || radioId(option.value)"
                 type="radio"
+                :class="inputClass"
                 :name="groupName"
                 :value="option.value"
                 :checked="modelValue === option.value"
                 :disabled="disabled || option.disabled"
+                :aria-label="option.ariaLabel"
                 @change="$emit('update:modelValue', option.value)"
             />
             <span class="f faic g12 option-content">
-                <span>{{ option.label }}</span>
-                <span class="radio-circle-box relative f faic fjcc" aria-hidden="true">
-                    <span class="radio-circle-outer" />
-                    <span
-                        class="radio-circle-inner"
-                        :class="{ active: modelValue === option.value }"
-                    />
-                </span>
+                <slot
+                    name="option"
+                    :option="option"
+                    :selected="modelValue === option.value"
+                >
+                    <span>{{ option.label }}</span>
+                    <span class="radio-circle-box relative f faic fjcc" aria-hidden="true">
+                        <span class="radio-circle-outer" />
+                        <span
+                            class="radio-circle-inner"
+                            :class="{ active: modelValue === option.value }"
+                        />
+                    </span>
+                </slot>
             </span>
         </label>
     </div>
@@ -94,7 +106,7 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
 .radio-circle-outer {
     width: 20px;
     height: 20px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-sizing: border-box;
     display: block;
     box-shadow: inset 0 0 0 2px var(--interactive-color);
@@ -106,7 +118,7 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
     left: 5px;
     width: 10px;
     height: 10px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--interactive-color);
     opacity: 0;
     transform: scale(0.3);

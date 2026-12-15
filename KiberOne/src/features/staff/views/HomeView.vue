@@ -3,11 +3,14 @@ import CalendarDatePicker from '@/shared/ui/date-picker/CalendarDatePicker.vue'
 import BigCalendar from '@/shared/ui/date-picker/BigCalendar.vue'
 import FilterCalendar from '@/shared/ui/date-picker/FilterCalendar.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { ref, computed } from 'vue'
 
 const modalStore = useModalStore()
 modalStore.loadStateFromLocalStorage()
+const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const getSelectedDates = ref([])
+const calendarDatePickerRef = ref(null)
 
 const filterCriteria = ref([])
 
@@ -27,9 +30,7 @@ function updateCalendarMonth(month) {
     activeCalendarMonth.value = new Date(month.getFullYear(), month.getMonth(), 1)
 }
 
-const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const isDatepickerOpen = computed(() => modalStore.isDatepickerOpen)
-const isDatepickerToggle = computed(() => modalStore.isDatepickerToggle)
 
 function updateFilter(newFilter) {
     filterCriteria.value = newFilter
@@ -39,16 +40,20 @@ function updateSelectedDates(dates) {
     getSelectedDates.value = dates
 }
 
-const toggleDatepicker = () => {
-    modalStore.toggleSetting('isDatepickerToggle')
-}
-
 const closeDatePicker = () => {
     modalStore.toggleSetting('isDatepickerOpen')
 }
 
 function handleResetDates() {
     getSelectedDates.value = []
+}
+
+function resetSelectedDates() {
+    if (calendarDatePickerRef.value?.resetSelection) {
+        calendarDatePickerRef.value.resetSelection()
+    } else {
+        handleResetDates()
+    }
 }
 </script>
 
@@ -58,47 +63,43 @@ function handleResetDates() {
         <div
             :class="[
                 'left__side f fdc g12 scrollbar scrollbar--hidden',
-                { hidden: isMenuOpenRight },
                 { open: isDatepickerOpen },
-                { hidden: isDatepickerToggle },
                 { full__screen: modalStore.isFullScreen }
             ]"
         >
-            <AppButton
-                v-if="isDatepickerOpen"
-                variant="primary"
-                class="w-100 h-44 hidden__pc"
-                @click="closeDatePicker"
-            >
-                Закрыть</AppButton
-            >
+            <div v-if="isDatepickerOpen" class="left__side__head f faic fjcsb">
+                <span class="left__side__title">Календарь</span>
+                <AppButton
+                    class="left__side__close-btn f faic fjcc pointer"
+                    aria-label="Закрыть календарь"
+                    title="Закрыть календарь"
+                    hint-u="Закрыть календарь"
+                    @click="closeDatePicker"
+                >
+                    <AppIcon name="cross" size="20" color="var(--white)" />
+                </AppButton>
+            </div>
             <CalendarDatePicker
+                ref="calendarDatePickerRef"
                 :month="activeCalendarMonth"
                 @datesSelected="updateSelectedDates"
                 @reset-dates="handleResetDates"
                 @month-change="updateCalendarMonth"
                 class="calendar-date-picker"
             />
-            <FilterCalendar @updateFilter="updateFilter" class="filter-calendar" />
         </div>
-        <transition name="scale-0">
-            <div v-if="!modalStore.isFullScreen" class="left__side__cont">
-                <transition name="scale-0-rotate-90">
-                    <span
-                        v-if="!isMenuOpenRight"
-                        @click="toggleDatepicker"
-                        :class="[
-                            'left__side__toggle__btn f faic fjcc pointer',
-                            { dissable: isDatepickerToggle }
-                        ]"
-                        :title="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'"
-                        :aria-label="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'"
-                    >
-                        <AppIcon name="arrow-down" color="var(--white)" />
-                    </span>
-                </transition>
-            </div>
-        </transition>
+        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <AppButton
+                class="floating-action-btn calendar-reset-dates-btn f faic fjcc pointer"
+                aria-label="Сбросить выбранные даты"
+                title="Сбросить выбранные даты"
+                hint-u="Сбросить выбранные даты"
+                @click="resetSelectedDates"
+            >
+                <AppIcon name="reset-icon" size="24" color="var(--white)" />
+            </AppButton>
+            <FilterCalendar @updateFilter="updateFilter" />
+        </Teleport>
         <BigCalendar
             :selected-dates="getSelectedDates"
             :filter-criteria="filterCriteria"
@@ -115,12 +116,7 @@ function handleResetDates() {
 }
 
 .left__side {
-    flex: 0 0 426px;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto;
-    border-radius: var(--border-radius-30);
+    display: none;
 }
 
 .hidden {
@@ -136,40 +132,62 @@ function handleResetDates() {
     grid-row: span 2;
 }
 
-.filter-calendar {
-    grid-area: Fl;
-}
-
-.left__side__cont {
-    position: fixed;
-    left: 32px;
-    bottom: 32px;
-    z-index: 999;
-}
-
-.left__side__toggle__btn.dissable {
-    transform: scale(1) rotate(-90deg);
-}
-
-.left__side__toggle__btn {
-    transition: all var(--app-transition-speed);
-    transform: rotate(90deg);
-    cursor: pointer;
-    background-color: var(--interactive-color);
-    box-shadow: 0 0 8px 0 var(--black-mutted-4);
-    width: 44px;
-    height: 44px;
-    border-radius: var(--border-radius-30);
-    z-index: 9999999;
-    color: var(--white);
-}
-
-.hidden__pc {
-    display: none;
-}
-
 .datepicker-backdrop {
-    display: none;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10000001;
+    background: var(--black-solid-mutted-6);
+}
+
+.left__side.open {
+    background-color: var(--surface-primary);
+    overflow: auto;
+    display: flex !important;
+    align-items: center;
+    position: fixed;
+    z-index: 10000002;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: var(--ui-radius);
+    padding: var(--padding-12);
+    width: min(480px, calc(100dvw / var(--ui-scale, 1) - 24px)) !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: calc(100dvh / var(--ui-scale, 1) - 24px);
+    min-height: 0;
+    flex: none;
+    box-shadow: 0 18px 48px var(--black-solid-mutted-3);
+}
+
+.left__side.open.full__screen {
+    z-index: 10000002;
+}
+
+.left__side__head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    width: 100%;
+    padding-bottom: var(--padding-6);
+    background-color: var(--surface-primary);
+}
+
+.left__side__title {
+    font-size: var(--font-size-15);
+    font-weight: 700;
+    color: var(--blue__white);
+}
+
+.left__side__close-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 !important;
+    border-radius: 100%;
+    background-color: var(--interactive-color);
+    color: var(--white);
 }
 
 @media (max-width: 1440px) {
@@ -177,94 +195,22 @@ function handleResetDates() {
         gap: var(--gap-12);
     }
 
-    .left__side__cont {
-        bottom: var(--padding-24);
-        left: var(--padding-24);
-    }
-
     .scrollbar {
         height: 100%;
         min-height: 0;
     }
-
-    .left__side {
-        gap: var(--gap-12);
-    }
 }
 
 @media (max-width: 1040px) {
-    .hidden__pc {
-        display: flex;
-    }
-
-    .datepicker-backdrop {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 10000001;
-        background: var(--transparent);
-    }
-
     .main {
         width: 100%;
         min-width: 0;
         padding: 0;
-        border-radius: var(--border-bottom-radius-30);
-    }
-
-    .left__side {
-        display: none;
-        gap: var(--gap-6);
-    }
-
-    .left__side__cont {
-        display: none;
-    }
-
-    .left__side.open.full__screen {
-        z-index: 999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999;
-        border-radius: var(--border-radius-0);
-        top: 0;
-        left: 0;
-        width: 100dvw !important;
-        height: 100dvh !important;
-        max-width: 100dvw;
+        border-radius: 0 0 var(--ui-radius) var(--ui-radius);
     }
 
     .left__side.open {
-        background-color: var(--surface-primary);
-        overflow: auto;
-        display: flex !important;
-        position: fixed;
-        z-index: 10000002;
-        inset: var(--padding-6);
-        border-radius: var(--border-radius-30);
-        padding: var(--padding-6);
-        width: auto !important;
-        max-width: none !important;
-        height: auto !important;
-        min-height: 0;
-        flex: none;
-    }
-
-    .left__side.open :deep(.date__picker__wraper),
-    .left__side.open :deep(.datepicker) {
-        width: 100%;
-        max-width: none;
-    }
-
-    .left__side.open :deep(.datepicker .days) {
-        width: 100%;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-
-    .left__side.open :deep(.datepicker .day) {
-        width: 100% !important;
-        max-width: 100%;
-    }
-
-    .left__side__toggle__btn {
-        display: none;
+        gap: var(--gap-6);
     }
 }
 
@@ -273,27 +219,13 @@ function handleResetDates() {
         width: 100%;
         min-width: 0;
         padding: 0;
-        border-radius: var(--border-radius-30);
-    }
-
-    .hidden__pc {
-        position: sticky;
-        top: 0;
-        z-index: 9;
-        height: 40px !important;
-        font-size: var(--font-size-13);
-        box-shadow: none;
-    }
-
-    .left__side.open :deep(.date__picker__wraper),
-    .left__side.open .date__picker__wraper {
-        flex-direction: column-reverse;
+        border-radius: var(--ui-radius);
     }
 }
 
 @media (max-width: 420px) {
     .main {
-        border-radius: var(--border-bottom-radius-30);
+        border-radius: 0 0 var(--ui-radius) var(--ui-radius);
         width: 100%;
         min-width: 0;
         padding: 0;

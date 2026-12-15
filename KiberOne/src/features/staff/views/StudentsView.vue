@@ -18,7 +18,7 @@ import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
-import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
+import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
@@ -36,6 +36,7 @@ import {
     normalizeContextMenuEvent,
     isInteractiveRowClick
 } from '@/shared/ui/navigation/stores/contextMenuStore.js'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -97,7 +98,12 @@ const mobileContainer = ref(null)
 const isFilterOpen = computed(() => modalStore.isFilterOpen)
 const filterActionLabel = computed(() => (isFilterOpen.value ? 'Закрыть фильтр' : 'Открыть фильтр'))
 const sortDirections = ref({})
+const showMobileSelection = ref(false)
 const openStudentId = ref(null)
+const mobileSortOptions = studentSortOptions.map((option) => ({
+    value: option.key,
+    label: option.label
+}))
 const searchQuery = ref('')
 const sortColumn = ref(null)
 const isOpen = ref(false)
@@ -127,6 +133,13 @@ const closeDropdown = (event) => {
 
 const toggleFilter = () => {
     modalStore.toggleSetting('isFilterOpen')
+}
+
+const handleMobileSelectToggle = () => {
+    if (!showMobileSelection.value) {
+        showMobileSelection.value = true
+    }
+    toggleAllVisibleStudents()
 }
 
 const resetFilters = () => {
@@ -593,20 +606,6 @@ onBeforeUnmount(() => {
             aria-label="Поиск учеников"
             class="mobile__vertical__gap__540 d__none__1040 students-desktop-toolbar"
         >
-            <template #actions>
-                <AppButton
-                    type="button"
-                    variant="primary"
-                    class="students-create-btn h-44 px-16 f faic g8"
-                    title="Добавить ученика"
-                    aria-label="Добавить ученика"
-                    hint-u="Добавить ученика"
-                    @click="openAddStutentForm"
-                >
-                    <AppIcon name="user-add" size="18" color="var(--white)" />
-                    <span>Добавить ученика</span>
-                </AppButton>
-            </template>
         </StaffDirectoryToolbar>
         <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
             <span class="students-filter-panel__title f faic g6">
@@ -715,9 +714,9 @@ onBeforeUnmount(() => {
 
             <template #cell-name="{ row }">
                 <div class="student-name-cell f fdc g6">
-                    <button type="button" class="student-name-link" @click="openViewStudent(row)">
+                    <AppButton type="button" class="student-name-link" @click="openViewStudent(row)">
                         {{ row.first_name + ' ' + row.last_name }}
-                    </button>
+                    </AppButton>
                     <AppBadge
                         v-if="isPlaceholderEmail(row.email)"
                         variant="warning"
@@ -813,17 +812,15 @@ onBeforeUnmount(() => {
                             v-if="selectedStudentCount > 0"
                             class="floating-bulk-controls f faic g6"
                         >
-                            <AppActionSelect
+                            <AppSelect
                                 v-model="bulkMenuValue"
                                 :options="bulkMenuOptions"
-                                user-id="students-bulk-action"
-                                :label="bulkMenuLabel"
+                                :placeholder="bulkMenuLabel"
                                 :show-back="isBulkTargetSelection"
                                 back-label="Назад"
                                 compact
                                 class="floating-bulk-select"
-                                @back="resetBulkControls"
-                            />
+                                @back="resetBulkControls" :searchable="false" />
                             <AppButton
                                 variant="primary"
                                 icon-only
@@ -853,7 +850,7 @@ onBeforeUnmount(() => {
                                     ? 'Снять выделение'
                                     : 'Выбрать всех'
                             "
-                            @click="toggleAllVisibleStudents"
+                            @click="handleMobileSelectToggle"
                         >
                             <AppIcon
                                 :name="
@@ -868,15 +865,13 @@ onBeforeUnmount(() => {
                     </teleport>
                     <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
                         <AppButton
-                            variant="primary"
-                            class="h-44 w-100 btn__pin__right"
+                            class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
                             title="Добавить ученика"
                             aria-label="Добавить ученика"
                             hint-u="Добавить ученика"
                             @click="openAddStutentForm"
                         >
-                            <span>Добавить ученика</span>
-                            <AppIcon name="user-add" color="var(--white)" />
+                            <AppIcon name="user-add" size="24" color="var(--white)" />
                         </AppButton>
                     </teleport>
                     <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
@@ -913,26 +908,25 @@ onBeforeUnmount(() => {
                             </span>
                         </AppButton>
                     </teleport>
-                    <div class="f g6 fw students-filter-panel__grid" v-if="isFilterOpen">
+                    <div v-if="isFilterOpen" class="f faic g6 fw students-mobile-filter-panel w-100">
+                        <AppSelect
+                            :model-value="sortColumn || ''"
+                            :options="mobileSortOptions"
+                            placeholder="Сортировка"
+                            compact
+                            class="f-g-1 min-w-0"
+                            @update:model-value="sortBy" :searchable="false" />
                         <AppButton
-                            v-for="opt in studentSortOptions"
-                            :key="opt.key"
-                            :variant="sortColumn === opt.key ? 'primary' : 'outline'"
-                            class="students-sort-btn f faic fjcc g6 f-g-1"
-                            @click="sortBy(opt.key)"
+                            v-if="sortColumn || searchQuery"
+                            type="button"
+                            variant="secondary"
+                            icon-only
+                            title="Сбросить фильтры"
+                            aria-label="Сбросить фильтры"
+                            hint-u="Сбросить фильтры"
+                            @click="resetFilters"
                         >
-                            <AppIcon :name="opt.icon" size="15" />
-                            <span>{{ opt.label }}</span>
-                            <AppIcon
-                                name="arrow-down"
-                                size="13"
-                                class="students-sort-btn__dir"
-                                :class="{
-                                    'students-sort-btn__dir--active': sortColumn === opt.key,
-                                    'rotate-180':
-                                        sortColumn === opt.key && sortDirections[opt.key] === 'asc'
-                                }"
-                            />
+                            <AppIcon name="reset-icon" size="18" />
                         </AppButton>
                     </div>
                 </div>
@@ -957,6 +951,7 @@ onBeforeUnmount(() => {
                             class="dropdown__button w-100 h-44 g6 f faic fjcsb"
                         >
                             <AppCheckbox
+                                v-if="showMobileSelection"
                                 :model-value="studentSelection.isSelected(student)"
                                 :id="`student-mobile-${student.id}`"
                                 class="student-selection-check"
@@ -1229,7 +1224,7 @@ onBeforeUnmount(() => {
 
 .group .scroll__dropdown {
     overflow-y: auto;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .group .width__auto {
@@ -1240,10 +1235,19 @@ onBeforeUnmount(() => {
     display: none;
 }
 
+.students__view .mobile__group__dropdown .dropdown__button {
+    box-shadow: none;
+}
+
+.students-mobile-filter-panel {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
 .students-filter-panel {
     flex-shrink: 0;
-    padding: 10px var(--padding-12);
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1264,8 +1268,8 @@ onBeforeUnmount(() => {
     flex: 1 1 140px;
     min-height: 38px !important;
     height: auto !important;
-    padding: var(--padding-6) 10px !important;
-    border-radius: var(--border-radius-20) !important;
+    padding: var(--padding-6) var(--padding-10) !important;
+    border-radius: var(--ui-radius) !important;
     font-size: var(--font-size-10) !important;
     line-height: 1.15;
     white-space: normal;
@@ -1350,11 +1354,11 @@ onBeforeUnmount(() => {
     .group .max__height__scroll {
         height: 100%;
         min-height: 0;
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
     }
 
     .group.full__screen {
-        height: 100dvh !important;
+        height: calc(100dvh / var(--ui-scale, 1)) !important;
     }
 
     .group .dropdown__menu__iteam:nth-last-child(2) {
@@ -1362,7 +1366,7 @@ onBeforeUnmount(() => {
     }
 
     .group .dropdown__menu__iteam {
-        border-radius: var(--border-radius-0);
+        border-radius: 0;
         box-shadow: 0 1px 0 0 var(--white__gray);
     }
 }
@@ -1385,9 +1389,92 @@ onBeforeUnmount(() => {
 .online-indicator-dot {
     width: 8px;
     height: 8px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--green);
     box-shadow: 0 0 8px var(--green);
     flex-shrink: 0;
 }
+
+.student-card-section {
+    box-shadow: 0 0 0 1px var(--main-color);
+    border-radius: var(--ui-radius);
+    overflow: hidden;
+    padding: 0 var(--padding-6);
+}
+
+.student-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--padding-12) var(--padding-12);
+    min-height: 44px;
+    gap: var(--gap-6);
+}
+
+.student-card-col {
+    padding: var(--padding-12) var(--padding-12);
+}
+
+.student-card-divider {
+    height: 1px;
+    background-color: var(--interactive-color);
+    margin: 0 10px;
+}
+
+.student-card-label {
+    color: var(--blue__white);
+    font-size: var(--font-size-14);
+    flex-shrink: 0;
+}
+
+.student-card-value {
+    color: var(--blue__white);
+    font-size: var(--font-size-14);
+    text-align: right;
+    word-break: break-word;
+}
+
+.student-card-empty {
+    opacity: 0.4;
+}
+
+.student-card-phone {
+    color: var(--text-on-accent) !important;
+    font-weight: 500;
+    text-decoration: none;
+    background-color: var(--interactive-color);
+    border-radius: var(--ui-radius);
+    padding: var(--padding-6) var(--padding-6);
+}
+
+.student-status-active {
+    color: var(--status-success) !important;
+    font-weight: 600;
+}
+
+.student-status-inactive {
+    color: var(--status-danger) !important;
+    font-weight: 600;
+}
+
+.student-btn-info,
+.student-btn-edit,
+.student-btn-delete {
+    height: 46px;
+    letter-spacing: 0.5px !important;
+    text-transform: none !important;
+    transition: opacity var(--motion-duration-standard);
+}
+
+.student-btn-info {
+    flex-shrink: 0;
+}
+
+.student-btn-info:hover,
+.student-btn-edit:hover,
+.student-btn-delete:hover {
+    opacity: 0.85;
+}
+
+
 </style>

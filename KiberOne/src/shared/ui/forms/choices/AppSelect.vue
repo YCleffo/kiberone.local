@@ -1,5 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { getUiScale } from '@/shared/lib/uiScale.js'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const props = defineProps({
     modelValue: {
@@ -129,10 +131,30 @@ const props = defineProps({
     wrapperClass: {
         type: [String, Array, Object],
         default: ''
+    },
+    compact: {
+        type: Boolean,
+        default: false
+    },
+    showBack: {
+        type: Boolean,
+        default: false
+    },
+    backLabel: {
+        type: String,
+        default: 'Назад'
     }
 })
 
-const emit = defineEmits(['update:modelValue', 'change', 'open', 'close', 'search', 'create-tag'])
+const emit = defineEmits([
+    'update:modelValue',
+    'change',
+    'open',
+    'close',
+    'search',
+    'create-tag',
+    'back'
+])
 
 const baseId = useId()
 const effectivePlaceholder = computed(() => {
@@ -405,22 +427,35 @@ function updateDropdownPosition() {
     const dropdown = dropdownRef.value
     if (!(trigger instanceof HTMLElement) || !(dropdown instanceof HTMLElement)) return
 
+    const zoom = getUiScale()
     const triggerRect = trigger.getBoundingClientRect()
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight
+    const triggerLeft = triggerRect.left / zoom
+    const triggerTop = triggerRect.top / zoom
+    const triggerBottom = triggerRect.bottom / zoom
+    const triggerWidth = triggerRect.width / zoom
+    const viewportWidth = (window.innerWidth || document.documentElement.clientWidth) / zoom
+    const viewportHeight = (window.innerHeight || document.documentElement.clientHeight) / zoom
     const gap = 8
     const offset = Math.max(0, Math.floor(Number(props.dropdownOffset || 0)))
-    const dropdownHeight = Math.max(42, Math.ceil(dropdown.getBoundingClientRect().height || 0))
-    const width = Math.max(Math.ceil(triggerRect.width), Math.ceil(Number(props.minWidth || 0)))
-    const left = clamp(Math.ceil(triggerRect.left), gap, Math.max(gap, viewportWidth - width - gap))
-    const spaceBelow = viewportHeight - triggerRect.bottom - gap
-    const spaceAbove = triggerRect.top - gap
+    const dropdownHeight = Math.max(
+        42,
+        Math.ceil((dropdown.getBoundingClientRect().height || 0) / zoom)
+    )
+    const width = props.compact
+        ? Math.max(Math.ceil(triggerWidth), 240)
+        : Math.max(Math.ceil(triggerWidth), Math.ceil(Number(props.minWidth || 0)))
+    const alignedLeft = props.compact
+        ? triggerRect.right / zoom - width
+        : triggerLeft
+    const left = clamp(Math.ceil(alignedLeft), gap, Math.max(gap, viewportWidth - width - gap))
+    const spaceBelow = viewportHeight - triggerBottom - gap
+    const spaceAbove = triggerTop - gap
     const placeAbove =
         props.openUp ||
         (!props.openUp && spaceBelow < Math.min(220, dropdownHeight) && spaceAbove > spaceBelow)
     let top = placeAbove
-        ? Math.floor(triggerRect.top - dropdownHeight - offset)
-        : Math.floor(triggerRect.bottom + offset)
+        ? Math.floor(triggerTop - dropdownHeight - offset)
+        : Math.floor(triggerBottom + offset)
     if (top + dropdownHeight > viewportHeight - gap) {
         top = Math.max(gap, viewportHeight - dropdownHeight - gap)
     }
@@ -747,6 +782,11 @@ function onTriggerKeydown(event) {
     }
 }
 
+function handleBack() {
+    closeDropdown()
+    emit('back')
+}
+
 function onDocumentPointerDown(event) {
     if (!isOpen.value) return
     const target = event?.target
@@ -887,7 +927,8 @@ defineExpose({
                 {
                     'is-open': isOpen,
                     'is-disabled': disabled,
-                    'is-multiple': multiple
+                    'is-multiple': multiple,
+                    'is-compact': compact
                 }
             ]"
         >
@@ -915,7 +956,16 @@ defineExpose({
                 class="app-select-trigger"
                 role="combobox"
                 :tabindex="disabled ? -1 : 0"
-                :aria-label="ariaLabel || effectivePlaceholder || 'Выбор'"
+                :aria-label="
+                    ariaLabel ||
+                    (compact
+                        ? singleSelectedOption?.label || effectivePlaceholder
+                        : effectivePlaceholder) ||
+                    'Р’С‹Р±РѕСЂ'
+                "
+                :title="
+                    compact ? singleSelectedOption?.label || effectivePlaceholder : undefined
+                "
                 :aria-expanded="isOpen ? 'true' : 'false'"
                 :aria-controls="listboxId"
                 :aria-haspopup="'listbox'"
@@ -928,7 +978,11 @@ defineExpose({
                 @pointerenter="onRootPointerEnter"
                 @pointerleave="onRootPointerLeave"
             >
-                <span v-if="multiple" class="app-select-values">
+                <span v-if="compact" class="app-select-compact-icon">
+                    <AppIcon name="list" :size="20" color="currentColor" />
+                </span>
+
+                <span v-else-if="multiple" class="app-select-values">
                     <template v-if="selectedOptions.length">
                         <span
                             v-for="(option, index) in selectedOptions"
@@ -971,7 +1025,7 @@ defineExpose({
 
                 <span class="app-select-actions">
                     <AppButton
-                        v-if="clearable && hasSelection && !disabled"
+                        v-if="!compact && clearable && hasSelection && !disabled"
                         type="button"
                         class="app-select-clear"
                         @click.stop="clearSelection"
@@ -1029,6 +1083,22 @@ defineExpose({
                             :aria-labelledby="selectId"
                             :aria-multiselectable="multiple ? 'true' : undefined"
                         >
+                            <li
+                                v-if="showBack"
+                                class="app-select-option app-select-option--back"
+                                role="option"
+                                aria-selected="false"
+                                @mousedown.prevent
+                                @click.stop="handleBack"
+                            >
+                                <AppIcon
+                                    name="arrow-down"
+                                    :size="18"
+                                    color="currentColor"
+                                    style="transform: rotate(90deg)"
+                                />
+                                <span>{{ backLabel }}</span>
+                            </li>
                             <li v-if="asyncLoading" class="app-select-message">
                                 <slot name="loading">{{ loadingText }}</slot>
                             </li>
@@ -1129,7 +1199,7 @@ defineExpose({
 }
 
 .select-header {
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
     padding: 0 var(--padding-12);
     box-shadow: 0 0 0 2px var(--blue__white) inset;
@@ -1170,7 +1240,7 @@ defineExpose({
     padding: var(--padding-6);
     text-align: left;
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 2px 8px 0 var(--black-mutted-4);
     z-index: 10;
 }
@@ -1185,7 +1255,7 @@ defineExpose({
     font-size: 15px;
     line-height: 1.2;
     color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     transition: all var(--app-transition-speed);
     white-space: normal;
@@ -1247,7 +1317,7 @@ defineExpose({
     max-height: 240px;
     margin: 4px 0;
     padding: var(--padding-6);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     gap: var(--gap-6);
     box-shadow: 0 8px 32px var(--black-mutted-3);
 }
@@ -1255,7 +1325,7 @@ defineExpose({
 .attendance-trainer-dropdown .select-option {
     min-height: 36px;
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
 }
 
 /* ==========================================================================
@@ -1282,6 +1352,38 @@ defineExpose({
     -webkit-user-select: none;
 }
 
+.app-select.is-compact {
+    width: auto;
+}
+
+.app-select-compact-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.app-select.is-compact .app-select-trigger {
+    width: auto;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 var(--padding-12);
+    justify-content: center;
+    gap: var(--gap-6);
+}
+
+.app-select.is-compact .app-select-actions {
+    gap: 0;
+}
+
+.app-select-option--back {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-12);
+    font-weight: 700;
+    box-shadow: 0 -1px 0 0 var(--blue__white-mutted-2) inset;
+}
+
 .app-select-trigger {
     min-height: 55px;
     height: 55px;
@@ -1290,7 +1392,7 @@ defineExpose({
     align-items: center;
     justify-content: space-between;
     gap: var(--gap-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 0 2px var(--blue__white) inset;
     background: var(--transparent);
     color: var(--blue__white);
@@ -1361,7 +1463,7 @@ defineExpose({
     position: fixed;
     z-index: 2147483200;
     overflow: hidden;
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--ui-radius);
     background: var(--main-color);
     color: var(--white);
     box-shadow: 0 8px 32px var(--black-mutted-3);
@@ -1377,7 +1479,7 @@ defineExpose({
     width: 100%;
     height: 36px;
     padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     outline: none;
     background: var(--white-mutted-15);
     color: var(--white);
@@ -1399,7 +1501,7 @@ defineExpose({
 .app-select-message {
     position: relative;
     padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     font-size: 14px;
     color: var(--white);
     cursor: pointer;

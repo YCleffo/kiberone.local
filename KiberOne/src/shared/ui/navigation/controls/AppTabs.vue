@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     modelValue: {
@@ -93,7 +94,7 @@ const selectTab = (item, index) => {
         role="tablist"
         :aria-label="ariaLabel"
     >
-        <button
+        <AppButton
             v-for="(item, index) in normalizedItems"
             :key="item.value ?? index"
             type="button"
@@ -142,7 +143,7 @@ const selectTab = (item, index) => {
                     </AppBadge>
                 </slot>
             </slot>
-        </button>
+        </AppButton>
     </nav>
 </template>
 
@@ -173,9 +174,9 @@ const selectTab = (item, index) => {
 
 .app-tabs__item {
     min-height: 40px;
-    padding: 0 14px;
+    padding: 0 var(--padding-14);
     border: none;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     color: var(--interactive-color);
@@ -190,10 +191,6 @@ const selectTab = (item, index) => {
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.app-tabs__item:hover {
-    background-color: var(--main-color-mutted-1);
 }
 
 .app-tabs__item--active,
@@ -226,13 +223,60 @@ const selectTab = (item, index) => {
 
 .app-tabs--sm .app-tabs__item {
     min-height: 34px;
-    padding: 0 10px;
+    padding: 0 var(--padding-10);
     font-size: 11px;
 }
 
 .app-tabs--lg .app-tabs__item {
     min-height: 46px;
-    padding: 0 18px;
+    padding: 0 var(--padding-18);
     font-size: 13px;
+}
+
+.app-tabs--pills {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: var(--padding-3);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+}
+
+.app-tabs--pills .app-tabs__item {
+    min-height: 34px;
+    padding: 0 var(--padding-14);
+    border-radius: var(--ui-radius);
+    background-color: var(--transparent);
+    box-shadow: none;
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.app-tabs--pills .app-tabs__item--active,
+.app-tabs--pills .app-tabs__item.active {
+    background-color: var(--accent-color);
+    color: var(--text-on-accent);
+    box-shadow: none;
+}
+
+.app-tabs--pills .app-tabs__item--active:hover,
+.app-tabs--pills .app-tabs__item.active:hover {
+    background-color: var(--accent-color);
+}
+
+.app-tabs--pills .app-tabs__badge {
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: none;
+}
+
+.app-tabs--pills.app-tabs--sm .app-tabs__item {
+    min-height: 28px;
+    padding: 0 var(--padding-10);
+    font-size: var(--font-size-12);
 }
 </style>

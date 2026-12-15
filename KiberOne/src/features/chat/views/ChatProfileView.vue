@@ -276,7 +276,7 @@ onMounted(loadProfile)
 .chat-profile-card,
 .chat-profile-state {
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30, 30px);
+    border-radius: var(--ui-radius);
 }
 
 .chat-profile-top {
@@ -293,7 +293,7 @@ onMounted(loadProfile)
     position: relative;
     width: 142px;
     height: 142px;
-    border-radius: var(--border-radius-50, 999px);
+    border-radius: 100%;
     background: var(--surface-raised);
     color: var(--blue__white);
     box-shadow:
@@ -305,7 +305,7 @@ onMounted(loadProfile)
 .chat-profile-avatar :deep(.chat-profile-avatar-img) {
     width: 128px;
     height: 128px;
-    border-radius: var(--border-radius-50, 999px);
+    border-radius: 100%;
     object-fit: cover;
 }
 
@@ -321,7 +321,7 @@ onMounted(loadProfile)
     bottom: 12px;
     width: 22px;
     height: 22px;
-    border-radius: var(--border-radius-50, 999px);
+    border-radius: 100%;
     background: var(--gray);
     box-shadow: inset 0 0 0 4px var(--white);
 }
@@ -339,7 +339,7 @@ onMounted(loadProfile)
 }
 
 .chat-profile-title h1 {
-    font-size: clamp(28px, 4vw, 46px);
+    font-size: clamp(28px, calc(4vw / var(--ui-scale, 1)), 46px);
     font-weight: 600;
 }
 
@@ -360,7 +360,7 @@ onMounted(loadProfile)
 .chat-profile-info-row {
     min-height: 52px;
     padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-16, 16px);
+    border-radius: var(--ui-radius);
     background: var(--white-mutted-1);
 }
 

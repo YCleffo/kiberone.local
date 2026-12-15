@@ -184,8 +184,8 @@ const handleLinkClick = () => {
 .history-item {
     width: 100%;
     min-height: 64px;
-    padding: 10px 12px;
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
@@ -224,7 +224,7 @@ const handleLinkClick = () => {
 .history-item__icon {
     width: 36px;
     height: 36px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--main-color-mutted-1);
     color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
@@ -272,10 +272,10 @@ const handleLinkClick = () => {
 
 @media (max-width: 768px) {
     .history-item {
-        padding: 10px 12px;
+        padding: var(--padding-10) var(--padding-12);
         gap: 8px;
         align-items: center;
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .history-item__main {

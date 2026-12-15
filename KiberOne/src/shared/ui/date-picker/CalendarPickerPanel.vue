@@ -220,7 +220,7 @@ defineEmits([
     padding: 0 var(--padding-24);
     background-color: var(--interactive-color);
     color: var(--white);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     cursor: pointer;
     transition: all var(--app-transition-speed);
 }
@@ -235,7 +235,7 @@ defineEmits([
 
 .date-picker-dropdown.dropdown__open .dropdown__button,
 .date-picker-dropdown .dropdown__button.active {
-    border-radius: var(--border-upper-radius-30);
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     box-shadow: 0 -1px 0 0 var(--white) inset;
 }
 
@@ -269,7 +269,7 @@ defineEmits([
 .calendar-picker-panel > .header .month-btn,
 .calendar-picker-panel > .header .year-btn {
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--white-mutted-2);
     color: var(--white);
     cursor: pointer;
@@ -288,7 +288,7 @@ defineEmits([
 .calendar-picker-panel > .header .next__btn {
     width: 36px;
     height: 36px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--white-mutted-2);
     cursor: pointer;
     transition: background-color var(--app-transition-speed);
@@ -367,7 +367,7 @@ defineEmits([
     justify-content: center;
     height: 60px;
     background: var(--main-color-mutted-7);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     color: var(--white);
     font-size: 16px;
     cursor: pointer;
@@ -418,7 +418,7 @@ defineEmits([
 }
 
 .date-picker-dropdown .calendar-grid .day .day__cell {
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-in-out),
         border-radius var(--app-transition-speed) var(--motion-ease-in-out);
@@ -446,7 +446,7 @@ defineEmits([
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     box-shadow: 0 0 0 0 var(--white);
     transition: box-shadow var(--app-transition-speed) var(--motion-ease-in-out);
     pointer-events: none;
@@ -468,7 +468,7 @@ defineEmits([
     gap: var(--gap-12);
     position: relative;
     background-color: var(--red);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 0 2px var(--white) inset;
 }
 
@@ -505,7 +505,7 @@ defineEmits([
     .calendar-picker-panel > .header .year-btn {
         font-size: 14px;
         padding: var(--padding-4) var(--padding-10);
-        border-radius: var(--border-radius-12);
+        border-radius: var(--ui-radius);
     }
 
     .calendar-picker-panel > .header .prev__btn,
@@ -524,7 +524,7 @@ defineEmits([
     .year-cell {
         height: 38px;
         font-size: 13px;
-        border-radius: var(--border-radius-12);
+        border-radius: var(--ui-radius);
     }
 
     .date-picker-dropdown .calendar-grid.days {

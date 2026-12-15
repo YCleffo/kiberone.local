@@ -10,6 +10,7 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     mode: {
@@ -232,7 +233,7 @@ const close = () => {
 </script>
 
 <template>
-    <form class="f fdc g16 p-8" @submit.prevent="submit">
+    <AppForm class="f fdc g16 p-8" @submit="submit">
         <div class="f fdc g16">
             <div class="f fdc g8">
                 <span>Начало занятия</span>
@@ -319,12 +320,12 @@ const close = () => {
                 Закрыть
             </AppButton>
         </div>
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>
 .p-8 {
-    padding: var(--padding-8, 8px);
+    padding: var(--padding-8);
 }
 
 .lesson-preserve-note {

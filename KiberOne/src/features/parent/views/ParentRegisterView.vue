@@ -7,6 +7,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const errorModalStore = useErrorModalStore()
 
@@ -235,7 +236,7 @@ const handleRegister = async () => {
             </AppButton>
         </div>
 
-        <form v-else @submit.prevent="handleRegister" class="parent-register-card f fdc g24 w-100">
+        <AppForm v-else @submit="handleRegister" class="parent-register-card f fdc g24 w-100">
             <div class="f fdc g6">
                 <h2>Регистрация родителя</h2>
                 <p class="parent-register-subtitle">
@@ -424,7 +425,7 @@ const handleRegister = async () => {
                     class="parent-field"
                 />
 
-                <input
+                <AppInput
                     id="parent-honeypot-website"
                     v-model="website"
                     name="website"
@@ -447,7 +448,7 @@ const handleRegister = async () => {
             <AppButton to="/login" variant="danger" class="f faic fjcc w-100"
                 >Уже есть аккаунт? Войти
             </AppButton>
-        </form>
+        </AppForm>
     </div>
 </template>
 
@@ -465,7 +466,7 @@ const handleRegister = async () => {
 }
 
 .parent-register-page {
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--ui-scale, 1));
     padding: var(--padding-24);
 }
 
@@ -475,7 +476,7 @@ const handleRegister = async () => {
     box-shadow: 0 12px 28px var(--black-mutted-1);
     max-width: 620px;
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     text-align: center;
 }
 
@@ -502,7 +503,7 @@ const handleRegister = async () => {
 .parent-register-icon {
     width: 88px;
     height: 88px;
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     background: var(--parent-surface-soft);
     color: var(--parent-text);
 }
@@ -523,7 +524,7 @@ const handleRegister = async () => {
 
 .parent-link-section {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--parent-surface-soft);
 }
 
@@ -536,7 +537,7 @@ const handleRegister = async () => {
 
 .parent-captcha-section {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--parent-surface-soft);
 }
 
@@ -574,7 +575,7 @@ const handleRegister = async () => {
 
 .parent-student-item {
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     background: var(--parent-surface);
     color: var(--parent-text);
     transition:
@@ -591,7 +592,7 @@ const handleRegister = async () => {
 .parent-selected-student {
     color: var(--parent-text-muted);
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     background: var(--parent-surface);
     font-size: var(--font-size-14);
 }
@@ -603,7 +604,7 @@ const handleRegister = async () => {
 
     .parent-register-page .parent-register-card {
         padding: var(--padding-24);
-        border-radius: var(--border-radius-20);
+        border-radius: var(--ui-radius);
     }
 }
 </style>

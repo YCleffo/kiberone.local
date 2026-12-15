@@ -250,7 +250,7 @@ defineExpose({
     color: var(--text-primary);
     background-color: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--border-control);
-    border-radius: var(--control-radius);
+    border-radius: var(--ui-radius);
     overflow: hidden;
 }
 
@@ -375,7 +375,7 @@ defineExpose({
 
 .eye-btn:focus-visible {
     outline-offset: -4px;
-    border-radius: var(--control-radius);
+    border-radius: var(--ui-radius);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -414,7 +414,7 @@ defineExpose({
     display: flex;
     align-items: center;
     box-shadow: 0 0 0 2px var(--main-color) inset;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     min-height: 55px;
     padding: 0 var(--padding-24);
     overflow: hidden;
@@ -457,7 +457,7 @@ defineExpose({
     height: 100%;
     outline: none;
     resize: none;
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
 }
 
 .form
@@ -485,7 +485,7 @@ defineExpose({
     resize: none;
     outline: none;
     color: var(--blue__white);
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     box-shadow: 0 0 0 2px var(--blue__white) inset;
     background-color: var(--surface-primary);
     background-image: repeating-linear-gradient(

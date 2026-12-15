@@ -23,9 +23,6 @@ const isLoading = ref(false)
 const selectedGroup = ref(props.group || props.groups[0] || null)
 
 const groupId = computed(() => Number(selectedGroup.value?.group_id ?? selectedGroup.value?.id))
-const groupName = computed(
-    () => selectedGroup.value?.group_name || selectedGroup.value?.name || 'Мои группы'
-)
 const groupTeacher = computed(
     () =>
         selectedGroup.value?.admin_name ||
@@ -93,17 +90,10 @@ onMounted(async () => {
                 {{ item.group_name || item.name }}
             </AppButton>
         </div>
-        <AppModalHeader
-            :title="groupName"
-            :subtitle="
-                groupTeacher
-                    ? `${members.length} учеников · преподаватель ${groupTeacher}`
-                    : `${members.length} учеников`
-            "
-            :show-close="false"
-            :sticky="false"
-            header-class="p-0 mb-3 bg-transparent"
-        />
+        <div class="profile-group-summary f faic g6">
+            <span>{{ members.length }} учеников</span>
+            <span v-if="groupTeacher">· преподаватель {{ groupTeacher }}</span>
+        </div>
 
         <AppSearchBar
             id="profile-group-student-search"
@@ -157,20 +147,29 @@ onMounted(async () => {
 }
 
 .profile-group-switcher {
-    max-width: 100%;
-    overflow-x: auto;
-    padding-bottom: var(--padding-6);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    width: 100%;
+    gap: var(--gap-6);
 }
 
 .profile-group-switch-btn {
-    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+.profile-group-summary {
+    flex-wrap: wrap;
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-13);
+    font-weight: 600;
 }
 
 .profile-group-search {
     width: 100%;
     min-height: var(--control-height-medium);
     padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
@@ -189,14 +188,14 @@ onMounted(async () => {
     min-width: 34px;
     min-height: 30px;
     padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--main-color);
     color: var(--white);
     font-size: var(--font-size-11);
 }
 
 .profile-group-list {
-    max-height: min(520px, 58dvh);
+    max-height: min(520px, calc(58dvh / var(--ui-scale, 1)));
     overflow: auto;
 }
 
@@ -204,7 +203,7 @@ onMounted(async () => {
     min-width: 0;
     min-height: 68px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
@@ -213,7 +212,7 @@ onMounted(async () => {
     width: var(--control-height-small);
     height: var(--control-height-small);
     flex: 0 0 var(--control-height-small);
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     background: var(--main-color-mutted-1);
     color: var(--blue__white);
     font-size: var(--font-size-11);
@@ -240,7 +239,7 @@ onMounted(async () => {
 
 .profile-group-empty {
     min-height: 120px;
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
     color: var(--blue__white-mutted-7);
 }

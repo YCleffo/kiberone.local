@@ -14,6 +14,41 @@ import {
 } from '@/features/settings/lib/systemAudio.js'
 import { syncHapticsEnabled, syncHapticAudioEnabled } from '@/shared/lib/directives/vVibrate.js'
 
+const UI_SHAPE_BASE_PX = 12
+const UI_SHAPE_MIN_PX = 0
+const UI_SHAPE_MAX_PX = 24
+const UI_SCALE_MIN = 75
+const UI_SCALE_MAX = 125
+const UI_SCALE_DEFAULT = 100
+const LEGACY_UI_SHAPE_SCALE_KEY = 'uiShapeScale'
+
+const normalizeUiShapePx = (value, fallback = UI_SHAPE_BASE_PX) => {
+    const numeric = Number(value)
+    if (!Number.isFinite(numeric)) return fallback
+    return Math.min(UI_SHAPE_MAX_PX, Math.max(UI_SHAPE_MIN_PX, Math.round(numeric)))
+}
+
+const migrateLegacyUiShapeScale = (scale) => {
+    const numeric = Number(scale)
+    if (!Number.isFinite(numeric)) return null
+    const clamped = Math.min(200, Math.max(0, numeric))
+    return normalizeUiShapePx((UI_SHAPE_BASE_PX * clamped) / 100)
+}
+
+const normalizeUiScale = (value, fallback = UI_SCALE_DEFAULT) => {
+    const numeric = Number(value)
+    if (!Number.isFinite(numeric)) return fallback
+    return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, Math.round(numeric)))
+}
+
+const parseStoredSetting = (raw) => {
+    try {
+        return JSON.parse(raw)
+    } catch {
+        return raw
+    }
+}
+
 const safeLocalStorageSet = (key, value) => {
     try {
         localStorage.setItem(key, value)
@@ -84,7 +119,8 @@ const LOCAL_SETTING_KEYS = [
     'bgRefractionFalloff',
     'bgRefractionSmooth',
     'itemsPerPage',
-    'itemsPerPage'
+    'uiRadius',
+    'uiScale'
 ]
 
 const DATABASE_SETTING_KEYS = LOCAL_SETTING_KEYS.filter((key) => key !== 'isHeadersControlsMobile')
@@ -134,6 +170,8 @@ export const useModalStore = defineStore('modalStore', {
         trainerColumn: true,
 
         transitionSpeed: 'normal',
+        uiRadius: UI_SHAPE_BASE_PX,
+        uiScale: UI_SCALE_DEFAULT,
 
         params: {},
         onBeforeCloseStack: [],
@@ -506,6 +544,48 @@ export const useModalStore = defineStore('modalStore', {
             })
         },
 
+        applyUiRadius(radius = this.uiRadius) {
+            const safe = normalizeUiShapePx(radius)
+            if (typeof document !== 'undefined') {
+                document.documentElement.style.setProperty('--ui-radius', `${safe}px`)
+            }
+        },
+
+        applyUiScale(scale = this.uiScale) {
+            const safe = normalizeUiScale(scale)
+            if (typeof document !== 'undefined') {
+                const factor = Math.round((safe / 100) * 1000) / 1000
+                document.documentElement.style.setProperty('--ui-scale', String(factor))
+            }
+        },
+
+        applyUiShapeSettings(radius = this.uiRadius, scale = this.uiScale) {
+            this.applyUiRadius(radius)
+            this.applyUiScale(scale)
+        },
+
+        setUiRadius(radius) {
+            const safe = normalizeUiShapePx(radius)
+            return this.setAndPersistSetting('uiRadius', safe, {
+                apply: (value) => this.applyUiRadius(value)
+            })
+        },
+
+        setUiScale(scale) {
+            const safe = normalizeUiScale(scale)
+            return this.setAndPersistSetting('uiScale', safe, {
+                apply: (value) => this.applyUiScale(value)
+            })
+        },
+
+        resetUiShapeSettings() {
+            this.uiRadius = UI_SHAPE_BASE_PX
+            this.uiScale = UI_SCALE_DEFAULT
+            this.applyUiShapeSettings()
+            this.saveStateToLocalStorage()
+            this.syncWithDatabase()
+        },
+
         playNotificationSound() {
             if (!this.isNotificationSoundEnabled) return
 
@@ -574,11 +654,23 @@ export const useModalStore = defineStore('modalStore', {
                 }
             }
 
+            const hasRadiusSetting = Object.prototype.hasOwnProperty.call(settings, 'uiRadius')
+            const legacyPx =
+                settings[LEGACY_UI_SHAPE_SCALE_KEY] !== undefined
+                    ? migrateLegacyUiShapeScale(settings[LEGACY_UI_SHAPE_SCALE_KEY])
+                    : null
+
+            if (!hasRadiusSetting && legacyPx !== null) {
+                this.uiRadius = legacyPx
+            }
+
             DATABASE_SETTING_KEYS.forEach((key) => {
                 if (Object.prototype.hasOwnProperty.call(settings, key)) {
                     this[key] = settings[key]
                 }
             })
+            this.uiRadius = normalizeUiShapePx(this.uiRadius)
+            this.uiScale = normalizeUiScale(this.uiScale)
 
             syncSystemSoundsEnabled(this.isNotificationSoundEnabled === true)
             if (typeof this.isHapticsEnabled === 'boolean') {
@@ -596,6 +688,7 @@ export const useModalStore = defineStore('modalStore', {
             if (settings.transitionSpeed) {
                 this.applyTransitionSpeed(settings.transitionSpeed)
             }
+            this.applyUiShapeSettings()
         },
 
         openDatepicker() {
@@ -658,16 +751,25 @@ export const useModalStore = defineStore('modalStore', {
         },
 
         loadStateFromLocalStorage() {
+            const hasSavedRadius = safeLocalStorageGet('uiRadius') !== null
             LOCAL_SETTING_KEYS.forEach((key) => {
                 const saved = safeLocalStorageGet(key)
                 if (saved !== null) {
-                    try {
-                        this[key] = JSON.parse(saved)
-                    } catch {
-                        this[key] = saved
-                    }
+                    this[key] = parseStoredSetting(saved)
                 }
             })
+
+            const legacyScaleSaved = safeLocalStorageGet(LEGACY_UI_SHAPE_SCALE_KEY)
+            const legacyPx =
+                legacyScaleSaved !== null
+                    ? migrateLegacyUiShapeScale(parseStoredSetting(legacyScaleSaved))
+                    : null
+
+            if (!hasSavedRadius && legacyPx !== null) {
+                this.uiRadius = legacyPx
+            }
+            this.uiRadius = normalizeUiShapePx(this.uiRadius)
+            this.uiScale = normalizeUiScale(this.uiScale)
 
             if (migrateNotificationSoundDefaults()) {
                 this.isNotificationSoundEnabled = false
@@ -682,6 +784,7 @@ export const useModalStore = defineStore('modalStore', {
                 syncHapticAudioEnabled(this.isHapticAudioEnabled)
             }
             this.applyTransitionSpeed(this.transitionSpeed || 'normal')
+            this.applyUiShapeSettings()
         },
 
         resetBackgroundSettings() {
@@ -720,6 +823,9 @@ export const useModalStore = defineStore('modalStore', {
             this.bgRefractionFalloff = 1.5
             this.bgRefractionSmooth = 0.03
             this.itemsPerPage = 100
+            this.uiRadius = UI_SHAPE_BASE_PX
+            this.uiScale = UI_SCALE_DEFAULT
+            this.applyUiShapeSettings()
 
             this.saveStateToLocalStorage()
             this.syncWithDatabase()

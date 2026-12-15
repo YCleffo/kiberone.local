@@ -3,6 +3,7 @@ import { computed, ref, onMounted } from 'vue'
 import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const auditStore = useAuditLogStore()
 
@@ -295,7 +296,7 @@ onMounted(() => {
             <div class="activity-date-row f faic fjcsb g8 fw-w">
                 <div class="activity-date-pills f faic g6 fw-w">
                     <span class="activity-date-label">Период</span>
-                    <button
+                    <AppButton
                         v-for="pill in dateQuickFilters"
                         :key="pill.id"
                         type="button"
@@ -304,7 +305,7 @@ onMounted(() => {
                         @click="applyDateFilter(pill)"
                     >
                         {{ pill.label }}
-                    </button>
+                    </AppButton>
                 </div>
                 <span class="activity-total">
                     Всего записей: <strong>{{ auditStore.total }}</strong>
@@ -338,7 +339,7 @@ onMounted(() => {
 
                 <template v-else>
                     <div class="activity-table-header">
-                        <button
+                        <AppButton
                             v-for="column in activityColumns"
                             :key="column.key"
                             type="button"
@@ -363,7 +364,7 @@ onMounted(() => {
                                         : '↕'
                                 }}
                             </span>
-                        </button>
+                        </AppButton>
                         <span class="activity-th activity-th--static text-right">Детали</span>
                     </div>
 
@@ -620,8 +621,8 @@ onMounted(() => {
 
 .activity-toolbar {
     flex-shrink: 0;
-    padding: 10px var(--padding-12);
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -651,7 +652,7 @@ onMounted(() => {
     height: 40px !important;
     min-height: 40px !important;
     padding: 0 var(--padding-12) !important;
-    border-radius: var(--border-radius-20) !important;
+    border-radius: var(--ui-radius) !important;
     background: var(--surface-control) !important;
     color: var(--blue__white) !important;
     box-shadow: var(--shadow-outline-surface) !important;
@@ -687,9 +688,9 @@ onMounted(() => {
 
 .activity-date-pill {
     min-height: 30px;
-    padding: 0 10px;
+    padding: 0 var(--padding-10);
     border: none;
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
@@ -731,8 +732,8 @@ onMounted(() => {
     flex: 1 1 auto;
     min-height: 0;
     margin-top: 2px;
-    padding: 10px 10px 0;
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-10) var(--padding-10) 0;
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     overflow: hidden;
@@ -743,7 +744,7 @@ onMounted(() => {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0 var(--padding-6) 4px;
+    padding: 0 var(--padding-6) var(--padding-4);
     gap: 0;
     overscroll-behavior: contain;
 }
@@ -779,7 +780,7 @@ onMounted(() => {
     position: sticky;
     top: 0;
     z-index: 6;
-    padding: 10px 8px 8px;
+    padding: var(--padding-10) var(--padding-8) var(--padding-8);
     background-color: var(--surface-primary);
     box-shadow:
         inset 0 -1px 0 var(--blue__white-mutted-2),
@@ -842,7 +843,7 @@ onMounted(() => {
 .activity-row {
     margin: 0;
     padding: 0;
-    border-radius: var(--border-radius-0) !important;
+    border-radius: 0 !important;
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-2);
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
 }
@@ -857,7 +858,7 @@ onMounted(() => {
 }
 
 .activity-row-main {
-    padding: var(--padding-6) 8px;
+    padding: var(--padding-6) var(--padding-8);
     box-shadow: none;
 }
 
@@ -944,8 +945,8 @@ onMounted(() => {
 .subject-tag {
     display: inline-flex;
     max-width: 100%;
-    padding: 3px 8px;
-    border-radius: var(--border-radius-10);
+    padding: var(--padding-3) var(--padding-8);
+    border-radius: var(--ui-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white);
     font-size: var(--font-size-10);
@@ -963,11 +964,11 @@ onMounted(() => {
 }
 
 .activity-details-btn {
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
 }
 
 .activity-row-details {
-    padding: var(--padding-6) 8px 10px;
+    padding: var(--padding-6) var(--padding-8) var(--padding-10);
 }
 
 .details-grid {
@@ -978,8 +979,8 @@ onMounted(() => {
 
 .detail-card {
     min-width: 0;
-    padding: 10px var(--padding-12);
-    border-radius: var(--border-radius-16);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1013,7 +1014,7 @@ onMounted(() => {
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--gap-12);
-    padding: 5px 0;
+    padding: var(--padding-5) 0;
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
 
@@ -1059,18 +1060,18 @@ onMounted(() => {
 
 .activity-pagination {
     flex-shrink: 0;
-    padding: 8px var(--padding-12);
+    padding: var(--padding-8) var(--padding-12);
     box-shadow: inset 0 1px 0 var(--blue__white-mutted-2);
 }
 
 @media (min-width: 1041px) {
     .activity-table-header {
-        padding: 8px 10px;
+        padding: var(--padding-8) var(--padding-10);
         font-size: 10.5px;
     }
 
     .activity-row-main {
-        padding: var(--padding-6) 10px;
+        padding: var(--padding-6) var(--padding-10);
     }
 
     .time-main {
@@ -1092,7 +1093,7 @@ onMounted(() => {
     .activity-cell-action :deep(.app-badge),
     .activity-cell-result :deep(.app-badge) {
         min-height: 24px;
-        padding: 3px 10px;
+        padding: var(--padding-3) var(--padding-10);
         font-size: var(--font-size-11);
     }
 
@@ -1109,7 +1110,7 @@ onMounted(() => {
     }
 
     .subject-tag {
-        padding: 4px 9px;
+        padding: var(--padding-4) var(--padding-9);
         font-size: var(--font-size-11);
     }
 
@@ -1163,8 +1164,8 @@ onMounted(() => {
     }
 
     .activity-toolbar {
-        padding: 10px;
-        border-radius: var(--border-radius-24);
+        padding: var(--padding-10);
+        border-radius: var(--ui-radius);
     }
 
     .activity-search {
@@ -1183,8 +1184,8 @@ onMounted(() => {
     }
 
     .activity-panel {
-        padding: 8px 8px 0;
-        border-radius: var(--border-radius-24);
+        padding: var(--padding-8) var(--padding-8) 0;
+        border-radius: var(--ui-radius);
     }
 
     .activity-table-header {
@@ -1192,11 +1193,11 @@ onMounted(() => {
     }
 
     .activity-panel__scroll {
-        padding: 0 2px var(--padding-6);
+        padding: 0 var(--padding-2) var(--padding-6);
     }
 
     .activity-row {
-        padding: 10px 8px;
+        padding: var(--padding-10) var(--padding-8);
     }
 
     .activity-row-main {
@@ -1220,7 +1221,7 @@ onMounted(() => {
     }
 
     .activity-cell-summary {
-        padding-top: 2px;
+        padding-top: var(--padding-2);
     }
 
     .activity-cell-actions {

@@ -10,6 +10,7 @@ import TaskForm from '@/features/staff/forms/TaskForm.vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 
 const modalStore = useModalStore()
 const userStore = useUserStore()
@@ -113,20 +114,23 @@ const initDrag = (startX, startY, target, task) => {
         fullSnapshot
     }
 
+    const zoom = getUiScale()
     const rect = target.getBoundingClientRect()
+    const width = rect.width / zoom
+    const height = rect.height / zoom
     dragDimensions.value = {
-        width: rect.width,
-        height: rect.height
+        width,
+        height
     }
 
     dragOffset.value = {
-        x: rect.width / 2,
-        y: rect.height / 2
+        x: width / 2,
+        y: height / 2
     }
 
     dragPosition.value = {
-        x: startX - dragOffset.value.x,
-        y: startY - dragOffset.value.y
+        x: startX / zoom - dragOffset.value.x,
+        y: startY / zoom - dragOffset.value.y
     }
 
     targetX = dragPosition.value.x
@@ -394,15 +398,16 @@ const onDragMove = (event) => {
     if (event.type === 'touchmove' && event.cancelable) event.preventDefault()
 
     const { x: clientX, y: clientY } = getEventCoordinates(event)
+    const zoom = getUiScale()
 
     // Базовые координаты (целевые)
-    const tx = clientX - dragOffset.value.x
-    const ty = clientY - dragOffset.value.y
+    const tx = clientX / zoom - dragOffset.value.x
+    const ty = clientY / zoom - dragOffset.value.y
 
     // --- COLLISION & CLAMPING ---
     const margin = 15
-    const screenW = window.innerWidth
-    const screenH = window.innerHeight
+    const screenW = window.innerWidth / zoom
+    const screenH = window.innerHeight / zoom
 
     targetX = Math.max(margin, Math.min(tx, screenW - dragDimensions.value.width - margin))
     targetY = Math.max(margin, Math.min(ty, screenH - dragDimensions.value.height - margin))
@@ -951,9 +956,10 @@ const scrollToTimeCell = (hour) => {
     const cell = document.querySelector(`.time__cell[data-hour="${hour}"]`)
     if (!container || !cell) return
     isProgrammaticScroll = true
+    const zoom = getUiScale()
     const containerRect = container.getBoundingClientRect()
     const cellRect = cell.getBoundingClientRect()
-    const targetTop = container.scrollTop + (cellRect.top - containerRect.top) - 8
+    const targetTop = container.scrollTop + (cellRect.top - containerRect.top) / zoom - 8
     container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     clearTimeout(programmaticScrollTimer)
     programmaticScrollTimer = setTimeout(() => {
@@ -967,11 +973,13 @@ const scrollToDateColumn = (date) => {
     const container = document.querySelector('.event-calendar')
     const wrapper = document.querySelectorAll('.task__wraper')[index]
     if (!container || !wrapper) return
+    const zoom = getUiScale()
     const containerRect = container.getBoundingClientRect()
     const wrapperRect = wrapper.getBoundingClientRect()
     const timeCol =
         parseFloat(getComputedStyle(container).getPropertyValue('--cal-time-col-width')) || 0
-    const targetLeft = container.scrollLeft + (wrapperRect.left - containerRect.left) - timeCol - 6
+    const targetLeft =
+        container.scrollLeft + (wrapperRect.left - containerRect.left) / zoom - timeCol - 6
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
 }
 
@@ -985,23 +993,41 @@ const isToday = (date) => {
     )
 }
 
+const EMPTY_TASKS = []
+
+const tasksBySlot = computed(() => {
+    const map = new Map()
+    const filters = props.filterCriteria || []
+    const tasks = taskStore.tasks || []
+
+    for (const task of tasks) {
+        if (!task || !task.date) continue
+        const isTaskFiltered =
+            filters.length === 0 || filters.includes(task.direction)
+        if (!isTaskFiltered) continue
+
+        const taskDate = parseLocalDate(task.date)
+        if (!taskDate || Number.isNaN(taskDate.getTime())) continue
+        const taskHour = parseInt((task.time || '00:00').split(':')[0])
+        const key = `${taskDate.toDateString()}|${taskHour}`
+        const bucket = map.get(key)
+        if (bucket) {
+            bucket.push(task)
+        } else {
+            map.set(key, [task])
+        }
+    }
+
+    for (const bucket of map.values()) {
+        bucket.sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+    }
+
+    return map
+})
+
 const getTasksForDateAndHour = (date, hour) => {
-    return taskStore.tasks
-        .filter((task) => {
-            const isTaskFiltered =
-                props.filterCriteria.length === 0 || props.filterCriteria.includes(task.direction)
-
-            if (isTaskFiltered) {
-                if (!task || !task.date) return false
-                const taskDate = parseLocalDate(task.date)
-                const taskHour = parseInt((task.time || '00:00').split(':')[0])
-
-                return taskDate.toDateString() === date.toDateString() && taskHour === hour
-            }
-
-            return false
-        })
-        .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+    if (!date) return EMPTY_TASKS
+    return tasksBySlot.value.get(`${date.toDateString()}|${hour}`) || EMPTY_TASKS
 }
 
 const shouldShowPlaceholder = (date, hour) => {
@@ -1080,10 +1106,7 @@ const getCurrentTimeTarget = () => {
     const container = getCalendarContainer()
     if (!container) return null
 
-    const timeCells = document.querySelectorAll('.time__cell')
-    const currentHourElement = Array.from(timeCells).find((cell) =>
-        cell.textContent.trim().startsWith(currentHour.value.toString().padStart(2, '0'))
-    )
+    const currentHourElement = container.querySelector('.time__cell.current-hour')
 
     const currentDayIndex = new Date().getDay() === 0 ? 7 : new Date().getDay()
     const currentDateElement = document.querySelector(`.day__header:nth-child(${currentDayIndex})`)
@@ -1128,24 +1151,30 @@ const wakeFloatingActions = () => {
     )
 }
 
+let userScrollRaf = null
+
 const handleUserScroll = () => {
-    updateScrollShadows()
+    if (userScrollRaf !== null) return
+    userScrollRaf = requestAnimationFrame(() => {
+        userScrollRaf = null
+        updateScrollShadows()
 
-    if (isProgrammaticScroll) return
+        if (isProgrammaticScroll) return
 
-    const away = updateAwayFromCurrentTime()
+        const away = updateAwayFromCurrentTime()
 
-    if (away) {
-        if (!isResetButtonVisible.value) {
-            isResetButtonVisible.value = true
-            setFloatingActionsPinned(true)
+        if (away) {
+            if (!isResetButtonVisible.value) {
+                isResetButtonVisible.value = true
+                setFloatingActionsPinned(true)
+            }
+        } else {
+            if (isResetButtonVisible.value) {
+                isResetButtonVisible.value = false
+                setFloatingActionsPinned(false)
+            }
         }
-    } else {
-        if (isResetButtonVisible.value) {
-            isResetButtonVisible.value = false
-            setFloatingActionsPinned(false)
-        }
-    }
+    })
 }
 
 const handleScrollIntent = () => {
@@ -1271,7 +1300,7 @@ const updateScrollShadows = () => {
     const scrollLeft = calendar.scrollLeft
     const scrollTop = calendar.scrollTop
 
-    scrollShadows.value = {
+    const nextShadows = {
         top: maxScrollTop > SCROLL_EDGE_EPSILON && scrollTop > SCROLL_EDGE_EPSILON,
 
         right:
@@ -1281,6 +1310,16 @@ const updateScrollShadows = () => {
             maxScrollTop > SCROLL_EDGE_EPSILON && scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON,
 
         left: maxScrollLeft > SCROLL_EDGE_EPSILON && scrollLeft > SCROLL_EDGE_EPSILON
+    }
+
+    const current = scrollShadows.value
+    if (
+        current.top !== nextShadows.top ||
+        current.right !== nextShadows.right ||
+        current.bottom !== nextShadows.bottom ||
+        current.left !== nextShadows.left
+    ) {
+        scrollShadows.value = nextShadows
     }
 }
 
@@ -1380,6 +1419,10 @@ onUnmounted(() => {
         cancelAnimationFrame(renderRaf)
         renderRaf = null
     }
+    if (userScrollRaf !== null) {
+        cancelAnimationFrame(userScrollRaf)
+        userScrollRaf = null
+    }
 })
 </script>
 <template>
@@ -1394,33 +1437,6 @@ onUnmounted(() => {
         }"
     >
         <div class="day-header-scroll-shadow" aria-hidden="true" />
-        <div class="cornered__calendar__task__pc__up">
-            <AppIcon name="corner-pc-up" color="var(--white__gray)" viewBox="0 0 170 130" />
-        </div>
-        <div class="cornered__calendar__task__pc__down">
-            <AppIcon name="corner-pc-down" color="var(--white__gray)" viewBox="0 0 182 42" />
-        </div>
-        <div class="cornered__calendar__task__pc__up__right" :class="[{ open: isMenuOpenRight }]">
-            <AppIcon name="corner-pc-up-right" color="var(--white__gray)" viewBox="0 0 32 130" />
-        </div>
-        <div
-            class="cornered__calendar__task__mobile__up"
-            :class="[{ d__none__important: isDatepickerOpen }]"
-        >
-            <AppIcon name="corner-mobile-up" color="var(--white__gray)" viewBox="0 0 96 96" />
-        </div>
-        <div
-            class="cornered__calendar__task__mobile__down"
-            :class="[{ d__none__important: isDatepickerOpen }]"
-        >
-            <AppIcon name="corner-mobile-down" color="var(--white__gray)" viewBox="0 0 73 27" />
-        </div>
-        <div
-            class="cornered__calendar__task__mobile__up__right"
-            :class="[{ d__none__important: isDatepickerOpen }, { open: isMenuOpenRight }]"
-        >
-            <AppIcon name="corner-mobile-up-right" color="var(--white__gray)" viewBox="0 0 32 90" />
-        </div>
 
         <div
             v-show="!isScheduleView"
@@ -1451,7 +1467,15 @@ onUnmounted(() => {
             </teleport>
             <div class="time__bar__container">
                 <div class="time__zone__header f faic fjcc">
-                    <div class="time__zone f faic fjcc">UTC {{ timeZoneOffset }}</div>
+                    <div
+                        class="time__zone f faic fjcc g6 pointer"
+                        title="Открыть календарь"
+                        hint-u="Открыть календарь"
+                        @click="datepickerOpen"
+                    >
+                        <AppIcon name="calendar" :size="20" color="currentColor" />
+                        <span>UTC {{ timeZoneOffset }}</span>
+                    </div>
                 </div>
                 <div class="settings__header f faic fjcc">
                     <transition name="scale-0">
@@ -1496,19 +1520,29 @@ onUnmounted(() => {
                 </div>
                 <div class="task__container relative">
                     <div class="task">
-                        <div v-for="date in datesToShow" :key="date" class="task__wraper">
+                        <div
+                            v-for="(date, dateIndex) in datesToShow"
+                            :key="date"
+                            class="task__wraper"
+                        >
                             <div
                                 v-for="hour in hours"
                                 :key="hour"
                                 class="card"
-                                :data-date-index="datesToShow.indexOf(date)"
+                                :data-date-index="dateIndex"
                                 :data-hour-index="hour"
                                 @contextmenu="handleWrapperContextMenu($event, date, hour)"
                             >
                                 <div
                                     class="card__container__scroll f fdc g6 scrollbar scrollbar--light"
                                 >
-                                    <TransitionGroup name="fade">
+                                    <TransitionGroup
+                                        v-if="
+                                            getTasksForDateAndHour(date, hour).length > 0 ||
+                                            shouldShowPlaceholder(date, hour)
+                                        "
+                                        name="fade"
+                                    >
                                         <div
                                             v-for="(task, index) in getTasksForDateAndHour(
                                                 date,
@@ -1746,10 +1780,6 @@ onUnmounted(() => {
     </div>
 </template>
 <style scoped>
-* {
-    scroll-behavior: smooth;
-}
-
 .event-calendar.is-dragging,
 .event-calendar.is-dragging * {
     scroll-behavior: auto !important;
@@ -1788,7 +1818,7 @@ onUnmounted(() => {
 
 .drag-preview {
     transition: none !important;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     will-change: transform;
     box-shadow: 0 20px 60px var(--black-solid-mutted-4);
@@ -1831,8 +1861,8 @@ onUnmounted(() => {
     min-height: 0;
     overflow-y: auto;
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
-    padding: 12px;
+    border-radius: var(--ui-radius);
+    padding: var(--padding-12);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1841,13 +1871,7 @@ onUnmounted(() => {
 
 .calendar-wrapper.is-schedule-view::before,
 .calendar-wrapper.is-schedule-view::after,
-.calendar-wrapper.is-schedule-view .day-header-scroll-shadow,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__pc__up,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__pc__down,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__pc__up__right,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__mobile__up,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__mobile__down,
-.calendar-wrapper.is-schedule-view .cornered__calendar__task__mobile__up__right {
+.calendar-wrapper.is-schedule-view .day-header-scroll-shadow {
     display: none !important;
     box-shadow: none !important;
 }
@@ -1857,7 +1881,7 @@ onUnmounted(() => {
     top: -12px;
     z-index: 5;
     margin: -12px -12px 0;
-    padding: 10px 12px;
+    padding: var(--padding-10) var(--padding-12);
     background-color: var(--surface-primary);
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
@@ -1886,7 +1910,7 @@ onUnmounted(() => {
     width: 36px;
     height: 36px;
     padding: 0 !important;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
     color: var(--blue__white);
@@ -1903,7 +1927,7 @@ onUnmounted(() => {
     font-size: 12px;
     font-weight: 600;
     text-align: center;
-    padding: 32px 12px;
+    padding: var(--padding-32) var(--padding-12);
     gap: 8px;
 }
 
@@ -1915,7 +1939,7 @@ onUnmounted(() => {
     color: var(--blue__white);
     font-size: 12px;
     font-weight: 700;
-    padding: 2px 2px 0;
+    padding: var(--padding-2) var(--padding-2) 0;
 }
 
 .schedule-day__name {
@@ -1938,8 +1962,8 @@ onUnmounted(() => {
 }
 
 .schedule-today-tag {
-    padding: 1px 7px;
-    border-radius: 999px;
+    padding: var(--padding-1) var(--padding-7);
+    border-radius: var(--ui-pill-radius);
     background-color: var(--red);
     color: var(--white);
     font-size: 9px;
@@ -1951,11 +1975,11 @@ onUnmounted(() => {
 .schedule-day__count {
     min-width: 20px;
     height: 20px;
-    padding: 0 6px;
+    padding: 0 var(--padding-6);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white);
     font-size: 10px;
@@ -1965,8 +1989,8 @@ onUnmounted(() => {
 .schedule-task {
     --schedule-accent: var(--main-color);
     position: relative;
-    padding: 8px 10px 10px 12px;
-    border-radius: var(--border-radius-20);
+    padding: var(--padding-8) var(--padding-10) var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow:
         inset 0 0 0 1px var(--blue__white-mutted-2),
@@ -1993,8 +2017,8 @@ onUnmounted(() => {
 }
 
 .schedule-task__time {
-    padding: 2px 8px;
-    border-radius: 999px;
+    padding: var(--padding-2) var(--padding-8);
+    border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white);
     font-size: 11px;
@@ -2019,7 +2043,7 @@ onUnmounted(() => {
 }
 
 .schedule-task__body {
-    padding-top: 4px;
+    padding-top: var(--padding-4);
     background-image: repeating-linear-gradient(
         var(--transparent) 0px,
         var(--transparent) 23px,
@@ -2091,7 +2115,7 @@ onUnmounted(() => {
     left: var(--cal-time-col-width);
     margin-top: var(--gap-6);
     margin-left: var(--gap-6);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     pointer-events: none;
     z-index: 100;
     box-shadow:
@@ -2112,7 +2136,7 @@ onUnmounted(() => {
     box-shadow: var(--calendar-shadow-top), var(--calendar-shadow-bottom);
     transition: box-shadow var(--app-transition-speed);
     z-index: 100;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .day-header-scroll-shadow {
@@ -2124,96 +2148,9 @@ onUnmounted(() => {
     height: var(--cal-header-height);
     pointer-events: none;
     z-index: 100;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: var(--calendar-shadow-left), var(--calendar-shadow-right);
     transition: box-shadow var(--app-transition-speed);
-}
-
-.cornered__calendar__task__mobile__up,
-.cornered__calendar__task__mobile__up__right,
-.cornered__calendar__task__mobile__down,
-.cornered__calendar__task__pc__down,
-.cornered__calendar__task__pc__up__right,
-.cornered__calendar__task__pc__up {
-    pointer-events: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    position: absolute;
-    z-index: 99;
-    color: var(--white__gray);
-    transition: color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.cornered__calendar__task__mobile__up svg,
-.cornered__calendar__task__mobile__up path,
-.cornered__calendar__task__mobile__up__right svg,
-.cornered__calendar__task__mobile__up__right path,
-.cornered__calendar__task__mobile__down svg,
-.cornered__calendar__task__mobile__down path,
-.cornered__calendar__task__pc__down svg,
-.cornered__calendar__task__pc__down path,
-.cornered__calendar__task__pc__up__right svg,
-.cornered__calendar__task__pc__up__right path,
-.cornered__calendar__task__pc__up svg,
-.cornered__calendar__task__pc__up path {
-    fill: currentColor;
-    color: inherit;
-    transition:
-        fill var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.cornered__calendar__task__pc__up {
-    top: -2px;
-    left: 0px;
-}
-
-.cornered__calendar__task__pc__up svg {
-    width: 170px;
-    height: 130px;
-}
-
-.cornered__calendar__task__pc__down {
-    bottom: -2px;
-    left: -2px;
-}
-
-.cornered__calendar__task__pc__down svg {
-    width: 182px;
-    height: 42px;
-}
-
-.cornered__calendar__task__pc__up__right {
-    top: -2px;
-    right: -2px;
-}
-
-.cornered__calendar__task__pc__up__right svg {
-    width: 32px;
-    height: 130px;
-}
-
-.cornered__calendar__task__mobile__up,
-.cornered__calendar__task__mobile__up__right,
-.cornered__calendar__task__mobile__down {
-    display: none;
-}
-
-.cornered__calendar__task__mobile__up svg {
-    width: 96px;
-    height: 96px;
-}
-
-.cornered__calendar__task__mobile__down svg {
-    width: 73px;
-    height: 27px;
-}
-
-.cornered__calendar__task__mobile__up__right svg {
-    width: 32px;
-    height: 90px;
 }
 
 .event-calendar.full__screen {
@@ -2231,7 +2168,7 @@ onUnmounted(() => {
     display: grid;
     gap: var(--gap-6);
     grid-template-columns: var(--cal-time-col-width) 1fr;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -2286,7 +2223,7 @@ onUnmounted(() => {
     height: var(--cal-cell-height);
     font-size: 20px;
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: inset 0 0 0 1px var(--white-mutted-3);
     cursor: pointer;
     transition:
@@ -2353,7 +2290,7 @@ onUnmounted(() => {
 
 .card {
     padding: var(--padding-6);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     transition: background-color var(--app-transition-speed);
     background-color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--white-mutted-3);
@@ -2362,7 +2299,7 @@ onUnmounted(() => {
 .card__container__scroll {
     overflow: hidden;
     height: 100%;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .card:hover {
@@ -2388,7 +2325,7 @@ onUnmounted(() => {
     position: relative;
     z-index: 8;
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     width: 100%;
     height: 100%;
     min-height: 72px;
@@ -2434,7 +2371,7 @@ onUnmounted(() => {
     height: auto;
     flex: 1 1 auto;
     min-height: 0;
-    border-radius: var(--border-bottom-radius-30);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 .time__zone__header {
@@ -2456,7 +2393,7 @@ onUnmounted(() => {
     width: 100%;
     height: 100%;
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .day__header {
@@ -2464,7 +2401,7 @@ onUnmounted(() => {
     min-width: 292px;
     background-color: var(--interactive-color);
     height: var(--cal-header-height);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .day-name {
@@ -2479,24 +2416,10 @@ onUnmounted(() => {
     display: none;
 }
 
-@media (max-width: 1440px) {
-    .cornered__calendar__task__mobile__up,
-    .cornered__calendar__task__mobile__up__right,
-    .cornered__calendar__task__mobile__down {
-        display: none;
-    }
-}
-
 @media (max-width: 1040px) {
     .calendar-wrapper::before,
     .calendar-wrapper::after,
-    .day-header-scroll-shadow,
-    .cornered__calendar__task__mobile__up,
-    .cornered__calendar__task__mobile__up__right,
-    .cornered__calendar__task__mobile__down,
-    .cornered__calendar__task__pc__up,
-    .cornered__calendar__task__pc__down,
-    .cornered__calendar__task__pc__up__right {
+    .day-header-scroll-shadow {
         display: none !important;
         box-shadow: none !important;
     }
@@ -2520,18 +2443,12 @@ onUnmounted(() => {
     }
 
     .card__container__scroll .content {
-        border-radius: var(--border-radius-24) !important;
-    }
-
-    .cornered__calendar__task__pc__down,
-    .cornered__calendar__task__pc__up__right,
-    .cornered__calendar__task__pc__up {
-        display: none;
+        border-radius: var(--ui-radius) !important;
     }
 
     .task__container .card,
     .task__container .card__container__scroll {
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .time__zone__header {
@@ -2549,7 +2466,7 @@ onUnmounted(() => {
         width: auto;
         min-width: 0;
         flex: 1;
-        border-radius: var(--border-radius-24) !important;
+        border-radius: var(--ui-radius) !important;
         height: auto;
         align-self: stretch;
         min-height: 0;
@@ -2567,9 +2484,9 @@ onUnmounted(() => {
         align-items: flex-start;
         justify-content: center;
         position: relative;
-        background-color: var(--surface-primary);
-        border-radius: 12px;
-        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
+        background-color: var(--interactive-color);
+        border-radius: var(--ui-radius);
+        box-shadow: inset 0 0 0 1px var(--white-mutted-3) !important;
         cursor: pointer;
         transition:
             background-color var(--app-transition-speed),
@@ -2577,14 +2494,14 @@ onUnmounted(() => {
     }
 
     .time__cell:hover {
-        background-color: var(--main-color-mutted-1);
-        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-4) !important;
+        background-color: var(--main-color-mutted-95);
+        box-shadow: inset 0 0 0 2px var(--white-mutted-4) !important;
     }
 
     .time__cell span {
-        color: var(--blue__white);
+        color: var(--white);
         margin: 8px 0 0;
-        padding: 0 2px;
+        padding: 0 var(--padding-2);
         position: sticky;
         top: 64px;
         font-size: 11px;
@@ -2606,14 +2523,14 @@ onUnmounted(() => {
     }
 
     .card {
-        background-color: var(--surface-primary);
-        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
-        border-radius: 20px;
-        padding: 4px;
+        background-color: var(--interactive-color);
+        box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+        border-radius: var(--ui-radius);
+        padding: var(--padding-4);
     }
 
     .card:hover {
-        background-color: var(--main-color-mutted-1);
+        background-color: var(--main-color-mutted-95);
     }
 
     .current-day {
@@ -2635,15 +2552,15 @@ onUnmounted(() => {
     }
 
     .task {
-        border-radius: var(--border-radius-30);
-        grid-template-columns: repeat(auto-fit, minmax(40vw, 1fr));
+        border-radius: var(--ui-radius);
+        grid-template-columns: repeat(auto-fit, minmax(calc(40vw / var(--ui-scale, 1)), 1fr));
     }
 
     .task::after {
         background-image:
             linear-gradient(to right, var(--white) 1px, var(--transparent) 1px),
             linear-gradient(to bottom, var(--white) 1px, var(--transparent) 1px);
-        background-size: 80vw 307px;
+        background-size: calc(80vw / var(--ui-scale, 1)) 307px;
     }
 
     .content__header {
@@ -2671,7 +2588,7 @@ onUnmounted(() => {
 
     .settings__btn {
         background-color: var(--surface-primary);
-        border-radius: var(--border-radius-100);
+        border-radius: 100%;
         height: 100%;
         width: 100%;
         color: var(--interactive-color);
@@ -2683,15 +2600,21 @@ onUnmounted(() => {
 
     .day__header,
     .day__header.current-day {
-        background-color: var(--surface-primary) !important;
+        background-color: var(--interactive-color) !important;
+        box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+    }
+
+    .day__header.current-day {
+        background-color: var(--red) !important;
+        box-shadow: none;
     }
 
     .day__header.current-day span {
-        color: var(--red);
+        color: var(--white);
     }
 
     .day__header span {
-        color: var(--interactive-color);
+        color: var(--white);
     }
 
     .day__header,
@@ -2700,8 +2623,7 @@ onUnmounted(() => {
         width: 292px;
         min-width: 292px;
         height: 44px;
-        border-radius: var(--border-radius-30);
-        box-shadow: 0 0 0 2px var(--main-color) inset;
+        border-radius: var(--ui-radius);
         flex-direction: row;
         gap: var(--gap-6);
         align-items: center;
@@ -2710,10 +2632,6 @@ onUnmounted(() => {
         transition:
             background-color var(--app-transition-speed),
             box-shadow var(--app-transition-speed);
-    }
-
-    .day__header.current-day {
-        box-shadow: 0 0 0 2px var(--red) inset;
     }
 
     .day-name {
@@ -2725,20 +2643,20 @@ onUnmounted(() => {
     }
 
     .schedule-view {
-        padding: 10px;
+        padding: var(--padding-10);
         gap: 8px;
-        border-radius: 20px;
+        border-radius: var(--ui-radius);
     }
 
     .schedule-header {
         top: -10px;
         margin: -10px -10px 0;
-        padding: 8px 10px;
+        padding: var(--padding-8) var(--padding-10);
     }
 
     .schedule-task {
-        padding: 8px 10px 8px 12px;
-        border-radius: 16px;
+        padding: var(--padding-8) var(--padding-10) var(--padding-8) var(--padding-12);
+        border-radius: var(--ui-radius);
     }
 
     .schedule-day__title {
@@ -2777,22 +2695,13 @@ onUnmounted(() => {
 }
 
 @media (max-width: 768px) {
-    .full__screen .cornered__calendar__task__mobile__down {
-        bottom: -2px;
-    }
-
-    .full__screen .cornered__calendar__task__mobile__up__right {
-        top: 0;
-        right: -2px;
-    }
-
     .event-calendar {
         width: auto;
         flex: 1;
         min-height: 0;
         min-width: 0;
         overflow: auto;
-        border-radius: var(--border-up-right-bottom-radius-30);
+        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
         height: auto;
         align-self: stretch;
         gap: var(--gap-6);
@@ -2800,8 +2709,8 @@ onUnmounted(() => {
     }
 
     .task {
-        border-radius: var(--border-radius-30);
-        grid-template-columns: repeat(auto-fit, minmax(60vw, 1fr));
+        border-radius: var(--ui-radius);
+        grid-template-columns: repeat(auto-fit, minmax(calc(60vw / var(--ui-scale, 1)), 1fr));
     }
 
     .day__header {

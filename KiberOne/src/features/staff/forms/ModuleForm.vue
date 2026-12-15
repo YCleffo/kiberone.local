@@ -9,7 +9,9 @@ import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
+import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
@@ -41,16 +43,8 @@ const moduleName = ref('')
 const moduleDescription = ref('')
 const selectedLessonsCount = ref(8)
 
-const decrementCount = () => {
-    if (selectedLessonsCount.value > 1) {
-        selectedLessonsCount.value--
-    }
-}
-
-const incrementCount = () => {
-    if (selectedLessonsCount.value < 100) {
-        selectedLessonsCount.value++
-    }
+const updateLessonsCount = (value) => {
+    selectedLessonsCount.value = value === '' ? '' : Number(value)
 }
 
 const snapshotForm = () => ({
@@ -178,7 +172,7 @@ const handleDelete = async () => {
 </script>
 
 <template>
-    <form class="f fdc g24 form scrollbar" @submit.prevent="handleSubmit">
+    <AppForm class="f fdc g24 form scrollbar" @submit="handleSubmit">
         <div class="f fdc g12 falis w-100">
             <span>Название модуля</span>
             <AppInput
@@ -195,34 +189,19 @@ const handleDelete = async () => {
 
         <div class="f fdc g12 falis w-100">
             <span>Количество уроков</span>
-            <div class="f faic g12 w-100">
-                <AppButton
-                    type="button"
-                    variant="outline"
-                    class="h-44 px-16 f-s-18"
-                    @click="decrementCount"
-                >
-                    -
-                </AppButton>
-                <AppInput
+            <div class="f fdc g6 w-100">
+                <AppNumberInput
                     id="module-lessons-count"
-                    v-model.number="selectedLessonsCount"
+                    :model-value="selectedLessonsCount"
                     name="lessons_count"
-                    type="number"
-                    min="1"
-                    max="100"
-                    class="w-100 text-center"
+                    :min="1"
+                    :max="100"
+                    :maxlength="3"
+                    controls
                     placeholder="Количество уроков"
                     aria-label="Количество уроков"
+                    @update:model-value="updateLessonsCount"
                 />
-                <AppButton
-                    type="button"
-                    variant="outline"
-                    class="h-44 px-16 f-s-18"
-                    @click="incrementCount"
-                >
-                    +
-                </AppButton>
             </div>
         </div>
 
@@ -267,5 +246,5 @@ const handleDelete = async () => {
                 </AppButton>
             </div>
         </div>
-    </form>
+    </AppForm>
 </template>

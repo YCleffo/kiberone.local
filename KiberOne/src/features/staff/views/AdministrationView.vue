@@ -8,6 +8,8 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
+import StaffGroupsBadges from '@/features/staff/components/StaffGroupsBadges.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
@@ -15,6 +17,7 @@ import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
@@ -31,6 +34,7 @@ import {
 
 const groupsStore = useGroupsStore()
 const modalStore = useModalStore()
+const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const chatStore = useChatStore()
 const userStore = useUserStore()
 const successModalStore = useSuccessModalStore()
@@ -62,6 +66,11 @@ const staffSortDirection = ref('asc')
 const failedAvatarIds = ref(new Set())
 let presenceRefreshInterval = null
 const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
+
+const adminSectionTabs = [
+    { value: 'staff', label: 'Сотрудники', icon: 'students' },
+    { value: 'activity', label: 'Журнал активности', icon: 'list' }
+]
 
 const roleFilterOptions = [
     { value: 'all', label: 'Все' },
@@ -257,6 +266,13 @@ const getRoleCount = (role) => {
     return staffList.value.filter((user) => roleMapToDb(user.role) === role).length
 }
 
+const roleFilterTabs = computed(() =>
+    roleFilterOptions.map((option) => ({
+        ...option,
+        badge: getRoleCount(option.value)
+    }))
+)
+
 const staffStats = computed(() => {
     const withGroups = staffList.value.filter((user) => getUserGroups(user).length > 0).length
     return [
@@ -350,7 +366,9 @@ const currentUserIsSuperAdmin = computed(() => {
 })
 
 const canManageStaff = (user) =>
-    (currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role)) && !user?.isSuperAdmin
+    Boolean(user) &&
+    (currentUserIsSuperAdmin.value ||
+        (isAdminRole(userStore.user?.role) && !user?.isSuperAdmin))
 const canDeleteStaff = (user) =>
     canManageStaff(user) && Number(user?.id) !== Number(userStore.user?.id)
 const canCreateStaff = computed(() =>
@@ -527,88 +545,14 @@ onBeforeUnmount(() => {
     >
         <header class="admin-top f faic fjcsb g12 fw-w">
             <div class="admin-top__left f faic g12 fw-w min-w-0">
-                <fieldset class="admin-radio-switch f faic g4">
-                    <legend class="admin-radio-switch__legend">Раздел администрирования</legend>
-                    <label
-                        class="admin-radio-option f faic g6 pointer"
-                        :class="{ 'is-active': activeAdminTab === 'staff' }"
-                    >
-                        <input
-                            id="admin-section-staff"
-                            class="admin-radio-input"
-                            type="radio"
-                            name="admin-section"
-                            value="staff"
-                            :checked="activeAdminTab === 'staff'"
-                            @change="onAdminTabChange('staff')"
-                        />
-                        <span class="admin-radio-mark" aria-hidden="true"></span>
-                        <AppIcon name="students" size="15" />
-                        <span class="admin-radio-option__label">Сотрудники</span>
-                    </label>
-                    <label
-                        class="admin-radio-option f faic g6 pointer"
-                        :class="{ 'is-active': activeAdminTab === 'activity' }"
-                    >
-                        <input
-                            id="admin-section-activity"
-                            class="admin-radio-input"
-                            type="radio"
-                            name="admin-section"
-                            value="activity"
-                            :checked="activeAdminTab === 'activity'"
-                            @change="onAdminTabChange('activity')"
-                        />
-                        <span class="admin-radio-mark" aria-hidden="true"></span>
-                        <AppIcon name="list" size="15" />
-                        <span class="admin-radio-option__label">Журнал активности</span>
-                    </label>
-                </fieldset>
-                <div
-                    v-if="activeAdminTab === 'staff'"
-                    class="admin-summary f faic g6 fw-w"
-                    aria-label="Сводка по администрации"
-                >
-                    <div
-                        v-for="stat in staffStats"
-                        :key="stat.label"
-                        class="admin-summary__item f faic g6"
-                    >
-                        <span class="admin-summary__label">{{ stat.label }}</span>
-                        <strong class="admin-summary__value">{{ stat.value }}</strong>
-                    </div>
-                </div>
+                <AppTabs
+                    :model-value="activeAdminTab"
+                    :items="adminSectionTabs"
+                    variant="pills"
+                    aria-label="Раздел администрирования"
+                    @update:model-value="onAdminTabChange"
+                />
             </div>
-
-            <nav
-                class="admin-quick-links f faic g6 fw-w"
-                aria-label="Дополнительные разделы администрирования"
-            >
-                <AppButton
-                    to="/administration/reports"
-                    variant="secondary"
-                    class="h-44 px-24 f faic g6"
-                >
-                    <AppIcon name="module" size="18" />
-                    <span>Отчёты</span>
-                </AppButton>
-                <AppButton
-                    to="/administration/bulk"
-                    variant="secondary"
-                    class="h-44 px-24 f faic g6"
-                >
-                    <AppIcon name="students" size="18" />
-                    <span>Массовые операции</span>
-                </AppButton>
-                <AppButton
-                    to="/administration/parents"
-                    variant="secondary"
-                    class="h-44 px-24 f faic g6"
-                >
-                    <AppIcon name="group" size="18" />
-                    <span>Родители</span>
-                </AppButton>
-            </nav>
         </header>
 
         <template v-if="activeAdminTab === 'staff'">
@@ -621,33 +565,29 @@ onBeforeUnmount(() => {
                         placeholder="Поиск по имени, почте, роли или группе..."
                     />
                 </div>
-                <div class="admin-filters f faic g6 fw">
-                    <AppButton
-                        v-for="option in roleFilterOptions"
-                        :key="option.value"
-                        :variant="activeRoleFilter === option.value ? 'primary' : 'secondary'"
-                        size="sm"
-                        class="admin-filter-btn"
-                        :class="{ 'is-active': activeRoleFilter === option.value }"
-                        @click="activeRoleFilter = option.value"
-                    >
-                        <span>{{ option.label }}</span>
-                        <strong>{{ getRoleCount(option.value) }}</strong>
-                    </AppButton>
-                </div>
-                <AppButton
-                    v-if="canCreateStaff"
-                    type="button"
-                    variant="primary"
-                    class="h-44 px-24 f faic g6 admin-create-btn"
-                    title="Добавить сотрудника"
-                    aria-label="Добавить сотрудника"
-                    @click="openCreateStaffModal"
-                >
-                    <AppIcon name="user-add" size="18" color="var(--white)" />
-                    <span>Добавить сотрудника</span>
-                </AppButton>
+                <AppTabs
+                    v-model="activeRoleFilter"
+                    :items="roleFilterTabs"
+                    variant="pills"
+                    size="sm"
+                    class="admin-role-tabs"
+                    aria-label="Фильтр сотрудников по роли"
+                />
             </section>
+
+            <div
+                v-if="activeAdminTab === 'staff'"
+                class="admin-stats-line f faic g12 fw-w"
+                aria-label="Сводка по администрации"
+            >
+                <span
+                    v-for="stat in staffStats"
+                    :key="stat.label"
+                    class="admin-stats-line__item"
+                >
+                    {{ stat.label }}: <strong>{{ stat.value }}</strong>
+                </span>
+            </div>
 
             <div class="admin-table-wrap">
                 <AppDataTable
@@ -682,13 +622,13 @@ onBeforeUnmount(() => {
                             @error="markAvatarFailed('staff', row)"
                         />
                         <div class="admin-staff-main f fdc">
-                            <button
+                            <AppButton
                                 type="button"
                                 class="admin-profile-link"
                                 @click="openStaffProfile(row)"
                             >
                                 {{ getUserFullName(row) }}
-                            </button>
+                            </AppButton>
                             <span class="admin-staff-id">ID: {{ row.id }}</span>
                         </div>
                     </template>
@@ -713,14 +653,7 @@ onBeforeUnmount(() => {
                         </AppBadge>
                     </template>
                     <template #cell-groups="{ row }">
-                        <div class="admin-groups f fw g6">
-                            <template v-if="getUserGroups(row).length > 0">
-                                <AppBadge v-for="group in getUserGroups(row)" :key="group.id">
-                                    {{ group.name }}
-                                </AppBadge>
-                            </template>
-                            <span v-else class="admin-muted">Групп нет</span>
-                        </div>
+                        <StaffGroupsBadges :groups="getUserGroups(row)" />
                     </template>
                     <template #cell-last_visit="{ row }">
                         <AppBadge v-if="isStaffOnline(row)" variant="success" dot>В сети</AppBadge>
@@ -777,13 +710,13 @@ onBeforeUnmount(() => {
                                 @error="markAvatarFailed('staff', user)"
                             />
                             <div class="f fdc min-w-0">
-                                <button
+                                <AppButton
                                     type="button"
                                     class="admin-profile-link"
                                     @click="openStaffProfile(user)"
                                 >
                                     {{ getUserFullName(user) }}
-                                </button>
+                                </AppButton>
                                 <span class="admin-muted text-truncate">{{
                                     user.email || 'Эл. почта не указана'
                                 }}</span>
@@ -872,6 +805,37 @@ onBeforeUnmount(() => {
         <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scrollbar">
             <ActivityLogView />
         </div>
+
+        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <AppButton
+                to="/administration/reports"
+                class="floating-action-btn f faic fjcc pointer"
+                title="Отчёты"
+                aria-label="Отчёты"
+                hint-u="Отчёты"
+            >
+                <AppIcon name="module" size="24" color="var(--white)" />
+            </AppButton>
+            <AppButton
+                to="/administration/bulk"
+                class="floating-action-btn f faic fjcc pointer"
+                title="Массовые операции"
+                aria-label="Массовые операции"
+                hint-u="Массовые операции"
+            >
+                <AppIcon name="students" size="24" color="var(--white)" />
+            </AppButton>
+            <AppButton
+                v-if="canCreateStaff && activeAdminTab === 'staff'"
+                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
+                title="Добавить сотрудника"
+                aria-label="Добавить сотрудника"
+                hint-u="Добавить сотрудника"
+                @click="openCreateStaffModal"
+            >
+                <AppIcon name="user-add" size="24" color="var(--white)" />
+            </AppButton>
+        </Teleport>
     </div>
 </template>
 
@@ -879,9 +843,9 @@ onBeforeUnmount(() => {
 .admin-radio-switch {
     position: relative;
     margin: 0;
-    padding: 4px;
+    padding: var(--padding-4);
     border: none;
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     min-width: 0;
@@ -903,7 +867,7 @@ onBeforeUnmount(() => {
     position: relative;
     min-height: 36px;
     padding: 0 var(--padding-12);
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     color: var(--blue__white);
     font-size: var(--font-size-11);
     font-weight: 700;
@@ -940,7 +904,7 @@ onBeforeUnmount(() => {
     width: 14px;
     height: 14px;
     flex: 0 0 14px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow: inset 0 0 0 2px currentColor;
     display: inline-flex;
     align-items: center;
@@ -951,7 +915,7 @@ onBeforeUnmount(() => {
     content: '';
     width: 6px;
     height: 6px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: currentColor;
     transform: scale(0);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
@@ -973,9 +937,12 @@ onBeforeUnmount(() => {
 
 .admin-top {
     flex-shrink: 0;
+    width: 100%;
+    align-items: flex-start;
 }
 
 .admin-top__left {
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -983,10 +950,52 @@ onBeforeUnmount(() => {
     min-width: 0;
 }
 
+.admin-quick-link-btn {
+    --icon-button-size: var(--control-height-medium);
+    flex-shrink: 0;
+}
+
+.admin-role-tabs {
+    flex: 0 1 auto;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.admin-role-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.admin-stats-line {
+    flex-shrink: 0;
+    padding: 0 var(--padding-4);
+    color: var(--text-secondary);
+    font-size: var(--font-size-12);
+    line-height: 1.4;
+}
+
+.admin-stats-line__item {
+    white-space: nowrap;
+}
+
+.admin-stats-line__item strong {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.admin-toolbar {
+    align-items: center;
+}
+
+.admin-create-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .admin-summary__item {
     height: 30px;
     padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
     white-space: nowrap;
@@ -1004,14 +1013,21 @@ onBeforeUnmount(() => {
 }
 
 .admin-quick-links {
-    flex-shrink: 0;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
 }
 
 .admin-mobile-card {
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    box-shadow: inset 0 -1px 0 var(--divider-color);
+}
+
+.admin-mobile-card:last-child {
+    box-shadow: none;
 }
 
 .admin-toolbar {
@@ -1036,7 +1052,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-selected);
     color: var(--interactive-color);
     font-size: var(--font-size-12);
@@ -1073,7 +1089,14 @@ onBeforeUnmount(() => {
 }
 
 .admin-table :deep(.app-data-table__row:not(.app-data-table__row--head)) {
+    height: 72px;
+    min-height: 72px;
+    max-height: 72px;
     background: var(--surface-primary);
+}
+
+.admin-table :deep(.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell) {
+    overflow: hidden;
 }
 
 .admin-activity {
@@ -1121,11 +1144,6 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-13);
 }
 
-.admin-groups {
-    max-height: 58px;
-    overflow: hidden;
-}
-
 .admin-actions {
     width: 100%;
 }
@@ -1140,6 +1158,7 @@ onBeforeUnmount(() => {
 
 .admin-mobile-list {
     display: none;
+    gap: 0;
 }
 
 .admin-mobile-card {
@@ -1162,7 +1181,7 @@ onBeforeUnmount(() => {
 @media (max-width: 768px) {
     .admin-radio-switch {
         width: 100%;
-        border-radius: var(--border-radius-20);
+        border-radius: var(--ui-radius);
         flex-wrap: wrap;
     }
 

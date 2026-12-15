@@ -13,6 +13,7 @@ const props = defineProps({
     emptyDescription: { type: String, default: '' },
     clickableRows: { type: Boolean, default: false },
     rowClass: { type: [String, Array, Object, Function], default: '' },
+    headerRowClass: { type: [String, Array, Object], default: '' },
     stickyHeader: { type: Boolean, default: true }
 })
 
@@ -127,6 +128,17 @@ const getRowClass = (row, index) => {
     return props.rowClass
 }
 
+const getCellValue = (row, column) => {
+    if (typeof column?.format === 'function') return column.format(row, row?.[column.key])
+    if (typeof column?.value === 'function') return column.value(row)
+    return row?.[column.key]
+}
+
+const getCellClass = (row, column) => {
+    if (typeof column?.class === 'function') return column.class(row)
+    return column?.class
+}
+
 const isEmpty = computed(() => props.empty || props.rows.length === 0)
 </script>
 
@@ -145,6 +157,7 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
         <div
             v-if="columns.length > 0"
             class="app-data-table__row app-data-table__row--head"
+            :class="headerRowClass"
             role="row"
         >
             <div
@@ -159,6 +172,7 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                     }
                 ]"
                 role="columnheader"
+                :aria-sort="column.ariaSort"
                 @click="$emit('header-click', column)"
             >
                 <slot name="header" :column="column" :index="columnIndex">
@@ -198,19 +212,20 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                     :key="column.key || columnIndex"
                     class="app-data-table__cell"
                     :class="[
-                        column.class,
+                        getCellClass(row, column),
                         column.align ? `is-align-${column.align}` : ''
                     ]"
+                    :data-label="column.label"
                     role="cell"
                 >
                     <slot
                         :name="`cell-${column.key}`"
                         :row="row"
-                        :value="row?.[column.key]"
+                        :value="getCellValue(row, column)"
                         :index="rowIndex"
                         :column="column"
                     >
-                        {{ row?.[column.key] }}
+                        {{ getCellValue(row, column) }}
                     </slot>
                 </div>
             </div>

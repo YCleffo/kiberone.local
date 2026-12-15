@@ -270,7 +270,7 @@ const handleFileContextMenu = ({ event, file }) => {
 }
 
 .homework-attachments-modal {
-    min-width: min(760px, 90vw);
+    min-width: min(760px, calc(90vw / var(--ui-scale, 1)));
     max-width: 920px;
 }
 

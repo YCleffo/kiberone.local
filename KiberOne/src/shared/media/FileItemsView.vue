@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import { formatFileSize } from '@/shared/media/fileHelpers.js'
 
 const props = defineProps({
@@ -134,21 +135,22 @@ watch(
 
             <span class="file-item-info min-w-0">
                 <span v-if="editingId === file.id" class="file-item-edit f faic g4" @click.stop>
-                    <input
+                    <AppInput
                         :id="`file-item-name-${file.id}`"
                         ref="editInputRef"
-                        :value="editName"
+                        :model-value="editName"
+                        @update:model-value="emit('update:editName', $event)"
                         :name="`file_item_name_${file.id}`"
                         type="text"
-                        class="file-item-input"
+                        input-class="file-item-input"
                         autocomplete="off"
                         placeholder="Название файла"
                         aria-label="Название файла"
-                        @input="emit('update:editName', $event.target.value)"
                         @keydown.enter.stop="emit('save-edit', file)"
                         @keydown.esc.stop="emit('cancel-edit')"
                         @keydown.space.stop
                         @blur="emit('save-edit', file)"
+                        class="min-w-0 flex-1"
                     />
                     <span class="file-item-ext">{{
                         file.extension ? `.${file.extension}` : ''
@@ -270,7 +272,7 @@ watch(
     align-items: center;
     gap: var(--gap-12);
     padding: var(--padding-12);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     color: var(--text-primary);
     text-align: left;
@@ -342,7 +344,7 @@ watch(
     position: relative;
     width: 48px;
     height: 48px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     overflow: hidden;
     background: var(--surface-subtle);
     color: var(--interactive-color);
@@ -367,7 +369,7 @@ watch(
     transform: translateX(-50%);
     max-width: 32px;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
     background: var(--main-color);
     color: var(--white);
     font-size: 8px;
@@ -438,7 +440,7 @@ watch(
 
 .file-items-empty {
     min-height: 120px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     color: var(--text-secondary);
     font-size: var(--font-size-14);
     box-shadow: inset 0 0 0 1px var(--black-mutted-2);
@@ -482,7 +484,7 @@ watch(
 }
 
 .file-items-view--attached .file-item-action-btn {
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     color: var(--white-mutted);
 }
 

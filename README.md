@@ -56,6 +56,7 @@ node scripts/update-shared-hosting.mjs
 
 ```sh
 node scripts/build-shared-hosting.mjs
+node scripts/update-shared-hosting.mjs
 ```
 
 Что делает скрипт:

@@ -7,6 +7,7 @@ import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
+import ActiveSessionsPanel from '@/features/profile/components/ActiveSessionsPanel.vue'
 import ProfileGroupMembersModal from '@/features/profile/components/ProfileGroupMembersModal.vue'
 import { useRouter } from 'vue-router'
 import { useProfileSessions } from '@/features/profile/composables/useProfileSessions.js'
@@ -19,7 +20,7 @@ const userStore = useUserStore()
 const connectivityStore = useChatConnectivityStore()
 const modalStore = useModalStore()
 const successModalStore = useSuccessModalStore()
-const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount, openSessionsModal } =
+const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
     useProfileSessions('сотрудника')
 
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
@@ -187,8 +188,11 @@ const handleLogout = () => {
         @start-inline-edit="startInlineEdit"
         @save-inline-edit="saveInlineEdit"
         @cancel-inline-edit="cancelInlineEdit"
-        @open-sessions="openSessionsModal"
         @open-group="openGroup"
         @logout="handleLogout"
-    />
+    >
+        <template #sessions>
+            <ActiveSessionsPanel />
+        </template>
+    </ProfileViewBase>
 </template>

@@ -212,8 +212,8 @@ const feedbackModifier = computed(() =>
 .grid__item {
     width: 100%;
     min-width: 0;
-    padding: 14px 16px;
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-14) var(--padding-16);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     color: var(--blue__white);
     box-shadow: var(--shadow-outline-surface);
@@ -289,8 +289,8 @@ const feedbackModifier = computed(() =>
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    padding: 6px 10px;
-    border-radius: var(--border-radius-16);
+    padding: var(--padding-6) var(--padding-10);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -347,15 +347,15 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__panel {
-    padding: 10px 12px;
-    border-radius: var(--border-radius-16);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
 }
 
 .homework-card__feedback {
-    padding: 10px 12px !important;
+    padding: var(--padding-10) var(--padding-12) !important;
     box-shadow:
         inset 3px 0 0 var(--blue__white-mutted-4),
         var(--shadow-outline-surface);
@@ -374,7 +374,7 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__submission-content {
-    padding: 10px 12px !important;
+    padding: var(--padding-10) var(--padding-12) !important;
 }
 
 .homework-card__panel-title {
@@ -409,8 +409,8 @@ const feedbackModifier = computed(() =>
     align-self: flex-start;
     min-height: 36px !important;
     height: 36px;
-    padding: 0 12px !important;
-    border-radius: 999px !important;
+    padding: 0 var(--padding-12) !important;
+    border-radius: var(--ui-pill-radius) !important;
     font-size: var(--font-size-11) !important;
     font-weight: 600;
     letter-spacing: 0;
@@ -444,8 +444,8 @@ const feedbackModifier = computed(() =>
 @media (max-width: 768px) {
     .homework-card,
     .grid__item {
-        padding: 12px;
-        border-radius: var(--border-radius-20);
+        padding: var(--padding-12);
+        border-radius: var(--ui-radius);
     }
 
     .homework-card__inner {
@@ -458,7 +458,7 @@ const feedbackModifier = computed(() =>
     }
 
     .homework-card__meta-item {
-        padding: 5px 8px;
+        padding: var(--padding-5) var(--padding-8);
     }
 
     .homework-card__meta-label {

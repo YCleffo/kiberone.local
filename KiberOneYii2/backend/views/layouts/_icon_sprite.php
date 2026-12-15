@@ -879,35 +879,6 @@
 
 
 
-    <symbol id="icon-corner-pc-up" viewBox="0 0 170 130">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M136 88H0V120C0 103.431 13.4315 90 30 90H104C120.569 90 134 103.431 134 120V130H136V88Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M170 88H138V130H140V120C140 103.431 153.431 90 170 90V88Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M170 0H138V43H140V32C140 15.4315 153.431 2 170 2V0Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M138 43L138 86L170 86L170 84C153.431 84 140 70.5685 140 54L140 43L138 43Z" fill="currentColor" />
-    </symbol>
-    <symbol id="icon-corner-pc-down" viewBox="0 0 182 42">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M138 42H0V0H2V10C2 26.5685 15.4315 40 32 40H106C122.569 40 136 26.5685 136 10V0H138V42Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M182 42H140V0H142V10C142 26.5685 155.431 40 172 40H182V42Z" fill="currentColor" />
-    </symbol>
-    <symbol id="icon-corner-pc-up-right" viewBox="0 0 32 130">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M0 88H32V130H30V120C30 103.431 16.5685 90 0 90V88Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M0 0H32V42H30V32C30 15.4315 16.5685 2 0 2V0Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M32 42L32 86L-3.8147e-06 86L8.74228e-08 84C16.5685 84 30 70.5685 30 54L30 42L32 42Z" fill="currentColor" />
-    </symbol>
-    <symbol id="icon-corner-mobile-up" viewBox="0 0 96 96">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M74 50H50V74H52.0821C53.044 62.3404 62.3404 53.044 74 52.0821V50Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M48 50H0V96H2V74C2 61.8497 11.8497 52 24 52C36.1503 52 46 61.8497 46 74V96H48V50Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M50 0L50 48L96 48L96 46L74 46C61.8497 46 52 36.1503 52 24C52 11.8497 61.8497 2 74 2L96 2L96 5.48545e-07L50 0Z" fill="currentColor" />
-    </symbol>
-    <symbol id="icon-corner-mobile-down" viewBox="0 0 73 27">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M3.8147e-06 27L46 27L46 -3.8147e-06L44 -3.63985e-06L44 3C44 15.1503 34.1503 25 22 25C9.8541 25 0.00707904 15.1573 1.7177e-06 3.0131L3.8147e-06 27Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M48 27L73 27L73 24.9777C72.6685 24.9925 72.3351 25 72 25C59.8497 25 50 15.1503 50 3L50 1.03375e-07L48 2.7822e-07L48 27Z" fill="currentColor" />
-    </symbol>
-    <symbol id="icon-corner-mobile-up-right" viewBox="0 0 32 90">
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M0 48H32V90H30V74C30 60.7452 19.2548 50 6 50H0V48Z" fill="currentColor" />
-      <path fill-rule="evenodd" clip-rule="evenodd" d="M32 0L32 46L0 46L-2.38498e-08 44L8 44C20.1503 44 30 34.1503 30 22C30 9.84974 20.1503 1.41306e-07 8 2.86197e-07L32 0Z" fill="currentColor" />
-    </symbol>
-
     <symbol id="icon-close-small" viewBox="0 0 24 24" fill="none">
       <path d="M15.5 8.5L8.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       <path d="M8.5 8.5L15.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

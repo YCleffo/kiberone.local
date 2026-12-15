@@ -72,7 +72,7 @@ const formatDate = (dateString) => {
             'is-expanded': expanded
         }"
     >
-        <button
+        <AppButton
             type="button"
             class="module-card-head f faic g12 w-100"
             :aria-expanded="expanded"
@@ -104,7 +104,7 @@ const formatDate = (dateString) => {
                     :class="{ 'rotate-180': expanded }"
                 />
             </span>
-        </button>
+        </AppButton>
 
         <div class="module-card-body f fdc g8">
             <div class="module-stats f faic fw-w g6">
@@ -135,7 +135,7 @@ const formatDate = (dateString) => {
                 <AppButton
                     variant="outline"
                     size="sm"
-                    class="action-btn"
+                    class="module-action-btn"
                     @click.stop="emit('toggle-lessons')"
                 >
                     <AppIcon name="arrow-down" size="14" :class="{ 'rotate-180': expanded }" />
@@ -145,7 +145,7 @@ const formatDate = (dateString) => {
                     v-if="groupModule.status === 'planned'"
                     variant="primary"
                     size="sm"
-                    class="action-btn"
+                    class="module-action-btn"
                     @click.stop="emit('activate')"
                 >
                     Сделать активным
@@ -154,7 +154,7 @@ const formatDate = (dateString) => {
                     v-if="groupModule.status === 'active'"
                     variant="outline"
                     size="sm"
-                    class="action-btn"
+                    class="module-action-btn"
                     @click.stop="emit('complete')"
                 >
                     Завершить модуль
@@ -184,7 +184,7 @@ const formatDate = (dateString) => {
 .module-card {
     width: 100%;
     min-width: 0;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
@@ -216,7 +216,7 @@ const formatDate = (dateString) => {
     width: 32px;
     height: 32px;
     flex: 0 0 32px;
-    border-radius: 999px;
+    border-radius: 100%;
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color);
     font-size: var(--font-size-12);
@@ -244,7 +244,7 @@ const formatDate = (dateString) => {
 .module-badge {
     font-size: var(--font-size-10);
     min-height: 20px;
-    padding: 0 8px;
+    padding: 0 var(--padding-8);
     flex: 0 0 auto;
 }
 
@@ -282,8 +282,8 @@ const formatDate = (dateString) => {
 .module-stat {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
-    border-radius: 999px;
+    padding: var(--padding-3) var(--padding-8);
+    border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-11);
@@ -293,7 +293,7 @@ const formatDate = (dateString) => {
 
 .module-progress-track {
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     overflow: hidden;
 }
@@ -310,22 +310,22 @@ const formatDate = (dateString) => {
     color: var(--blue__white-mutted-6);
 }
 
-.module-actions .action-btn {
+.module-actions .module-action-btn {
     flex: 0 0 auto;
 }
 
 .module-lessons-dropdown {
     width: 100%;
-    padding-top: 4px;
+    padding-top: var(--padding-4);
 }
 
 @media (max-width: 768px) {
     .module-card {
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .module-card-head {
-        padding: 10px var(--padding-12);
+        padding: var(--padding-10) var(--padding-12);
         gap: 10px;
     }
 
@@ -354,10 +354,10 @@ const formatDate = (dateString) => {
 
     .module-stat {
         font-size: var(--font-size-10);
-        padding: 3px 7px;
+        padding: var(--padding-3) var(--padding-7);
     }
 
-    .module-actions .action-btn {
+    .module-actions .module-action-btn {
         flex: 1 1 140px;
         white-space: normal;
     }

@@ -1,4 +1,31 @@
 const MAX_INLINE_TEXT_LENGTH = 120000
+const EXPORT_SHAPE_TOKENS = {
+    '--ui-radius': '12px',
+    '--ui-pill-radius': '9999px',
+    '--padding-7': '7px',
+    '--padding-8': '8px',
+    '--padding-10': '10px',
+    '--padding-12': '12px',
+    '--padding-14': '14px',
+    '--padding-18': '18px',
+    '--padding-20': '20px',
+    '--padding-24': '24px',
+    '--padding-32': '32px',
+    '--padding-60': '60px'
+}
+
+const getExportShapeTokens = () => {
+    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+        return EXPORT_SHAPE_TOKENS
+    }
+    const style = window.getComputedStyle(document.documentElement)
+    return Object.fromEntries(
+        Object.entries(EXPORT_SHAPE_TOKENS).map(([token, fallback]) => [
+            token,
+            style.getPropertyValue(token).trim() || fallback
+        ])
+    )
+}
 
 const escapeHtml = (value) =>
     String(value ?? '')
@@ -180,6 +207,9 @@ export function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' 
     const chatName = chat?.name || 'Чат'
     const title = `История чата — ${chatName}`
     const body = sortedMessages.map((message) => renderMessage(message, baseUrl)).join('\n')
+    const shapeTokensCss = Object.entries(getExportShapeTokens())
+        .map(([token, value]) => `${token}:${value}`)
+        .join(';')
 
     return `<!doctype html>
 <html lang="ru">
@@ -188,17 +218,17 @@ export function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
-:root{--bg:#101827;--panel:#172235;--panel2:#1e2b42;--text:#eef4ff;--muted:#96a3b8;--brand:#2f7dff;--sent:#2260ff;--recv:#26354d;--border:rgba(255,255,255,.12)}
+:root{--bg:#101827;--panel:#172235;--panel2:#1e2b42;--text:#eef4ff;--muted:#96a3b8;--brand:#2f7dff;--sent:#2260ff;--recv:#26354d;--border:rgba(255,255,255,.12);${shapeTokensCss}}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:radial-gradient(circle at top left,rgba(47,125,255,.28),transparent 34rem),var(--bg);color:var(--text)}
-.header{position:sticky;top:0;z-index:5;padding:18px clamp(14px,3vw,32px);background:rgba(16,24,39,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.header{position:sticky;top:0;z-index:5;padding:var(--padding-18) clamp(var(--padding-14),3vw,var(--padding-32));background:rgba(16,24,39,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
 .header__top{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.brand{display:flex;flex-direction:column;gap:4px}.brand h1{margin:0;font-size:clamp(20px,3vw,34px)}.brand span{color:var(--muted);font-size:13px}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls input{min-width:min(420px,82vw);height:42px;border:1px solid var(--border);border-radius:14px;padding:0 14px;background:var(--panel);color:var(--text);outline:none}.controls button{height:42px;border:0;border-radius:14px;padding:0 14px;background:var(--brand);color:#fff;font-weight:800;cursor:pointer}.controls button.secondary{background:var(--panel2)}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pill{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);font-size:12px}.pill b{color:var(--text)}
-.chat{width:min(960px,100%);margin:0 auto;padding:24px clamp(12px,3vw,32px) 60px}.message{display:flex;margin:8px 0}.message--sent{justify-content:flex-end}.message--received{justify-content:flex-start}.bubble{max-width:min(720px,86%);padding:12px 14px;border-radius:20px;background:var(--recv);box-shadow:0 10px 30px rgba(0,0,0,.18)}.message--sent .bubble{background:linear-gradient(135deg,var(--sent),#4f8dff)}
-.meta{display:flex;gap:14px;justify-content:space-between;align-items:center;margin-bottom:6px;color:rgba(255,255,255,.78);font-size:12px}.meta b{font-size:13px;color:#fff}.text{white-space:normal;word-break:break-word;line-height:1.45}.quote,.forwarded{margin:0 0 8px;padding:8px 10px;border-left:3px solid rgba(255,255,255,.5);border-radius:10px;background:rgba(0,0,0,.14);font-size:12px}.quote span{display:block;margin-top:3px;color:rgba(255,255,255,.8)}
-.attachments{display:grid;gap:8px;margin-top:10px}.attachment{display:flex;gap:8px;align-items:center;color:#fff;text-decoration:none}.attachment--image{display:block}.attachment--image img,.attachment--media video{display:block;max-width:min(420px,100%);max-height:420px;border-radius:14px;object-fit:cover}.attachment--image span,.attachment--media a,.attachment--audio a{display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:12px}.attachment--audio audio{width:100%;max-width:420px}.attachment--file{padding:10px;border-radius:12px;background:rgba(0,0,0,.18)}
-.empty{padding:60px 20px;text-align:center;color:var(--muted)}body.light{--bg:#eef3ff;--panel:#fff;--panel2:#e6eeff;--text:#132033;--muted:#64748b;--recv:#fff;--border:rgba(15,23,42,.12)}body.light .bubble{color:var(--text)}body.light .message--sent .bubble{color:#fff}body.light .meta b{color:inherit}body.light .message--received .meta{color:var(--muted)}
-.hidden{display:none!important}@media print{.header{position:static}.controls{display:none}.chat{width:100%;padding:12px}.bubble{box-shadow:none}}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls input{min-width:min(420px,82vw);height:42px;border:1px solid var(--border);border-radius:var(--ui-radius);padding:0 var(--padding-14);background:var(--panel);color:var(--text);outline:none}.controls button{height:42px;border:0;border-radius:var(--ui-radius);padding:0 var(--padding-14);background:var(--brand);color:#fff;font-weight:800;cursor:pointer}.controls button.secondary{background:var(--panel2)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pill{padding:var(--padding-7) var(--padding-10);border-radius:var(--ui-pill-radius);background:rgba(255,255,255,.08);color:var(--muted);font-size:12px}.pill b{color:var(--text)}
+.chat{width:min(960px,100%);margin:0 auto;padding:var(--padding-24) clamp(var(--padding-12),3vw,var(--padding-32)) var(--padding-60)}.message{display:flex;margin:8px 0}.message--sent{justify-content:flex-end}.message--received{justify-content:flex-start}.bubble{max-width:min(720px,86%);padding:var(--padding-12) var(--padding-14);border-radius:var(--ui-radius);background:var(--recv);box-shadow:0 10px 30px rgba(0,0,0,.18)}.message--sent .bubble{background:linear-gradient(135deg,var(--sent),#4f8dff)}
+.meta{display:flex;gap:14px;justify-content:space-between;align-items:center;margin-bottom:6px;color:rgba(255,255,255,.78);font-size:12px}.meta b{font-size:13px;color:#fff}.text{white-space:normal;word-break:break-word;line-height:1.45}.quote,.forwarded{margin:0 0 8px;padding:var(--padding-8) var(--padding-10);border-left:3px solid rgba(255,255,255,.5);border-radius:var(--ui-radius);background:rgba(0,0,0,.14);font-size:12px}.quote span{display:block;margin-top:3px;color:rgba(255,255,255,.8)}
+.attachments{display:grid;gap:8px;margin-top:10px}.attachment{display:flex;gap:8px;align-items:center;color:#fff;text-decoration:none}.attachment--image{display:block}.attachment--image img,.attachment--media video{display:block;max-width:min(420px,100%);max-height:420px;border-radius:var(--ui-radius);object-fit:cover}.attachment--image span,.attachment--media a,.attachment--audio a{display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:12px}.attachment--audio audio{width:100%;max-width:420px}.attachment--file{padding:var(--padding-10);border-radius:var(--ui-radius);background:rgba(0,0,0,.18)}
+.empty{padding:var(--padding-60) var(--padding-20);text-align:center;color:var(--muted)}body.light{--bg:#eef3ff;--panel:#fff;--panel2:#e6eeff;--text:#132033;--muted:#64748b;--recv:#fff;--border:rgba(15,23,42,.12)}body.light .bubble{color:var(--text)}body.light .message--sent .bubble{color:#fff}body.light .meta b{color:inherit}body.light .message--received .meta{color:var(--muted)}
+.hidden{display:none!important}@media print{.header{position:static}.controls{display:none}.chat{width:100%;padding:var(--padding-12)}.bubble{box-shadow:none}}
 </style>
 </head>
 <body>

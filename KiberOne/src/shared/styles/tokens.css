@@ -1,4 +1,5 @@
 :root {
+    --ui-scale: 1;
     --app-transition-speed: 0.3s;
     --motion-duration-reduced: 1ms;
     --motion-duration-none: 0ms;
@@ -287,7 +288,7 @@
     --control-height-small: 40px;
     --control-height-medium: 44px;
     --control-height-large: 55px;
-    --control-radius: var(--border-radius-30);
+    --control-radius: var(--ui-radius);
     --control-padding-inline: var(--padding-24);
     --control-gap: var(--gap-6);
     --blur-small: 2px;
@@ -357,10 +358,44 @@
     --code-text: #f8fafc;
     --code-text-muted: #94a3b8;
     --code-accent: #7dd3fc;
-    --padding-24: 24px;
+    --ui-radius: 12px;
+    --ui-pill-radius: 9999px;
+    --padding-1: 1px;
+    --padding-2: 2px;
+    --padding-3: 3px;
+    --padding-4: 4px;
+    --padding-5: 5px;
+    --padding-6: 6px;
+    --padding-7: 7px;
+    --padding-8: 8px;
+    --padding-9: 9px;
     --padding-10: 10px;
     --padding-12: 12px;
-    --padding-6: 6px;
+    --padding-14: 14px;
+    --padding-16: 16px;
+    --padding-18: 18px;
+    --padding-20: 20px;
+    --padding-24: 24px;
+    --padding-26: 26px;
+    --padding-28: 28px;
+    --padding-30: 30px;
+    --padding-32: 32px;
+    --padding-34: 34px;
+    --padding-56: 56px;
+    --padding-60: 60px;
+    --padding-64: 64px;
+    --padding-68: 68px;
+    --padding-72: 72px;
+    --padding-76: 76px;
+    --padding-80: 80px;
+    --padding-84: 84px;
+    --padding-88: 88px;
+    --padding-96: 96px;
+    --padding-108: 108px;
+    --padding-2vw: calc(2vw / var(--ui-scale, 1));
+    --padding-4vw: calc(4vw / var(--ui-scale, 1));
+    --padding-em-04: 0.4em;
+    --padding-em-1: 1em;
     --gap-24: 24px;
     --gap-12: 12px;
     --gap-6: 6px;
@@ -419,23 +454,23 @@
     --syntax-keyword: #93c5fd;
     --syntax-attr: #f0abfc;
     --nav-height: 54px;
-    --border-upper-radius-30: 30px 30px 0 0;
-    --border-bottom-radius-30: 0 0 30px 30px;
-    --border-up-right-bottom-radius-30: 0 30px 30px 30px;
-    --border-up-left-bottom-radius-30: 30px 0 30px 30px;
-    --border-up-left-bottom-rigth-radius-30: 30px 0 0 30px;
-    --border-up-left-bottom-left-radius-30: 0 30px 30px 0;
-    --border-no-up-right-radius-30: 0 30px 30px 30px;
-    --border-radius-30: 30px;
-    --border-radius-24: 24px;
-    --border-radius-20: 20px;
-    --border-radius-12: 12px;
-    --border-radius-14: 14px;
-    --border-radius-16: 16px;
-    --border-radius-10: 10px;
+    --border-upper-radius-30: var(--ui-radius) var(--ui-radius) 0 0;
+    --border-bottom-radius-30: 0 0 var(--ui-radius) var(--ui-radius);
+    --border-up-right-bottom-radius-30: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
+    --border-up-left-bottom-radius-30: var(--ui-radius) 0 var(--ui-radius) var(--ui-radius);
+    --border-up-left-bottom-rigth-radius-30: var(--ui-radius) 0 0 var(--ui-radius);
+    --border-up-left-bottom-left-radius-30: 0 var(--ui-radius) var(--ui-radius) 0;
+    --border-no-up-right-radius-30: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
+    --border-radius-30: var(--ui-radius);
+    --border-radius-24: var(--ui-radius);
+    --border-radius-20: var(--ui-radius);
+    --border-radius-12: var(--ui-radius);
+    --border-radius-14: var(--ui-radius);
+    --border-radius-16: var(--ui-radius);
+    --border-radius-10: var(--ui-radius);
     --border-radius-0: 0;
     --border-radius-100: 100%;
-    --border-radius-50: 50%;
+    --border-radius-50: 100%;
     --font-size-12: 12px;
     --font-size-16: 16px;
     --transition-duration: var(--app-transition-speed);
@@ -465,9 +500,9 @@
     --avatar-size-sm: 30px;
     --avatar-size-md: 38px;
     --avatar-size-lg: 56px;
-    --avatar-radius-sm: var(--border-radius-12);
-    --avatar-radius-md: var(--border-radius-14);
-    --avatar-radius-lg: var(--border-radius-16);
+    --avatar-radius-sm: var(--ui-radius);
+    --avatar-radius-md: var(--ui-radius);
+    --avatar-radius-lg: var(--ui-radius);
 
     --nav-box-width: 292px;
     --nav-shadow-width: 80px;
@@ -485,11 +520,6 @@
 
     --badge-size-sm: 20px;
     --badge-size-md: 26px;
-
-    --padding-2: 2px;
-    --padding-3: 3px;
-    --padding-4: 4px;
-    --padding-16: 16px;
 
     --gap-4: 4px;
     --gap-2: 2px;
@@ -632,13 +662,3 @@
     --red: #ef4444;
 }
 
-@media (max-width: 768px) {
-    :root {
-        --border-radius-30: 12px;
-        --border-radius-24: 12px;
-        --border-radius-20: 12px;
-        --border-radius-16: 12px;
-        --border-radius-12: 12px;
-        --border-radius-10: 12px;
-    }
-}

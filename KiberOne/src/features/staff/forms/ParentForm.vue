@@ -14,6 +14,7 @@ import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirecto
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     mode: {
@@ -221,10 +222,10 @@ onMounted(async () => {
 </script>
 
 <template>
-    <form
+    <AppForm
         class="parent-form f fdc g12 w-100"
         style="color: var(--blue__white)"
-        @submit.prevent="saveParent"
+        @submit="saveParent"
     >
         <div class="f g12 falis w-100 mobile__vertical__gap">
             <AppInput
@@ -338,7 +339,7 @@ onMounted(async () => {
             height="44"
             @cancel="modalStore.closeModal"
         />
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>

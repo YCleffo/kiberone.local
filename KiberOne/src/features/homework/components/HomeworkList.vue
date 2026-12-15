@@ -54,7 +54,7 @@ defineProps({
     align-items: stretch;
     gap: 12px;
     width: 100%;
-    padding: 0 0 12px;
+    padding: 0 0 var(--padding-12);
 }
 
 .homework-list__grid:has(> :only-child) {
@@ -65,7 +65,7 @@ defineProps({
     display: flex;
     justify-content: center;
     width: 100%;
-    padding: 24px 0;
+    padding: var(--padding-24) 0;
 }
 
 .homework-list__empty-inner {
@@ -78,11 +78,11 @@ defineProps({
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 10px;
-        padding-bottom: 12px;
+        padding-bottom: var(--padding-12);
     }
 
     .homework-list__empty {
-        padding: 12px 0;
+        padding: var(--padding-12) 0;
     }
 }
 </style>

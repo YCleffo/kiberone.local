@@ -251,7 +251,11 @@ onBeforeUnmount(() => {
                 @next="nextBtnAction"
             />
 
-            <div v-if="!dateOnly" class="f fdc g12" style="padding: 0 16px 16px">
+            <div
+                v-if="!dateOnly"
+                class="f fdc g12"
+                style="padding: 0 var(--padding-16) var(--padding-16)"
+            >
                 <span class="f faic">Время</span>
                 <AppTimePicker v-model="selectedTime" />
             </div>

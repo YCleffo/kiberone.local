@@ -351,8 +351,8 @@ const keyClasses = (key) => ({
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px 16px;
-    border-radius: var(--border-radius-20);
+    padding: var(--padding-14) var(--padding-16);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
@@ -380,7 +380,7 @@ const keyClasses = (key) => ({
     flex-direction: column;
     gap: 6px;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: var(--padding-4);
 }
 
 .typing-keyboard__row {
@@ -399,8 +399,8 @@ const keyClasses = (key) => ({
     flex: 1 1 0;
     min-width: 34px;
     height: 44px;
-    padding: 2px 4px;
-    border-radius: var(--border-radius-10);
+    padding: var(--padding-2) var(--padding-4);
+    border-radius: var(--ui-radius);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
     background: var(--surface-control);
     color: var(--text-primary);
@@ -427,7 +427,7 @@ const keyClasses = (key) => ({
     bottom: 5px;
     width: 8px;
     height: 2px;
-    border-radius: 2px;
+    border-radius: var(--ui-radius);
     background: var(--interactive-color);
     opacity: 0.55;
 }
@@ -493,7 +493,7 @@ const keyClasses = (key) => ({
 
 @media (max-width: 768px) {
     .typing-keyboard {
-        padding: 10px;
+        padding: var(--padding-10);
     }
 
     .typing-keyboard__row {

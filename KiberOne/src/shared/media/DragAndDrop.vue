@@ -27,7 +27,7 @@ const emit = defineEmits(['files-dropped'])
 <style scoped>
 .drag-drop-zone {
     box-shadow: 0 0 0 2px var(--white-mutted-1) inset;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: var(--padding-24) var(--padding-24);
     background: var(--surface-primary);
     text-align: center;
@@ -49,7 +49,7 @@ const emit = defineEmits(['files-dropped'])
 .upload-icon-container {
     width: 64px;
     height: 64px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--white-mutted-2);
     color: var(--blue__white);
     transition: all var(--app-transition-speed) var(--motion-ease-standard);

@@ -11,11 +11,10 @@
             }
         ]"
     >
-        <input
+        <AppFileInput
             :id="inputId"
             ref="fileInputRef"
-            type="file"
-            :name="name || undefined"
+            :name="name"
             :accept="accept"
             :multiple="multiple"
             :disabled="disabled || loading"
@@ -163,6 +162,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSpinner from '@/shared/ui/feedback/status/AppSpinner.vue'
+import AppFileInput from './AppFileInput.vue'
 import { formatFileSize } from '@/shared/media/fileHelpers.js'
 
 const props = defineProps({
@@ -420,7 +420,7 @@ const processSelectedFiles = (fileList) => {
     }
 
     if (fileInputRef.value) {
-        fileInputRef.value.value = ''
+        fileInputRef.value?.clear?.()
     }
 }
 
@@ -476,7 +476,7 @@ const clearFiles = () => {
     emit('update:modelValue', props.multiple ? [] : null)
     emit('change', props.multiple ? [] : null)
     if (fileInputRef.value) {
-        fileInputRef.value.value = ''
+        fileInputRef.value?.clear?.()
     }
 }
 

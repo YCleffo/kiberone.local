@@ -133,7 +133,7 @@ const handleQuickAction = (action) => {
 
 .search-result-item--spotlight {
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
 }
 
 .search-result-item:hover,
@@ -169,7 +169,7 @@ const handleQuickAction = (action) => {
     width: 40px;
     height: 40px;
     min-width: 40px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     overflow: hidden;
     background: var(--bg-body);
     position: relative;
@@ -194,7 +194,7 @@ const handleQuickAction = (action) => {
     right: 0;
     width: 10px;
     height: 10px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--interactive-color);
     box-shadow: inset 0 0 0 2px var(--bg-body);
 }

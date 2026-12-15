@@ -217,7 +217,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: clamp(4px, 1.8vw, 10px);
+    gap: clamp(4px, calc(1.8vw / var(--ui-scale, 1)), 10px);
     width: 100%;
 }
 
@@ -228,7 +228,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
     height: 62px;
     padding: 0;
     border: none;
-    border-radius: 16px;
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--border-color-input);
     color: var(--text-primary);
@@ -269,7 +269,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 @media (max-width: 420px) {
     .email-code-input__box {
         height: 52px;
-        border-radius: 13px;
+        border-radius: var(--ui-radius);
         font-size: 22px;
     }
 }

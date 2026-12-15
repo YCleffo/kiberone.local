@@ -143,10 +143,10 @@ onUnmounted(() => {
     }
 
     padding: var(--padding-12) var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     z-index: 1000000;
     min-width: 350px;
-    max-width: 80dvw;
+    max-width: calc(80dvw / var(--ui-scale, 1));
     box-shadow: 0 0 0 2px var(--main-color);
 }
 
@@ -201,7 +201,7 @@ onUnmounted(() => {
     background: none;
     cursor: pointer;
     padding: var(--padding-6);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     color: var(--blue__white);
     opacity: 0.6;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);

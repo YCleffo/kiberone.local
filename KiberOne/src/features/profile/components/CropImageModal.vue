@@ -170,7 +170,7 @@ const handleBackdropClick = (event) => {
 .rename-input-field {
     width: 100%;
     background: var(--white-mutted-05);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-12);
     font-size: 16px;
     outline: none;
@@ -190,9 +190,9 @@ const handleBackdropClick = (event) => {
 .modal__content {
     background: var(--surface-primary);
     color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: var(--padding-24);
-    width: 94vw;
+    width: calc(94vw / var(--ui-scale, 1));
     z-index: 4;
 }
 
@@ -204,8 +204,8 @@ const handleBackdropClick = (event) => {
     bottom: 0;
     z-index: 2;
     background: var(--black-mutted-4);
-    width: 100dvw;
-    height: 100dvh;
+    width: calc(100dvw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
 }
 
 .modal {

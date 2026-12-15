@@ -9,17 +9,24 @@ describe('HomeView.vue', () => {
         setupTestPinia()
     })
 
-    it('renders left side and toggle button, toggling calendar visibility via modalStore', async () => {
+    it('opens calendar panel as a fullscreen modal with icon close button', async () => {
         const modalStore = useModalStore()
-        modalStore.isDatepickerToggle = false
+        modalStore.isDatepickerOpen = false
 
         const wrapper = mount(HomeView, {
             global: {
                 stubs: {
-                    CalendarDatePicker: { template: '<div class="stub-calendar-date-picker" />' },
+                    CalendarDatePicker: {
+                        template: '<div class="stub-calendar-date-picker" />',
+                        methods: { resetSelection() {} }
+                    },
                     BigCalendar: { template: '<div class="stub-big-calendar" />' },
                     FilterCalendar: { template: '<div class="stub-filter-calendar" />' },
-                    AppButton: { template: '<button><slot /></button>' },
+                    AppButton: {
+                        props: ['ariaLabel', 'title'],
+                        emits: ['click'],
+                        template: '<button v-bind="$attrs" @click="$emit(\'click\')"><slot /></button>'
+                    },
                     AppIcon: { template: '<i class="stub-icon" />' }
                 }
             }
@@ -27,24 +34,18 @@ describe('HomeView.vue', () => {
 
         const leftSide = wrapper.find('.left__side')
         expect(leftSide.exists()).toBe(true)
-        expect(leftSide.classes()).not.toContain('hidden')
+        expect(leftSide.classes()).not.toContain('open')
+        expect(wrapper.find('.left__side__toggle__btn').exists()).toBe(false)
 
-        const toggleBtn = wrapper.find('.left__side__toggle__btn')
-        expect(toggleBtn.exists()).toBe(true)
-        expect(toggleBtn.classes()).not.toContain('dissable')
+        modalStore.isDatepickerOpen = true
+        await wrapper.vm.$nextTick()
 
-        // Click toggle button to hide calendar
-        await toggleBtn.trigger('click')
+        expect(wrapper.find('.left__side').classes()).toContain('open')
+        expect(wrapper.find('.left__side').text()).not.toContain('Закрыть')
+        expect(wrapper.find('.left__side__close-btn').exists()).toBe(true)
+        expect(wrapper.find('.left__side .stub-filter-calendar').exists()).toBe(false)
 
-        expect(modalStore.isDatepickerToggle).toBe(true)
-        expect(wrapper.find('.left__side').classes()).toContain('hidden')
-        expect(wrapper.find('.left__side__toggle__btn').classes()).toContain('dissable')
-
-        // Click toggle button to show calendar again
-        await toggleBtn.trigger('click')
-
-        expect(modalStore.isDatepickerToggle).toBe(false)
-        expect(wrapper.find('.left__side').classes()).not.toContain('hidden')
-        expect(wrapper.find('.left__side__toggle__btn').classes()).not.toContain('dissable')
+        await wrapper.find('.left__side__close-btn').trigger('click')
+        expect(modalStore.isDatepickerOpen).toBe(false)
     })
 })

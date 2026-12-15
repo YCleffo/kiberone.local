@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import SettingsRow from '@/features/settings/components/SettingsRow.vue'
 
@@ -16,7 +17,7 @@ describe('SettingsRow.vue', () => {
         }
     }
 
-    it('renders label and description', () => {
+    it('renders label and shows description tooltip on hover', async () => {
         const wrapper = mount(SettingsRow, {
             props: {
                 label: 'Тестовая настройка',
@@ -28,6 +29,11 @@ describe('SettingsRow.vue', () => {
         })
 
         expect(wrapper.text()).toContain('Тестовая настройка')
+        expect(wrapper.text()).not.toContain('Описание настройки')
+        expect(wrapper.find('.settings-help-icon').exists()).toBe(true)
+
+        await wrapper.find('.tooltip-container').trigger('mouseenter')
+        await nextTick()
         expect(wrapper.text()).toContain('Описание настройки')
     })
 
@@ -140,5 +146,31 @@ describe('SettingsRow.vue', () => {
         expect(resetBtn.exists()).toBe(true)
         await resetBtn.trigger('click')
         expect(wrapper.emitted('reset')).toBeDefined()
+    })
+
+    it('applies compact slider layout class only for compact sliders', () => {
+        const compact = mount(SettingsRow, {
+            props: {
+                label: 'Скругления',
+                type: 'slider',
+                value: 12,
+                min: 0,
+                max: 24,
+                compact: true,
+                valueLabel: '12px'
+            },
+            global: { stubs: defaultStubs }
+        })
+        expect(compact.classes()).toContain('slider-row-layout--compact')
+
+        const regular = mount(SettingsRow, {
+            props: {
+                label: 'Громкость',
+                type: 'slider',
+                value: 50
+            },
+            global: { stubs: defaultStubs }
+        })
+        expect(regular.classes()).not.toContain('slider-row-layout--compact')
     })
 })

@@ -22,10 +22,11 @@ import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppModalHeader from '@/shared/ui/feedback/dialogs/AppModalHeader.vue'
 import AppSwitch from '@/shared/ui/forms/choices/AppSwitch.vue'
-import AppDropdownMenu from '@/shared/ui/navigation/menus/AppDropdownMenu.vue'
 import AppFileDropzone from '@/shared/ui/forms/files/AppFileDropzone.vue'
 import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
 import AppCard from '@/shared/ui/display/AppCard.vue'
@@ -61,13 +62,14 @@ const bootstrap = async () => {
     app.component('AppEmptyState', AppEmptyState)
     app.component('AppBadge', AppBadge)
     app.component('AppTabs', AppTabs)
+    app.component('AppForm', AppForm)
+    app.component('AppSlider', AppSlider)
     app.component('AppCheckboxGroup', AppCheckboxGroup)
     app.component('AppAvatar', AppAvatar)
     app.component('AppFormActions', AppFormActions)
     app.component('AppSearchBar', AppSearchBar)
     app.component('AppModalHeader', AppModalHeader)
     app.component('AppSwitch', AppSwitch)
-    app.component('AppDropdownMenu', AppDropdownMenu)
     app.component('AppFileDropzone', AppFileDropzone)
     app.component('AppConfirmDialog', AppConfirmDialog)
     app.component('AppCard', AppCard)

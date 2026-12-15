@@ -12,11 +12,10 @@ import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirecto
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import AppNavigation from '@/shared/layout/AppNavigation.vue'
-import NavRoundet from '@/shared/ui/system/NavRoundet.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
-import { getRoleLabel, isAdminRole } from '@/features/auth/lib/roleLabels.js'
+import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import AppSearchSpotlight from './AppSearchSpotlight.vue'
 import LegalLinks from '@/features/legal/components/LegalLinks.vue'
 import { sharedHosting } from '@/app/sharedHosting.js'
@@ -81,11 +80,6 @@ const userName = computed(() => {
     return ''
 })
 
-const userRoleLabel = computed(() => {
-    if (parentStore.parent) return getRoleLabel(parentStore.parent.role || 'parent')
-    if (userStore.user) return getRoleLabel(userStore.user.role)
-    return ''
-})
 const isStaffAdmin = computed(() => isAdminRole(userStore.user?.role))
 
 const backendURL = computed(() => {
@@ -676,7 +670,6 @@ onUnmounted(() => {
                             </template>
                             <span class="nav-user-name f fdc">
                                 <span>{{ userName }}</span>
-                                <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
                             </span>
                         </div>
                         <AppIcon name="arrow-down" />
@@ -768,7 +761,6 @@ onUnmounted(() => {
                                 />
                             </Transition>
                         </div>
-                        <NavRoundet variant="left-box" class="nav__roundet--left-box" />
                     </div>
                 </template>
 
@@ -783,7 +775,6 @@ onUnmounted(() => {
                     >
                         <span class="logo"> {{ isParent ? 'KiberParent' : 'KiberStudent' }} </span>
                         <AppIcon v-if="hasSettings" name="settings" size="20" />
-                        <NavRoundet variant="left-box" class="nav__roundet--left-box" />
                     </div>
                 </template>
 
@@ -851,12 +842,10 @@ onUnmounted(() => {
                         </template>
                         <span class="nav-user-name pointer f fdc">
                             <span>{{ userName }}</span>
-                            <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
                         </span>
                         <div class="pointer">
                             <AppIcon name="arrow-down" />
                         </div>
-                        <NavRoundet variant="right-box" class="nav__roundet--right-box" />
                     </div>
                 </div>
             </nav>
@@ -979,7 +968,7 @@ onUnmounted(() => {
                     <template v-if="isTutor">
                         <AppButton
                             to="/lk"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -988,7 +977,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/students"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -997,7 +986,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/group"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1006,7 +995,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/module"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1015,7 +1004,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/chat"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1024,7 +1013,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/homework-tutor"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1033,7 +1022,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/typing"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1043,7 +1032,7 @@ onUnmounted(() => {
 
                         <AppButton
                             to="/settings"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1053,7 +1042,7 @@ onUnmounted(() => {
                         <AppButton
                             v-if="isStaffAdmin"
                             to="/administration"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1063,7 +1052,7 @@ onUnmounted(() => {
                         <AppButton
                             v-if="isStaffAdmin"
                             to="/administration/parents"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1073,7 +1062,7 @@ onUnmounted(() => {
                         <AppButton
                             v-if="isStaffAdmin"
                             :href="backendURL"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                             target="_blank"
@@ -1086,7 +1075,7 @@ onUnmounted(() => {
                     <template v-else>
                         <AppButton
                             :to="isParent ? '/parent-home' : '/lk-student'"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1095,7 +1084,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/progress"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1104,7 +1093,7 @@ onUnmounted(() => {
                         </AppButton>
                         <AppButton
                             to="/notifications"
-                            variant="primary"
+                            variant="outline"
                             @click="closeMenusBeforeNavigation"
                             class="w-100 h-55 f faic fjcsb g12"
                         >
@@ -1120,7 +1109,7 @@ onUnmounted(() => {
                             <AppButton
                                 v-for="child in parentStore.children"
                                 :key="child.id"
-                                variant="primary"
+                                variant="outline"
                                 @click="selectChild(child)"
                                 class="w-100 h-50 f faic fjcsb g12 child-selector-btn"
                                 :class="{
@@ -1224,18 +1213,8 @@ onUnmounted(() => {
     background: var(--transparent);
 }
 
-.nav__right__box.open .nav__roundet--right-box {
-    opacity: 0;
-    transform: translateX(50px);
-}
-
 .nav__right__box.open svg.icon-arrow-down {
     transform: rotate(-180deg);
-}
-
-.nav__left__box.open__left .nav__roundet--left-box {
-    opacity: 0;
-    transform: translateX(-50px);
 }
 
 .nav__left__box > svg:nth-child(2) {
@@ -1248,15 +1227,15 @@ onUnmounted(() => {
 }
 
 .main.open__left {
-    border-radius: var(--border-up-left-bottom-radius-30);
+    border-radius: var(--ui-radius) 0 var(--ui-radius) var(--ui-radius);
 }
 
 .main.open__both {
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
 }
 
 .main.open {
-    border-radius: var(--border-up-right-bottom-radius-30);
+    border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
     transition: border-radius var(--app-transition-speed) var(--motion-ease-standard);
 }
 
@@ -1268,7 +1247,7 @@ onUnmounted(() => {
     display: none;
     height: 100%;
 
-    border-radius: var(--border-bottom-radius-30);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 .right__menu {
@@ -1278,7 +1257,7 @@ onUnmounted(() => {
     width: 0;
     display: none;
     height: 100%;
-    border-radius: var(--border-bottom-radius-30);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 .left__menu.open__left {
@@ -1305,6 +1284,25 @@ onUnmounted(() => {
     justify-content: space-between;
 }
 
+.right__menu > .f.fdc.g12 {
+    gap: var(--gap-6);
+}
+
+.right__menu > .f.fdc > .btn {
+    height: 48px !important;
+    min-height: 48px !important;
+}
+
+.right__menu .btn.btn--outline.router-link-exact-active {
+    background-color: var(--accent-color);
+    --button-text: var(--text-on-interactive);
+    box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.right__menu .btn.btn--outline.router-link-exact-active:hover {
+    background-color: var(--accent-color);
+}
+
 .mobile__btn__dot__logo,
 .mobile-menu-toggle {
     display: none;
@@ -1324,8 +1322,8 @@ onUnmounted(() => {
 }
 
 .log__in {
-    width: 100vw !important;
-    border-radius: var(--border-radius-30) !important;
+    width: calc(100vw / var(--ui-scale, 1)) !important;
+    border-radius: var(--ui-radius) !important;
 }
 
 .app.guest__page,
@@ -1371,15 +1369,15 @@ onUnmounted(() => {
     }
 
     .main.open__left {
-        border-radius: var(--border-up-left-bottom-radius-30);
+        border-radius: var(--ui-radius) 0 var(--ui-radius) var(--ui-radius);
     }
 
     .main.open__both {
-        border-radius: var(--border-radius-30) !important;
+        border-radius: var(--ui-radius) !important;
     }
 
     .main.open {
-        border-radius: var(--border-up-right-bottom-radius-30);
+        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
     }
 
     .app.register__page .main,
@@ -1408,17 +1406,17 @@ onUnmounted(() => {
     }
 
     .main.open__left {
-        border-radius: var(--border-up-left-bottom-radius-30);
+        border-radius: var(--ui-radius) 0 var(--ui-radius) var(--ui-radius);
     }
 
     .main.open__both {
-        border-radius: var(--border-radius-30) !important;
+        border-radius: var(--ui-radius) !important;
         opacity: 0.3;
         pointer-events: none;
     }
 
     .main.open {
-        border-radius: var(--border-up-right-bottom-radius-30);
+        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
     }
 
     .app__container__menu.open__both {
@@ -1437,7 +1435,7 @@ onUnmounted(() => {
     .main {
         gap: var(--gap-6);
         padding: var(--padding-6);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
         margin: 6px;
         width: auto !important;
         flex: 1 1 auto;
@@ -1454,7 +1452,7 @@ onUnmounted(() => {
         height: 44px;
         min-height: 44px;
         padding: 0 !important;
-        border-radius: var(--border-radius-50);
+        border-radius: 100%;
         background-color: var(--interactive-color);
         color: var(--white);
         box-shadow: 0 2px 8px 0 var(--black-mutted-4);
@@ -1470,8 +1468,8 @@ onUnmounted(() => {
         width: auto;
         height: auto;
         background-color: var(--surface-primary);
-        padding: 56px 4px 68px;
-        border-radius: var(--border-radius-12) !important;
+        padding: var(--padding-8);
+        border-radius: var(--ui-radius) !important;
         z-index: 9000;
         align-items: stretch;
     }
@@ -1504,15 +1502,17 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .nav__link.router-link-active {
-        background-color: var(--red);
+        background-color: var(--main-color);
         color: var(--white);
+        box-shadow: 0 4px 12px var(--black-solid-mutted-15);
     }
 
     .nav__mobile__head__links .nav__link {
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-12);
+        background-color: var(--surface-control);
+        border-radius: var(--ui-radius);
+        box-shadow: inset 0 0 0 1px var(--border-control);
         width: 100%;
-        height: 42px;
+        height: 40px;
         color: var(--blue__white);
         display: flex;
         gap: 8px;
@@ -1520,7 +1520,16 @@ onUnmounted(() => {
         justify-content: space-between;
         text-transform: uppercase;
         font-size: 12px;
-        transition: background-color var(--app-transition-speed);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        transition:
+            background-color var(--app-transition-speed),
+            box-shadow var(--app-transition-speed);
+    }
+
+    .nav__mobile__head__links .nav__link:hover {
+        background-color: var(--surface-hover);
+        box-shadow: inset 0 0 0 1px var(--interactive-color);
     }
 
     .nav__mobile__head__links .nav__link svg {
@@ -1529,20 +1538,20 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .dropdown__button {
-        height: 42px !important;
-        min-height: 42px !important;
+        height: 44px !important;
+        min-height: 44px !important;
         padding: 0 var(--padding-12) !important;
-        border-radius: var(--border-radius-12) !important;
+        border-radius: var(--ui-radius) !important;
         font-size: 12px;
     }
 
     .nav__mobile__head__links .dropdown__menu {
-        border-radius: var(--border-radius-12) !important;
-        padding: 4px !important;
+        border-radius: var(--ui-radius) !important;
+        padding: var(--padding-4) !important;
     }
 
     .nav__mobile__head__links .dropdown__menu__cont {
-        padding: 4px;
+        padding: var(--padding-4);
         gap: 4px;
     }
 
@@ -1552,7 +1561,7 @@ onUnmounted(() => {
 
     .nav__mobile__head__links {
         gap: 4px !important;
-        padding-bottom: var(--padding-4);
+        padding-bottom: 0;
     }
 
     .mobile__btn__dot__logo {
@@ -1568,7 +1577,7 @@ onUnmounted(() => {
         background-color: var(--surface-primary);
         font-size: 25px;
         padding: 0 var(--padding-24);
-        border-radius: var(--border-upper-radius-30);
+        border-radius: var(--ui-radius) var(--ui-radius) 0 0;
         box-shadow: 0 -1px 0 0 var(--blue__white) inset;
         transition: padding var(--app-transition-speed);
     }
@@ -1649,7 +1658,7 @@ onUnmounted(() => {
     }
 
     .main {
-        border-radius: var(--border-bottom-radius-30);
+        border-radius: 0 0 var(--ui-radius) var(--ui-radius);
     }
 }
 
@@ -1669,7 +1678,7 @@ onUnmounted(() => {
 .avatar-mini {
     width: 28px;
     height: 28px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     object-fit: cover;
 }
 
@@ -1677,7 +1686,7 @@ onUnmounted(() => {
     width: 8px;
     height: 8px;
     background-color: var(--red);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow: 0 0 8px var(--red);
 }
 
@@ -1686,9 +1695,10 @@ onUnmounted(() => {
 }
 
 .child-selector-btn--active {
-    box-shadow: 0 0 0 2px var(--red) inset !important;
-    background-color: var(--surface-raised) !important;
-    color: var(--red) !important;
+    box-shadow: inset 0 0 0 1px var(--accent-color) !important;
+    background-color: var(--accent-color) !important;
+    color: var(--text-on-interactive) !important;
+    --button-text: var(--text-on-interactive);
 }
 
 .header-right-section {
@@ -1705,7 +1715,7 @@ onUnmounted(() => {
     height: 33px;
     flex: 0 0 33px;
     overflow: hidden;
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     object-fit: cover;
 }
 
@@ -1756,7 +1766,7 @@ onUnmounted(() => {
     outline: none;
     padding: var(--padding-6);
     color: var(--interactive-color);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1777,7 +1787,7 @@ onUnmounted(() => {
     min-width: 16px;
     height: 16px;
     padding: 0 var(--padding-6);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow: 0 4px 8px var(--status-gradient-shadow);
     display: flex;
     align-items: center;
@@ -1817,7 +1827,7 @@ onUnmounted(() => {
     }
 
     .main.open__mob__menu {
-        border-radius: var(--border-no-up-right-radius-30);
+        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
     }
 
     .nav__mobile {
@@ -1838,8 +1848,8 @@ onUnmounted(() => {
         height: auto;
         background-color: var(--surface-primary);
         box-shadow: 0 -1px 0 0 var(--main-color);
-        padding: 56px 4px 68px;
-        border-radius: var(--border-radius-12) !important;
+        padding: var(--padding-8);
+        border-radius: var(--ui-radius) !important;
         z-index: 9000;
         align-items: stretch;
     }
@@ -1864,8 +1874,9 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .nav__link.router-link-active {
-        background-color: var(--red);
+        background-color: var(--main-color);
         color: var(--white);
+        box-shadow: 0 4px 12px var(--black-solid-mutted-15);
     }
 
     .nav__mobile__head__links .nav__link.router-link-active path {
@@ -1873,10 +1884,11 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .nav__link {
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-12);
+        background-color: var(--surface-control);
+        border-radius: var(--ui-radius);
+        box-shadow: inset 0 0 0 1px var(--border-control);
         width: 100%;
-        height: 42px;
+        height: 40px;
         color: var(--blue__white);
         display: flex;
         gap: 8px;
@@ -1884,7 +1896,16 @@ onUnmounted(() => {
         justify-content: space-between;
         text-transform: uppercase;
         font-size: 12px;
-        transition: background-color var(--app-transition-speed);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        transition:
+            background-color var(--app-transition-speed),
+            box-shadow var(--app-transition-speed);
+    }
+
+    .nav__mobile__head__links .nav__link:hover {
+        background-color: var(--surface-hover);
+        box-shadow: inset 0 0 0 1px var(--interactive-color);
     }
 
     .nav__mobile__head__links .nav__link svg {
@@ -1893,20 +1914,20 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .dropdown__button {
-        height: 42px !important;
-        min-height: 42px !important;
+        height: 44px !important;
+        min-height: 44px !important;
         padding: 0 var(--padding-12) !important;
-        border-radius: var(--border-radius-12) !important;
+        border-radius: var(--ui-radius) !important;
         font-size: 12px;
     }
 
     .nav__mobile__head__links .dropdown__menu {
-        border-radius: var(--border-radius-12) !important;
-        padding: 4px !important;
+        border-radius: var(--ui-radius) !important;
+        padding: var(--padding-4) !important;
     }
 
     .nav__mobile__head__links .dropdown__menu__cont {
-        padding: 4px;
+        padding: var(--padding-4);
         gap: 4px;
     }
 
@@ -1916,11 +1937,16 @@ onUnmounted(() => {
 
     .nav__mobile__head__links {
         gap: 4px !important;
-        padding-bottom: var(--padding-4);
+        padding-bottom: 0;
     }
 
     .nav__mobile__head__links .nav__link path {
         stroke: var(--blue__white);
     }
+}
+
+.nav__mobile__head__links > .dropdown:last-child .dropdown__button {
+    width: calc(100% - 48px) !important;
+    margin-left: 48px;
 }
 </style>

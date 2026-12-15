@@ -20,6 +20,8 @@ import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppLoading from '@/shared/ui/feedback/status/AppLoading.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
 
 const qrModules = import.meta.glob('../../../shared/ui/system/AppQrCode.vue')
 const qrComponent = shallowRef(null)
@@ -232,6 +234,67 @@ const sortedCredentials = computed(() =>
         return ''
     })
 )
+
+const previewTableColumns = computed(() =>
+    previewColumns.value.map((column) => {
+        const active = previewSort.value.key === column
+        return {
+            key: column,
+            label: column,
+            sortable: true,
+            headerClass: { 'is-active': active },
+            ariaSort: active
+                ? previewSort.value.direction === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                : 'none',
+            format: (row) => row?.[column] ?? '—'
+        }
+    })
+)
+
+const credentialTableColumns = computed(() => {
+    const columns = [
+        { key: 'index', label: '№', sortable: false },
+        { key: 'fullName', label: 'ФИО', sortable: true },
+        { key: 'email', label: 'Логин / Email', sortable: true },
+        { key: 'group', label: 'Группа', sortable: true },
+        { key: 'tempPassword', label: 'Временный пароль', sortable: true },
+        {
+            key: 'qr',
+            label: 'QR для входа',
+            sortable: false,
+            headerClass: 'bulk-no-print',
+            class: 'bulk-no-print'
+        }
+    ]
+    return columns.map((column) => {
+        const active = credentialSort.value.key === column.key
+        return {
+            ...column,
+            headerClass: [
+                column.headerClass,
+                {
+                    'is-sortable': column.sortable,
+                    'is-active': active
+                }
+            ],
+            ariaSort: column.sortable
+                ? active
+                    ? credentialSort.value.direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                    : 'none'
+                : undefined,
+            format:
+                column.sortable && column.key !== 'tempPassword'
+                    ? (row) => row?.[column.key] || '—'
+                    : undefined
+        }
+    })
+})
+
+const credentialRowKey = (row, index) => row.id || `${row.email}-${index}`
 
 // Сброс паролей
 const passwordMode = ref('group')
@@ -549,10 +612,9 @@ onBeforeUnmount(() => {
                             <label for="bulk-import-file" class="bulk-file-label"
                                 >CSV или XLSX-файл</label
                             >
-                            <input
+                            <AppFileInput
                                 id="bulk-import-file"
                                 :key="fileInputKey"
-                                type="file"
                                 name="import_file"
                                 accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                 class="bulk-file-input"
@@ -630,46 +692,27 @@ onBeforeUnmount(() => {
                             </AppBadge>
                         </div>
 
-                        <div
+                        <AppDataTable
                             v-if="previewResult.rows.length > 0 && previewColumns.length > 0"
-                            class="bulk-table-wrap"
+                            class="bulk-table-wrap bulk-table"
+                            :columns="previewTableColumns"
+                            :rows="sortedPreviewRows"
+                            row-key="_index"
+                            @header-click="(column) => togglePreviewSort(column.key)"
                         >
-                            <table class="bulk-table">
-                                <thead>
-                                    <tr>
-                                        <th
-                                            v-for="column in previewColumns"
-                                            :key="column"
-                                            scope="col"
-                                            class="is-sortable"
-                                            :class="{ 'is-active': previewSort.key === column }"
-                                            @click="togglePreviewSort(column)"
-                                        >
-                                            <span>{{ column }}</span>
-                                            <span class="bulk-sort-mark" aria-hidden="true">
-                                                {{
-                                                    previewSort.key === column
-                                                        ? previewSort.direction === 'asc'
-                                                            ? '▲'
-                                                            : '▼'
-                                                        : '↕'
-                                                }}
-                                            </span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr v-for="row in sortedPreviewRows" :key="row._index">
-                                        <td
-                                            v-for="column in previewColumns"
-                                            :key="`${row._index}-${column}`"
-                                        >
-                                            {{ row[column] ?? '—' }}
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+                            <template #header="{ column }">
+                                <span>{{ column.label }}</span>
+                                <span class="bulk-sort-mark" aria-hidden="true">
+                                    {{
+                                        previewSort.key === column.key
+                                            ? previewSort.direction === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}
+                                </span>
+                            </template>
+                        </AppDataTable>
                         <p
                             v-else-if="
                                 previewResult.rows.length === 0 && previewResult.errors.length === 0
@@ -919,64 +962,44 @@ onBeforeUnmount(() => {
                     {{ copyStatus }}
                 </div>
 
-                <div class="bulk-table-wrap">
-                    <table class="bulk-table bulk-credentials-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">№</th>
-                                <th
-                                    v-for="column in [
-                                        { key: 'fullName', label: 'ФИО' },
-                                        { key: 'email', label: 'Логин / Email' },
-                                        { key: 'group', label: 'Группа' },
-                                        { key: 'tempPassword', label: 'Временный пароль' }
-                                    ]"
-                                    :key="column.key"
-                                    scope="col"
-                                    class="is-sortable"
-                                    :class="{ 'is-active': credentialSort.key === column.key }"
-                                    @click="toggleCredentialSort(column.key)"
-                                >
-                                    <span>{{ column.label }}</span>
-                                    <span class="bulk-sort-mark" aria-hidden="true">
-                                        {{
-                                            credentialSort.key === column.key
-                                                ? credentialSort.direction === 'asc'
-                                                    ? '▲'
-                                                    : '▼'
-                                                : '↕'
-                                        }}
-                                    </span>
-                                </th>
-                                <th scope="col" class="bulk-no-print">QR для входа</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr
-                                v-for="(credential, index) in sortedCredentials"
-                                :key="credential.id || `${credential.email}-${index}`"
-                            >
-                                <td>{{ index + 1 }}</td>
-                                <td>{{ credential.fullName || '—' }}</td>
-                                <td>{{ credential.email || '—' }}</td>
-                                <td>{{ credential.group || '—' }}</td>
-                                <td>
-                                    <code class="bulk-password">{{ credential.tempPassword }}</code>
-                                </td>
-                                <td class="bulk-no-print">
-                                    <div v-if="qrComponent" class="bulk-qr">
-                                        <component
-                                            :is="qrComponent"
-                                            :value="buildCredentialQrValue(credential)"
-                                            :label="`QR-код для входа: ${credential.email || 'ученик'}`"
-                                        />
-                                    </div>
-                                    <span v-else class="bulk-muted">Логин и пароль в таблице</span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <AppDataTable
+                    class="bulk-table-wrap bulk-table bulk-credentials-table"
+                    :columns="credentialTableColumns"
+                    :rows="sortedCredentials"
+                    :row-key="credentialRowKey"
+                    @header-click="(column) => toggleCredentialSort(column.key)"
+                >
+                    <template #header="{ column }">
+                        <span>{{ column.label }}</span>
+                        <span
+                            v-if="column.sortable"
+                            class="bulk-sort-mark"
+                            aria-hidden="true"
+                        >
+                            {{
+                                credentialSort.key === column.key
+                                    ? credentialSort.direction === 'asc'
+                                        ? '▲'
+                                        : '▼'
+                                    : '↕'
+                            }}
+                        </span>
+                    </template>
+                    <template #cell-index="{ index }">{{ index + 1 }}</template>
+                    <template #cell-tempPassword="{ row }">
+                        <code class="bulk-password">{{ row.tempPassword }}</code>
+                    </template>
+                    <template #cell-qr="{ row }">
+                        <div v-if="qrComponent" class="bulk-qr">
+                            <component
+                                :is="qrComponent"
+                                :value="buildCredentialQrValue(row)"
+                                :label="'QR-код для входа: ' + (row.email || 'ученик')"
+                            />
+                        </div>
+                        <span v-else class="bulk-muted">Логин и пароль в таблице</span>
+                    </template>
+                </AppDataTable>
             </section>
         </div>
     </div>
@@ -989,13 +1012,13 @@ onBeforeUnmount(() => {
 }
 
 .bulk-scroll {
-    padding-bottom: 84px;
+    padding-bottom: var(--padding-84);
 }
 
 .bulk-toolbar,
 .bulk-card {
     padding: var(--padding-16);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1023,8 +1046,8 @@ onBeforeUnmount(() => {
 }
 
 .bulk-alert {
-    padding: 10px 14px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10) var(--padding-14);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     color: var(--blue__white);
     font-size: var(--font-size-12);
@@ -1056,8 +1079,8 @@ onBeforeUnmount(() => {
 }
 
 .bulk-file-field {
-    padding: 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1074,8 +1097,8 @@ onBeforeUnmount(() => {
 }
 
 .bulk-result {
-    padding: 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1086,9 +1109,9 @@ onBeforeUnmount(() => {
 
 .bulk-errors {
     margin: 0;
-    padding: 10px;
+    padding: var(--padding-10);
     list-style: none;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--status-danger-text);
     font-size: 11.5px;
@@ -1103,38 +1126,37 @@ onBeforeUnmount(() => {
 }
 
 .bulk-table {
-    width: 100%;
     min-width: 520px;
-    border-collapse: collapse;
     color: var(--blue__white);
     font-size: var(--font-size-12);
 }
 
-.bulk-table th,
-.bulk-table td {
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: middle;
+.bulk-table :deep(.app-data-table__row) {
+    min-height: 36px;
 }
 
-.bulk-table th {
+.bulk-table :deep(.app-data-table__cell) {
+    padding: var(--padding-8) var(--padding-10);
+    box-shadow: inset 0 -1px 0 var(--divider-color);
+    white-space: nowrap;
+}
+
+.bulk-table :deep(.app-data-table__cell--head) {
     font-size: var(--font-size-10);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--blue__white-mutted-6);
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-    white-space: nowrap;
+    user-select: none;
 }
 
-.bulk-table th.is-sortable {
+.bulk-table :deep(.app-data-table__cell.is-sortable) {
     cursor: pointer;
-    user-select: none;
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.bulk-table th.is-sortable:hover,
-.bulk-table th.is-active {
+.bulk-table :deep(.app-data-table__cell.is-sortable:hover),
+.bulk-table :deep(.app-data-table__cell.is-active) {
     color: var(--blue__white);
 }
 
@@ -1146,21 +1168,17 @@ onBeforeUnmount(() => {
     opacity: 0.45;
 }
 
-.bulk-table th.is-active .bulk-sort-mark {
+.bulk-table :deep(.app-data-table__cell.is-active) .bulk-sort-mark {
     opacity: 1;
 }
 
-.bulk-table td {
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-}
-
-.bulk-table tbody tr:last-child td {
+.bulk-table :deep(.app-data-table__row:last-child .app-data-table__cell) {
     box-shadow: none;
 }
 
 .bulk-students-box {
-    padding: 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1173,8 +1191,8 @@ onBeforeUnmount(() => {
 }
 
 .bulk-student-row {
-    padding: 8px 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-8) var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1190,8 +1208,8 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-12);
     color: var(--blue__white);
     background: var(--surface-control);
-    padding: 4px 8px;
-    border-radius: 8px;
+    padding: var(--padding-4) var(--padding-8);
+    border-radius: var(--ui-radius);
 }
 
 .bulk-qr {
@@ -1211,13 +1229,13 @@ onBeforeUnmount(() => {
 
     .bulk-scroll {
         gap: var(--gap-12);
-        padding-bottom: 84px;
+        padding-bottom: var(--padding-84);
     }
 
     .bulk-toolbar,
     .bulk-card {
         padding: var(--padding-12);
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .bulk-card {
@@ -1239,7 +1257,7 @@ onBeforeUnmount(() => {
 
     .bulk-toolbar :deep(.app-tabs__item) {
         min-height: 34px;
-        padding: 0 10px;
+        padding: 0 var(--padding-10);
         font-size: var(--font-size-10);
         white-space: normal;
         text-align: center;
@@ -1253,7 +1271,7 @@ onBeforeUnmount(() => {
     .bulk-card :deep(.app-select-trigger) {
         min-height: 40px;
         height: 40px;
-        padding: 0 10px;
+        padding: 0 var(--padding-10);
         font-size: var(--font-size-12);
     }
 
@@ -1294,7 +1312,7 @@ onBeforeUnmount(() => {
     .bulk-file-field,
     .bulk-result,
     .bulk-students-box {
-        padding: 8px;
+        padding: var(--padding-8);
     }
 
     .bulk-file-input {
@@ -1304,9 +1322,9 @@ onBeforeUnmount(() => {
 
     .bulk-file-input::file-selector-button {
         margin-right: 8px;
-        padding: var(--padding-6) 10px;
+        padding: var(--padding-6) var(--padding-10);
         border: none;
-        border-radius: 999px;
+        border-radius: var(--ui-pill-radius);
         background-color: var(--interactive-color);
         color: var(--white);
         font-family: var(--kiberone-font-family);
@@ -1329,9 +1347,8 @@ onBeforeUnmount(() => {
         font-size: var(--font-size-11);
     }
 
-    .bulk-table th,
-    .bulk-table td {
-        padding: var(--padding-6) 8px;
+    .bulk-table :deep(.app-data-table__cell) {
+        padding: var(--padding-6) var(--padding-8);
     }
 }
 

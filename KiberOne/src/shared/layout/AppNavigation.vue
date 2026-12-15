@@ -6,7 +6,6 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useNavigationShadow } from '@/shared/lib/composables/useNavigationShadow.js'
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
-import NavRoundet from '@/shared/ui/system/NavRoundet.vue'
 
 const props = defineProps({
     type: {
@@ -132,8 +131,6 @@ defineEmits(['open-top-menu'])
         class="nav__links f relative u__s"
         @mouseleave="resetShadow"
     >
-        <NavRoundet variant="links-left" class="nav__roundet--links-left" />
-        <NavRoundet variant="links-right" class="nav__roundet--links-right" />
         <AppTooltip
             v-for="item in navItems"
             :key="item.to"
@@ -233,7 +230,7 @@ defineEmits(['open-top-menu'])
     min-width: 16px;
     height: 16px;
     padding: 0 var(--padding-6);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--red-bridge);
     color: var(--white);
     font-size: 10px;

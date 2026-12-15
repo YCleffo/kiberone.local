@@ -45,7 +45,7 @@ const handleLogout = async () => {
 }
 
 .parent-pending-page {
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--ui-scale, 1));
     padding: var(--padding-24);
     background: var(--bg, var(--surface-primary));
 }
@@ -56,7 +56,7 @@ const handleLogout = async () => {
     box-shadow: 0 12px 28px var(--black-mutted-1);
     max-width: 620px;
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     text-align: center;
 }
 
@@ -73,7 +73,7 @@ const handleLogout = async () => {
 .parent-pending-icon {
     width: 88px;
     height: 88px;
-    border-radius: var(--border-radius-100, 100px);
+    border-radius: 100%;
     background: var(--parent-surface-soft);
     color: var(--parent-text);
 }
@@ -81,7 +81,7 @@ const handleLogout = async () => {
 @media (max-width: 768px) {
     .parent-pending-page .parent-pending-card {
         padding: var(--padding-24);
-        border-radius: var(--border-radius-20, 20px);
+        border-radius: var(--ui-radius);
     }
 }
 </style>

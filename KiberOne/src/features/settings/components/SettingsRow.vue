@@ -3,11 +3,14 @@ import { computed } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSwitch from '@/shared/ui/forms/choices/AppSwitch.vue'
 import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
+import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
 
 const props = defineProps({
     label: { type: String, required: true },
     description: { type: String, default: '' },
-    type: { type: String, default: 'switch' }, // switch, slider, picker, number, button, custom
+    type: { type: String, default: 'switch' }, // switch, slider, picker, number, button, tabs, custom
     checked: { type: Boolean, default: false },
     value: { type: [String, Number], default: '' },
     min: { type: Number, default: 0 },
@@ -17,13 +20,22 @@ const props = defineProps({
     progressStyle: { type: [String, Object], default: null },
     buttonText: { type: String, default: '' },
     icon: { type: String, default: '' },
-    resettable: { type: Boolean, default: false }
+    resettable: { type: Boolean, default: false },
+    compact: { type: Boolean, default: false },
+    options: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['click', 'change', 'update:checked', 'update:value', 'action', 'reset'])
 
 const rootClass = computed(() => {
-    return ['settings-row', { 'slider-row-layout': props.type === 'slider' }]
+    return [
+        'settings-row',
+        {
+            'slider-row-layout': props.type === 'slider',
+            'slider-row-layout--compact': props.type === 'slider' && props.compact,
+            'settings-row--tabs': props.type === 'tabs'
+        }
+    ]
 })
 
 const checkboxId = computed(() => {
@@ -95,17 +107,23 @@ const getContrastColor = (hexColor) => {
         <template v-if="type === 'slider'">
             <div class="settings-slider-header f fjcsb faic w-100">
                 <div class="settings-info">
-                    <span class="settings-label">{{ label }}</span>
-                    <span v-if="description || $slots.description" class="settings-description">
-                        <slot name="description">{{ description }}</slot>
+                    <span class="settings-label-row f faic g6">
+                        <span class="settings-label">{{ label }}</span>
+                        <AppTooltip
+                            v-if="description"
+                            :text="description"
+                            size="sm"
+                            :offset-y="12"
+                        >
+                            <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
+                        </AppTooltip>
                     </span>
                 </div>
-                <div class="f faic">
-                    <span class="settings-value-label">{{ valueLabel }}</span>
+                <div class="settings-slider-value-group f faic g6">
                     <Transition v-if="resettable" name="fade">
                         <AppButton
                             type="button"
-                            class="settings-reset-icon-btn pointer f faic fjcc"
+                            class="settings-reset-icon-btn settings-reset-icon-btn--inline pointer f faic fjcc"
                             title="Сбросить по умолчанию"
                             aria-label="Сбросить по умолчанию"
                             @click="onResetClick"
@@ -113,18 +131,18 @@ const getContrastColor = (hexColor) => {
                             <AppIcon name="refresh" size="16" />
                         </AppButton>
                     </Transition>
+                    <span class="settings-value-label">{{ valueLabel }}</span>
                 </div>
             </div>
             <div class="slider-container w-100">
-                <input
+                <AppSlider
                     :id="fieldBaseId"
                     :name="fieldName"
                     class="settings-slider-input w-100"
-                    type="range"
+                    :model-value="value"
                     :min="min"
                     :max="max"
                     :step="step"
-                    :value="value"
                     :aria-label="label"
                     @input="onSliderInput"
                     @change="onSliderChange"
@@ -135,13 +153,26 @@ const getContrastColor = (hexColor) => {
 
         <template v-else>
             <div class="settings-info">
-                <span class="settings-label">{{ label }}</span>
-                <span v-if="description || $slots.description" class="settings-description">
-                    <slot name="description">{{ description }}</slot>
+                <span class="settings-label-row f faic g6">
+                    <span class="settings-label">{{ label }}</span>
+                    <AppTooltip v-if="description" :text="description" size="sm" :offset-y="12">
+                        <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
+                    </AppTooltip>
                 </span>
             </div>
 
             <div class="settings-right">
+                <Transition v-if="resettable" name="fade">
+                    <AppButton
+                        type="button"
+                        class="settings-reset-icon-btn pointer f faic fjcc"
+                        title="Сбросить по умолчанию"
+                        aria-label="Сбросить по умолчанию"
+                        @click="onResetClick"
+                    >
+                        <AppIcon name="refresh" size="16" />
+                    </AppButton>
+                </Transition>
                 <slot name="right">
                     <template v-if="type === 'switch'">
                         <AppSwitch
@@ -196,6 +227,17 @@ const getContrastColor = (hexColor) => {
                         </div>
                     </template>
 
+                    <template v-else-if="type === 'tabs'">
+                        <AppTabs
+                            :model-value="value"
+                            :items="options"
+                            variant="pills"
+                            size="sm"
+                            class="settings-tabs-control"
+                            @update:model-value="emit('update:value', $event)"
+                        />
+                    </template>
+
                     <template v-else-if="type === 'button'">
                         <AppButton variant="primary" class="f faic fjcc g12" @click="onButtonClick">
                             <span v-if="buttonText">{{ buttonText }}</span>
@@ -209,17 +251,6 @@ const getContrastColor = (hexColor) => {
                         <slot />
                     </template>
                 </slot>
-                <Transition v-if="resettable" name="fade">
-                    <AppButton
-                        type="button"
-                        class="settings-reset-icon-btn pointer f faic fjcc"
-                        title="Сбросить по умолчанию"
-                        aria-label="Сбросить по умолчанию"
-                        @click="onResetClick"
-                    >
-                        <AppIcon name="refresh" size="16" />
-                    </AppButton>
-                </Transition>
             </div>
         </template>
     </div>
@@ -227,7 +258,7 @@ const getContrastColor = (hexColor) => {
 <style scoped>
 .custom-color-row-trigger {
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     transition: background-color var(--motion-duration-standard);
 }
 
@@ -245,7 +276,7 @@ const getContrastColor = (hexColor) => {
 .color-trigger-btn {
     width: 32px;
     height: 32px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow:
         0 0 0 2px var(--outline-color, var(--focus-ring-color)) inset,
         0 2px 8px var(--black-solid-mutted-15);
@@ -265,13 +296,60 @@ const getContrastColor = (hexColor) => {
 .color-trigger-inner-dot {
     width: 6px;
     height: 6px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     opacity: 0.7;
     transition: transform var(--motion-duration-standard);
 }
 
 .custom-color-row-trigger:hover .color-trigger-inner-dot {
     transform: scale(1.2);
+}
+
+.settings-label-row {
+    min-width: 0;
+}
+
+.settings-help-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    border-radius: 100%;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
+    color: var(--blue__white-mutted-7);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: help;
+    transition:
+        background-color var(--motion-duration-quick),
+        color var(--motion-duration-quick),
+        box-shadow var(--motion-duration-quick);
+}
+
+.settings-help-icon:hover {
+    background-color: var(--main-color-mutted-1);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-7);
+}
+
+#app .settings-row :deep(.app-number-input .input),
+#app .settings-row :deep(.app-number-input--controlled),
+#app .settings-row :deep(.app-number-input__step) {
+    height: 40px !important;
+    min-height: 40px !important;
+}
+
+#app .settings-row :deep(.app-number-input__step) {
+    width: 40px !important;
+    flex: 0 0 40px !important;
+}
+
+.settings-row :deep(.btn:not(.settings-reset-icon-btn)) {
+    height: 40px !important;
+    min-height: 40px !important;
 }
 
 .settings-row {
@@ -291,7 +369,26 @@ const getContrastColor = (hexColor) => {
 
 .settings-slider-header {
     position: relative;
-    padding-right: 28px;
+}
+
+.settings-row.slider-row-layout--compact {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 200px);
+    align-items: center !important;
+    gap: var(--gap-6) var(--gap-12) !important;
+    padding-right: var(--padding-24);
+}
+
+.settings-row.slider-row-layout--compact .settings-slider-header {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.settings-row.slider-row-layout--compact .slider-container {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100% !important;
 }
 
 .settings-right {
@@ -299,17 +396,50 @@ const getContrastColor = (hexColor) => {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--gap-12);
+    gap: var(--gap-6);
     flex-shrink: 1;
     min-width: 0;
     max-width: 55%;
 }
 
+.settings-right :deep(.app-number-input-area) {
+    flex: 0 1 220px;
+    width: 220px;
+    min-width: 0;
+}
+
+.settings-right :deep(.app-number-input--controlled) {
+    width: 100%;
+    margin-left: 0;
+}
+
+.settings-slider-header .settings-reset-icon-btn--inline,
 .settings-right .settings-reset-icon-btn {
     position: relative;
     right: auto;
     top: auto;
     transform: none;
+}
+
+.settings-row--tabs .settings-right {
+    flex: 0 1 300px;
+    width: 100%;
+    max-width: 55%;
+}
+
+.settings-tabs-control {
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    .settings-row--tabs {
+        flex-wrap: wrap;
+    }
+
+    .settings-row--tabs .settings-right {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
 }
 
 .settings-right .settings-reset-icon-btn:hover {
@@ -324,10 +454,20 @@ const getContrastColor = (hexColor) => {
     padding-right: var(--padding-24);
 }
 
+.settings-slider-value-group {
+    flex-shrink: 0;
+    min-width: 0;
+}
+
 .settings-value-label {
+    display: inline-block;
+    min-width: 44px;
     font-size: 12px;
     font-weight: 600;
     color: var(--blue__white);
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .mobile-only-picker-link {
@@ -345,7 +485,7 @@ const getContrastColor = (hexColor) => {
     transform: translateY(-50%);
     width: 26px;
     height: 26px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color);
     transition:

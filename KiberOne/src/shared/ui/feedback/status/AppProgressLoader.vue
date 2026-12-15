@@ -69,8 +69,8 @@ export default defineComponent({
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100vh / var(--ui-scale, 1));
     background: var(--main-color);
     z-index: 1000;
 }

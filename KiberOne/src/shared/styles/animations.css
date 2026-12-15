@@ -492,7 +492,7 @@
     opacity: 0;
     transform: translateY(51%) scaleY(0) scaleX(0.94);
     max-height: 0;
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
 }
 
 .fade-enter-active,
@@ -587,7 +587,7 @@
 .dropdown-fade-enter-from {
     opacity: 0;
     transform: translateY(-10px);
-    border-radius: var(--border-radius-24, 24px) !important;
+    border-radius: var(--ui-radius) !important;
     pointer-events: none;
 }
 

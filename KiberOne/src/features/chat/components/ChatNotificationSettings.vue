@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from 'vue'
-import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import SettingsRow from '@/features/settings/components/SettingsRow.vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     chat: {
@@ -121,7 +122,7 @@ function closeModal() {
 </script>
 
 <template>
-    <form @submit.prevent class="f fdc g24 form__container form">
+    <AppForm class="f fdc g24 form__container form">
         <div class="f faic g12 w-100">
             <AppButton variant="primary" class="h-44 f faic fjcc">
                 <AppIcon name="notification" :size="22" />
@@ -136,9 +137,11 @@ function closeModal() {
         <div class="f fdc g12 w-100">
             <SettingsRow type="custom" label="Уведомления" :description="notificationDescription">
                 <template #right>
-                    <BubbleTabs
+                    <AppTabs
                         :model-value="notificationMode"
-                        :options="notificationModeOptions"
+                        :items="notificationModeOptions"
+                        variant="pills"
+                        size="sm"
                         @update:model-value="setNotificationMode"
                     />
                 </template>
@@ -183,10 +186,10 @@ function closeModal() {
             @cancel="resetSettings"
             @submit="closeModal"
         />
-    </form>
+    </AppForm>
 </template>
 <style scoped>
 :global(.modal-content.modal-content--chat-notifications) {
-    width: min(560px, 94vw);
+    width: min(560px, calc(94vw / var(--ui-scale, 1)));
 }
 </style>

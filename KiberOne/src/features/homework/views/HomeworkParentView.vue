@@ -136,7 +136,7 @@ watch(
     flex: 0 0 auto;
     min-height: var(--control-height-medium);
     padding: 0 var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     text-decoration: none;

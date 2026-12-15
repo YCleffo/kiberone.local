@@ -201,13 +201,13 @@ onMounted(async () => {
 }
 
 .parent-loading {
-    padding: 60px 0;
+    padding: var(--padding-60) 0;
 }
 
 .parent-spinner {
     width: 40px;
     height: 40px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow:
         inset 0 4px 0 var(--parent-on-accent),
         0 0 0 4px var(--parent-surface-soft) inset;
@@ -230,7 +230,7 @@ onMounted(async () => {
     min-height: 220px;
     padding: var(--padding-24);
     margin-top: 30px;
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     text-align: center;
 }
 
@@ -257,7 +257,7 @@ onMounted(async () => {
     padding: var(--padding-24);
     position: relative;
     overflow: hidden;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--parent-surface);
     color: var(--parent-text);
     box-shadow: 0 12px 28px var(--black-mutted-1);
@@ -285,7 +285,7 @@ onMounted(async () => {
 .parent-pulse-dot {
     width: 6px;
     height: 6px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--parent-danger);
     animation: parent-pulse var(--motion-duration-linger) var(--motion-ease-in-out) infinite;
 }
@@ -304,7 +304,7 @@ onMounted(async () => {
 
 .parent-child-card__header {
     margin-bottom: 20px;
-    padding-right: 96px;
+    padding-right: var(--padding-96);
 }
 
 .parent-avatar-box {
@@ -312,7 +312,7 @@ onMounted(async () => {
     height: 64px;
     flex: 0 0 64px;
     overflow: hidden;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background-color: var(--parent-surface-muted);
     box-shadow: 0 0 0 2px var(--parent-surface-soft) inset;
 }

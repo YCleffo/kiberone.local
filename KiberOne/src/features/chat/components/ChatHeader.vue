@@ -11,6 +11,8 @@ import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioS
 import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
 import ChatNotificationSettings from '@/features/chat/components/ChatNotificationSettings.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
+import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import ChatIdentityHeader from '@/features/chat/components/ChatIdentityHeader.vue'
 
 defineProps({
@@ -247,8 +249,22 @@ const chatMenuItems = computed(() => [
     }
 ])
 
+const chatMenuOpen = ref(false)
+
+const handleChatMenuAction = (item) => {
+    chatMenuOpen.value = false
+    if (item?.action) item.action()
+}
+
 const handleSearchInput = (event) => {
     emit('update:searchQuery', event.target.value)
+}
+
+const handleSearchKeydown = (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault()
+        emit('go-to-search-result', 1)
+    }
 }
 
 onMounted(() => {
@@ -326,36 +342,39 @@ onMounted(() => {
                 <div class="f g12 faic">
                     <transition name="move__left">
                         <div class="chat__search" v-if="isSearchVisible">
-                            <label>
-                                <input
-                                    id="chat-message-search"
-                                    :value="searchQuery"
-                                    name="chat_message_search"
-                                    type="search"
-                                    autocomplete="off"
-                                    aria-label="Поиск сообщений и файлов"
-                                    placeholder="Поиск сообщений и файлов"
-                                    @input="handleSearchInput"
-                                    @keydown.enter.prevent="$emit('go-to-search-result', 1)"
-                                />
-                                <span class="chat__search__status">{{ searchStatusText }}</span>
-                                <AppButton
-                                    type="button"
-                                    class="chat__search__nav chat__search__nav--up pointer"
-                                    :disabled="!searchResultsCount"
-                                    @click="$emit('go-to-search-result', -1)"
-                                >
-                                    <AppIcon name="arrow-down" :size="16" />
-                                </AppButton>
-                                <AppButton
-                                    type="button"
-                                    class="chat__search__nav pointer"
-                                    :disabled="!searchResultsCount"
-                                    @click="$emit('go-to-search-result', 1)"
-                                >
-                                    <AppIcon name="arrow-down" :size="16" />
-                                </AppButton>
-                            </label>
+                            <AppSearchBar
+                                id="chat-message-search"
+                                :model-value="searchQuery"
+                                name="chat_message_search"
+                                placeholder="Поиск сообщений и файлов"
+                                aria-label="Поиск сообщений и файлов"
+                                :clearable="false"
+                                :icon-size="16"
+                                container-class="chat__search-bar"
+                                input-class="chat__search-input"
+                                @input="handleSearchInput"
+                                @keydown="handleSearchKeydown"
+                            >
+                                <template #actions>
+                                    <span class="chat__search__status">{{ searchStatusText }}</span>
+                                    <AppButton
+                                        type="button"
+                                        class="chat__search__nav chat__search__nav--up pointer"
+                                        :disabled="!searchResultsCount"
+                                        @click="$emit('go-to-search-result', -1)"
+                                    >
+                                        <AppIcon name="arrow-down" :size="16" />
+                                    </AppButton>
+                                    <AppButton
+                                        type="button"
+                                        class="chat__search__nav pointer"
+                                        :disabled="!searchResultsCount"
+                                        @click="$emit('go-to-search-result', 1)"
+                                    >
+                                        <AppIcon name="arrow-down" :size="16" />
+                                    </AppButton>
+                                </template>
+                            </AppSearchBar>
                         </div>
                     </transition>
                     <AppButton
@@ -368,20 +387,63 @@ onMounted(() => {
                         <AppIcon v-else name="search" />
                     </AppButton>
                 </div>
-                <AppDropdownMenu
-                    :items="chatMenuItems"
-                    align="right"
-                    aria-label="Открыть действия чата"
-                    trigger-icon="menu-dots"
-                    trigger-class="chat__options__btn chat-header-plain-btn"
-                    menu-class="chat__options--wide"
-                />
+                <AppDropdown
+                    v-model="chatMenuOpen"
+                    class="chat__options-anchor"
+                    menu-class="chat__options chat__options--wide"
+                    :menu-style="{
+                        left: 'auto',
+                        right: '0',
+                        width: 'max-content',
+                        minWidth: '260px'
+                    }"
+                >
+                    <template #header="{ isOpen }">
+                        <AppButton
+                            type="button"
+                            class="chat__options__btn chat-header-plain-btn"
+                            aria-label="Открыть действия чата"
+                            :aria-expanded="isOpen"
+                            title="Действия чата"
+                        >
+                            <AppIcon name="menu-dots" :size="20" />
+                        </AppButton>
+                    </template>
+                    <template v-for="(item, index) in chatMenuItems" :key="index">
+                        <hr v-if="item.divider" class="chat__options__divider" />
+                        <AppButton
+                            v-else
+                            type="button"
+                            class="chat__options__item f fdc faifs g4"
+                            :disabled="item.disabled"
+                            @click="handleChatMenuAction(item)"
+                        >
+                            <span class="f faic g8">
+                                <AppIcon v-if="item.icon" :name="item.icon" :size="16" />
+                                <span>{{ item.label }}</span>
+                            </span>
+                            <small v-if="item.sublabel">{{ item.sublabel }}</small>
+                        </AppButton>
+                    </template>
+                </AppDropdown>
             </div>
         </div>
         <div id="chat-player-container" ref="chatPlayerContainerRef" />
     </div>
 </template>
 <style scoped>
+.chat__options-anchor {
+    width: auto;
+}
+
+.chat__options__divider {
+    width: 100%;
+    height: 1px;
+    margin: var(--padding-4) 0;
+    border: 0;
+    background-color: var(--border-color-card);
+}
+
 .chat-header-plain-btn {
     padding: 0;
     background: none;

@@ -411,6 +411,7 @@ watch(
 
 watch(
     [
+        () => themeStore.currentTheme,
         () => modalStore.bgWaveColorType,
         () => modalStore.bgWaveCustomColor,
         () => modalStore.bgWaveColorCycle

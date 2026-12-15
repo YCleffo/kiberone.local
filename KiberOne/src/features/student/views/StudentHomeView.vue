@@ -190,7 +190,7 @@ onMounted(() => {
 .user__calendar__day__row {
     background-color: var(--interactive-color);
     color: var(--white);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     height: 130px;
 }
 
@@ -213,7 +213,7 @@ onMounted(() => {
     width: 100%;
     margin: 12px 24px;
     overflow: auto;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .student-home-actions {
@@ -222,8 +222,8 @@ onMounted(() => {
 
 .student-typing-card {
     width: 100%;
-    padding: 16px 20px;
-    border-radius: var(--border-radius-24);
+    padding: var(--padding-16) var(--padding-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--text-primary);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
@@ -241,8 +241,8 @@ onMounted(() => {
 }
 
 .student-typing-pill {
-    padding: 8px 12px;
-    border-radius: 999px;
+    padding: var(--padding-8) var(--padding-12);
+    border-radius: var(--ui-pill-radius);
     background: var(--surface-selected);
     color: var(--interactive-color);
     font-size: var(--font-size-13);
@@ -263,7 +263,7 @@ onMounted(() => {
     user-select: none;
     background-color: var(--surface-raised);
     color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     height: 80px;
     padding: var(--padding-12) var(--padding-24);
     font-size: var(--font-size-17);

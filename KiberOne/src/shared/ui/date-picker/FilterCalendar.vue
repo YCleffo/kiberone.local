@@ -1,18 +1,15 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const items = ref(['Дни рождения', 'Задачи', 'Заметки'])
 const checkedItems = reactive({})
 const itemIcons = ['birthday', 'task', 'note']
+const isOpen = ref(false)
 
 const emit = defineEmits(['updateFilter'])
-
-const toggleCheckbox = () => {
-    updateFilterCriteria()
-}
 
 const taskMapping = {
     'Дни рождения': 'happy',
@@ -20,11 +17,28 @@ const taskMapping = {
     Заметки: 'note'
 }
 
+const filterMenuStyle = {
+    top: 'auto',
+    bottom: 'calc(100% + 10px)',
+    left: 'auto',
+    right: '0',
+    width: 'min(280px, 90vw)',
+    padding: 'var(--padding-12)',
+    borderRadius: 'var(--ui-radius)',
+    boxShadow: '0 18px 40px var(--shadow-black-46), inset 0 0 0 1px var(--border-control)',
+    zIndex: 120
+}
+
 const updateFilterCriteria = () => {
     const selectedFilters = Object.keys(checkedItems)
         .filter((item) => checkedItems[item])
         .map((item) => taskMapping[item])
     emit('updateFilter', selectedFilters)
+}
+
+const toggleItem = (item) => {
+    checkedItems[item] = !checkedItems[item]
+    updateFilterCriteria()
 }
 
 onMounted(() => {
@@ -36,63 +50,91 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="event-filter filter-calendar">
-        <AppDropdown label="Мой календарь">
-            <div class="f fdc g12">
-                <div
-                    v-for="(item, index) in items"
-                    :key="index"
-                    class="dropdown__item f faic fjcsb w-100 g12 u__s"
-                >
-                    <AppCheckbox
-                        v-model="checkedItems[item]"
-                        :id="'checkbox-' + index"
-                        stroke-color="var(--white)"
-                        @update:modelValue="toggleCheckbox"
-                    />
-                    <div class="dropdown__item__btn f faic fjcc g12 f-g-1 h-35">
-                        <AppIcon
-                            :name="itemIcons[index % itemIcons.length]"
-                            :size="25"
-                            color="var(--interactive-color)"
-                        />
-                        {{ item }}
-                    </div>
-                </div>
-            </div>
-        </AppDropdown>
-    </div>
+    <AppDropdown
+        v-model="isOpen"
+        class="event-filter filter-calendar f fdc"
+        :class="{ 'is-open': isOpen }"
+        menu-class="calendar-filter-menu"
+        :menu-style="filterMenuStyle"
+    >
+        <template #header="{ isOpen: menuOpen }">
+            <AppButton
+                class="floating-action-btn calendar-filter-btn f faic fjcc pointer"
+                aria-label="Фильтр календаря"
+                title="Фильтр календаря"
+                hint-u="Фильтр календаря"
+                :aria-expanded="menuOpen"
+            >
+                <AppIcon
+                    :name="menuOpen ? 'filter-open' : 'filter'"
+                    size="24"
+                    color="var(--white)"
+                />
+            </AppButton>
+        </template>
+        <AppButton
+            v-for="(item, index) in items"
+            :key="item"
+            type="button"
+            class="calendar-filter-item f faic fjcsb g12"
+            :class="{ 'is-active': checkedItems[item] }"
+            :aria-pressed="Boolean(checkedItems[item])"
+            @click="toggleItem(item)"
+        >
+            <span class="calendar-filter-item__label f faic g8">
+                <AppIcon
+                    :name="itemIcons[index % itemIcons.length]"
+                    :size="20"
+                    color="var(--interactive-color)"
+                />
+                <span>{{ item }}</span>
+            </span>
+            <AppIcon
+                v-if="checkedItems[item]"
+                name="check"
+                :size="18"
+                color="var(--interactive-color)"
+            />
+        </AppButton>
+    </AppDropdown>
 </template>
 <style scoped>
-.dropdown__item {
-    min-height: 48px;
+.filter-calendar {
+    position: relative;
+    pointer-events: auto;
+    flex: 0 0 44px;
+    width: auto;
 }
 
-.dropdown__item__btn {
-    border-radius: var(--border-radius-30);
-    padding: 0 var(--padding-24);
-    background-color: var(--surface-control);
-    font-size: 14px;
+.calendar-filter-item {
+    width: 100%;
+    min-height: 42px;
+    padding: var(--padding-8) var(--padding-12);
+    border: 0;
+    border-radius: var(--ui-radius);
+    background-color: var(--transparent);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    font-size: var(--font-size-13);
     font-weight: 600;
-    text-transform: uppercase;
-    color: var(--interactive-color);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
+        opacity var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-@media (max-width: 768px) {
-    .dropdown__item {
-        min-height: 34px;
-    }
+.calendar-filter-item:hover {
+    background-color: var(--surface-hover);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
+}
 
-    .dropdown__item__btn {
-        height: 30px;
-        padding: 0 var(--padding-12);
-        font-size: 12px;
-        border-radius: var(--border-radius-12);
-    }
+.calendar-filter-item:not(.is-active) {
+    opacity: 0.55;
+}
 
-    .dropdown__item__btn svg {
-        width: 18px;
-        height: 18px;
-    }
+.calendar-filter-item__label {
+    min-width: 0;
 }
 </style>

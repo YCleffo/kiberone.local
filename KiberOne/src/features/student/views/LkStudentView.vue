@@ -4,6 +4,7 @@ import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.j
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
+import ActiveSessionsPanel from '@/features/profile/components/ActiveSessionsPanel.vue'
 import { useRouter } from 'vue-router'
 import { useProfileSessions } from '@/features/profile/composables/useProfileSessions.js'
 import { useUserProfileState } from '@/features/profile/composables/useUserProfileState.js'
@@ -12,7 +13,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const modalStore = useModalStore()
 const successModalStore = useSuccessModalStore()
-const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount, openSessionsModal } =
+const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
     useProfileSessions('ученика')
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
@@ -146,7 +147,10 @@ const handleLogout = () => {
         @start-inline-edit="startInlineEdit"
         @save-inline-edit="saveInlineEdit"
         @cancel-inline-edit="cancelInlineEdit"
-        @open-sessions="openSessionsModal"
         @logout="handleLogout"
-    />
+    >
+        <template #sessions>
+            <ActiveSessionsPanel />
+        </template>
+    </ProfileViewBase>
 </template>

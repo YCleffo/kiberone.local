@@ -10,6 +10,8 @@ import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
 
 const props = defineProps({
     isGroup: {
@@ -184,7 +186,7 @@ const clearIcon = () => {
         objectUrl = null
     }
     if (iconInputRef.value) {
-        iconInputRef.value.value = ''
+        iconInputRef.value.clear?.()
     }
 }
 
@@ -343,7 +345,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <form @submit.prevent="submitChat" class="f fdc g24 form__container form chat-wizard">
+    <AppForm @submit="submitChat" class="f fdc g24 form__container form chat-wizard">
         <div v-show="step === 1" class="f fdc g12 wizard-panel">
             <AppSearchBar
                 id="chat-user-search"
@@ -438,10 +440,9 @@ onBeforeUnmount(() => {
                 class="f-s-16"
             />
 
-            <input
+            <AppFileInput
                 id="chat-icon-file"
                 ref="iconInputRef"
-                type="file"
                 name="chat_icon"
                 accept="image/png,image/jpeg,image/webp"
                 class="d__none__important"
@@ -492,7 +493,7 @@ onBeforeUnmount(() => {
                 </AppButton>
             </template>
         </AppFormActions>
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>
@@ -509,7 +510,7 @@ onBeforeUnmount(() => {
     max-height: none;
     flex: 1 1 auto;
     min-height: 0;
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
 }
 
 .chat-wizard .search-wrapper {
@@ -521,7 +522,7 @@ onBeforeUnmount(() => {
     height: 48px;
     outline: none;
     background: var(--white-mutted-1);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     padding: 0 var(--padding-12);
     color: var(--white);
 }
@@ -569,7 +570,7 @@ onBeforeUnmount(() => {
 .chat-wizard .groups__checkbox__item {
     min-height: 56px;
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     transition: background-color var(--app-transition-speed);
 }
 
@@ -585,7 +586,7 @@ onBeforeUnmount(() => {
 .chat-wizard .user-avatar-wrap {
     width: 38px;
     height: 38px;
-    border-radius: 50%;
+    border-radius: 100%;
     overflow: hidden;
     flex-shrink: 0;
     background: var(--white-mutted-2);
@@ -595,13 +596,13 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 50%;
+    border-radius: 100%;
 }
 
 .chat-wizard .user-initials-fallback {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
+    border-radius: 100%;
     background: var(--main-color);
     color: var(--white);
     font-size: 13px;
@@ -631,7 +632,7 @@ onBeforeUnmount(() => {
 .chat-wizard .chat-icon-preview {
     width: 96px;
     height: 96px;
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     box-shadow: 0 0 0 2px var(--main-color) inset;
     background: var(--white-mutted-1);

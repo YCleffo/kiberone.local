@@ -1,13 +1,14 @@
 <template>
     <div class="custom-color-picker-modal f fdc g24">
         <div class="picker-tabs f faic g6 w-100">
-            <BubbleTabs
+            <AppTabs
                 :model-value="activeTab"
-                :options="[
+                :items="[
                     { value: 'palette', label: 'Палитра' },
                     { value: 'sliders', label: 'Слайдеры' },
                     { value: 'presets', label: 'Готовые цвета' }
                 ]"
+                variant="pills"
                 @update:model-value="(val) => (activeTab = val)"
                 class="w-100"
             />
@@ -54,10 +55,9 @@
                         <span class="color-red">Красный</span>
                         <span>{{ rgb.r }}</span>
                     </div>
-                    <input
+                    <AppSlider
                         id="color-picker-red"
                         name="color_picker_red"
-                        type="range"
                         min="0"
                         max="255"
                         v-model.number="rgb.r"
@@ -71,10 +71,9 @@
                         <span class="color-green">Зеленый</span>
                         <span>{{ rgb.g }}</span>
                     </div>
-                    <input
+                    <AppSlider
                         id="color-picker-green"
                         name="color_picker_green"
-                        type="range"
                         min="0"
                         max="255"
                         v-model.number="rgb.g"
@@ -88,10 +87,9 @@
                         <span class="color-blue">Синий</span>
                         <span>{{ rgb.b }}</span>
                     </div>
-                    <input
+                    <AppSlider
                         id="color-picker-blue"
                         name="color_picker_blue"
-                        type="range"
                         min="0"
                         max="255"
                         v-model.number="rgb.b"
@@ -152,30 +150,32 @@
                 <div class="inputs-block f-g-1 f faic g6">
                     <div class="input-wrapper f fdc g4">
                         <label class="input-lbl">HEX</label>
-                        <input
+                        <AppInput
                             id="color-picker-hex"
                             name="color_picker_hex"
                             type="text"
                             v-model="hexInput"
                             @input="updateFromHexInput"
-                            class="picker-text-input"
+                            input-class="picker-text-input"
                             placeholder="#FFFFFF"
                             autocomplete="off"
                             aria-label="HEX цвет"
+                            class="w-100"
                         />
                     </div>
                     <div class="input-wrapper f fdc g4">
                         <label class="input-lbl">RGB</label>
-                        <input
+                        <AppInput
                             id="color-picker-rgb"
                             name="color_picker_rgb"
                             type="text"
                             v-model="rgbInput"
                             @input="updateFromRgbInput"
-                            class="picker-text-input"
+                            input-class="picker-text-input"
                             placeholder="255, 255, 255"
                             autocomplete="off"
                             aria-label="RGB цвет"
+                            class="w-100"
                         />
                     </div>
                 </div>
@@ -193,7 +193,9 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
+import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 
 const props = defineProps({
@@ -698,7 +700,7 @@ onBeforeUnmount(() => {
 
 .sv-board {
     height: 200px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     overflow: hidden;
     box-shadow:
         inset 0 0 1px var(--black-solid-mutted-5),
@@ -728,7 +730,7 @@ onBeforeUnmount(() => {
     position: absolute;
     width: 14px;
     height: 14px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow:
         inset 0 0 0 2px var(--white),
         0 0 4px var(--black-solid-mutted-6);
@@ -746,7 +748,7 @@ onBeforeUnmount(() => {
 
 .hue-slider {
     height: 12px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     background: linear-gradient(
         to right,
         var(--spectrum-red),
@@ -766,7 +768,7 @@ onBeforeUnmount(() => {
     top: 50%;
     width: 16px;
     height: 16px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--surface-raised);
     box-shadow:
         inset 0 0 0 2px var(--white),
@@ -782,7 +784,7 @@ onBeforeUnmount(() => {
     appearance: none;
     width: 100%;
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
     background: var(--main-color-mutted-2) !important;
     outline: none;
 }
@@ -791,7 +793,7 @@ onBeforeUnmount(() => {
     -webkit-appearance: none;
     width: 16px;
     height: 16px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--surface-raised);
     cursor: pointer;
     box-shadow: 0 1px 4px var(--black-solid-mutted-4);
@@ -801,7 +803,7 @@ onBeforeUnmount(() => {
 .rgb-range-input::-moz-range-thumb {
     width: 16px;
     height: 16px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--surface-raised);
     cursor: pointer;
     box-shadow: 0 1px 4px var(--black-solid-mutted-4);
@@ -810,37 +812,37 @@ onBeforeUnmount(() => {
 .red-slider::-webkit-slider-runnable-track {
     background: linear-gradient(to right, var(--spectrum-red-dark), var(--spectrum-red));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .red-slider::-moz-range-track {
     background: linear-gradient(to right, var(--spectrum-red-dark), var(--spectrum-red));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .green-slider::-webkit-slider-runnable-track {
     background: linear-gradient(to right, var(--spectrum-green-dark), var(--spectrum-green));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .green-slider::-moz-range-track {
     background: linear-gradient(to right, var(--spectrum-green-dark), var(--spectrum-green));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .blue-slider::-webkit-slider-runnable-track {
     background: linear-gradient(to right, var(--spectrum-blue-dark), var(--spectrum-blue));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .blue-slider::-moz-range-track {
     background: linear-gradient(to right, var(--spectrum-blue-dark), var(--spectrum-blue));
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius);
 }
 
 .color-red {
@@ -873,7 +875,7 @@ onBeforeUnmount(() => {
 
 .preset-box {
     aspect-ratio: 1;
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     box-shadow: 0 1px 3px var(--black-solid-mutted-1);
     transition: box-shadow var(--app-transition-speed);
 }
@@ -881,7 +883,7 @@ onBeforeUnmount(() => {
 .preset-box:hover,
 .preset-box.selected {
     box-shadow: inset 0 0 0 4px var(--white__gray);
-    border-radius: var(--border-radius-0);
+    border-radius: 0;
 }
 
 .picker-tabs :deep(.btn-radio) {
@@ -901,7 +903,7 @@ onBeforeUnmount(() => {
 .preview-circle {
     width: 36px;
     height: 36px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow: 0 2px 6px var(--black-solid-mutted-2);
 }
 
@@ -923,7 +925,7 @@ onBeforeUnmount(() => {
 
 .picker-text-input {
     background: var(--main-color-mutted-1) !important;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     color: var(--blue__white) !important;
     padding: var(--padding-12) var(--padding-12);
     font-size: 14px;

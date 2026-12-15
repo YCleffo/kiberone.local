@@ -69,8 +69,8 @@ onMounted(() => {
 .notifications-state {
     flex: 1 1 auto;
     min-height: 220px;
-    padding: 16px;
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-16);
+    border-radius: var(--ui-radius);
     text-align: center;
     color: var(--blue__white);
 }
@@ -87,7 +87,7 @@ onMounted(() => {
     min-height: 0;
     overflow-y: auto;
     gap: 8px;
-    padding: 0 4px 84px 0;
+    padding: 0 var(--padding-4) var(--padding-84) 0;
 }
 
 @media (max-width: 768px) {
@@ -96,7 +96,7 @@ onMounted(() => {
     }
 
     .notifications-state {
-        border-radius: 24px;
+        border-radius: var(--ui-radius);
     }
 }
 </style>

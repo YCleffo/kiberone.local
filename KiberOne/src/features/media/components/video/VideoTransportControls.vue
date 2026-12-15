@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import ToneSlider from '@/shared/ui/controls/ToneSlider.vue'
-import MediaButton from '@/features/media/components/core/MediaButton.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import { clampNumber } from '@/shared/lib/math/number.js'
 import {
     DEFAULT_SPEED_OPTIONS,
@@ -61,8 +61,8 @@ function callHandler(handler, ...args) {
 </script>
 
 <template>
-    <MediaButton
-        button-class="viewer-icon-btn"
+    <AppButton
+        class="viewer-icon-btn"
         :icon="isPlaying ? 'pause' : 'play'"
         icon-size="20"
         :data-testid="resolveTestId('play-toggle')"
@@ -71,8 +71,8 @@ function callHandler(handler, ...args) {
         @click="callHandler(onTogglePlayback)"
     />
 
-    <MediaButton
-        button-class="viewer-icon-btn"
+    <AppButton
+        class="viewer-icon-btn"
         :icon="volumeIconName"
         icon-size="20"
         :data-testid="resolveTestId('mute')"

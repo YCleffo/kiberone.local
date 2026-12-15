@@ -22,6 +22,7 @@ import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     mode: {
@@ -384,7 +385,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <form @submit.prevent="submitHomework" class="f fdc g24 form__container scrollbar form">
+    <AppForm @submit="submitHomework" class="f fdc g24 form__container scrollbar form">
         <template v-if="!isFilesView">
             <div class="f fdc g12 falis w-100">
                 <span>Дедлайн</span>
@@ -531,7 +532,7 @@ onBeforeUnmount(() => {
                 </AppButton>
             </div>
         </template>
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>

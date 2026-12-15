@@ -15,6 +15,8 @@ import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { roleMapToDb } from '@/features/auth/lib/roleLabels.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     mode: {
@@ -310,8 +312,8 @@ onMounted(async () => {
 </script>
 
 <template>
-    <form
-        @submit.prevent="saveChanges"
+    <AppForm
+        @submit="saveChanges"
         class="f fdc g24 form__container change-staff-form"
         style="color: var(--blue__white)"
     >
@@ -388,7 +390,7 @@ onMounted(async () => {
                 </AppButton>
             </div>
             <div class="scrollbar users__grid group-students-grid staff-groups-grid">
-                <button
+                <AppButton
                     v-for="(group, index) in groupsStore.groups"
                     :key="getGroupId(group) || index"
                     class="f faic g6 fjcsb users__grid__item group-student-item pointer w-100"
@@ -408,7 +410,7 @@ onMounted(async () => {
                         size="18"
                         color="var(--white)"
                     />
-                </button>
+                </AppButton>
                 <div v-if="groupsStore.groups.length === 0" class="group-students-empty">
                     Группы не найдены
                 </div>
@@ -434,7 +436,7 @@ onMounted(async () => {
             height="44"
             @cancel="modalStore.closeModal"
         />
-    </form>
+    </AppForm>
 </template>
 <style scoped>
 .change-staff-form {
@@ -456,9 +458,9 @@ onMounted(async () => {
     height: auto;
     flex: 1 1 auto;
     min-height: 80px;
-    max-height: 44dvh;
+    max-height: calc(44dvh / var(--ui-scale, 1));
     overflow-y: auto;
-    padding-right: 2px;
+    padding-right: var(--padding-2);
     border-radius: 0;
 }
 
@@ -466,7 +468,7 @@ onMounted(async () => {
     height: 40px;
     min-height: 40px;
     padding: var(--padding-6) var(--padding-10) !important;
-    border-radius: var(--border-radius-12) !important;
+    border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
@@ -511,7 +513,7 @@ onMounted(async () => {
 @media (max-width: 1040px) {
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-height: 38dvh;
+        max-height: calc(38dvh / var(--ui-scale, 1));
         gap: 4px;
     }
 

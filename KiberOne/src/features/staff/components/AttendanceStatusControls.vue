@@ -1,4 +1,6 @@
 <script setup>
+import { computed } from 'vue'
+import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
@@ -36,8 +38,27 @@ const isAbsent = () => {
     return Number(props.attendance.absent) === 1
 }
 
+const statusValue = computed(() => (isPresent() ? 'present' : isAbsent() ? 'absent' : ''))
+
+const statusOptions = computed(() => [
+    {
+        value: 'present',
+        label: 'Да',
+        id: `attendance-present-${props.studentId}`,
+        class: 'attendance-status-option attendance-status-option--present f faic fjcc w-100',
+        ariaLabel: 'Ученик присутствует'
+    },
+    {
+        value: 'absent',
+        label: 'Нет',
+        id: `attendance-absent-${props.studentId}`,
+        class: 'attendance-status-option attendance-status-option--absent f faic fjcc w-100',
+        ariaLabel: 'Ученик отсутствует'
+    }
+])
+
 const handleChange = (val) => {
-    emit('change', val)
+    emit('change', val === 'present')
 }
 </script>
 
@@ -61,36 +82,22 @@ const handleChange = (val) => {
         </AppButton>
     </div>
     <div v-else class="f g6 w-100">
-        <label class="attendance-status-option attendance-status-option--present f faic fjcc w-100">
-            <input
-                :id="`attendance-present-${studentId}`"
-                type="radio"
-                :name="`attendance_${studentId}`"
-                :value="1"
-                class="attendance-status-radio"
-                aria-label="Ученик присутствует"
-                :checked="isPresent()"
-                @change="handleChange(true)"
-            />
-            <span class="f faic fjcc g6"
-                >Да <AppIcon v-if="isPresent()" name="check" size="14"
-            /></span>
-        </label>
-        <label class="attendance-status-option attendance-status-option--absent f faic fjcc w-100">
-            <input
-                :id="`attendance-absent-${studentId}`"
-                type="radio"
-                :name="`attendance_${studentId}`"
-                :value="1"
-                class="attendance-status-radio"
-                aria-label="Ученик отсутствует"
-                :checked="isAbsent()"
-                @change="handleChange(false)"
-            />
-            <span class="f faic fjcc g6"
-                >Нет <AppIcon v-if="isAbsent()" name="check" size="14"
-            /></span>
-        </label>
+        <AppRadioGroup
+            :model-value="statusValue"
+            :options="statusOptions"
+            :name="`attendance_${studentId}`"
+            gap-class="g6"
+            input-class="attendance-status-radio"
+            class="w-100"
+            @update:model-value="handleChange"
+        >
+            <template #option="{ option, selected }">
+                <span class="f faic fjcc g6">
+                    {{ option.label }}
+                    <AppIcon v-if="selected" name="check" size="14" />
+                </span>
+            </template>
+        </AppRadioGroup>
     </div>
 </template>
 

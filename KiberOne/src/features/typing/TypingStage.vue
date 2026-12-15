@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import { characterStateClass } from './typingEngine.js'
 
 const props = defineProps({
@@ -156,15 +157,16 @@ defineExpose({ focusInput })
             <span>Нажмите на область текста или начните вводить, чтобы продолжить</span>
         </div>
 
-        <textarea
+        <AppTextarea
             ref="inputRef"
             id="typing-stage-input"
             name="typing-stage-input"
-            class="typing-stage__input"
-            :value="typedText"
-            :aria-label="'Поле ввода текста'"
-            rows="3"
-            maxlength="4000"
+            class="typing-stage__input-wrap"
+            textarea-class="typing-stage__input"
+            :model-value="typedText"
+            aria-label="Поле ввода текста"
+            :rows="3"
+            :maxlength="4000"
             spellcheck="false"
             autocapitalize="off"
             autocomplete="off"
@@ -185,8 +187,8 @@ defineExpose({ focusInput })
 <style scoped>
 .typing-stage {
     position: relative;
-    padding: 26px 30px;
-    border-radius: var(--border-radius-20);
+    padding: var(--padding-26) var(--padding-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
     cursor: text;
@@ -204,7 +206,7 @@ defineExpose({ focusInput })
     height: 4lh;
     overflow: hidden;
     font-family: var(--kiberone-font-family, monospace);
-    font-size: clamp(20px, 2.4vw, 30px);
+    font-size: clamp(20px, calc(2.4vw / var(--ui-scale, 1)), 30px);
     font-weight: 500;
     line-height: 1.65;
     letter-spacing: 0.01em;
@@ -245,7 +247,7 @@ defineExpose({ focusInput })
     top: 0;
     left: 0;
     width: 2px;
-    border-radius: 2px;
+    border-radius: var(--ui-radius);
     background: var(--interactive-color);
     pointer-events: none;
     transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
@@ -275,7 +277,7 @@ defineExpose({ focusInput })
 .typing-stage__zen-text {
     white-space: pre-wrap;
     word-break: break-word;
-    font-size: clamp(20px, 2.4vw, 30px);
+    font-size: clamp(20px, calc(2.4vw / var(--ui-scale, 1)), 30px);
     line-height: 1.6;
     color: var(--text-primary);
 }
@@ -286,7 +288,7 @@ defineExpose({ focusInput })
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: var(--padding-16);
     border-radius: inherit;
     background: color-mix(in srgb, var(--surface-primary) 72%, var(--transparent));
     color: var(--text-secondary);
@@ -297,23 +299,28 @@ defineExpose({ focusInput })
     pointer-events: none;
 }
 
-.typing-stage__input {
+.typing-stage__input-wrap {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     opacity: 0;
+    pointer-events: none;
+}
+
+.typing-stage__input-wrap :deep(.typing-stage__input) {
+    width: 100%;
+    height: 100%;
     resize: none;
     cursor: text;
-    pointer-events: none;
 }
 
 .typing-stage__composing {
     position: absolute;
     right: 16px;
     bottom: 10px;
-    padding: 4px 10px;
-    border-radius: 999px;
+    padding: var(--padding-4) var(--padding-10);
+    border-radius: var(--ui-pill-radius);
     background: var(--surface-selected);
     color: var(--interactive-color);
     font-size: var(--font-size-12);

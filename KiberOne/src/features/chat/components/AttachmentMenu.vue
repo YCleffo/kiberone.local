@@ -1,5 +1,6 @@
 <script setup>
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
 
 defineProps({
     showAttachmentMenu: {
@@ -37,11 +38,10 @@ const emit = defineEmits([
                 <label class="attachment-menu__action f faic fjcc g6 pointer">
                     <AppIcon name="attach-image" />
                     <p>Фото</p>
-                    <input
+                    <AppFileInput
                         id="chat-attachment-image"
                         name="chat_attachment_image"
-                        type="file"
-                        accept="image/*"
+accept="image/*"
                         title="Фото"
                         aria-label="Прикрепить фото"
                         hidden
@@ -52,11 +52,10 @@ const emit = defineEmits([
                 <label class="attachment-menu__action f faic fjcc g6 pointer">
                     <AppIcon name="attach-audio" />
                     <p>Музыка</p>
-                    <input
+                    <AppFileInput
                         id="chat-attachment-audio"
                         name="chat_attachment_audio"
-                        type="file"
-                        accept="audio/*"
+accept="audio/*"
                         title="Музыка"
                         aria-label="Прикрепить музыку"
                         hidden
@@ -67,11 +66,10 @@ const emit = defineEmits([
                 <label class="attachment-menu__action f faic fjcc g6 pointer">
                     <AppIcon name="attach-video" />
                     <p>Видео</p>
-                    <input
+                    <AppFileInput
                         id="chat-attachment-video"
                         name="chat_attachment_video"
-                        type="file"
-                        accept="video/*"
+accept="video/*"
                         title="Видео"
                         aria-label="Прикрепить видео"
                         hidden
@@ -82,11 +80,10 @@ const emit = defineEmits([
                 <label class="attachment-menu__action f faic fjcc g6 pointer">
                     <AppIcon name="attach-doc" />
                     <p>Документы</p>
-                    <input
+                    <AppFileInput
                         id="chat-attachment-document"
                         name="chat_attachment_document"
-                        type="file"
-                        accept=".pdf,.doc,.docx,.txt"
+accept=".pdf,.doc,.docx,.txt"
                         title="Документы"
                         aria-label="Прикрепить документы"
                         hidden

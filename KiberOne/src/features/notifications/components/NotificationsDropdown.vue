@@ -83,8 +83,11 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
     width: 320px;
     max-height: 460px;
     background: var(--surface-primary);
-    border-radius: var(--border-radius-20);
-    box-shadow: 0 16px 36px var(--black-solid-mutted-15);
+    border-radius: var(--ui-radius);
+    box-shadow:
+        0 18px 44px var(--black-solid-mutted-25),
+        0 4px 12px var(--black-solid-mutted-15),
+        inset 0 0 0 1px var(--blue__white-mutted-2);
     z-index: 999;
     overflow: hidden;
 }
@@ -96,7 +99,8 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 
 .header-title {
     padding: var(--padding-12) var(--padding-24);
-    background: var(--transparent__gray);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
 
 .notifications-list {
@@ -119,6 +123,7 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 
 .notifications-footer {
     padding: var(--padding-12);
-    background: var(--transparent__gray);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 1px 0 var(--blue__white-mutted-1);
 }
 </style>

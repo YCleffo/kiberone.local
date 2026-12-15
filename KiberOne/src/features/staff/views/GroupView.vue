@@ -4,7 +4,7 @@ import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import AppCard from '@/shared/ui/display/AppCard.vue'
-import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
+import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
 import GroupForm from '@/features/staff/forms/GroupForm.vue'
@@ -26,6 +26,7 @@ import { useAuthStore } from '@/app/stores/authStore.js'
 import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -483,7 +484,7 @@ onMounted(async () => {
                             @click="openAddGroupFromPicker"
                         />
                     </div>
-                    <button
+                    <AppButton
                         v-for="group in sortedGroups"
                         :key="group.id"
                         type="button"
@@ -503,7 +504,7 @@ onMounted(async () => {
                             size="18"
                             color="var(--interactive-color)"
                         />
-                    </button>
+                    </AppButton>
                     <span v-if="!sortedGroups.length" class="group-picker-empty"
                         >Групп пока нет</span
                     >
@@ -516,23 +517,19 @@ onMounted(async () => {
             :to="floatingActionsTarget"
         >
             <div v-if="selectedStudentCount > 0" class="floating-bulk-controls f faic g6">
-                <AppActionSelect
+                <AppSelect
                     v-model="bulkAction"
                     :options="bulkActionOptions"
-                    user-id="group-bulk-action"
-                    label="Сначала выберите действие"
+                    placeholder="Сначала выберите действие"
                     compact
-                    class="floating-bulk-select"
-                />
-                <AppActionSelect
+                    class="floating-bulk-select" :searchable="false" />
+                <AppSelect
                     v-if="shouldShowBulkGroupPicker"
                     v-model="bulkTargetGroupId"
                     :options="bulkGroupOptions"
-                    user-id="group-bulk-group"
-                    label="Выберите группу"
+                    placeholder="Выберите группу"
                     compact
-                    class="floating-bulk-select"
-                />
+                    class="floating-bulk-select" :searchable="false" />
                 <AppButton
                     variant="primary"
                     icon-only
@@ -966,6 +963,51 @@ onMounted(async () => {
     height: 100%;
 }
 
+@media (min-width: 1041px) {
+    .groups-list-header,
+    .group-students-header {
+        min-height: var(--control-height-large);
+        padding: 0 var(--padding-12);
+        border-radius: 0;
+        background: var(--surface-primary);
+        color: var(--text-secondary);
+        font-size: var(--font-size-13);
+        font-weight: 700;
+        box-shadow: inset 0 -1px 0 var(--border-color-card);
+    }
+
+    .group-row-card,
+    .student-row-card {
+        min-height: 58px;
+        margin-bottom: 0;
+        padding: var(--padding-12);
+        border-radius: 0;
+        background: var(--surface-primary);
+        color: var(--text-primary);
+        box-shadow: inset 0 -1px 0 var(--border-color-card);
+    }
+
+    .group-row-card:hover,
+    .student-row-card:hover {
+        background: color-mix(in srgb, var(--interactive-color) 8%, var(--surface-primary));
+    }
+
+    .group-row-card.active {
+        background: color-mix(in srgb, var(--interactive-color) 12%, var(--surface-primary));
+        color: var(--text-primary);
+        box-shadow:
+            inset 3px 0 0 var(--interactive-color),
+            inset 0 -1px 0 var(--border-color-card);
+    }
+
+    .student-row-card.selected {
+        background: color-mix(in srgb, var(--interactive-color) 10%, var(--surface-primary));
+        box-shadow:
+            inset 3px 0 0 var(--interactive-color),
+            inset 0 -1px 0 var(--border-color-card);
+    }
+}
+
 .sort-th {
     display: inline-flex;
     align-items: center;
@@ -996,7 +1038,7 @@ onMounted(async () => {
 .selected-group-heading,
 .groups-list-panel,
 .students-list-panel {
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -1007,8 +1049,8 @@ onMounted(async () => {
 
 .selected-group-heading {
     min-height: 78px;
-    padding: 16px 20px;
-    border-radius: var(--border-radius-24);
+    padding: var(--padding-16) var(--padding-20);
+    border-radius: var(--ui-radius);
 }
 
 .selected-group-title {
@@ -1055,7 +1097,7 @@ onMounted(async () => {
     min-height: 70px;
     margin-bottom: 10px;
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--transparent__gray);
     color: var(--blue__white);
     box-shadow: var(--shadow-outline-surface);
@@ -1175,7 +1217,7 @@ onMounted(async () => {
     }
 
     .groups-workspace {
-        padding-bottom: 84px;
+        padding-bottom: var(--padding-84);
     }
 
     .admin-toolbar,
@@ -1225,8 +1267,8 @@ onMounted(async () => {
         width: 100%;
         min-height: 0;
         margin-bottom: 4px;
-        padding: 5px 8px;
-        border-radius: var(--border-radius-12);
+        padding: var(--padding-5) var(--padding-8);
+        border-radius: var(--ui-radius);
         background-color: var(--surface-primary);
         box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
         font-size: var(--font-size-14);
@@ -1380,7 +1422,7 @@ onMounted(async () => {
         height: 34px !important;
         min-width: 34px !important;
         padding: 0 !important;
-        border-radius: var(--border-radius-50) !important;
+        border-radius: 100% !important;
     }
 
     .selected-group-heading,
@@ -1413,7 +1455,7 @@ onMounted(async () => {
     min-height: 48px;
     padding: var(--padding-12);
     margin-bottom: 4px;
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     box-shadow: var(--shadow-outline-surface);
     color: var(--interactive-color);
@@ -1432,10 +1474,10 @@ onMounted(async () => {
     right: 0;
     bottom: calc(100% + 10px);
     width: 280px;
-    max-height: min(52vh, 420px);
+    max-height: min(calc(52vh / var(--ui-scale, 1)), 420px);
     overflow-y: auto;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow:
         0 18px 40px var(--shadow-black-46),
@@ -1444,15 +1486,15 @@ onMounted(async () => {
 }
 
 .group-picker-dropdown__head {
-    padding: 2px 4px var(--padding-6);
+    padding: var(--padding-2) var(--padding-4) var(--padding-6);
     color: var(--blue__white);
 }
 
 .group-picker-item {
     width: 100%;
-    padding: 10px var(--padding-12);
+    padding: var(--padding-10) var(--padding-12);
     border: 0;
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     color: var(--blue__white);
     text-align: left;
@@ -1482,7 +1524,7 @@ onMounted(async () => {
 }
 
 .group-picker-empty {
-    padding: 14px 8px;
+    padding: var(--padding-14) var(--padding-8);
     text-align: center;
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-13);

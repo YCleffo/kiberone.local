@@ -12,10 +12,11 @@ import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppCheckboxGroup from '@/shared/ui/forms/choices/AppCheckboxGroup.vue'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppModalHeader from '@/shared/ui/feedback/dialogs/AppModalHeader.vue'
 import AppSwitch from '@/shared/ui/forms/choices/AppSwitch.vue'
-import AppDropdownMenu from '@/shared/ui/navigation/menus/AppDropdownMenu.vue'
 import AppFileDropzone from '@/shared/ui/forms/files/AppFileDropzone.vue'
 import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
 import AppCard from '@/shared/ui/display/AppCard.vue'
@@ -36,10 +37,11 @@ config.global.components = {
     AppCheckboxGroup,
     AppAvatar,
     AppFormActions,
+    AppForm,
+    AppSlider,
     AppSearchBar,
     AppModalHeader,
     AppSwitch,
-    AppDropdownMenu,
     AppFileDropzone,
     AppConfirmDialog,
     AppCard

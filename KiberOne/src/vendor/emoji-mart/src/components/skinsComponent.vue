@@ -58,8 +58,8 @@ const selectSkin = (toneId) => {
     position: relative;
     display: inline-flex;
     align-items: center;
-    padding: 2px 4px;
-    border-radius: 14px;
+    padding: var(--padding-2) var(--padding-4);
+    border-radius: var(--ui-radius);
     background: var(--white__gray, #f0f3f6);
     border: 1px solid var(--blue__white-mutted-2, rgba(0, 0, 0, 0.08));
     cursor: pointer;
@@ -90,14 +90,14 @@ const selectSkin = (toneId) => {
 
 .emoji-mart-skin-swatch-selected {
     width: 20px;
-    padding: 0 2px;
+    padding: 0 var(--padding-2);
     opacity: 1;
     pointer-events: auto;
 }
 
 .emoji-mart-skin-swatches-opened .emoji-mart-skin-swatch {
     width: 20px;
-    padding: 0 2px;
+    padding: 0 var(--padding-2);
     opacity: 1;
     pointer-events: auto;
 }
@@ -106,7 +106,7 @@ const selectSkin = (toneId) => {
     display: block;
     width: 15px;
     height: 15px;
-    border-radius: 50%;
+    border-radius: 100%;
     border: 1px solid rgba(0, 0, 0, 0.12);
     box-sizing: border-box;
     transition: transform 0.12s ease;

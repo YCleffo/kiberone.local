@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import SearchSpotlightResults from '@/features/search/components/SearchSpotlightResults.vue'
 import { useStaffSearch } from '@/features/search/composables/useStaffSearch.js'
 import { useSearchNavigation } from '@/shared/lib/composables/useSearchNavigation.js'
@@ -21,7 +22,7 @@ const { query, results, hasMore, isLoading, errorMessage, reset } = useStaffSear
     cacheTtlMs: 30000
 })
 const selectedIndex = ref(-1)
-const inputRef = ref(null)
+const searchBarRef = ref(null)
 const pointerStartedOnBackdrop = ref(false)
 
 let focusTimer = null
@@ -38,7 +39,7 @@ const setBodyLock = (locked) => {
 const focusInput = () => {
     clearTimeout(focusTimer)
     focusTimer = setTimeout(() => {
-        inputRef.value?.focus()
+        searchBarRef.value?.focus()
     }, 60)
 }
 
@@ -131,24 +132,17 @@ onUnmounted(() => {
             >
                 <div class="search-spotlight-container f fdc" @click.stop>
                     <div class="search-spotlight-header f faic g12">
-                        <AppIcon
-                            name="search"
-                            size="24"
-                            color="var(--blue__white)"
-                            class="blue-white"
-                        />
-                        <input
-                            ref="inputRef"
+                        <AppSearchBar
+                            ref="searchBarRef"
                             v-model="query"
                             id="global-search-query"
                             name="global_search_query"
-                            type="text"
                             placeholder="Поиск по ученикам, группам, сотрудникам..."
-                            class="search-spotlight-input w-100"
-                            autocomplete="off"
-                            autocorrect="off"
-                            autocapitalize="off"
-                            spellcheck="false"
+                            aria-label="Поиск по ученикам, группам, сотрудникам"
+                            :clearable="false"
+                            :icon-size="24"
+                            container-class="search-spotlight-search"
+                            input-class="search-spotlight-input"
                         />
                         <AppButton
                             @click="close"
@@ -208,7 +202,7 @@ onUnmounted(() => {
 
 .search-spotlight-container {
     background-color: var(--surface-raised);
-    border-radius: 16px;
+    border-radius: var(--ui-radius);
     width: 100%;
     max-width: 650px;
     box-shadow: 0 10px 40px var(--black-mutted-3);
@@ -221,14 +215,19 @@ onUnmounted(() => {
     box-shadow: 0 1px 0 var(--border__line);
 }
 
-.search-spotlight-input {
+.search-spotlight-search {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-spotlight-search :deep(.search-spotlight-input) {
     background: var(--transparent);
     font-size: 18px;
     color: var(--blue__white);
     outline: none;
 }
 
-.search-spotlight-input::placeholder {
+.search-spotlight-search :deep(.search-spotlight-input::placeholder) {
     color: var(--text-second-color);
 }
 

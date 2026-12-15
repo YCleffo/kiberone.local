@@ -21,7 +21,10 @@ const documents = [
     <div class="legal-page f fdc g12">
         <header class="legal-page__header f fdc g12">
             <p>Редакция от 9 сентября 2026 года</p>
-            <nav class="legal-page__nav f g12 scrollbar" aria-label="Юридические документы">
+            <nav
+                class="legal-page__nav f g6 scrollbar scrollbar--hidden"
+                aria-label="Юридические документы"
+            >
                 <RouterLink
                     v-for="item in documents"
                     :key="item.key"
@@ -298,7 +301,18 @@ const documents = [
     box-shadow: inset 0 -1px 0 var(--main-color-mutted-2);
 }
 
-.legal-page__header p,
+.legal-page__header p {
+    width: fit-content;
+    margin: 0;
+    padding: var(--padding-4) var(--padding-10);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-12);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
 .legal-page__footer {
     color: var(--blue__white-mutted-7);
 }
@@ -309,28 +323,50 @@ const documents = [
 
 .legal-page__nav {
     flex-wrap: wrap;
+    width: 100%;
+    padding: var(--padding-4);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
 
 .legal-page__content {
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 0 6px calc(var(--safe-area-inset-bottom) + 88px) 0;
+    padding: 0 var(--padding-6) calc(var(--safe-area-inset-bottom) + var(--padding-88)) 0;
     overscroll-behavior: contain;
 }
 
 .legal-page__nav a {
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-10);
-    background: var(--main-color-mutted-1);
+    padding: var(--padding-8) var(--padding-12);
+    border-radius: var(--ui-radius);
+    background: var(--transparent);
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-13);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        color var(--motion-duration-quick) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.legal-page__nav a:hover {
+    background: var(--surface-hover);
     color: var(--blue__white);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
 
 .legal-page__nav a.active {
     background: var(--main-color);
     color: var(--white);
-    box-shadow: inset 0 0 0 1px var(--main-color);
+    box-shadow: 0 4px 12px var(--black-solid-mutted-15);
+}
+
+.legal-document {
+    max-width: 960px;
 }
 
 .legal-document section {
@@ -339,22 +375,23 @@ const documents = [
 }
 
 .legal-document h2 {
-    margin-bottom: 10px;
-    font-size: 19px;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+    font-size: 18px;
     line-height: 1.3;
 }
 
 .legal-document p {
-    margin: 0 0 10px;
-    font-size: 15px;
-    line-height: 1.65;
-    color: var(--blue__white-mutted-7);
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-secondary);
     overflow-wrap: anywhere;
 }
 
 .legal-page__footer {
     padding-top: var(--padding-6);
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 @media (max-width: 768px) {
@@ -370,7 +407,6 @@ const documents = [
         flex-wrap: nowrap;
         overflow-x: auto;
         max-width: 100%;
-        padding-bottom: var(--padding-6);
         -webkit-overflow-scrolling: touch;
     }
 
@@ -380,7 +416,7 @@ const documents = [
     }
 
     .legal-page__content {
-        padding: 0 2px calc(var(--safe-area-inset-bottom) + 84px) 0;
+        padding: 0 var(--padding-2) calc(var(--safe-area-inset-bottom) + var(--padding-84)) 0;
     }
 }
 </style>

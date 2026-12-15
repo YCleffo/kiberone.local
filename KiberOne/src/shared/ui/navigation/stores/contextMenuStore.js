@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 
 export const isInteractiveRowClick = (event) => {
     const target = event?.target
@@ -54,12 +55,13 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         const width = Math.min(320, Math.max(menuWidth.value, contentWidth))
         activeWidth.value = width
         const menuHeight = visibleItems.length * 40
-        const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1024
-        const windowHeight = typeof window !== 'undefined' ? window.innerHeight : 768
+        const zoom = getUiScale()
+        const windowWidth = (typeof window !== 'undefined' ? window.innerWidth : 1024) / zoom
+        const windowHeight = (typeof window !== 'undefined' ? window.innerHeight : 768) / zoom
         const margin = 8
 
-        const rawX = Number(event.clientX) || 0
-        const rawY = Number(event.clientY) || 0
+        const rawX = (Number(event.clientX) || 0) / zoom
+        const rawY = (Number(event.clientY) || 0) / zoom
         let x = rawX
         let y = rawY
 

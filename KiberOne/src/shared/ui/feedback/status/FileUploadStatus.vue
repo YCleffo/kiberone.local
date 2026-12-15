@@ -40,7 +40,7 @@ const progressStyle = computed(() => ({
 <style scoped>
 .upload-status-container {
     background: var(--surface-primary);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 0 1px var(--white-mutted-1) inset;
 }
 
@@ -56,14 +56,14 @@ const progressStyle = computed(() => ({
 .progress-track {
     height: 8px;
     background: var(--white-mutted-2);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
     overflow: hidden;
 }
 
 .progress-bar {
     height: 100%;
     background: var(--blue__white);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
 }
 
 .spinner-container {
@@ -78,7 +78,7 @@ const progressStyle = computed(() => ({
     box-shadow:
         inset 0 3px 0 var(--blue__white),
         0 0 0 2px var(--white-mutted-1) inset;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     animation: spin var(--motion-duration-ambient) var(--motion-ease-linear) infinite;
 }
 </style>

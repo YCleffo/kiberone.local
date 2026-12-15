@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const chatStore = useChatStore()
 const modalStore = useModalStore()
@@ -38,7 +39,7 @@ async function forwardTo(chat) {
 </script>
 
 <template>
-    <form @submit.prevent class="f fdc g24 form__container form">
+    <AppForm class="f fdc g24 form__container form">
         <h2 class="form__title">Текст сообщения</h2>
         <p class="forvard__message">{{ messagePreview }}</p>
 
@@ -57,7 +58,7 @@ async function forwardTo(chat) {
         </div>
 
         <AppFormActions cancel-text="Отмена" :submit-text="''" @cancel="modalStore.closeModal()" />
-    </form>
+    </AppForm>
 </template>
 <style scoped>
 .forvard__message {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import MediaButton from '@/features/media/components/core/MediaButton.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AudioPlayerShell from './AudioPlayerShell.vue'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { getMediaFileName, normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
@@ -57,8 +57,8 @@ const onToggle = () => {
             :duration="isActive ? playerStore.duration : 0"
         >
             <template #leading>
-                <MediaButton
-                    button-class="audio-control f faic fjcc pointer"
+                <AppButton
+                    class="audio-control f faic fjcc pointer"
                     :icon="isPlaying ? 'pause' : 'play'"
                     icon-size="24"
                     title="Воспроизведение / Пауза"

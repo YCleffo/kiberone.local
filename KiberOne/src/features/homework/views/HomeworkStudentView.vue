@@ -159,7 +159,7 @@ const submitHomework = async (homework) => {
     flex-direction: column;
     gap: 10px;
     margin-top: auto;
-    padding-top: 12px;
+    padding-top: var(--padding-12);
     color: var(--blue__white);
     box-shadow: inset 0 1px 0 0 var(--blue__white-mutted-2);
 }
@@ -173,8 +173,8 @@ const submitHomework = async (homework) => {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 10px;
-    border-radius: var(--border-radius-16);
+    padding: var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -194,7 +194,7 @@ const submitHomework = async (homework) => {
 
 .homework-submission-form__file :deep(.app-file-dropzone__compact-btn) {
     padding: 0 var(--padding-16);
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     font-size: var(--font-size-13);
 }
 

@@ -16,6 +16,7 @@ import {
     validateConfirmationCode,
     validateEmailInput
 } from '@/features/auth/components/studentEmailOnboarding.js'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -390,7 +391,7 @@ const logout = () => {
                 <p v-if="resendRemainingSeconds > 0" class="email-code-resend__timer">
                     Прислать код повторно можно через {{ resendFormattedRemaining }}
                 </p>
-                <button
+                <AppButton
                     v-else
                     id="onboarding-email-resend"
                     type="button"
@@ -399,7 +400,7 @@ const logout = () => {
                     @click="resendEmailCode"
                 >
                     {{ isResending ? 'Отправляем...' : 'Прислать код повторно' }}
-                </button>
+                </AppButton>
             </div>
         </template>
 
@@ -536,7 +537,7 @@ const logout = () => {
 <style scoped>
 .onboarding-note {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     color: var(--text-secondary);
     background-color: var(--surface-primary);
 }

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import CanvasRangeBase from '@/shared/ui/controls/CanvasRangeBase.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import { clampNumber, clampUnit } from '@/shared/lib/math/number.js'
 import { formatClock, normalizeUnitArray } from '@/shared/ui/controls/lib/canvasSlider.js'
 
@@ -535,16 +536,15 @@ onBeforeUnmount(() => {
                 hoverValue: hValue
             }"
         >
-            <input
+            <AppSlider
                 v-if="!isWaveformMode"
                 :id="proxyInputId"
                 :name="proxyInputName"
                 class="video-range-seekbar-input video-range-seekbar-input--proxy"
-                type="range"
                 :min="0"
                 :max="inputMax"
                 :step="step"
-                :value="visualValue"
+                :model-value="visualValue"
                 :disabled="inputDisabled"
                 :aria-label="ariaLabel"
                 @input="onModelUpdate($event.target.value)"

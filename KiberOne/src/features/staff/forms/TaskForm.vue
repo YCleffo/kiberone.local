@@ -11,6 +11,7 @@ import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { formatDateRu } from '@/shared/lib/dateHelpers.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     mode: {
@@ -251,7 +252,7 @@ const handleDeleteTask = async () => {
 </script>
 
 <template>
-    <form @submit.prevent="submitTask" class="f fdc g24 form__container form">
+    <AppForm @submit="submitTask" class="f fdc g24 form__container form">
         <div class="f fdc g12 falis w-100">
             <span>Дата и время</span>
             <DateTimeComboPicker
@@ -292,7 +293,7 @@ const handleDeleteTask = async () => {
             :delete-text="isEditMode ? 'Удалить' : ''"
             @delete="handleDeleteTask"
         />
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>

@@ -151,15 +151,7 @@ const ICON_MAP = {
     'volume-mute': 'video/volume-cross'
 }
 
-const PRESERVED_CUSTOM_ICONS = [
-    'close-frame',
-    'corner-mobile-down',
-    'corner-mobile-up',
-    'corner-mobile-up-right',
-    'corner-pc-down',
-    'corner-pc-up',
-    'corner-pc-up-right'
-]
+const PRESERVED_CUSTOM_ICONS = ['close-frame']
 
 const existingSprite = fs.readFileSync(spritePath, 'utf8')
 const customSymbols = new Map()

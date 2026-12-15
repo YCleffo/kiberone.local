@@ -139,13 +139,13 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 4px 84px 0;
+    padding: 0 var(--padding-4) var(--padding-84) 0;
 }
 
 .homework-empty {
     min-height: 220px;
-    padding: 24px 16px;
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-24) var(--padding-16);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -170,13 +170,13 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     }
 
     .homework-tutor-scroll {
-        padding: 0 0 84px 0;
+        padding: 0 0 var(--padding-84) 0;
     }
 
     .homework-empty {
         min-height: 180px;
-        padding: 18px 12px;
-        border-radius: var(--border-radius-24);
+        padding: var(--padding-18) var(--padding-12);
+        border-radius: var(--ui-radius);
     }
 
     .homework-empty h3 {

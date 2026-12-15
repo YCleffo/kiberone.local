@@ -11,7 +11,7 @@ import {
     useStudentFormOptions,
     buildStudentPayload
 } from '@/features/student/composables/useStudentFormPayload.js'
-import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
+import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
@@ -19,6 +19,7 @@ import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
     mode: {
@@ -54,11 +55,6 @@ useFormSafety(formState.isDirty)
 
 const { optionsGroup, optionsContract, optionsStatus } = useStudentFormOptions(groupsStore)
 const isEmailPlaceholder = computed(() => isPlaceholderEmail(formState.email.value))
-
-const isToday = (dateObj) => {
-    const today = new Date()
-    return today.toDateString() === dateObj.date.toDateString()
-}
 
 const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncAction(
     async () => {
@@ -178,7 +174,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <form @submit.prevent="submitStudent" class="f fdc g24 form__container form">
+    <AppForm @submit="submitStudent" class="f fdc g24 form__container form">
         <div class="f g12 falis w-100 mobile__vertical__gap">
             <AppInput
                 id="first_name"
@@ -255,100 +251,25 @@ onMounted(async () => {
                             v-if="formState.isCalendarOpen.value"
                             class="dropdown__menu f fdc g12 scrollbar"
                         >
-                            <div class="date-picker-container w-100">
-                                <div class="header f faic fjcsb">
-                                    <span
-                                        v-if="formState.viewMode.value === 'days'"
-                                        @click="formState.toggleViewMode('months')"
-                                        class="pointer"
-                                    >
-                                        {{ formState.currentMonthName.value }}
-                                        {{ formState.currentYear.value }}
-                                    </span>
-                                    <span
-                                        v-else-if="formState.viewMode.value === 'months'"
-                                        @click="formState.toggleViewMode('years')"
-                                        class="pointer"
-                                    >
-                                        {{ formState.currentYear.value }}
-                                    </span>
-                                    <span v-else> Выбор года </span>
-                                    <div
-                                        v-if="
-                                            formState.viewMode.value === 'years' ||
-                                            formState.viewMode.value === 'days'
-                                        "
-                                        class="f faic g24"
-                                    >
-                                        <span
-                                            @click="formState.previous"
-                                            class="prev__btn poiner"
-                                            title="Назад"
-                                        >
-                                            <AppIcon
-                                                name="arrow-down"
-                                                style="transform: rotate(90deg)"
-                                            />
-                                        </span>
-                                        <span
-                                            @click="formState.next"
-                                            class="next__btn poiner"
-                                            title="Вперед"
-                                        >
-                                            <AppIcon
-                                                name="arrow-down"
-                                                style="transform: rotate(-90deg)"
-                                            />
-                                        </span>
-                                    </div>
-                                </div>
-                                <div
-                                    v-if="formState.viewMode.value === 'days'"
-                                    class="date-picker-container__scroll scrollbar"
-                                >
-                                    <CalendarGrid
-                                        :dates="formState.dates.value"
-                                        :localized-days-of-week="formState.localizedDaysOfWeek"
-                                        :is-selected="formState.isSelected"
-                                        :is-today="isToday"
-                                        @select="formState.selectDate"
-                                    />
-                                </div>
-                                <div
-                                    v-else-if="formState.viewMode.value === 'months'"
-                                    class="months-grid"
-                                >
-                                    <div
-                                        v-for="(month, index) in formState.localizedMonths"
-                                        :key="index"
-                                        class="month-cell"
-                                        :class="{
-                                            current:
-                                                formState.currentDate.value.getMonth() === index
-                                        }"
-                                        @click="formState.selectMonth(index)"
-                                    >
-                                        {{ month }}
-                                    </div>
-                                </div>
-                                <div
-                                    v-else-if="formState.viewMode.value === 'years'"
-                                    class="years-grid"
-                                >
-                                    <div
-                                        v-for="year in formState.years.value"
-                                        :key="year"
-                                        class="year-cell"
-                                        :class="{
-                                            current:
-                                                formState.currentDate.value.getFullYear() === year
-                                        }"
-                                        @click="formState.selectYear(year)"
-                                    >
-                                        {{ year }}
-                                    </div>
-                                </div>
-                            </div>
+                            <CalendarPickerPanel
+                                :current-date="formState.currentDate.value"
+                                :view-mode="formState.viewMode.value"
+                                :current-month-name="formState.currentMonthName.value"
+                                :current-year="formState.currentYear.value"
+                                :years-range-title="formState.yearsRangeTitle.value"
+                                :localized-months="formState.localizedMonths"
+                                :localized-days-of-week="formState.localizedDaysOfWeek"
+                                :dates="formState.dates.value"
+                                :years="formState.years.value"
+                                :is-selected="formState.isSelected"
+                                :is-today="formState.isToday"
+                                @update:view-mode="formState.toggleViewMode"
+                                @select-date="formState.selectDate"
+                                @select-month="formState.selectMonth"
+                                @select-year="formState.selectYear"
+                                @previous="formState.prevBtnAction"
+                                @next="formState.nextBtnAction"
+                            />
                         </div>
                     </transition>
                 </div>
@@ -448,7 +369,7 @@ onMounted(async () => {
                 :hint-u="isEditMode ? 'Сохранить' : 'Добавить'"
             />
         </div>
-    </form>
+    </AppForm>
 </template>
 <style scoped>
 .student-birthday-select .dropdown__menu {
@@ -456,10 +377,10 @@ onMounted(async () => {
     top: calc(100% + 6px);
     left: 0;
     width: 100%;
-    max-height: 35dvh;
+    max-height: calc(35dvh / var(--ui-scale, 1));
     overflow: auto;
     z-index: 140;
-    border-radius: var(--border-radius-24);
+    border-radius: var(--ui-radius);
 }
 
 </style>

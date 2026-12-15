@@ -10,6 +10,8 @@ import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     group: {
@@ -185,7 +187,7 @@ onMounted(loadRoster)
 </script>
 
 <template>
-    <form @submit.prevent="submitGroup" class="f fdc g12 w-100 form__container form group-form">
+    <AppForm @submit="submitGroup" class="f fdc g12 w-100 form__container form group-form">
         <div class="f fdc g6 falis w-100">
             <span class="app-select-label">День</span>
             <div class="group-day-grid">
@@ -229,7 +231,7 @@ onMounted(loadRoster)
         />
 
         <div v-if="rosterReady" class="scrollbar users__grid group-students-grid">
-            <button
+            <AppButton
                 v-for="(student, index) in filteredStudents"
                 :key="student.id"
                 class="f faic g6 fjcsb users__grid__item group-student-item pointer w-100"
@@ -248,7 +250,7 @@ onMounted(loadRoster)
                     size="18"
                     color="var(--white)"
                 />
-            </button>
+            </AppButton>
             <div v-if="filteredStudents.length === 0" class="group-students-empty">
                 Ученики не найдены
             </div>
@@ -277,7 +279,7 @@ onMounted(loadRoster)
                 <AppIcon v-if="!isSubmitting" name="check" size="24" color="var(--white)" />
             </AppButton>
         </div>
-    </form>
+    </AppForm>
 </template>
 
 <style scoped>
@@ -294,7 +296,7 @@ onMounted(loadRoster)
     min-width: 38px;
     min-height: 38px;
     padding: 0;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     font-size: var(--font-size-12);
     font-weight: 600;
 }
@@ -318,9 +320,9 @@ onMounted(loadRoster)
     height: auto;
     flex: 1 1 auto;
     min-height: 120px;
-    max-height: 44dvh;
+    max-height: calc(44dvh / var(--ui-scale, 1));
     overflow-y: auto;
-    padding-right: 2px;
+    padding-right: var(--padding-2);
     border-radius: 0;
 }
 
@@ -328,7 +330,7 @@ onMounted(loadRoster)
     height: 40px;
     min-height: 40px;
     padding: var(--padding-6) var(--padding-10) !important;
-    border-radius: var(--border-radius-12) !important;
+    border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
@@ -386,7 +388,7 @@ onMounted(loadRoster)
 
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-height: 38dvh;
+        max-height: calc(38dvh / var(--ui-scale, 1));
         gap: 4px;
     }
 

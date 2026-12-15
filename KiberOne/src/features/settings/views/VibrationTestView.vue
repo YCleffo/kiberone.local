@@ -1,6 +1,9 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { detector, haptic } from '@/shared/lib/directives/vVibrate.js'
+import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 
 // Detection state
 const deviceInfo = ref(detector.info)
@@ -332,15 +335,18 @@ function playChokedMotor(pauseMs) {
                             Настройка импульсов и пауз кнопками + / - для создания плавных анимаций
                         </p>
                     </div>
-                    <label class="live-badge pointer f faic g6" for="vibration-live-preview-check">
-                        <input
-                            id="vibration-live-preview-check"
-                            name="vibration_live_preview"
-                            type="checkbox"
-                            v-model="livePreview"
-                        />
+                    <div class="live-badge pointer f faic g6" @click="livePreview = !livePreview">
+                        <span @click.stop>
+                            <AppCheckbox
+                                id="vibration-live-preview-check"
+                                name="vibration_live_preview"
+                                :model-value="livePreview"
+                                aria-label="Live preview"
+                                @update:model-value="livePreview = $event"
+                            />
+                        </span>
                         <span>⚡ <b>Live preview</b> (вибрация при клике + / -)</span>
-                    </label>
+                    </div>
                 </div>
 
                 <AppButton
@@ -427,15 +433,16 @@ function playChokedMotor(pauseMs) {
                             </div>
 
                             <div class="step-val-display f faic g4">
-                                <input
+                                <AppNumberInput
                                     :id="`vibration-step-input-${idx}`"
                                     :name="`vibration_step_${idx}`"
-                                    type="number"
-                                    min="1"
-                                    :value="step"
+                                    :model-value="step"
+                                    :min="1"
+                                    :maxlength="4"
                                     placeholder="1"
                                     class="step-num-input"
-                                    @input="onStepInput(idx, $event.target.value)"
+                                    aria-label="Длительность шага"
+                                    @update:model-value="onStepInput(idx, $event)"
                                 />
                                 <span class="step-unit">мс</span>
                             </div>
@@ -558,15 +565,15 @@ function playChokedMotor(pauseMs) {
                             <span class="audio-slider-label"
                                 >Сила: <b>{{ Math.round(audioPower * 100) }}%</b></span
                             >
-                            <input
+                            <AppSlider
                                 id="vibration-audio-power-range"
                                 name="vibration_audio_power"
-                                type="range"
                                 min="0.01"
                                 max="0.20"
                                 step="0.01"
                                 v-model.number="audioPower"
                                 class="audio-range"
+                                aria-label="Сила звука"
                                 @input="playAudioClick()"
                             />
                         </div>
@@ -652,7 +659,7 @@ function playChokedMotor(pauseMs) {
 .haptic-lab-container {
     max-width: 680px;
     margin: 0 auto;
-    padding: var(--padding-12) var(--padding-12) 60px;
+    padding: var(--padding-12) var(--padding-12) var(--padding-60);
     font-family: var(--kiberone-font-family);
     color: var(--text-primary);
     box-sizing: border-box;
@@ -665,7 +672,7 @@ function playChokedMotor(pauseMs) {
 
 .card {
     background: var(--surface-primary);
-    border-radius: 16px;
+    border-radius: var(--ui-radius);
     box-shadow:
         inset 0 0 0 1px var(--shadow-soft),
         0 4px 20px var(--shadow-soft);
@@ -682,7 +689,7 @@ function playChokedMotor(pauseMs) {
 .status-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: 100%;
     background: var(--status-success);
     box-shadow: 0 0 6px var(--status-success);
 }
@@ -693,7 +700,7 @@ function playChokedMotor(pauseMs) {
     font-size: 11px;
     font-weight: 700;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
 }
 
 .status-meta {
@@ -731,7 +738,7 @@ function playChokedMotor(pauseMs) {
 .live-badge {
     background: var(--main-color-mutted-1);
     padding: var(--padding-6) var(--padding-12);
-    border-radius: 20px;
+    border-radius: var(--ui-radius);
     font-size: 12px;
     color: var(--interactive-color);
     align-items: center;
@@ -743,7 +750,7 @@ function playChokedMotor(pauseMs) {
 .mobile-test-btn {
     width: 100%;
     padding: var(--padding-12);
-    border-radius: 14px;
+    border-radius: var(--ui-radius);
     background: linear-gradient(135deg, var(--main-color) 0%, var(--main-color) 100%);
     color: var(--text-on-accent);
     cursor: pointer;
@@ -779,7 +786,7 @@ function playChokedMotor(pauseMs) {
 
 .code-banner {
     background: var(--code-surface);
-    border-radius: 10px;
+    border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-12);
     margin-bottom: 14px;
     color: var(--code-text);
@@ -805,7 +812,7 @@ function playChokedMotor(pauseMs) {
     font-weight: 600;
     background: var(--white-mutted-1);
     color: var(--text-on-accent);
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     cursor: pointer;
     transition: background var(--motion-duration-quick) var(--motion-ease-standard);
     box-shadow: inset 0 0 0 1px var(--white-mutted-3);
@@ -823,7 +830,7 @@ function playChokedMotor(pauseMs) {
     padding: var(--padding-6) var(--padding-12);
     font-size: 12px;
     font-weight: 700;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--text-primary);
     cursor: pointer;
@@ -855,7 +862,7 @@ function playChokedMotor(pauseMs) {
 }
 
 .step-card {
-    border-radius: 12px;
+    border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-12);
     transition: transform var(--motion-duration-instant) var(--motion-ease-standard);
     box-shadow: inset 0 0 0 1px var(--divider-color);
@@ -878,7 +885,7 @@ function playChokedMotor(pauseMs) {
 .step-num-circle {
     width: 18px;
     height: 18px;
-    border-radius: 50%;
+    border-radius: 100%;
     background: var(--text-secondary);
     color: var(--text-on-accent);
     font-size: 10px;
@@ -916,7 +923,7 @@ function playChokedMotor(pauseMs) {
     font-size: 14px;
     cursor: pointer;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
 }
 
 .step-delete-btn:hover {
@@ -927,7 +934,7 @@ function playChokedMotor(pauseMs) {
 .ctrl-btn {
     width: 38px;
     height: 38px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     font-size: 13px;
     font-weight: 800;
@@ -959,7 +966,7 @@ function playChokedMotor(pauseMs) {
 
 .step-val-display {
     background: var(--surface-primary);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     padding: var(--padding-6) var(--padding-6);
     box-shadow: inset 0 0 0 2px var(--text-secondary);
 }
@@ -992,7 +999,7 @@ function playChokedMotor(pauseMs) {
 .result-card {
     padding: var(--padding-12) var(--padding-12);
     background: var(--code-surface);
-    border-radius: 12px;
+    border-radius: var(--ui-radius);
     color: var(--code-text);
 }
 
@@ -1052,7 +1059,7 @@ function playChokedMotor(pauseMs) {
 
 .anim-item {
     background: var(--surface-subtle);
-    border-radius: 12px;
+    border-radius: var(--ui-radius);
     padding: var(--padding-12);
     flex-direction: column;
     gap: var(--gap-6);
@@ -1076,7 +1083,7 @@ function playChokedMotor(pauseMs) {
     color: var(--interactive-color);
     background: var(--main-color-mutted-1);
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
     align-self: flex-start;
     font-family: monospace;
 }
@@ -1089,7 +1096,7 @@ function playChokedMotor(pauseMs) {
     padding: var(--padding-6) var(--padding-12);
     font-size: 11px;
     font-weight: 700;
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     cursor: pointer;
     transition: all var(--motion-duration-fast) var(--motion-ease-standard);
     box-shadow: inset 0 0 0 1px var(--transparent);
@@ -1125,7 +1132,7 @@ function playChokedMotor(pauseMs) {
 
 .muffle-block {
     background: var(--surface-subtle);
-    border-radius: 12px;
+    border-radius: var(--ui-radius);
     padding: var(--padding-12);
     margin-bottom: 12px;
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-7);
@@ -1151,7 +1158,7 @@ function playChokedMotor(pauseMs) {
     font-weight: 700;
     font-family: monospace;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: 4px;
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     color: var(--interactive-color);
 }
@@ -1176,7 +1183,7 @@ function playChokedMotor(pauseMs) {
 
 .choke-btn {
     padding: var(--padding-12) var(--padding-6);
-    border-radius: 10px;
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     cursor: pointer;
     text-align: center;
@@ -1241,7 +1248,7 @@ function playChokedMotor(pauseMs) {
 
 .audio-test-btn {
     padding: var(--padding-6) var(--padding-12);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--status-success);
     color: var(--text-on-success);
     font-size: 12px;
@@ -1263,7 +1270,7 @@ function playChokedMotor(pauseMs) {
     padding: var(--padding-6) var(--padding-12);
     font-size: 11px;
     font-weight: 700;
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--status-success-text);
     cursor: pointer;

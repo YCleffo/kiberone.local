@@ -45,11 +45,27 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
             expect(localStorage.getItem('theme')).toBe('dark')
         })
 
-        it('cycles through all themes when toggling, including 9009 and Hanok', () => {
+        it('cycles through all themes when toggling, including palette presets', () => {
             const store = useThemeStore()
             store.setTheme('light')
 
-            for (const expected of ['dark', 'darkPurple', 'mt9009', 'hanok', 'light']) {
+            for (const expected of [
+                'dark',
+                'darkPurple',
+                'mt9009',
+                'hanok',
+                'lilDragon',
+                'rosePineDawn',
+                'blueberry',
+                'vaporwave',
+                'matchaMoccha',
+                'bento',
+                'nord',
+                'mt8008',
+                'dracula',
+                'serika',
+                'light'
+            ]) {
                 store.toggleTheme()
                 expect(store.currentTheme).toBe(expected)
                 expect(document.documentElement.getAttribute('data-theme')).toBe(expected)
@@ -76,7 +92,23 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
             expect(store.currentTheme).toBe('light')
             expect(document.documentElement.getAttribute('data-theme')).toBe('light')
             expect(localStorage.getItem('theme')).toBe('light')
-            expect(AVAILABLE_THEMES).toEqual(['light', 'dark', 'darkPurple', 'mt9009', 'hanok'])
+            expect(AVAILABLE_THEMES).toEqual([
+                'light',
+                'dark',
+                'darkPurple',
+                'mt9009',
+                'hanok',
+                'lilDragon',
+                'rosePineDawn',
+                'blueberry',
+                'vaporwave',
+                'matchaMoccha',
+                'bento',
+                'nord',
+                'mt8008',
+                'dracula',
+                'serika'
+            ])
         })
 
         it('does not restore a stale theme while the new setting is still saving', async () => {
@@ -175,36 +207,28 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
         })
     })
 
-    describe('Corner Styles Modernization (layout.css & BigCalendar.vue)', () => {
+    describe('Decorative corner shapes removal', () => {
         const layoutCssPath = path.resolve(__dirname, '../../shared/styles/layout.css')
         const layoutCss = fs.readFileSync(layoutCssPath, 'utf-8')
 
         const calendarPath = path.resolve(__dirname, '../../shared/ui/date-picker/BigCalendar.vue')
         const calendarContent = fs.readFileSync(calendarPath, 'utf-8')
 
-        it('nav corners are rendered as Vue components with currentColor instead of CSS masks', () => {
-            const navRoundetPath = path.resolve(__dirname, '../../shared/ui/system/NavRoundet.vue')
-            const navRoundet = fs.readFileSync(navRoundetPath, 'utf-8')
-            const tokensCssPath = path.resolve(__dirname, '../../shared/styles/tokens.css')
-            const tokensCss = fs.readFileSync(tokensCssPath, 'utf-8')
+        const spritePath = path.resolve(__dirname, '../../shared/ui/system/AppIconSprite.vue')
+        const spriteContent = fs.readFileSync(spritePath, 'utf-8')
 
-            expect(layoutCss).not.toMatch(/mask-image:\s*var\(--nav/)
-            expect(layoutCss).toContain('.nav__roundet--left-box')
-            expect(layoutCss).toContain('.nav__roundet--right-box')
-            expect(navRoundet).toContain('fill="currentColor"')
-            expect(navRoundet).toContain("default: 'var(--surface-primary)'")
-            expect(tokensCss).not.toContain('--nav-roundet')
+        it('nav corner svg component and styles are removed', () => {
+            const navRoundetPath = path.resolve(__dirname, '../../shared/ui/system/NavRoundet.vue')
+
+            expect(fs.existsSync(navRoundetPath)).toBe(false)
+            expect(layoutCss).not.toContain('nav__roundet')
         })
 
-        it('calendar corners in BigCalendar.vue support currentColor and smooth transition', () => {
-            expect(calendarContent).toContain('color: var(--white__gray);')
-            expect(calendarContent).toContain(
-                'transition: color var(--app-transition-speed) var(--motion-ease-standard);'
-            )
-            expect(calendarContent).toContain('fill: currentColor;')
-            expect(calendarContent).not.toContain(
-                '.cornered__calendar__task__pc__up path {\n    transition: none;\n}'
-            )
+        it('calendar corner svg decorations and icon symbols are removed', () => {
+            expect(calendarContent).not.toContain('cornered__calendar__task')
+            expect(calendarContent).not.toContain('corner-pc-')
+            expect(calendarContent).not.toContain('corner-mobile-')
+            expect(spriteContent).not.toContain('icon-corner-')
         })
     })
 })

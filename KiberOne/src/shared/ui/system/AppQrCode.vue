@@ -54,7 +54,7 @@ const viewBox = computed(() => (qr.value ? getQrViewBox(qr.value.size) : '0 0 1 
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     background: var(--white);
 }

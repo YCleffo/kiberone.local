@@ -280,7 +280,7 @@ const changeByStep = (direction) => {
     margin-left: auto;
     height: var(--control-height-medium);
     overflow: hidden;
-    border-radius: var(--control-radius);
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     color: var(--text-primary);
     box-shadow: var(--shadow-outline-surface);

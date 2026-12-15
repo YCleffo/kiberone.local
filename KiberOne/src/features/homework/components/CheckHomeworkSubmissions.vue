@@ -158,7 +158,7 @@ const getStatusText = (status) => {
 
 .submission__item {
     background: var(--black-mutted-1);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     padding: var(--padding-12);
     text-align: left;
 }

@@ -124,7 +124,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
 .cyberons__asside {
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     color: var(--text-on-accent);
     padding: var(--padding-24);
     text-transform: uppercase;
@@ -146,7 +146,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     overflow: auto;
     height: 100%;
     min-height: 0;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .cyberons__grid.has-scroll {
@@ -156,7 +156,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 .cyberons__grid {
     grid-area: cyberons__grid;
     background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     color: var(--text-on-accent);
     padding: var(--padding-24);
 }
@@ -181,7 +181,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     grid-template-columns: 80px 1fr;
     background-color: var(--surface-primary);
     color: var(--blue__white);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: 0 var(--padding-24) 0 0;
     height: 120px;
 }
@@ -226,7 +226,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     .cyberons__grid {
         grid-area: cyberons__grid;
         background-color: var(--interactive-color);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
         color: var(--text-on-accent);
         padding: var(--padding-12);
     }

@@ -953,9 +953,9 @@ onMounted(async () => {
 #except {
     position: fixed;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100vh / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
     z-index: 2147483640;
     background-color: var(--surface-primary);
     color: var(--blue__white);
@@ -1012,7 +1012,7 @@ onMounted(async () => {
     box-shadow:
         0 0 0 2px var(--white) inset,
         0 0 20px 0 var(--black-mutted-2);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .modal__success__content {
@@ -1025,7 +1025,7 @@ onMounted(async () => {
 .modal__error {
     position: fixed;
     inset: 0;
-    padding: var(--padding-16, 16px);
+    padding: var(--padding-16);
     background: var(--overlay-backdrop);
     display: flex;
     justify-content: center;
@@ -1047,7 +1047,7 @@ onMounted(async () => {
     background: var(--surface-primary);
     color: var(--blue__white);
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     text-align: center;
     box-shadow: 0 16px 48px var(--black-mutted-4);
 }
@@ -1098,7 +1098,7 @@ onMounted(async () => {
     background: var(--surface-primary);
     color: var(--blue__white);
     padding: 0 var(--padding-24) var(--padding-24) var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 @media (max-width: 1440px) {
@@ -1214,7 +1214,7 @@ onMounted(async () => {
     box-shadow:
         inset 0 0 0 2px var(--blue__white-mutted-2),
         0 24px 60px var(--black-solid-mutted-5);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     width: 100%;
     height: 100%;
     max-width: 100%;
@@ -1229,7 +1229,7 @@ onMounted(async () => {
     background: var(--transparent);
     color: var(--text-on-accent);
     box-shadow: none;
-    border-radius: var(--border-radius-0);
+    border-radius: 0;
 }
 
 .preview-modal--chat-visual .preview-modal-header {
@@ -1337,7 +1337,7 @@ onMounted(async () => {
 .preview-fullscreen-btn {
     width: 36px;
     height: 36px;
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     background: var(--blue__white-mutted-1);
     cursor: pointer;
     display: inline-flex;
@@ -1385,7 +1385,7 @@ onMounted(async () => {
 
 .preview-modal--chat-visual .preview-modal-body {
     z-index: 1;
-    padding: 72px var(--padding-24) var(--padding-24);
+    padding: var(--padding-72) var(--padding-24) var(--padding-24);
     min-height: 0;
     height: 100%;
 }
@@ -1412,9 +1412,9 @@ onMounted(async () => {
 }
 
 .preview-modal--chat-visual .preview-image {
-    max-width: min(92vw, 1280px);
+    max-width: min(calc(92vw / var(--ui-scale, 1)), 1280px);
     max-height: 100%;
-    border-radius: 2px;
+    border-radius: var(--ui-radius);
     box-shadow: 0 24px 80px var(--shadow-black-46);
 }
 
@@ -1426,7 +1426,7 @@ onMounted(async () => {
     flex: 1;
     min-height: 0;
     position: relative;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     background: var(--black-solid);
     box-shadow: 0 12px 36px var(--black-solid-mutted-5);
@@ -1434,11 +1434,11 @@ onMounted(async () => {
 }
 
 .preview-modal--chat-visual .preview-video-wrapper {
-    width: min(92vw, 1280px) !important;
+    width: min(calc(92vw / var(--ui-scale, 1)), 1280px) !important;
     height: 100% !important;
     max-height: 100%;
     flex: 0 1 auto;
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     box-shadow: 0 24px 80px var(--black-solid-mutted-5);
 }
 
@@ -1476,7 +1476,7 @@ onMounted(async () => {
 .preview-video-btn {
     width: 36px;
     height: 36px;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--white-mutted-12);
     color: var(--text-on-accent);
     cursor: pointer;
@@ -1539,7 +1539,7 @@ onMounted(async () => {
     max-width: 500px;
     background: var(--surface-primary);
     padding: var(--padding-24);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     box-shadow:
         inset 0 0 0 1px var(--blue__white-mutted-2),
         0 8px 32px var(--black-solid-mutted-3);
@@ -1548,7 +1548,7 @@ onMounted(async () => {
 .audio-disk-spinning {
     width: 100px;
     height: 100px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: linear-gradient(135deg, var(--blue__white-mutted-1), var(--blue__white-mutted-2));
     animation: spin var(--motion-duration-background) var(--motion-ease-linear) infinite;
     display: flex;
@@ -1567,7 +1567,7 @@ onMounted(async () => {
     text-align: center;
     background: var(--surface-primary);
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     max-width: 450px;
     width: 100%;
     box-shadow:
@@ -1580,7 +1580,7 @@ onMounted(async () => {
     height: 80px !important;
     background: var(--blue__white-mutted-1);
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     margin-bottom: 12px;
 }
 
@@ -1604,12 +1604,12 @@ onMounted(async () => {
     }
 
     .preview-modal--chat-visual .preview-modal-body {
-        padding: 64px var(--padding-12) var(--padding-24);
+        padding: var(--padding-64) var(--padding-12) var(--padding-24);
     }
 
     .preview-modal--chat-visual .preview-image,
     .preview-modal--chat-visual .preview-video-wrapper {
-        max-width: 96vw;
+        max-width: calc(96vw / var(--ui-scale, 1));
         max-height: 100%;
     }
 }
@@ -1659,11 +1659,11 @@ onMounted(async () => {
 
 <style>
 body.keyboard-open {
-    height: var(--app-height, 100vh) !important;
+    height: var(--app-height, calc(100vh / var(--ui-scale, 1))) !important;
     min-height: 0 !important;
     overflow: hidden !important;
     width: 100% !important;
-    max-width: 100vw !important;
+    max-width: calc(100vw / var(--ui-scale, 1)) !important;
 }
 
 body.keyboard-open #app,
@@ -1672,7 +1672,7 @@ body.keyboard-open #app #app__cont {
     min-height: 0 !important;
     overflow: hidden !important;
     width: 100% !important;
-    max-width: 100vw !important;
+    max-width: calc(100vw / var(--ui-scale, 1)) !important;
 }
 
 body.keyboard-open .main {

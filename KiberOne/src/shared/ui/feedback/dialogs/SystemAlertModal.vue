@@ -158,7 +158,7 @@ const handleBackdropClick = (event) => {
     background: var(--surface-primary) !important;
     color: var(--blue__white) !important;
     padding: var(--padding-24);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     text-align: center;
     box-shadow: var(--shadow-elevation-large);
     box-sizing: border-box;
@@ -181,7 +181,7 @@ const handleBackdropClick = (event) => {
 }
 
 .modal__error__content .btn {
-    border-radius: var(--border-radius-30, 30px);
+    border-radius: var(--ui-radius);
     font-size: 18px;
     font-weight: 700;
     text-transform: uppercase;

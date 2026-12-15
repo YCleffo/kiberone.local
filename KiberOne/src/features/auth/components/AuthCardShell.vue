@@ -1,9 +1,9 @@
 <template>
     <div class="restore-page f faic fjcc">
-        <form
+        <AppForm
             class="restore-card f fdc g24 w-100"
             :aria-labelledby="titleId"
-            @submit.prevent="emit('submit', $event)"
+            @submit="emit('submit', $event)"
         >
             <div class="restore-heading f fdc g6">
                 <span v-if="kicker" class="restore-kicker">{{ kicker }}</span>
@@ -28,12 +28,13 @@
             <div class="restore-actions f fdc g12">
                 <slot name="actions" />
             </div>
-        </form>
+        </AppForm>
     </div>
 </template>
 
 <script setup>
 import { useId } from 'vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 defineProps({
     title: {
@@ -75,7 +76,7 @@ const titleId = useId()
     height: 100%;
     overflow: auto;
     align-items: flex-start;
-    padding: clamp(4px, 2vw, 24px);
+    padding: clamp(var(--padding-4), var(--padding-2vw), var(--padding-24));
     color: var(--text-primary);
 }
 
@@ -83,8 +84,8 @@ const titleId = useId()
     flex: 0 1 488px;
     min-width: 0;
     margin-block: auto;
-    padding: clamp(16px, 4vw, 34px);
-    border-radius: var(--border-radius-24);
+    padding: clamp(var(--padding-16), var(--padding-4vw), var(--padding-34));
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow:
         inset 0 0 0 1px var(--border-color-card),
@@ -99,7 +100,7 @@ const titleId = useId()
 
 .restore-heading h2 {
     color: var(--text-primary);
-    font-size: clamp(24px, 4vw, 30px);
+    font-size: clamp(24px, calc(4vw / var(--ui-scale, 1)), 30px);
     line-height: 1.2;
     font-weight: 700;
     overflow-wrap: anywhere;
@@ -112,7 +113,7 @@ const titleId = useId()
 
 .restore-message {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     line-height: 1.4;
 }
 

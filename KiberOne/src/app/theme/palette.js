@@ -60,6 +60,32 @@ export const PALETTE_PRESETS = [
     { id: 'mt_serika', label: 'Serika', accent: '#E2B714', background: '#323437', mode: 'custom' }
 ]
 
+const CUSTOM_THEME_PRESETS = [
+    { themeId: 'mt9009', presetId: 'mt_9009', label: '9009' },
+    { themeId: 'hanok', presetId: 'mt_hanok', label: 'Ханок' },
+    { themeId: 'lilDragon', presetId: 'mt_lil_dragon', label: 'Lil Dragon' },
+    { themeId: 'rosePineDawn', presetId: 'mt_rose_pine_dawn', label: 'Rosé Pine Dawn' },
+    { themeId: 'blueberry', presetId: 'mt_blueberry', label: 'Blueberry' },
+    { themeId: 'vaporwave', presetId: 'mt_vaporwave', label: 'Vaporwave' },
+    { themeId: 'matchaMoccha', presetId: 'mt_matcha_moccha', label: 'Matcha Moccha' },
+    { themeId: 'bento', presetId: 'mt_bento', label: 'Bento' },
+    { themeId: 'nord', presetId: 'mt_nord', label: 'Nord' },
+    { themeId: 'mt8008', presetId: 'mt_8008', label: '8008' },
+    { themeId: 'dracula', presetId: 'mt_dracula', label: 'Dracula' },
+    { themeId: 'serika', presetId: 'mt_serika', label: 'Serika' }
+]
+
+export const THEME_OPTIONS = Object.freeze([
+    { value: 'light', label: 'Светлая', icon: 'sun' },
+    { value: 'dark', label: 'Темная', icon: 'moon' },
+    { value: 'darkPurple', label: 'Красная', icon: 'theme-red' },
+    ...CUSTOM_THEME_PRESETS.map(({ themeId, label }) => ({
+        value: themeId,
+        label,
+        icon: 'palette'
+    }))
+])
+
 const THEME_PALETTES = {
     light: {
         colorMode: 'default',
@@ -72,8 +98,12 @@ const THEME_PALETTES = {
         accentColor: '#9C1F49',
         backgroundColor: DEFAULT_BACKGROUND
     },
-    mt9009: { colorMode: 'custom', ...paletteById('mt_9009') },
-    hanok: { colorMode: 'custom', ...paletteById('mt_hanok') }
+    ...Object.fromEntries(
+        CUSTOM_THEME_PRESETS.map(({ themeId, presetId }) => [
+            themeId,
+            { colorMode: 'custom', ...paletteById(presetId) }
+        ])
+    )
 }
 
 export function paletteById(id) {

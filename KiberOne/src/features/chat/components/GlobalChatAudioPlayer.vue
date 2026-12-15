@@ -5,8 +5,8 @@ import AudioPlayerShell from './AudioPlayerShell.vue'
 import AudioPlaybackOptions from './AudioPlaybackOptions.vue'
 import AudioTimeline from './AudioTimeline.vue'
 import AudioTransportControls from './AudioTransportControls.vue'
-import MediaButton from '@/features/media/components/core/MediaButton.vue'
-import MediaProgress from '@/features/media/components/core/MediaProgress.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import {
     EQ_BAND_FREQUENCIES,
     useChatGlobalAudioStore
@@ -62,7 +62,6 @@ const isSeeking = ref(false)
 const reverbKey = ref('')
 const playerId = `chat_global_audio_${Math.random().toString(36).slice(2)}`
 
-const showSpeedMenu = ref(false)
 const previousVolume = ref(1)
 
 const dbToGain = (value) => Math.pow(10, Number(value || 0) / 20)
@@ -147,14 +146,8 @@ const toggleMute = () => {
 
 const setSpeed = (rate) => {
     playerStore.setPlaybackRate(rate)
-    showSpeedMenu.value = false
 }
 
-const handleGlobalClick = (event) => {
-    if (showSpeedMenu.value && !event.target.closest('.audio-speed-control')) {
-        showSpeedMenu.value = false
-    }
-}
 
 const effectivePlaybackRate = computed(() => {
     const rate = Number(playerStore.playbackRate || 1)
@@ -598,12 +591,10 @@ watch(
 onMounted(() => {
     void refreshChatTargetAvailability()
     window.addEventListener('chat-audio-play', onExternalPlayerPlay)
-    document.addEventListener('click', handleGlobalClick)
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('chat-audio-play', onExternalPlayerPlay)
-    document.removeEventListener('click', handleGlobalClick)
     pauseAudio()
     destroyAudioGraph()
     if (typeof window !== 'undefined') {
@@ -629,8 +620,8 @@ onBeforeUnmount(() => {
                     v-if="isCollapsed && !isInChat"
                     class="chat-global-player-collapsed-content f faic fjcsb w-100"
                 >
-                    <MediaButton
-                        button-class="audio-control f faic fjcc pointer mini-play-btn"
+                    <AppButton
+                        class="audio-control f faic fjcc pointer mini-play-btn"
                         :icon="playerStore.isPlaying ? 'pause' : 'play'"
                         icon-size="14"
                         title="Воспроизведение / Пауза"
@@ -647,15 +638,15 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="f faic g6">
-                        <MediaButton
-                            button-class="audio-mini-expand-btn pointer f faic fjcc"
+                        <AppButton
+                            class="audio-mini-expand-btn pointer f faic fjcc"
                             icon="audio-expand"
                             icon-size="16"
                             title="Развернуть"
                             @click="isCollapsed = false"
                         />
-                        <MediaButton
-                            button-class="audio-close-btn pointer f faic fjcc"
+                        <AppButton
+                            class="audio-close-btn pointer f faic fjcc"
                             icon="close-cross"
                             icon-size="14"
                             title="Закрыть"
@@ -698,19 +689,17 @@ onBeforeUnmount(() => {
                                 <AudioPlaybackOptions
                                     :repeat-mode="playerStore.repeatMode"
                                     :playback-rate="playerStore.playbackRate"
-                                    :show-speed-menu="showSpeedMenu"
                                     :show-equalizer="playerStore.showEqualizer"
                                     compact-label
                                     @toggle-repeat="toggleRepeatMode"
-                                    @toggle-speed-menu="showSpeedMenu = !showSpeedMenu"
                                     @set-speed="setSpeed"
                                     @toggle-equalizer="
                                         playerStore.showEqualizer = !playerStore.showEqualizer
                                     "
                                 />
                                 <div class="audio-volume-control f faic g6">
-                                    <MediaButton
-                                        button-class="audio-volume-btn pointer f faic fjcc"
+                                    <AppButton
+                                        class="audio-volume-btn pointer f faic fjcc"
                                         :icon="
                                             playerStore.volume > 0
                                                 ? 'audio-volume-high'
@@ -720,20 +709,20 @@ onBeforeUnmount(() => {
                                         title="Громкость"
                                         @click="toggleMute"
                                     />
-                                    <MediaProgress
+                                    <AppSlider
                                         id="global-audio-volume-inline"
                                         name="global_audio_volume_inline"
                                         :model-value="playerStore.volume"
                                         min="0"
                                         max="1"
                                         step="0.05"
-                                        input-class="volume-range"
+                                        class="volume-range"
                                         aria-label="Громкость"
                                         @input="playerStore.setVolume($event.target.value)"
                                     />
                                 </div>
-                                <MediaButton
-                                    button-class="audio-close-btn pointer f faic fjcc"
+                                <AppButton
+                                    class="audio-close-btn pointer f faic fjcc"
                                     icon="close-cross"
                                     icon-size="14"
                                     title="Закрыть"
@@ -741,15 +730,15 @@ onBeforeUnmount(() => {
                                 />
                             </div>
                             <div v-else class="f faic g6">
-                                <MediaButton
-                                    button-class="audio-mini-collapse-btn pointer f faic fjcc"
+                                <AppButton
+                                    class="audio-mini-collapse-btn pointer f faic fjcc"
                                     icon="audio-collapse"
                                     icon-size="16"
                                     title="Свернуть"
                                     @click="isCollapsed = true"
                                 />
-                                <MediaButton
-                                    button-class="audio-close-btn pointer f faic fjcc"
+                                <AppButton
+                                    class="audio-close-btn pointer f faic fjcc"
                                     icon="close-cross"
                                     icon-size="14"
                                     title="Закрыть"
@@ -778,10 +767,8 @@ onBeforeUnmount(() => {
                         <AudioPlaybackOptions
                             :repeat-mode="playerStore.repeatMode"
                             :playback-rate="playerStore.playbackRate"
-                            :show-speed-menu="showSpeedMenu"
                             :show-equalizer="playerStore.showEqualizer"
                             @toggle-repeat="toggleRepeatMode"
-                            @toggle-speed-menu="showSpeedMenu = !showSpeedMenu"
                             @set-speed="setSpeed"
                             @toggle-equalizer="
                                 playerStore.showEqualizer = !playerStore.showEqualizer
@@ -789,8 +776,8 @@ onBeforeUnmount(() => {
                         />
                         <div class="f faic g12">
                             <div class="audio-volume-control f faic g6">
-                                <MediaButton
-                                    button-class="audio-volume-btn pointer f faic fjcc"
+                                <AppButton
+                                    class="audio-volume-btn pointer f faic fjcc"
                                     :icon="
                                         playerStore.volume > 0
                                             ? 'audio-volume-high'
@@ -800,14 +787,14 @@ onBeforeUnmount(() => {
                                     title="Громкость"
                                     @click="toggleMute"
                                 />
-                                <MediaProgress
+                                <AppSlider
                                     id="global-audio-volume-floating"
                                     name="global_audio_volume_floating"
                                     :model-value="playerStore.volume"
                                     min="0"
                                     max="1"
                                     step="0.05"
-                                    input-class="volume-range"
+                                    class="volume-range"
                                     aria-label="Громкость"
                                     @input="playerStore.setVolume($event.target.value)"
                                 />

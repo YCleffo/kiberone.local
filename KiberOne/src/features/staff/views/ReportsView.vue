@@ -18,6 +18,7 @@ import AppEmptyState from '@/shared/ui/feedback/status/AppEmptyState.vue'
 import AppLoading from '@/shared/ui/feedback/status/AppLoading.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import ReportTable from '@/features/staff/components/ReportTable.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const groupsStore = useGroupsStore()
 const modulesStore = useModulesStore()
@@ -263,10 +264,10 @@ onMounted(async () => {
 <template>
     <div class="reports-page f fdc g24 h-100">
         <div class="scrollbar h-100 f fdc g24 reports-scroll">
-            <form
+            <AppForm
                 class="reports-filters f fdc g12"
                 aria-label="Фильтры отчёта"
-                @submit.prevent="fetchReport"
+                @submit="fetchReport"
             >
                 <div class="reports-filters-grid">
                     <div class="f fdc g6 reports-date-field">
@@ -349,7 +350,7 @@ onMounted(async () => {
                         Сбросить фильтры
                     </AppButton>
                 </div>
-            </form>
+            </AppForm>
 
             <div v-if="error" class="reports-alert" role="alert">{{ error }}</div>
 
@@ -478,14 +479,14 @@ onMounted(async () => {
 }
 
 .reports-scroll {
-    padding-bottom: 84px;
+    padding-bottom: var(--padding-84);
 }
 
 .reports-filters,
 .report-section,
 .reports-state {
     padding: var(--padding-16);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -511,7 +512,7 @@ onMounted(async () => {
     height: 44px !important;
     min-height: 44px !important;
     padding: 0 var(--padding-12) !important;
-    border-radius: var(--border-radius-24) !important;
+    border-radius: var(--ui-radius) !important;
     background: var(--surface-control) !important;
     color: var(--blue__white) !important;
     box-shadow: var(--shadow-outline-surface) !important;
@@ -538,13 +539,13 @@ onMounted(async () => {
 }
 
 .reports-filters :deep(.date-picker-menu) {
-    width: min(360px, calc(100vw - 24px)) !important;
+    width: min(360px, calc(calc(100vw / var(--ui-scale, 1)) - 24px)) !important;
     left: 0;
     right: auto;
     top: calc(100% + 6px) !important;
     z-index: 1200;
     padding: var(--padding-12) !important;
-    border-radius: var(--border-radius-24) !important;
+    border-radius: var(--ui-radius) !important;
     background: var(--interactive-color) !important;
     color: var(--white) !important;
 }
@@ -554,8 +555,8 @@ onMounted(async () => {
 }
 
 .reports-alert {
-    padding: 10px 14px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10) var(--padding-14);
+    border-radius: var(--ui-radius);
     background: var(--surface-selected);
     color: var(--status-danger-text);
     font-size: var(--font-size-12);
@@ -605,7 +606,7 @@ onMounted(async () => {
     .report-section,
     .reports-state {
         padding: var(--padding-12);
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .reports-filters {
@@ -651,7 +652,7 @@ onMounted(async () => {
         height: 40px !important;
         min-height: 40px !important;
         padding: 0 var(--padding-10) !important;
-        border-radius: var(--border-radius-20) !important;
+        border-radius: var(--ui-radius) !important;
         font-size: var(--font-size-12) !important;
     }
 
@@ -662,8 +663,8 @@ onMounted(async () => {
     }
 
     .reports-filters :deep(.date-picker-menu) {
-        width: min(340px, calc(100vw - 20px)) !important;
-        padding: 8px !important;
+        width: min(340px, calc(calc(100vw / var(--ui-scale, 1)) - 20px)) !important;
+        padding: var(--padding-8) !important;
     }
 
     .reports-actions {

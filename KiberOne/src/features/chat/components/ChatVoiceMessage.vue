@@ -5,6 +5,7 @@ import {
     samplePeaksForBars,
     extractPeaksFromAudioBuffer
 } from '@/features/media/components/video/modules/AudioPeakProcessor.js'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     src: { type: String, required: true },
@@ -150,23 +151,23 @@ onBeforeUnmount(() => {
             @pause="handlePause"
             @ended="handleEnded"
         />
-        <button
+        <AppButton
             type="button"
             class="chat-voice-message__play"
             :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
             @click="togglePlayback"
         >
             <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="18" />
-        </button>
+        </AppButton>
         <div class="chat-voice-message__body">
-            <button
+            <AppButton
                 type="button"
                 class="chat-voice-message__wave"
                 aria-label="Перемотать аудио"
                 @click="seek"
             >
                 <canvas ref="canvasRef" />
-            </button>
+            </AppButton>
             <div class="chat-voice-message__meta">
                 <span>{{ fileName }}</span>
                 <span>{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
@@ -183,9 +184,9 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    width: min(360px, 72vw);
-    padding: 8px 10px;
-    border-radius: 14px;
+    width: min(360px, calc(72vw / var(--ui-scale, 1)));
+    padding: var(--padding-8) var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--interactive-color);
 }
@@ -197,7 +198,7 @@ onBeforeUnmount(() => {
 .chat-voice-message__play {
     width: 36px;
     height: 36px;
-    border-radius: 50%;
+    border-radius: 100%;
     background: var(--main-color);
     color: var(--white);
     display: grid;

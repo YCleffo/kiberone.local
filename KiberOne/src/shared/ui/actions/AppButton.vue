@@ -1,5 +1,14 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, useAttrs, useSlots } from 'vue'
+
+const attrs = useAttrs()
+const slots = useSlots()
+const rootRef = ref(null)
+
+defineExpose({
+    focus: () => rootRef.value?.focus?.(),
+    blur: () => rootRef.value?.blur?.()
+})
 
 const props = defineProps({
     variant: {
@@ -34,6 +43,10 @@ const props = defineProps({
         type: String,
         default: null
     },
+    iconSize: {
+        type: [String, Number],
+        default: 24
+    },
     iconPosition: {
         type: String,
         default: 'left' // left | right
@@ -58,16 +71,24 @@ const computedType = computed(() => {
     if (props.to || props.href) return undefined
     return props.type
 })
+
+const computedAriaLabel = computed(() => {
+    if (attrs['aria-label']) return attrs['aria-label']
+    if (attrs.title && props.icon && !slots.default) return attrs.title
+    return undefined
+})
 </script>
 
 <template>
     <component
         :is="isComponent"
+        ref="rootRef"
         :to="to"
         :href="href"
         :type="computedType"
         :disabled="disabled || loading"
         :aria-disabled="disabled || loading ? 'true' : undefined"
+        :aria-label="computedAriaLabel"
         v-vibrate
         class="btn"
         :class="[
@@ -88,6 +109,7 @@ const computedType = computed(() => {
                 <AppIcon
                     v-if="icon && iconPosition === 'left'"
                     :name="icon"
+                    :size="iconSize"
                     class="btn__icon btn__icon--left"
                     aria-hidden="true"
                 />
@@ -99,6 +121,7 @@ const computedType = computed(() => {
                 <AppIcon
                     v-if="icon && iconPosition === 'right'"
                     :name="icon"
+                    :size="iconSize"
                     class="btn__icon btn__icon--right"
                     aria-hidden="true"
                 />
@@ -121,7 +144,7 @@ const computedType = computed(() => {
     justify-content: center;
     gap: var(--control-gap);
     padding-inline: var(--control-padding-inline);
-    border-radius: var(--control-radius);
+    border-radius: var(--ui-radius);
     box-shadow: none;
     color: var(--button-text, var(--text-on-accent));
     font-weight: 500;
@@ -141,7 +164,7 @@ const computedType = computed(() => {
     flex: 0 0 var(--icon-button-final-size);
     padding: 0;
     aspect-ratio: 1 / 1;
-    border-radius: 50%;
+    border-radius: 100%;
 }
 
 .btn.btn--icon-only.btn--sm:not(.btn--unstyled) {
@@ -154,17 +177,17 @@ const computedType = computed(() => {
 
 .btn--sm:not(.btn--unstyled) {
     min-height: var(--control-height-small);
-    font-size: 12px;
+    font-size: 10px;
 }
 
 .btn--md:not(.btn--unstyled) {
     min-height: var(--control-height-medium);
-    font-size: 14px;
+    font-size: 12px;
 }
 
 .btn--lg:not(.btn--unstyled) {
     min-height: var(--control-height-large);
-    font-size: 16px;
+    font-size: 14px;
 }
 
 .btn--block {

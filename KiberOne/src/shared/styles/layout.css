@@ -3,7 +3,7 @@
 }
 
 .max__height__scroll__container.full__screen {
-    max-width: 100dvw !important;
+    max-width: calc(100dvw / var(--ui-scale, 1)) !important;
     width: auto !important;
 }
 
@@ -34,7 +34,7 @@
     background-color: var(--scrollbar-thumb);
     border: 2px solid var(--scrollbar-border);
     background-clip: padding-box;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     cursor: pointer;
 }
 
@@ -124,7 +124,7 @@
 
 .group.full__screen {
     justify-content: center;
-    height: 100dvh !important;
+    height: calc(100dvh / var(--ui-scale, 1)) !important;
 }
 
 .group.open .table,
@@ -145,7 +145,7 @@
     min-width: 0;
     min-height: 0;
     background-color: var(--surface-primary);
-    border-radius: var(--border-bottom-radius-30);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 .nav,
@@ -221,7 +221,7 @@
     z-index: 2;
     width: 3px;
     height: var(--nav-shadow-mobile-height);
-    border-radius: 3px 0 0 3px;
+    border-radius: var(--ui-radius) 0 0 var(--ui-radius);
     background: var(--blue__white);
     pointer-events: none;
     transform: scaleY(var(--nav-shadow-scale));
@@ -247,8 +247,9 @@
     user-select: none;
     position: absolute;
     bottom: 0;
-    height: var(--divider-thickness);
+    height: 3px;
     width: var(--nav-shadow-width);
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     background: var(--blue__white);
     transform: scaleX(var(--nav-shadow-scale));
     transform-origin: center;
@@ -271,60 +272,16 @@
 }
 
 .nav .nav__link:nth-last-child(2) {
-    border-top-right-radius: 20px;
+    border-top-right-radius: var(--ui-radius);
 }
 
 .nav .nav__link:nth-child(1) {
-    border-top-left-radius: 20px;
-}
-
-.nav__roundet--left-box {
-    top: 0;
-    bottom: 0;
-    width: 84px;
-    height: var(--nav-height) !important;
-    right: -53px;
-}
-
-.nav__roundet--right-box {
-    top: 0;
-    bottom: 0;
-    width: 84px;
-    height: var(--nav-height) !important;
-    left: -53px;
-}
-
-.nav__roundet--links-left {
-    top: 0;
-    bottom: 0;
-    width: 70px;
-    left: -52px;
-}
-
-.nav__roundet--links-right {
-    top: 0;
-    bottom: 0;
-    width: 70px;
-    right: -52px;
+    border-top-left-radius: var(--ui-radius);
 }
 
 .nav .nav__links > .nav__link:first-of-type {
-    border-top-left-radius: 20px;
+    border-top-left-radius: var(--ui-radius);
     overflow: hidden;
-}
-
-.nav__roundet--mobile-top {
-    top: -42px;
-    left: -1px;
-    width: calc(100% + 2px);
-    height: var(--nav-height) !important;
-}
-
-.nav__roundet--mobile-bottom {
-    bottom: -42px;
-    left: -1px;
-    width: calc(100% + 2px);
-    height: var(--nav-height) !important;
 }
 
 .nav *::after,
@@ -345,7 +302,7 @@
     max-width: var(--nav-box-width);
     flex: 0 1 var(--nav-box-width);
     min-width: 0;
-    border-radius: var(--border-upper-radius-30);
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     height: var(--nav-height) !important;
     gap: var(--padding-12);
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
@@ -376,7 +333,7 @@
     align-items: flex-start;
     justify-content: center;
     position: relative;
-    z-index: 30;
+    z-index: 1000;
 }
 
 .nav__mobile__links {
@@ -386,7 +343,7 @@
     align-items: center;
     justify-content: center;
     width: var(--nav-link-mobile-width);
-    border-radius: 20px 0 0 20px;
+    border-radius: var(--ui-radius) 0 0 var(--ui-radius);
 }
 
 .nav__mobile__links .nav__link {
@@ -404,11 +361,11 @@
 }
 
 .nav__mobile__links .nav__link:first-of-type {
-    border-radius: 20px 0 0 0;
+    border-radius: var(--ui-radius) 0 0 0;
 }
 
 .nav__mobile__links .nav__link:last-of-type {
-    border-radius: 0 0 0 20px;
+    border-radius: 0 0 0 var(--ui-radius);
 }
 
 /* .nav__mobile__links .nav__link.router-link-active {
@@ -445,7 +402,7 @@
     }
 
     .nav__mobile__links {
-        border-radius: 20px 0 0 20px;
+        border-radius: var(--ui-radius) 0 0 var(--ui-radius);
         padding: 0;
         box-shadow: none;
     }
@@ -497,7 +454,7 @@
 
 @media (max-width: 768px) {
     .scrollbar {
-        border-radius: var(--border-radius-10) !important;
+        border-radius: var(--ui-radius) !important;
     }
 
     .max__height__scroll__container {

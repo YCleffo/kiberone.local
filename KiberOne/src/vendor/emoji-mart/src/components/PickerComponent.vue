@@ -240,7 +240,7 @@ export default {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 8px 0 0;
+    padding: 0 var(--padding-8) 0 0;
 }
 
 .emoji-mart-bar-anchors :deep(.emoji-mart-anchors) {

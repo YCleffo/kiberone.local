@@ -1,7 +1,5 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
-import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
@@ -28,7 +26,6 @@ const modulesStore = useModulesStore()
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
 
-const dropdownStates = ref({})
 const showAssignModule = ref(false)
 const selectedCatalogModuleId = ref('')
 
@@ -109,7 +106,27 @@ watch(
 
 const selectGroupModule = (gm) => {
     notifyModuleChanged(gm)
-    dropdownStates.value['moduleDropdown'] = false
+}
+
+const moduleSelectOptions = computed(() =>
+    groupModules.value.map((mod) => {
+        const statusLabel =
+            mod.status === 'active'
+                ? 'Активен'
+                : mod.status === 'completed'
+                  ? 'Завершён'
+                  : 'Запланирован'
+        return {
+            value: mod.id,
+            label: `${mod.module_name || mod.name || 'Модуль'} (${statusLabel})`,
+            module: mod
+        }
+    })
+)
+
+const selectGroupModuleById = (id) => {
+    const found = groupModules.value.find((mod) => Number(mod.id) === Number(id))
+    if (found) selectGroupModule(found)
 }
 
 const activateModule = async (gm) => {
@@ -164,67 +181,42 @@ onMounted(() => {
         <div class="module-section">
             <span class="section-label">Модуль группы:</span>
 
-            <div
-                v-if="groupModules.length > 0 && !showAssignModule"
-                class="module-dropdown-wrapper"
-            >
-                <AppDropdown v-model="dropdownStates['moduleDropdown']" class="w-100">
-                    <template #header="{ isOpen }">
-                        <AppButton class="module-dropdown-btn w-100">
-                            <span>{{
-                                selectedGroupModule
-                                    ? `${selectedGroupModule.module_name || selectedGroupModule.name || 'Модуль'} (${selectedGroupModule.status === 'active' ? 'Активен' : selectedGroupModule.status === 'completed' ? 'Завершён' : 'Запланирован'})`
-                                    : 'Выберите модуль'
+            <div v-if="groupModules.length > 0 && !showAssignModule" class="module-dropdown-wrapper f fdc g6">
+                <AppSelect
+                    :model-value="selectedGroupModule?.id ?? ''"
+                    :options="moduleSelectOptions"
+                    placeholder="Выберите модуль"
+                    :searchable="false"
+                    aria-label="Модуль группы"
+                    class="w-100"
+                    @update:model-value="selectGroupModuleById"
+                >
+                    <template #option="{ option }">
+                        <span class="module-option-text f fdc g4">
+                            <span>{{ option.module.module_name || option.module.name }}</span>
+                            <span class="f-s-12 text-muted">{{
+                                moduleProgressLabel(option.module)
                             }}</span>
-                            <AppIcon
-                                name="arrow-down"
-                                color="var(--blue__white)"
-                                :style="{
-                                    transform: isOpen ? 'scaleY(-1)' : 'none',
-                                    transition: 'transform var(--app-transition-speed, 0.3s)'
-                                }"
-                            />
-                        </AppButton>
+                        </span>
+                        <span class="lesson-count-badge">
+                            {{
+                                option.module.status === 'active'
+                                    ? 'Активен'
+                                    : option.module.status === 'completed'
+                                      ? 'Завершён'
+                                      : 'Запланирован'
+                            }}
+                        </span>
                     </template>
-                    <div class="dropdown__menu__scroll f fdc g6 scrollbar">
-                        <div
-                            v-for="mod in groupModules"
-                            :key="mod.id"
-                            class="module-dropdown-item pointer w-100"
-                            :class="{
-                                active: selectedGroupModule && selectedGroupModule.id === mod.id
-                            }"
-                            @click="selectGroupModule(mod)"
-                        >
-                            <span class="module-option-text f fdc g4">
-                                <span>{{ mod.module_name || mod.name }}</span>
-                                <span class="f-s-12 text-muted">{{
-                                    moduleProgressLabel(mod)
-                                }}</span>
-                            </span>
-                            <span class="lesson-count-badge">
-                                {{
-                                    mod.status === 'active'
-                                        ? 'Активен'
-                                        : mod.status === 'completed'
-                                          ? 'Завершён'
-                                          : 'Запланирован'
-                                }}
-                            </span>
-                        </div>
-                        <div
-                            class="module-dropdown-item create-new pointer w-100 font-weight-700"
-                            @click="
-                                () => {
-                                    showAssignModule = true
-                                    dropdownStates['moduleDropdown'] = false
-                                }
-                            "
-                        >
-                            + Назначить модуль из каталога
-                        </div>
-                    </div>
-                </AppDropdown>
+                </AppSelect>
+                <AppButton
+                    type="button"
+                    variant="outline"
+                    class="h-44 w-100"
+                    @click="showAssignModule = true"
+                >
+                    + Назначить модуль из каталога
+                </AppButton>
             </div>
 
             <div
@@ -335,7 +327,7 @@ onMounted(() => {
 
 .module-progress-track {
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--ui-pill-radius);
     background: var(--white-mutted-1);
     overflow: hidden;
 }

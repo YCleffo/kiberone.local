@@ -4,13 +4,17 @@ import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppEmailCodeInput from '@/shared/ui/forms/fields/AppEmailCodeInput.vue'
-import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
+import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useEmailCodeResend } from '@/shared/lib/composables/useEmailCodeResend.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
-import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
+import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     selectedField: {
@@ -271,7 +275,6 @@ const selectedRole = ref('')
 
 const roleOptions = computed(() => chechkBoxRole.map((r) => ({ value: r.label, label: r.label })))
 
-const dummyUserId = 0
 const { getAvatarUrl } = useAvatarUrl()
 
 // Groups logic
@@ -287,12 +290,16 @@ const {
     currentMonthName,
     currentYear,
     dates,
-    previousMonth,
-    nextMonth,
-    isToday
+    isToday,
+    viewMode,
+    years,
+    yearsRangeTitle,
+    selectMonth,
+    selectYear,
+    prevBtnAction,
+    nextBtnAction
 } = useCalendarGrid()
-
-const viewMode = ref('years')
+viewMode.value = 'years'
 
 const formattedDate = computed(() => {
     if (selectedDate.value) {
@@ -304,10 +311,6 @@ const formattedDate = computed(() => {
     return null
 })
 
-const formattedDay = computed(() => {
-    return selectedDate.value ? String(selectedDate.value.getDate()).padStart(2, '0') : null
-})
-
 const toggleViewMode = (mode) => {
     viewMode.value = mode
 }
@@ -316,49 +319,6 @@ const selectDate = (dateObj) => {
     selectedDate.value = dateObj.date
     currentDate.value = new Date(dateObj.date)
     viewMode.value = 'days'
-}
-
-const selectMonth = (monthIndex) => {
-    const year = currentDate.value.getFullYear()
-    currentDate.value = new Date(year, monthIndex, 1)
-    viewMode.value = 'days'
-}
-
-const selectYear = (year) => {
-    currentDate.value.setFullYear(year)
-    viewMode.value = 'months'
-}
-
-const generateYears = (startYear) => {
-    const years = []
-    for (let i = startYear; i < startYear + 12; i++) {
-        years.push(i)
-    }
-    return years
-}
-
-const years = ref(generateYears(currentYear.value - 5))
-
-const previous = () => {
-    if (viewMode.value === 'days') {
-        previousMonth()
-    } else if (viewMode.value === 'months') {
-        const year = currentDate.value.getFullYear()
-        currentDate.value = new Date(year - 1, 0, 1)
-    } else if (viewMode.value === 'years') {
-        years.value = generateYears(years.value[0] - 10)
-    }
-}
-
-const next = () => {
-    if (viewMode.value === 'days') {
-        nextMonth()
-    } else if (viewMode.value === 'months') {
-        const year = currentDate.value.getFullYear()
-        currentDate.value = new Date(year + 1, 0, 1)
-    } else if (viewMode.value === 'years') {
-        years.value = generateYears(years.value[years.value.length - 1] + 1)
-    }
 }
 
 const isSelected = (dateObj) => {
@@ -745,86 +705,46 @@ defineExpose({
 </script>
 
 <template>
-    <form
+    <AppForm
         v-if="selectedField"
-        @submit.prevent="onSubmit"
+        @submit="onSubmit"
         class="form f fdc faic g24 w-100 fjcc user__info__change__form over__a__y"
     >
         <template v-if="selectedField === 'role'">
             <div class="f fdc g6 w-100 falis">
                 <span>Выберите роль</span>
-                <AppActionSelect
+                <AppSelect
                     v-model="selectedRole"
                     :options="roleOptions"
-                    :user-id="dummyUserId"
-                    label="Выберите роль"
+                    placeholder="Выберите роль"
+                    :searchable="false"
+                    aria-label="Выберите роль"
+                    class="w-100"
                 />
             </div>
         </template>
 
         <template v-else-if="selectedField === 'birthdate'">
-            <div class="date-picker-container w-100">
-                <div class="header f faic fjcsb">
-                    <span
-                        v-if="viewMode === 'days'"
-                        @click="toggleViewMode('months')"
-                        class="pointer"
-                    >
-                        Выбранная дата: {{ currentYear }} {{ currentMonthName }} {{ formattedDay }}
-                    </span>
-                    <span
-                        v-else-if="viewMode === 'months'"
-                        @click="toggleViewMode('years')"
-                        class="pointer"
-                    >
-                        Выбранный год: {{ currentYear }}
-                    </span>
-                    <span v-else> Выберите год </span>
-                    <div v-if="viewMode === 'years' || viewMode === 'days'" class="f faic g24">
-                        <span @click="previous" class="prev__btn pointer" title="Назад">
-                            <AppIcon name="arrow-down" color="var(--white)" class="rotate-90" />
-                        </span>
-                        <span @click="next" class="next__btn pointer" title="Вперед">
-                            <AppIcon
-                                name="arrow-down"
-                                color="var(--white)"
-                                class="rotate-minus-90"
-                            />
-                        </span>
-                    </div>
-                </div>
-                <div v-if="viewMode === 'days'" class="date-picker-container__scroll scrollbar">
-                    <CalendarGrid
-                        :dates="dates"
-                        :localized-days-of-week="localizedDaysOfWeek"
-                        :is-selected="isSelected"
-                        :is-today="isToday"
-                        @select="selectDate"
-                    />
-                </div>
-                <div v-else-if="viewMode === 'months'" class="months-grid">
-                    <div
-                        v-for="(month, index) in localizedMonths"
-                        :key="index"
-                        class="month-cell"
-                        :class="{ current: currentDate.getMonth() === index }"
-                        @click="selectMonth(index)"
-                    >
-                        {{ month }}
-                    </div>
-                </div>
-                <div v-else-if="viewMode === 'years'" class="years-grid">
-                    <div
-                        v-for="year in years"
-                        :key="year"
-                        class="year-cell"
-                        :class="{ current: currentDate.getFullYear() === year }"
-                        @click="selectYear(year)"
-                    >
-                        {{ year }}
-                    </div>
-                </div>
-            </div>
+            <CalendarPickerPanel
+                class="w-100"
+                :current-date="currentDate"
+                :view-mode="viewMode"
+                :current-month-name="currentMonthName"
+                :current-year="currentYear"
+                :years-range-title="yearsRangeTitle"
+                :localized-months="localizedMonths"
+                :localized-days-of-week="localizedDaysOfWeek"
+                :dates="dates"
+                :years="years"
+                :is-selected="isSelected"
+                :is-today="isToday"
+                @update:view-mode="toggleViewMode"
+                @select-date="selectDate"
+                @select-month="selectMonth"
+                @select-year="selectYear"
+                @previous="prevBtnAction"
+                @next="nextBtnAction"
+            />
         </template>
 
         <template v-else-if="selectedField === 'groups'">
@@ -926,7 +846,7 @@ defineExpose({
                     <p v-if="emailCodeCooldown > 0" class="email-code-resend__timer">
                         Прислать код повторно можно через {{ emailCodeFormattedRemaining }}
                     </p>
-                    <button
+                    <AppButton
                         v-else
                         id="profile-email-resend"
                         type="button"
@@ -935,7 +855,7 @@ defineExpose({
                         @click="resendEmailCode"
                     >
                         {{ isEmailCodeResending ? 'Отправляем...' : 'Прислать код повторно' }}
-                    </button>
+                    </AppButton>
                 </div>
                 <span v-if="emailCodeStatus" class="field-success">{{ emailCodeStatus }}</span>
             </div>
@@ -977,15 +897,14 @@ defineExpose({
                         <span class="avatar-file-action">{{
                             avatar ? 'Заменить' : 'Загрузить'
                         }}</span>
-                        <input
+                        <AppFileInput
                             id="avatar"
                             name="avatar"
-                            @change="handleFileUpload"
-                            type="file"
                             accept="image/*"
                             aria-label="Аватар"
                             required
                             class="d__none__important"
+                            @change="handleFileUpload"
                         />
                     </label>
                     <span v-if="avatarValidationError" class="field-error avatar-error">{{
@@ -1118,10 +1037,9 @@ defineExpose({
                                                 <span class="slider-label">Яркость</span>
                                                 <span class="slider-value">{{ brightness }}%</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-brightness"
                                                 name="avatar_brightness"
-                                                type="range"
                                                 v-model.number="brightness"
                                                 min="50"
                                                 max="150"
@@ -1135,10 +1053,9 @@ defineExpose({
                                                 <span class="slider-label">Контрастность</span>
                                                 <span class="slider-value">{{ contrast }}%</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-contrast"
                                                 name="avatar_contrast"
-                                                type="range"
                                                 v-model.number="contrast"
                                                 min="50"
                                                 max="150"
@@ -1152,10 +1069,9 @@ defineExpose({
                                                 <span class="slider-label">Насыщенность</span>
                                                 <span class="slider-value">{{ saturation }}%</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-saturation"
                                                 name="avatar_saturation"
-                                                type="range"
                                                 v-model.number="saturation"
                                                 min="0"
                                                 max="200"
@@ -1169,10 +1085,9 @@ defineExpose({
                                                 <span class="slider-label">Сепия</span>
                                                 <span class="slider-value">{{ sepia }}%</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-sepia"
                                                 name="avatar_sepia"
-                                                type="range"
                                                 v-model.number="sepia"
                                                 min="0"
                                                 max="100"
@@ -1186,10 +1101,9 @@ defineExpose({
                                                 <span class="slider-label">Резкость</span>
                                                 <span class="slider-value">{{ sharpness }}%</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-sharpness"
                                                 name="avatar_sharpness"
-                                                type="range"
                                                 v-model.number="sharpness"
                                                 min="0"
                                                 max="100"
@@ -1203,10 +1117,9 @@ defineExpose({
                                                 <span class="slider-label">Размытие</span>
                                                 <span class="slider-value">{{ blur }}px</span>
                                             </div>
-                                            <input
+                                            <AppSlider
                                                 id="avatar-blur"
                                                 name="avatar_blur"
-                                                type="range"
                                                 v-model.number="blur"
                                                 min="0"
                                                 max="10"
@@ -1264,7 +1177,7 @@ defineExpose({
                 Сохранить
             </AppButton>
         </div>
-    </form>
+    </AppForm>
 </template>
 <style scoped>
 .checkBoxActive.active path {
@@ -1306,15 +1219,15 @@ defineExpose({
     position: fixed;
     z-index: 2147483000;
     background: var(--main-color);
-    width: 100dvw;
-    height: 100dvh;
+    width: calc(100dvw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
     top: 0;
     left: 0;
 }
 
 .cropper-container {
-    max-width: min(100%, 85vw);
-    max-height: min(100%, 80dvh);
+    max-width: min(100%, calc(85vw / var(--ui-scale, 1)));
+    max-height: min(100%, calc(80dvh / var(--ui-scale, 1)));
     overflow: hidden;
 }
 
@@ -1326,7 +1239,7 @@ defineExpose({
 .final-avatar {
     width: 100%;
     height: 100%;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     object-fit: cover;
     overflow: hidden;
 }
@@ -1342,7 +1255,7 @@ defineExpose({
 .avatar-upload-card {
     min-height: 300px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 0 2px var(--main-color) inset;
 }
 
@@ -1353,7 +1266,7 @@ defineExpose({
 
 .avatar-ready-badge {
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     color: var(--interactive-color);
     font-size: 12px;
@@ -1362,7 +1275,7 @@ defineExpose({
 .avatar-preview-surface {
     flex: 1;
     min-height: 230px;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     background-color: var(--main-color-mutted-8);
     box-shadow: 0 0 0 2px var(--white-mutted-3) inset;
@@ -1397,7 +1310,7 @@ defineExpose({
     justify-content: space-between;
     gap: var(--gap-12);
     padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     color: var(--interactive-color);
 }
@@ -1412,7 +1325,7 @@ defineExpose({
 .avatar-file-action {
     flex-shrink: 0;
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--interactive-color);
     color: var(--white);
     font-size: 13px;
@@ -1426,7 +1339,7 @@ defineExpose({
 
 .groups__checkbox__item {
     padding: var(--padding-12) var(--padding-24);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background-color: var(--main-color-mutted-2);
     color: var(--blue__white);
     transition: all var(--app-transition-speed);
@@ -1474,7 +1387,7 @@ defineExpose({
 .crop-close-btn {
     width: 44px;
     height: 44px;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--text-secondary);
 }
 
@@ -1493,7 +1406,7 @@ defineExpose({
     max-width: 600px;
     aspect-ratio: 1;
     background: var(--black-solid-mutted-25);
-    border-radius: var(--border-radius-24);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     box-shadow: 0 12px 40px var(--black-solid-mutted-4);
 }
@@ -1501,13 +1414,13 @@ defineExpose({
 .crop-editor-side-panel {
     width: 380px;
     background: var(--surface-raised);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: var(--padding-24);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: var(--gap-24);
-    max-height: 85dvh;
+    max-height: calc(85dvh / var(--ui-scale, 1));
     overflow-y: auto;
     color: var(--interactive-color);
 }
@@ -1528,7 +1441,7 @@ defineExpose({
         grid-template-rows: auto auto auto;
         align-items: center;
         overflow-y: auto;
-        padding: 80px var(--padding-12) var(--padding-24) var(--padding-12);
+        padding: var(--padding-80) var(--padding-12) var(--padding-24) var(--padding-12);
         gap: var(--gap-24);
         justify-content: flex-start;
     }

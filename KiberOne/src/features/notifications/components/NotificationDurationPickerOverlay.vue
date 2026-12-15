@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import SettingsChoiceOverlay from '@/features/settings/components/SettingsChoiceOverlay.vue'
+import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
 
 const props = defineProps({ currentDuration: { type: Number, default: 5000 } })
 const emit = defineEmits(['select', 'close'])
@@ -62,21 +63,23 @@ const handleSelect = (value) => {
     >
         <Transition name="dropdown-fade">
             <div v-if="isCustomOpen" class="custom-duration-input" style="margin-top: 16px">
-                <label class="input__label">
+                <label class="input__label" for="notification-duration-custom">
                     Укажите время в секундах
-                    <input
-                        id="notification-duration-custom"
-                        name="notification_duration_custom"
-                        type="number"
-                        v-model="customInput"
-                        placeholder="0"
-                        min="0"
-                        max="60"
-                        class="input"
-                        autocomplete="off"
-                        aria-label="Своя длительность уведомлений"
-                    />
                 </label>
+                <AppNumberInput
+                    id="notification-duration-custom"
+                    name="notification_duration_custom"
+                    type="number"
+                    v-model="customInput"
+                    placeholder="0"
+                    :min="0"
+                    :max="60"
+                    :maxlength="3"
+                    controls
+                    autocomplete="off"
+                    aria-label="Своя длительность уведомлений"
+                    class="w-100"
+                />
                 <AppButton variant="primary" class="custom-duration-apply-btn" @click="applyCustom">
                     Применить
                 </AppButton>

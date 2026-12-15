@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
+import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 
 export function useStudentFormState(initialStudent = null, isEditMode = false) {
     const first_name = ref('')
@@ -15,42 +16,27 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
 
     // Calendar logic
     const selectedDate = ref(null)
-    const currentDate = ref(new Date())
-    const localizedDaysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-    const localizedMonths = [
-        'Январь',
-        'Февраль',
-        'Март',
-        'Апрель',
-        'Май',
-        'Июнь',
-        'Июль',
-        'Август',
-        'Сентябрь',
-        'Октябрь',
-        'Ноябрь',
-        'Декабрь'
-    ]
-    const viewMode = ref('years')
-
-    const currentMonthName = computed(() =>
-        currentDate.value.toLocaleString('default', { month: 'long' })
-    )
-    const currentYear = computed(() => currentDate.value.getFullYear())
+    const {
+        currentDate,
+        localizedDaysOfWeek,
+        localizedMonths,
+        currentMonthName,
+        currentYear,
+        dates,
+        isToday,
+        viewMode,
+        years,
+        yearsRangeTitle,
+        selectMonth,
+        selectYear,
+        prevBtnAction,
+        nextBtnAction
+    } = useCalendarGrid()
+    viewMode.value = 'years'
 
     const toggleViewMode = (mode) => {
         viewMode.value = mode
     }
-
-    const generateYears = (startYear) => {
-        const years = []
-        for (let i = startYear; i < startYear + 12; i++) {
-            years.push(i)
-        }
-        return years
-    }
-
-    const years = ref(generateYears(currentYear.value - 5))
 
     const getFormattedDate = (date) => {
         if (!date) return ''
@@ -153,91 +139,10 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         handleDateSelect()
     }
 
-    const selectMonth = (monthIndex) => {
-        const year = currentDate.value.getFullYear()
-        currentDate.value = new Date(year, monthIndex, 1)
-        viewMode.value = 'days'
-    }
-
-    const selectYear = (year) => {
-        currentDate.value.setFullYear(year)
-        viewMode.value = 'months'
-    }
-
-    const dates = computed(() => {
-        const datesArray = []
-        const year = currentDate.value.getFullYear()
-        const month = currentDate.value.getMonth()
-        const startOfMonth = new Date(year, month, 1)
-        const endOfMonth = new Date(year, month + 1, 0)
-        const firstDayOfMonth = (startOfMonth.getDay() + 6) % 7
-        const lastDayOfMonth = (endOfMonth.getDay() + 6) % 7
-        const prevMonth = new Date(year, month, 0)
-        const prevMonthDaysCount = prevMonth.getDate()
-
-        for (let i = 0; i < firstDayOfMonth; i++) {
-            const day = prevMonthDaysCount - firstDayOfMonth + i + 1
-            datesArray.push({
-                date: new Date(year, month - 1, day),
-                isPrevMonth: true,
-                isNextMonth: false
-            })
-        }
-
-        for (let day = 1; day <= endOfMonth.getDate(); day++) {
-            datesArray.push({
-                date: new Date(year, month, day),
-                isPrevMonth: false,
-                isNextMonth: false
-            })
-        }
-
-        const nextMonthDaysToAdd = 6 - lastDayOfMonth
-        for (let day = 1; day <= nextMonthDaysToAdd; day++) {
-            datesArray.push({
-                date: new Date(year, month + 1, day),
-                isPrevMonth: false,
-                isNextMonth: true
-            })
-        }
-
-        return datesArray
-    })
-
-    const previous = () => {
-        if (viewMode.value === 'days') {
-            const year = currentDate.value.getFullYear()
-            const month = currentDate.value.getMonth()
-            currentDate.value = new Date(year, month - 1, 1)
-        } else if (viewMode.value === 'months') {
-            const year = currentDate.value.getFullYear()
-            currentDate.value = new Date(year - 1, 0, 1)
-        } else if (viewMode.value === 'years') {
-            years.value = generateYears(years.value[0] - 10)
-        }
-    }
-
-    const next = () => {
-        if (viewMode.value === 'days') {
-            const year = currentDate.value.getFullYear()
-            const month = currentDate.value.getMonth()
-            currentDate.value = new Date(year, month + 1, 1)
-        } else if (viewMode.value === 'months') {
-            const year = currentDate.value.getFullYear()
-            currentDate.value = new Date(year + 1, 0, 1)
-        } else if (viewMode.value === 'years') {
-            years.value = generateYears(years.value[years.value.length - 1] + 1)
-        }
-    }
-
     const isSelected = (dateObj) => {
         return selectedDate.value && dateObj.date.getTime() === selectedDate.value.getTime()
     }
 
-    const isToday = (dateObj) => {
-        const today = new Date()
-        return today.toDateString() === dateObj.date.toDateString()
-    }
 
     return {
         first_name,
@@ -271,8 +176,9 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         selectDate,
         selectMonth,
         selectYear,
-        previous,
-        next,
+        prevBtnAction,
+        nextBtnAction,
+        yearsRangeTitle,
         isSelected,
         isToday
     }

@@ -225,12 +225,12 @@ onMounted(() => {
 
 <style scoped>
 .p-16 {
-    padding: var(--padding-16, 16px);
+    padding: var(--padding-16);
 }
 
 .hw-row {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: 0 0 0 1px var(--border__line) inset;
 }

@@ -1,7 +1,7 @@
 <script setup>
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
-import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
+import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
@@ -368,25 +368,10 @@ const studentTabs = [
     { value: 'records', label: 'Рекорды' }
 ]
 const selectedChartTrainer = ref('')
-const trainerDropdownOpen = ref(false)
-const recordsTrainerDropdownOpen = ref(false)
 const hoveredPoint = ref(null)
-
-const selected_trainer_label = computed(() => {
-    const found = options.value.find(
-        (opt) => String(opt.value ?? '') === String(selectedChartTrainer.value ?? '')
-    )
-    return found ? found.label : 'Выберите тренажёр'
-})
 
 const selectTrainer = (value) => {
     selectedChartTrainer.value = value
-    trainerDropdownOpen.value = false
-}
-
-const selectRecordsTrainer = (value) => {
-    selectedChartTrainer.value = value
-    recordsTrainerDropdownOpen.value = false
 }
 
 const chartWidth = 600
@@ -674,21 +659,15 @@ onMounted(async () => {
             <div class="chart-controls f g24 faic mb20">
                 <div class="control-item f fdc g6">
                     <label class="control-label">Тренажёр</label>
-                    <AppDropdown
-                        v-model="trainerDropdownOpen"
-                        :label="selected_trainer_label"
-                        menu-class="chart-select-menu"
-                    >
-                        <AppButton
-                            v-for="opt in options"
-                            :key="opt.value"
-                            class="dropdown__menu__iteam__white w-100"
-                            :class="{ active: isSameTrainer(selectedChartTrainer, opt.value) }"
-                            @click.stop="selectTrainer(opt.value)"
-                        >
-                            {{ opt.label }}
-                        </AppButton>
-                    </AppDropdown>
+                    <AppSelect
+                        :model-value="selectedChartTrainer"
+                        :options="options"
+                        placeholder="Выберите тренажёр"
+                        :searchable="false"
+                        aria-label="Тренажёр"
+                        class="chart-select"
+                        @update:model-value="selectTrainer"
+                    />
                 </div>
             </div>
 
@@ -812,21 +791,15 @@ onMounted(async () => {
             <div class="chart-controls f g24 faic mb20">
                 <div class="control-item f fdc g6">
                     <label class="control-label">Тренажёр</label>
-                    <AppDropdown
-                        v-model="recordsTrainerDropdownOpen"
-                        :label="selected_trainer_label"
-                        menu-class="chart-select-menu"
-                    >
-                        <AppButton
-                            v-for="opt in options"
-                            :key="opt.value"
-                            class="dropdown__menu__iteam__white w-100"
-                            :class="{ active: isSameTrainer(selectedChartTrainer, opt.value) }"
-                            @click.stop="selectRecordsTrainer(opt.value)"
-                        >
-                            {{ opt.label }}
-                        </AppButton>
-                    </AppDropdown>
+                    <AppSelect
+                        :model-value="selectedChartTrainer"
+                        :options="options"
+                        placeholder="Выберите тренажёр"
+                        :searchable="false"
+                        aria-label="Тренажёр"
+                        class="chart-select"
+                        @update:model-value="selectTrainer"
+                    />
                 </div>
             </div>
 
@@ -889,7 +862,7 @@ onMounted(async () => {
     width: 100%;
     padding: var(--padding-12);
     margin-bottom: var(--gap-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     box-shadow: inset 0 0 0 1px var(--border-control);
 }
@@ -909,7 +882,7 @@ onMounted(async () => {
 .charts-tab,
 .records-tab {
     background: var(--surface-primary);
-    border-radius: var(--border-radius-16);
+    border-radius: var(--ui-radius);
     padding: var(--padding-24);
     text-align: left;
 }
@@ -933,7 +906,7 @@ onMounted(async () => {
     background-color: var(--transparent);
     color: var(--white);
     padding: var(--padding-6) var(--padding-12);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     text-align: left;
     font-size: var(--font-size-14);
     cursor: pointer;
@@ -954,7 +927,7 @@ onMounted(async () => {
 .chart-wrapper {
     width: 100%;
     background: var(--student-chart-surface);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     padding: var(--padding-24);
     min-height: 340px;
 }
@@ -985,7 +958,7 @@ onMounted(async () => {
     background: var(--main-color);
     color: var(--white);
     padding: var(--padding-6) var(--padding-12);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     font-size: var(--font-size-12);
     pointer-events: none;
     z-index: 100;
@@ -1024,7 +997,7 @@ onMounted(async () => {
 
 .record-card {
     background: var(--student-chart-surface);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     padding: var(--padding-12);
     box-shadow: 0 0 0 1px var(--student-chart-accent-soft) inset;
 }

@@ -2,6 +2,10 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import {
     useChatGlobalAudioStore,
@@ -83,20 +87,17 @@ const eqPresetIdModel = computed({
     set: (value) => playerStore.applyEqPresetById(value)
 })
 
-const eqDropdownOpen = ref(false)
 const presetNameDropdownOpen = ref(false)
 const presetNameValue = ref('')
 const presetNamePlaceholder = ref('Название пресета')
 
-const eqPresetLabel = computed(() => {
-    const options = playerStore.eqPresetOptions
-    const found = options.find((p) => p.value === eqPresetIdModel.value)
-    return found ? found.label : 'Выберите пресет'
-})
+const eqPresetSelectOptions = computed(() => [
+    { value: '', label: 'Выберите пресет' },
+    ...(playerStore.eqPresetOptions || [])
+])
 
 const selectPreset = (value) => {
     eqPresetIdModel.value = value
-    eqDropdownOpen.value = false
 }
 
 const openPresetNameDropdown = (placeholder) => {
@@ -217,42 +218,16 @@ const resetReverb = () => {
         </header>
 
         <div class="global-eq-presets-row">
-            <AppDropdown
-                v-model="eqDropdownOpen"
-                :absolute="true"
-                class="global-eq-dropdown"
-                menu-class="global-eq-dropdown-menu"
-            >
-                <template #header="{ isOpen }">
-                    <AppButton type="button" class="global-eq-select pointer f faic fjcsb g6">
-                        <span class="text-ellipsis">{{ eqPresetLabel }}</span>
-                        <AppIcon
-                            name="arrow-down"
-                            size="16"
-                            class="global-eq-select-icon f-sh"
-                            :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }"
-                        />
-                    </AppButton>
-                </template>
-                <div class="global-eq-dropdown-list f fdc g6">
-                    <div
-                        class="global-eq-preset-option pointer"
-                        :class="{ 'is-active': eqPresetIdModel === '' }"
-                        @click="selectPreset('')"
-                    >
-                        Выберите пресет
-                    </div>
-                    <div
-                        v-for="preset in playerStore.eqPresetOptions"
-                        :key="`preset:${preset.value}`"
-                        class="global-eq-preset-option pointer"
-                        :class="{ 'is-active': eqPresetIdModel === preset.value }"
-                        @click="selectPreset(preset.value)"
-                    >
-                        {{ preset.label }}
-                    </div>
-                </div>
-            </AppDropdown>
+            <AppSelect
+                :model-value="eqPresetIdModel"
+                :options="eqPresetSelectOptions"
+                :searchable="false"
+                :clearable="false"
+                placeholder="Выберите пресет"
+                aria-label="Пресет эквалайзера"
+                class="global-eq-dropdown w-100"
+                @update:model-value="selectPreset"
+            />
             <AppButton
                 type="button"
                 class="audio-eq-icon-btn f faic fjcc pointer"
@@ -296,16 +271,17 @@ const resetReverb = () => {
                         <AppIcon name="edit" size="16" />
                     </AppButton>
                 </template>
-                <form class="global-eq-name-form f fdc g6" @submit.prevent="submitPresetName">
-                    <input
+                <AppForm class="global-eq-name-form f fdc g6" @submit="submitPresetName">
+                    <AppInput
                         id="global-eq-preset-name"
-                        v-model.trim="presetNameValue"
+                        v-model="presetNameValue"
                         name="global_eq_preset_name"
                         type="text"
-                        class="input h-44 w-100"
                         maxlength="80"
                         autocomplete="off"
                         :placeholder="presetNamePlaceholder"
+                        aria-label="Название пресета"
+                        class="w-100"
                     />
                     <div class="f g6">
                         <AppButton
@@ -321,7 +297,7 @@ const resetReverb = () => {
                             Сохранить
                         </AppButton>
                     </div>
-                </form>
+                </AppForm>
             </AppDropdown>
         </div>
 
@@ -353,16 +329,15 @@ const resetReverb = () => {
                         >
                             -
                         </AppButton>
-                        <input
+                        <AppSlider
                             id="global-eq-playback-rate"
                             name="global_eq_playback_rate"
                             class="global-eq-musician-slider"
-                            type="range"
-                            min="0.5"
+min="0.5"
                             max="2"
                             step="0.01"
                             aria-label="Скорость воспроизведения"
-                            :value="playerStore.playbackRate"
+                            :model-value="playerStore.playbackRate"
                             @input="playerStore.setPlaybackRate(asNumber($event.target.value, 1))"
                         />
                         <AppButton
@@ -390,16 +365,15 @@ const resetReverb = () => {
                         >
                             -
                         </AppButton>
-                        <input
+                        <AppSlider
                             id="global-eq-pitch"
                             name="global_eq_pitch"
                             class="global-eq-musician-slider"
-                            type="range"
-                            min="-12"
+min="-12"
                             max="12"
                             step="0.1"
                             aria-label="Тональность"
-                            :value="playerStore.pitchSemitone"
+                            :model-value="playerStore.pitchSemitone"
                             @input="playerStore.setPitchSemitone(asNumber($event.target.value, 0))"
                         />
                         <AppButton
@@ -496,17 +470,16 @@ const resetReverb = () => {
                         >
                             -
                         </AppButton>
-                        <input
+                        <AppSlider
                             id="global-eq-reverb-dry-wet"
                             name="global_eq_reverb_dry_wet"
                             class="global-eq-musician-slider"
-                            type="range"
-                            min="0"
+min="0"
                             max="1"
                             step="0.01"
                             aria-label="Микс реверберации"
                             :disabled="!playerStore.reverbEnabled"
-                            :value="playerStore.reverbDryWet"
+                            :model-value="playerStore.reverbDryWet"
                             @input="
                                 playerStore.setReverbDryWet(asNumber($event.target.value, 0.15))
                             "
@@ -538,17 +511,16 @@ const resetReverb = () => {
                         >
                             -
                         </AppButton>
-                        <input
+                        <AppSlider
                             id="global-eq-reverb-decay"
                             name="global_eq_reverb_decay"
                             class="global-eq-musician-slider"
-                            type="range"
-                            min="0.1"
+min="0.1"
                             max="10"
                             step="0.1"
                             aria-label="Затухание реверберации"
                             :disabled="!playerStore.reverbEnabled"
-                            :value="playerStore.reverbDecay"
+                            :model-value="playerStore.reverbDecay"
                             @input="playerStore.setReverbDecay(asNumber($event.target.value, 2))"
                         />
                         <AppButton
@@ -578,17 +550,16 @@ const resetReverb = () => {
                         >
                             -
                         </AppButton>
-                        <input
+                        <AppSlider
                             id="global-eq-reverb-pre-delay"
                             name="global_eq_reverb_pre_delay"
                             class="global-eq-musician-slider"
-                            type="range"
-                            min="0"
+min="0"
                             max="100"
                             step="1"
                             aria-label="Преддилей реверберации"
                             :disabled="!playerStore.reverbEnabled"
-                            :value="playerStore.reverbPreDelay"
+                            :model-value="playerStore.reverbPreDelay"
                             @input="
                                 playerStore.setReverbPreDelay(asNumber($event.target.value, 20))
                             "
@@ -636,15 +607,14 @@ const resetReverb = () => {
             >
                 -
             </AppButton>
-            <input
+            <AppSlider
                 id="global-eq-preamp"
                 name="global_eq_preamp"
                 class="global-eq-preamp-slider"
-                type="range"
-                :min="EQ_PREAMP_MIN_DB"
+:min="EQ_PREAMP_MIN_DB"
                 :max="EQ_PREAMP_MAX_DB"
                 step="0.1"
-                :value="playerStore.eqPreampDb"
+                :model-value="playerStore.eqPreampDb"
                 aria-label="Преамп эквалайзера"
                 @input="playerStore.setEqPreamp(asNumber($event.target.value, 0))"
             />
@@ -683,18 +653,17 @@ const resetReverb = () => {
                     +
                 </AppButton>
                 <div class="global-eq-band-slider-wrap">
-                    <input
+                    <AppSlider
                         :id="`global-eq-band-${band.index}`"
                         :name="`global_eq_band_${band.index}`"
                         class="global-eq-band-slider"
-                        type="range"
-                        orient="vertical"
+orient="vertical"
                         :min="EQ_BAND_MIN_DB"
                         :max="EQ_BAND_MAX_DB"
                         step="0.1"
                         :disabled="!playerStore.eqBandsEnabled"
                         :aria-label="`Полоса эквалайзера ${band.label}`"
-                        :value="playerStore.eqBandGains[band.index]"
+                        :model-value="playerStore.eqBandGains[band.index]"
                         @input="playerStore.setEqBand(band.index, asNumber($event.target.value, 0))"
                     />
                 </div>
@@ -783,16 +752,15 @@ const resetReverb = () => {
                 </div>
                 <label class="global-eq-target-control">
                     <span>Мин</span>
-                    <input
+                    <AppSlider
                         id="global-eq-normalization-min"
                         name="global_eq_normalization_min"
                         class="global-eq-preamp-slider"
-                        type="range"
-                        :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
+:min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
                         :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT"
                         step="0.1"
                         aria-label="Минимум нормализации"
-                        :value="playerStore.eqNormalizationTargetMinDb"
+                        :model-value="playerStore.eqNormalizationTargetMinDb"
                         @input="
                             playerStore.setEqNormalizationTargetMin(
                                 asNumber($event.target.value, EQ_NORMALIZATION_TARGET_MIN_DEFAULT)
@@ -803,16 +771,15 @@ const resetReverb = () => {
                 </label>
                 <label class="global-eq-target-control">
                     <span>Макс</span>
-                    <input
+                    <AppSlider
                         id="global-eq-normalization-max"
                         name="global_eq_normalization_max"
                         class="global-eq-preamp-slider"
-                        type="range"
-                        :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
+:min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
                         :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT"
                         step="0.1"
                         aria-label="Максимум нормализации"
-                        :value="playerStore.eqNormalizationTargetMaxDb"
+                        :model-value="playerStore.eqNormalizationTargetMaxDb"
                         @input="
                             playerStore.setEqNormalizationTargetMax(
                                 asNumber($event.target.value, EQ_NORMALIZATION_TARGET_MAX_DEFAULT)

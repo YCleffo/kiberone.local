@@ -3,8 +3,8 @@ import { onMounted, computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
+import { THEME_OPTIONS } from '@/app/theme/palette.js'
 import SettingsRow from '@/features/settings/components/SettingsRow.vue'
-import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
 import ThemePickerOverlay from '@/features/settings/components/ThemePickerOverlay.vue'
 import TransitionSpeedPickerOverlay from '@/features/settings/components/TransitionSpeedPickerOverlay.vue'
 import NotificationDurationPickerOverlay from '@/features/notifications/components/NotificationDurationPickerOverlay.vue'
@@ -128,13 +128,7 @@ const navigateSubPage = (page) => {
 }
 
 const chooseTheme = (themeName) => {
-    if (isTransitioning.value) return
-    isTransitioning.value = true
     changeTheme(themeName)
-    closeQueryKey('sub')
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
 }
 
 const chooseTransitionSpeed = (speed) => {
@@ -158,20 +152,7 @@ const chooseNotificationDuration = (duration) => {
 }
 
 const currentThemeLabel = computed(() => {
-    switch (themeStore.currentTheme) {
-        case 'light':
-            return 'Светлая'
-        case 'dark':
-            return 'Темная'
-        case 'darkPurple':
-            return 'Красная'
-        case 'mt9009':
-            return '9009'
-        case 'hanok':
-            return 'Ханок'
-        default:
-            return ''
-    }
+    return THEME_OPTIONS.find((option) => option.value === themeStore.currentTheme)?.label || ''
 })
 
 const currentTransitionSpeedLabel = computed(() => {
@@ -232,6 +213,13 @@ const itemsPerPageInput = computed({
     }
 })
 
+const itemsPerPageStep = computed(() => {
+    const value = Number(itemsPerPageInput.value)
+    if (!Number.isFinite(value) || value < 100) return 25
+    if (value < 300) return 50
+    return 100
+})
+
 const toggleDatepicker = () => {
     modalStore.toggleSetting('isDatepickerToggle')
 }
@@ -243,28 +231,71 @@ const changeTheme = (themeName) => {
 
 import CustomColorPickerModal from '@/features/settings/components/CustomColorPickerModal.vue'
 
-const openCustomColorPicker = () => {
-    modalStore.openModal('Выбор цвета волн', CustomColorPickerModal, {
-        initialColor: modalStore.bgWaveCustomColor,
-        onSelect: (newColor) => {
-            modalStore.bgWaveCustomColor = newColor
-            modalStore.syncWithDatabase()
+const normalizeColorHex = (raw, fallback = '#2260ff') => {
+    if (typeof raw !== 'string') return fallback
+    const value = raw.trim()
+    const hexMatch = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+    if (hexMatch) {
+        const hex = hexMatch[1]
+        if (hex.length === 3) {
+            return '#' + [...hex].map((char) => char.repeat(2)).join('')
         }
-    })
+        return '#' + hex
+    }
+    const rgbMatch = value.match(/rgba?\(([^)]+)\)/i)
+    if (rgbMatch) {
+        const channels = rgbMatch[1].split(',').map((channel) => Number.parseFloat(channel.trim()))
+        if (
+            channels.length >= 3 &&
+            channels.slice(0, 3).every((channel) => Number.isFinite(channel))
+        ) {
+            const toHex = (channel) =>
+                Math.round(Math.max(0, Math.min(255, channel)))
+                    .toString(16)
+                    .padStart(2, '0')
+            return `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`
+        }
+    }
+    return fallback
 }
 
-const openColorCyclePicker = () => {
-    modalStore.openModal('Смена оттенка', CustomColorPickerModal, {
-        initialColor: modalStore.bgWaveColorCycle,
+const themeWaveColorHex = computed(() => {
+    themeStore.currentTheme
+    if (typeof window === 'undefined') return '#2260ff'
+    const raw = window
+        .getComputedStyle(document.documentElement)
+        .getPropertyValue('--main-color')
+    return normalizeColorHex(raw, '#2260ff')
+})
+
+const waveColorValue = computed(() =>
+    modalStore.bgWaveColorType === 'custom'
+        ? normalizeColorHex(modalStore.bgWaveCustomColor, themeWaveColorHex.value)
+        : themeWaveColorHex.value
+)
+
+const isWaveColorCustom = computed(() => modalStore.bgWaveColorType === 'custom')
+
+const openCustomColorPicker = () => {
+    modalStore.openModal('Цвет волн', CustomColorPickerModal, {
+        initialColor: waveColorValue.value,
         onSelect: (newColor) => {
-            modalStore.bgWaveColorCycle = newColor
-            modalStore.syncWithDatabase()
+            const normalized = String(newColor || '').trim()
+            if (!normalized) return
+            if (normalized.toLowerCase() === themeWaveColorHex.value.toLowerCase()) {
+                modalStore.bgWaveColorType = 'theme'
+            } else {
+                modalStore.bgWaveCustomColor = normalized
+                modalStore.bgWaveColorType = 'custom'
+            }
+            commitBackgroundSettings()
         }
     })
 }
 
 const resetTheme = () => {
     themeStore.resetTheme()
+    modalStore.resetUiShapeSettings()
 }
 
 // Dynamic config data lists for UI unification
@@ -331,8 +362,46 @@ const basicSettings = computed(() => [
             'Количество элементов на странице в списках (ученики, группы, восстановительные)',
         min: 5,
         max: 500,
+        step: itemsPerPageStep.value,
         updateValue: (val) => {
             itemsPerPageInput.value = val
+        }
+    },
+    {
+        type: 'slider',
+        label: 'Скругления',
+        description: 'Глобально меняет скругления элементов на сайте',
+        compact: true,
+        value: modalStore.uiRadius,
+        min: 0,
+        max: 24,
+        step: 1,
+        valueLabel: `${modalStore.uiRadius}px`,
+        progress: sliderProgress(modalStore.uiRadius, 0, 24),
+        isChanged: Number(modalStore.uiRadius) !== 12,
+        updateValue: (val) => {
+            modalStore.setUiRadius(val)
+        },
+        reset: () => {
+            modalStore.setUiRadius(12)
+        }
+    },
+    {
+        type: 'number',
+        label: 'Размер интерфейса, %',
+        description: 'Глобально меняет шрифты, отступы и элементы на сайте',
+        value: modalStore.uiScale,
+        min: 75,
+        max: 125,
+        step: 5,
+        isChanged: Number(modalStore.uiScale) !== 100,
+        updateValue: (val) => {
+            const numeric = Number(val)
+            if (!Number.isFinite(numeric) || numeric < 75 || numeric > 125) return
+            modalStore.setUiScale(numeric)
+        },
+        reset: () => {
+            modalStore.setUiScale(100)
         }
     },
     {
@@ -345,26 +414,22 @@ const basicSettings = computed(() => [
     }
 ])
 
+const WAVE_DEFAULT_INNER_LINES = 41
+const WAVE_DEFAULT_OUTER_LINES = 16
+const WAVE_DENSITY_OUTER_RATIO = WAVE_DEFAULT_OUTER_LINES / WAVE_DEFAULT_INNER_LINES
+
+const applyWaveDensity = (val) => {
+    const numeric = Number(val)
+    const inner = Math.min(
+        90,
+        Math.max(8, Math.round(Number.isFinite(numeric) ? numeric : WAVE_DEFAULT_INNER_LINES))
+    )
+    const outer = Math.min(60, Math.max(4, Math.round(inner * WAVE_DENSITY_OUTER_RATIO)))
+    modalStore.bgWaveInnerLines = inner
+    modalStore.bgWaveOuterLines = outer
+}
+
 const bgSliders = computed(() => [
-    {
-        key: 'bgSensitivity',
-        label: 'Чувствительность к звукам',
-        min: 0.2,
-        max: 3.0,
-        step: 0.1,
-        value: modalStore.bgSensitivity,
-        valueLabel: `${modalStore.bgSensitivity}x`,
-        progress: sliderProgress(modalStore.bgSensitivity, 0.2, 3.0),
-        isChanged: Math.abs(Number(modalStore.bgSensitivity) - 1.2) > 0.001,
-        update: (val) => {
-            modalStore.bgSensitivity = val
-            modalStore.syncWithDatabase()
-        },
-        reset: () => {
-            modalStore.bgSensitivity = 1.2
-            modalStore.syncWithDatabase()
-        }
-    },
     {
         key: 'bgWaveSpeed',
         label: 'Скорость волн',
@@ -385,46 +450,29 @@ const bgSliders = computed(() => [
         }
     },
     {
-        key: 'bgWaveInnerLines',
-        label: 'Плотность волн в центре',
+        key: 'bgWaveDensity',
+        label: 'Плотность волн',
         min: 8,
         max: 90,
         step: 1,
         value: modalStore.bgWaveInnerLines,
         valueLabel: `${modalStore.bgWaveInnerLines}`,
         progress: sliderProgress(modalStore.bgWaveInnerLines, 8, 90),
-        isChanged: Number(modalStore.bgWaveInnerLines) !== 41,
+        isChanged:
+            Number(modalStore.bgWaveInnerLines) !== WAVE_DEFAULT_INNER_LINES ||
+            Number(modalStore.bgWaveOuterLines) !== WAVE_DEFAULT_OUTER_LINES,
         update: (val) => {
-            modalStore.bgWaveInnerLines = val
+            applyWaveDensity(val)
             commitBackgroundSettings()
         },
         reset: () => {
-            modalStore.bgWaveInnerLines = 41
+            applyWaveDensity(WAVE_DEFAULT_INNER_LINES)
             commitBackgroundSettings()
         }
     },
     {
-        key: 'bgWaveOuterLines',
-        label: 'Плотность волн по краям',
-        min: 4,
-        max: 60,
-        step: 1,
-        value: modalStore.bgWaveOuterLines,
-        valueLabel: `${modalStore.bgWaveOuterLines}`,
-        progress: sliderProgress(modalStore.bgWaveOuterLines, 4, 60),
-        isChanged: Number(modalStore.bgWaveOuterLines) !== 16,
-        update: (val) => {
-            modalStore.bgWaveOuterLines = val
-            commitBackgroundSettings()
-        },
-        reset: () => {
-            modalStore.bgWaveOuterLines = 16
-            commitBackgroundSettings()
-        }
-    },
-    {
-        key: 'bgWaveWarp',
-        label: 'Деформация волн',
+        key: 'bgWaveShape',
+        label: 'Форма волн',
         min: 0,
         max: 0.8,
         step: 0.01,
@@ -438,25 +486,6 @@ const bgSliders = computed(() => [
         },
         reset: () => {
             modalStore.bgWaveWarp = 0.26
-            commitBackgroundSettings()
-        }
-    },
-    {
-        key: 'bgWaveRotation',
-        label: 'Поворот волн',
-        min: -90,
-        max: 90,
-        step: 1,
-        value: modalStore.bgWaveRotation,
-        valueLabel: `${modalStore.bgWaveRotation}°`,
-        progress: sliderProgress(modalStore.bgWaveRotation, -90, 90),
-        isChanged: Number(modalStore.bgWaveRotation) !== -37,
-        update: (val) => {
-            modalStore.bgWaveRotation = val
-            commitBackgroundSettings()
-        },
-        reset: () => {
-            modalStore.bgWaveRotation = -37
             commitBackgroundSettings()
         }
     },
@@ -498,63 +527,6 @@ const refractionSliders = computed(() => [
         },
         reset: () => {
             modalStore.bgRefractionRadius = 165
-            commitBackgroundSettings()
-        }
-    },
-    {
-        key: 'bgRefractionStrength',
-        label: 'Сила преломления',
-        min: 0,
-        max: 1.4,
-        step: 0.05,
-        value: modalStore.bgRefractionStrength,
-        valueLabel: `${Number(modalStore.bgRefractionStrength).toFixed(2)}`,
-        progress: sliderProgress(modalStore.bgRefractionStrength, 0, 1.4),
-        isChanged: Math.abs(Number(modalStore.bgRefractionStrength) - 0.2) > 0.001,
-        update: (val) => {
-            modalStore.bgRefractionStrength = val
-            commitBackgroundSettings()
-        },
-        reset: () => {
-            modalStore.bgRefractionStrength = 0.2
-            commitBackgroundSettings()
-        }
-    },
-    {
-        key: 'bgRefractionFalloff',
-        label: 'Затухание преломления',
-        min: 1.1,
-        max: 5,
-        step: 0.1,
-        value: modalStore.bgRefractionFalloff,
-        valueLabel: `${Number(modalStore.bgRefractionFalloff).toFixed(1)}x`,
-        progress: sliderProgress(modalStore.bgRefractionFalloff, 1.1, 5),
-        isChanged: Math.abs(Number(modalStore.bgRefractionFalloff) - 1.5) > 0.001,
-        update: (val) => {
-            modalStore.bgRefractionFalloff = val
-            commitBackgroundSettings()
-        },
-        reset: () => {
-            modalStore.bgRefractionFalloff = 1.5
-            commitBackgroundSettings()
-        }
-    },
-    {
-        key: 'bgRefractionSmooth',
-        label: 'Плавность реакции курсора',
-        min: 0.02,
-        max: 0.3,
-        step: 0.01,
-        value: modalStore.bgRefractionSmooth,
-        valueLabel: `${Number(modalStore.bgRefractionSmooth).toFixed(2)}`,
-        progress: sliderProgress(modalStore.bgRefractionSmooth, 0.02, 0.3),
-        isChanged: Math.abs(Number(modalStore.bgRefractionSmooth) - 0.03) > 0.001,
-        update: (val) => {
-            modalStore.bgRefractionSmooth = val
-            commitBackgroundSettings()
-        },
-        reset: () => {
-            modalStore.bgRefractionSmooth = 0.03
             commitBackgroundSettings()
         }
     }
@@ -652,10 +624,21 @@ onMounted(async () => {
                                             :value="setting.value"
                                             :min="setting.min"
                                             :max="setting.max"
+                                            :step="setting.step"
+                                            :value-label="setting.valueLabel"
+                                            :progress-style="
+                                                setting.progress
+                                                    ? { '--progress': setting.progress }
+                                                    : undefined
+                                            "
+                                            :resettable="Boolean(setting.isChanged)"
+                                            :compact="Boolean(setting.compact)"
+                                            :options="setting.options"
                                             :button-text="setting.buttonText"
                                             :icon="setting.icon"
                                             @update:checked="setting.action"
                                             @update:value="setting.updateValue"
+                                            @reset="setting.reset"
                                             @action="setting.action"
                                         />
                                     </div>
@@ -692,58 +675,19 @@ onMounted(async () => {
                                             :progress-style="{ '--progress': slider.progress }"
                                         />
 
-                                        <div class="settings-radio-row f fdc g6">
-                                            <BubbleTabs
-                                                :model-value="modalStore.bgWaveColorType"
-                                                :options="[
-                                                    {
-                                                        value: 'theme',
-                                                        label: 'Цвет темы сайта'
-                                                    },
-                                                    { value: 'custom', label: 'Свой цвет волн' }
-                                                ]"
-                                                @update:model-value="
-                                                    (val) => {
-                                                        modalStore.bgWaveColorType = val
-                                                        modalStore.syncWithDatabase()
-                                                    }
-                                                "
-                                            />
-                                        </div>
-
                                         <SettingsRow
-                                            v-if="modalStore.bgWaveColorType === 'custom'"
                                             type="color"
-                                            label="Выбор цвета волн"
-                                            :value="modalStore.bgWaveCustomColor"
-                                            :resettable="
-                                                modalStore.bgWaveCustomColor?.toLowerCase() !==
-                                                '#2260ff'
-                                            "
+                                            label="Цвет волн"
+                                            description="По умолчанию совпадает с цветом темы"
+                                            :value="waveColorValue"
+                                            :resettable="isWaveColorCustom"
                                             @reset="
                                                 () => {
-                                                    modalStore.bgWaveCustomColor = '#2260ff'
-                                                    modalStore.syncWithDatabase()
+                                                    modalStore.bgWaveColorType = 'theme'
+                                                    commitBackgroundSettings()
                                                 }
                                             "
                                             @action="openCustomColorPicker"
-                                        />
-
-                                        <SettingsRow
-                                            type="color"
-                                            label="Смена оттенка"
-                                            :value="modalStore.bgWaveColorCycle"
-                                            :resettable="
-                                                modalStore.bgWaveColorCycle?.toLowerCase() !==
-                                                '#ffffff'
-                                            "
-                                            @reset="
-                                                () => {
-                                                    modalStore.bgWaveColorCycle = '#ffffff'
-                                                    modalStore.syncWithDatabase()
-                                                }
-                                            "
-                                            @action="openColorCyclePicker"
                                         />
 
                                         <SettingsRow
@@ -787,36 +731,6 @@ onMounted(async () => {
                                                 modalStore.toggleSetting('bgVisBassShake')
                                             "
                                         />
-
-                                        <div v-if="modalStore.bgVisBassShake">
-                                            <SettingsRow
-                                                type="slider"
-                                                label="Интенсивность тряски"
-                                                :value="modalStore.bgVisBassIntensity"
-                                                :min="2"
-                                                :max="30"
-                                                :step="1"
-                                                :value-label="`${modalStore.bgVisBassIntensity}`"
-                                                :resettable="
-                                                    Number(modalStore.bgVisBassIntensity) !== 10
-                                                "
-                                                @reset="
-                                                    () => {
-                                                        modalStore.bgVisBassIntensity = 10
-                                                        modalStore.syncWithDatabase()
-                                                    }
-                                                "
-                                                @update:value="
-                                                    (val) => {
-                                                        modalStore.bgVisBassIntensity = val
-                                                        modalStore.syncWithDatabase()
-                                                    }
-                                                "
-                                                :progress-style="{
-                                                    '--progress': `${((modalStore.bgVisBassIntensity - 2) / (30 - 2)) * 100}%`
-                                                }"
-                                            />
-                                        </div>
 
                                         <SettingsRow
                                             v-for="(setting, idx) in bgButtons"
@@ -888,15 +802,6 @@ onMounted(async () => {
         </div>
     </div>
 </template>
-<style scoped>
-.settings-radio-row {
-    padding: var(--padding-10) var(--padding-12) !important;
-    border-radius: var(--border-radius-20) !important;
-    background-color: var(--surface-primary) !important;
-    flex-direction: column;
-    gap: var(--gap-6);
-}
-</style>
 <style>
 .main-settings-container {
     color: var(--text-primary);
@@ -910,8 +815,9 @@ onMounted(async () => {
 }
 
 .settings-row {
-    padding: 10px 14px !important;
-    border-radius: var(--border-radius-20) !important;
+    min-height: 52px !important;
+    padding: var(--padding-6) var(--padding-14) !important;
+    border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary) !important;
     box-shadow: var(--shadow-outline-surface) !important;
     overflow: hidden;
@@ -978,7 +884,7 @@ onMounted(async () => {
     -webkit-appearance: none;
     appearance: none;
     height: 8px;
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     outline: none;
     background: linear-gradient(
         to right,
@@ -991,17 +897,22 @@ onMounted(async () => {
     box-shadow: none;
 }
 
+.settings-slider-input:focus-visible {
+    outline: 2px solid var(--main-color-site);
+    outline-offset: 4px;
+}
+
 .settings-slider-input::-webkit-slider-thumb {
     cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
     width: 12px;
     height: 12px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--surface-raised);
     transition:
-        width var(--motion-duration-quick),
-        height var(--motion-duration-quick);
+        width var(--motion-duration-quick) var(--motion-ease-back-out),
+        height var(--motion-duration-quick) var(--motion-ease-back-out);
     box-shadow: inset 0 0 0 2px var(--main-color-site);
 }
 
@@ -1009,11 +920,11 @@ onMounted(async () => {
     cursor: pointer;
     width: 12px;
     height: 12px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     background: var(--surface-raised);
     transition:
-        width var(--motion-duration-quick),
-        height var(--motion-duration-quick);
+        width var(--motion-duration-quick) var(--motion-ease-back-out),
+        height var(--motion-duration-quick) var(--motion-ease-back-out);
     box-shadow: inset 0 0 0 2px var(--main-color-site);
 }
 
@@ -1036,6 +947,15 @@ onMounted(async () => {
     position: relative;
 }
 
+.main-settings-container.right-menu-open .settings-detail {
+    display: none !important;
+}
+
+.main-settings-container.right-menu-open .settings-master {
+    width: 100% !important;
+    flex: 1 1 auto;
+}
+
 .settings-master {
     width: 300px;
     flex-shrink: 0;
@@ -1048,7 +968,6 @@ onMounted(async () => {
 .settings-master-scroll {
     flex: 1;
     overflow-y: auto;
-    padding-right: var(--padding-6);
     display: flex;
     flex-direction: column;
 }
@@ -1060,7 +979,7 @@ onMounted(async () => {
     display: flex;
     flex-direction: column;
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-24);
+    border-radius: var(--ui-radius);
     box-shadow: none;
     overflow: hidden;
     position: relative;
@@ -1070,7 +989,7 @@ onMounted(async () => {
     height: 48px;
     padding: 0 var(--padding-16);
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-24) var(--border-radius-24) 0 0;
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
     flex-shrink: 0;
     display: flex;
@@ -1092,11 +1011,10 @@ onMounted(async () => {
 .settings-tab-content {
     flex: 1;
     overflow-y: auto;
-    padding: 12px 12px 24px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 @media (min-width: 769px) {
@@ -1127,8 +1045,8 @@ onMounted(async () => {
     min-height: 52px !important;
     gap: 10px;
     background-color: var(--surface-primary) !important;
-    border-radius: var(--border-radius-24) !important;
-    padding: 10px 14px !important;
+    border-radius: var(--ui-radius) !important;
+    padding: var(--padding-10) var(--padding-14) !important;
     overflow: hidden;
     cursor: pointer !important;
     transition:
@@ -1185,8 +1103,8 @@ onMounted(async () => {
 .mobile-only-picker-link {
     display: flex !important;
     background-color: var(--surface-primary);
-    padding: 3px 8px;
-    border-radius: var(--border-radius-10);
+    padding: var(--padding-3) var(--padding-8);
+    border-radius: var(--ui-radius);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard),
@@ -1229,7 +1147,7 @@ onMounted(async () => {
     flex-direction: column;
     background-color: var(--surface-primary);
     z-index: 1000;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     overflow: hidden;
 }
 
@@ -1244,14 +1162,14 @@ onMounted(async () => {
     right: 0;
     bottom: 0;
     z-index: 20;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
 }
 
 .mobile-settings-overlay .overlay-header {
     position: relative;
     height: 48px;
-    padding: 0 12px;
+    padding: 0 var(--padding-12);
     background-color: var(--surface-primary);
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
     justify-content: center;
@@ -1281,7 +1199,7 @@ onMounted(async () => {
 .overlay-content {
     flex: 1;
     overflow-y: auto;
-    padding: 12px 10px 24px;
+    padding: var(--padding-12) var(--padding-10) var(--padding-24);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1294,12 +1212,12 @@ onMounted(async () => {
     color: var(--blue__white-mutted-6);
     opacity: 1;
     font-weight: 700;
-    padding-left: 6px;
+    padding-left: var(--padding-6);
 }
 
 .overlay-list {
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-24);
+    border-radius: var(--ui-radius);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1314,7 +1232,7 @@ onMounted(async () => {
 }
 
 .overlay-item {
-    padding: 10px 14px;
+    padding: var(--padding-10) var(--padding-14);
     cursor: pointer;
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
     box-shadow: inset 0 -1px 0 var(--divider-color);
@@ -1388,7 +1306,7 @@ onMounted(async () => {
     }
 
     .mobile-settings-menu {
-        padding: 4px 0 !important;
+        padding: var(--padding-4) 0 !important;
     }
 
     .mobile-only-picker-link {
@@ -1399,7 +1317,7 @@ onMounted(async () => {
     }
 
     .settings-row {
-        padding: 10px 12px !important;
+        padding: var(--padding-6) var(--padding-12) !important;
         cursor: pointer;
     }
 
@@ -1464,20 +1382,20 @@ onMounted(async () => {
     }
 
     .settings-tab-content {
-        padding: 10px 6px 24px !important;
+        padding: var(--padding-10) var(--padding-6) var(--padding-24) !important;
     }
 
     .overlay-content {
-        padding: 10px 4px 24px !important;
+        padding: var(--padding-10) var(--padding-4) var(--padding-24) !important;
         gap: 8px !important;
     }
 
     .overlay-section-title {
-        padding-left: 4px !important;
+        padding-left: var(--padding-4) !important;
     }
 
     .overlay-item {
-        padding: 10px 12px !important;
+        padding: var(--padding-10) var(--padding-12) !important;
         font-size: 12.5px !important;
     }
 

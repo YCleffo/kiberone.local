@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     modelValue: {
@@ -193,7 +194,7 @@ defineExpose({
             @blur="emit('blur', $event)"
         />
 
-        <button
+        <AppButton
             v-if="clearable && hasValue && !disabled && !readonly"
             type="button"
             class="clear-btn pointer"
@@ -204,7 +205,7 @@ defineExpose({
             <slot name="clear-icon">
                 <AppIcon name="cross" color="var(--blue__white)" :size="clearIconSize" />
             </slot>
-        </button>
+        </AppButton>
 
         <slot name="actions" />
         <slot name="suffix" />
@@ -215,7 +216,7 @@ defineExpose({
 .app-search-bar {
     cursor: text;
     min-width: 200px;
-    padding: 0 4px;
+    padding: 0 var(--padding-4);
     border-radius: 0;
     background-color: var(--transparent);
     box-shadow: none;

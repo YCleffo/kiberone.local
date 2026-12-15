@@ -1,7 +1,10 @@
 <script setup>
-import { ref } from 'vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
-import AttendanceStudentLine from './AttendanceStudentLine.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AttendanceStatusControls from './AttendanceStatusControls.vue'
 
 const props = defineProps({
     filteredStudents: {
@@ -42,19 +45,55 @@ const emit = defineEmits([
     'paste-error'
 ])
 
-const hoveredColumn = ref(null)
-
-const setHoveredColumn = (columnIndex) => {
-    hoveredColumn.value = columnIndex
-}
-
-const clearHoveredColumn = () => {
-    hoveredColumn.value = null
-}
-
 const isStudentSelected = (student) => {
     return props.selectedStudentIds.map(String).includes(String(student.id))
 }
+
+const isInactiveStudent = (student) => !student.status || student.status === 'Неактивный'
+
+const columns = [
+    {
+        key: 'selection',
+        label: '',
+        headerClass: 'table__grid__cell attendance-selection-cell',
+        class: 'table__grid__cell attendance-selection-cell'
+    },
+    {
+        key: 'index',
+        label: '№',
+        headerClass: 'table__grid__cell',
+        class: (student) => [
+            'table__grid__cell pointer',
+            { non__active: isInactiveStudent(student) }
+        ]
+    },
+    {
+        key: 'name',
+        label: 'Фамилия Имя',
+        headerClass: 'table__grid__cell',
+        class: (student) => [
+            'table__grid__cell student-name-cell',
+            { non__active: isInactiveStudent(student) }
+        ]
+    },
+    {
+        key: 'presence',
+        label: 'Присутствовал',
+        headerClass: 'table__grid__cell',
+        class: 'table__grid__cell'
+    },
+    {
+        key: 'cyberon',
+        label: 'Кибероны',
+        headerClass: 'table__grid__cell',
+        class: 'table__grid__cell attendance-value-cell'
+    }
+]
+
+const rowClass = (student) => [
+    'table__grid__row',
+    { 'row-selected': isStudentSelected(student) }
+]
 
 const handleAttendanceChange = (index, isPresent) => {
     emit('attendance-change', { index, isPresent })
@@ -66,6 +105,29 @@ const updateItemValue = (index, field, value) => {
 
 const setFocus = (row, column) => {
     emit('set-focus', { row, column })
+}
+
+const openStudentProfile = (student, event) => {
+    const selection = window.getSelection()
+    if (
+        selection?.rangeCount &&
+        !selection.isCollapsed &&
+        event?.currentTarget &&
+        selection.getRangeAt(0).intersectsNode(event.currentTarget)
+    )
+        return
+    emit('open-view-student', student)
+}
+
+const auditCaption = (attendance) => {
+    const staffName = attendance?.updated_by_staff_name || attendance?.created_by_staff_name
+    const timestamp = attendance?.updated_at || attendance?.created_at
+    if (!staffName || !timestamp) return ''
+    const parsed = new Date(String(timestamp).replace(' ', 'T'))
+    const formatted = Number.isNaN(parsed.getTime())
+        ? String(timestamp)
+        : parsed.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+    return `${staffName}, ${formatted}`
 }
 
 const pasteRange = (event) => {
@@ -88,7 +150,10 @@ const pasteRange = (event) => {
     for (const [offset, cells] of rows.entries()) {
         const index = row + offset
         if (!props.attendanceValues[index] || cells.length > columns.length - firstColumn) {
-            emit('paste-error', 'Вставляемые данные выходят за пределы редактируемых ячеек.')
+            emit(
+                'paste-error',
+                'Вставляемые данные выходят за пределы редактируемых ячеек.'
+            )
             return
         }
 
@@ -111,79 +176,117 @@ const pasteRange = (event) => {
 </script>
 
 <template>
-    <div
+    <AppDataTable
         class="table__grid max__height__scroll scrollbar"
-        @paste.capture="pasteRange"
+        :class="{ 'attendance-data-table': true }"
+        :columns="columns"
+        :rows="filteredStudents"
+        row-key="id"
+        :columns-template="gridColumns"
+        :row-class="rowClass"
+        header-row-class="table__grid__row attendance-table-header"
         :style="{
             '--grid-columns': gridColumns,
             '--attendance-table-min-width': `${tableMinWidth}px`
         }"
+        @paste.capture="pasteRange"
     >
-        <div class="table__grid__row attendance-table-header">
-            <div class="table__grid__cell attendance-selection-cell">
-                <AppCheckbox
-                    :model-value="isAllSelected"
-                    id="attendance-select-all"
-                    class="attendance-selection-check"
-                    :disabled="filteredStudents.length === 0"
-                    aria-label="Выбрать всех учеников"
-                    stroke-color="var(--attendance-main-color)"
-                    @update:model-value="emit('toggle-all-selection')"
-                />
-            </div>
-            <div
-                class="table__grid__cell"
-                :class="{ highlight: hoveredColumn === 0 }"
-                @mouseover="setHoveredColumn(0)"
-                @mouseleave="clearHoveredColumn"
+        <template #header-selection>
+            <AppCheckbox
+                :model-value="isAllSelected"
+                id="attendance-select-all"
+                class="attendance-selection-check"
+                :disabled="filteredStudents.length === 0"
+                aria-label="Выбрать всех учеников"
+                stroke-color="var(--attendance-main-color)"
+                @update:model-value="emit('toggle-all-selection')"
+            />
+        </template>
+
+        <template #cell-selection="{ row }">
+            <AppCheckbox
+                :model-value="isStudentSelected(row)"
+                :id="`attendance-student-${row.id}`"
+                class="attendance-selection-check"
+                :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
+                stroke-color="var(--attendance-main-color)"
+                @update:model-value="emit('toggle-student-selection', row)"
+                @click.stop
+            />
+        </template>
+
+        <template #cell-index="{ row, index }">
+            <span class="table__cell-fill f faic fjcc" @click="emit('open-view-student', row)">
+                {{ index + 1 }}
+            </span>
+        </template>
+
+        <template #cell-name="{ row, index }">
+            <span class="student-name-text pointer" @click="openStudentProfile(row, $event)">
+                {{ row.first_name + ' ' + row.last_name }}
+            </span>
+            <span
+                v-if="auditCaption(attendanceValues[index])"
+                class="attendance-audit-caption"
+                :title="`Последнее изменение: ${auditCaption(attendanceValues[index])}`"
             >
-                №
-            </div>
-            <div
-                class="table__grid__cell"
-                :class="{ highlight: hoveredColumn === 1 }"
-                @mouseover="setHoveredColumn(1)"
-                @mouseleave="clearHoveredColumn"
+                {{ auditCaption(attendanceValues[index]) }}
+            </span>
+            <AppButton
+                type="button"
+                class="edit-student-btn"
+                title="Редактировать"
+                aria-label="Редактировать"
+                hint-u="Редактировать"
+                @click.stop="emit('open-edit-student', row)"
             >
-                Фамилия Имя
-            </div>
-            <div
-                class="table__grid__cell"
-                :class="{ highlight: hoveredColumn === 2 }"
-                @mouseover="setHoveredColumn(2)"
-                @mouseleave="clearHoveredColumn"
+                <AppIcon name="edit" size="14" />
+            </AppButton>
+            <AppButton
+                v-if="attendanceValues[index]?.id"
+                type="button"
+                variant="danger"
+                icon-only
+                class="delete-attendance-btn"
+                title="Удалить отметку посещаемости"
+                aria-label="Удалить отметку посещаемости"
+                hint-u="Удалить отметку посещаемости"
+                @click.stop="
+                    emit('delete-attendance', {
+                        student: row,
+                        attendance: attendanceValues[index]
+                    })
+                "
             >
-                Присутствовал
-            </div>
-            <div
-                class="table__grid__cell"
-                :class="{ highlight: hoveredColumn === 3 }"
-                @mouseover="setHoveredColumn(3)"
-                @mouseleave="clearHoveredColumn"
-            >
-                Кибероны
-            </div>
-        </div>
-        <AttendanceStudentLine
-            v-for="(student, index) in filteredStudents"
-            :key="student.id"
-            mode="desktop"
-            :student="student"
-            :index="index"
-            :attendance-value="attendanceValues[index]"
-            :is-selected="isStudentSelected(student)"
-            :hovered-column="hoveredColumn"
-            @toggle-student-selection="(val) => emit('toggle-student-selection', val)"
-            @open-view-student="(val) => emit('open-view-student', val)"
-            @open-edit-student="(val) => emit('open-edit-student', val)"
-            @attendance-change="
-                (payload) => handleAttendanceChange(payload.index, payload.isPresent)
-            "
-            @delete-attendance="(payload) => emit('delete-attendance', payload)"
-            @update-item="(payload) => updateItemValue(payload.index, payload.field, payload.value)"
-            @set-focus="(payload) => setFocus(payload.row, payload.column)"
-            @set-hovered-column="setHoveredColumn"
-            @clear-hovered-column="clearHoveredColumn"
-        />
-    </div>
+                <AppIcon name="trash" size="14" color="var(--white)" />
+            </AppButton>
+        </template>
+
+        <template #cell-presence="{ row, index }">
+            <AttendanceStatusControls
+                :student-id="row.id"
+                :attendance="attendanceValues[index]"
+                @change="(val) => handleAttendanceChange(index, val)"
+            />
+        </template>
+
+        <template #cell-cyberon="{ index }">
+            <AppNumberInput
+                :model-value="String(attendanceValues[index]?.cyberon ?? '')"
+                @update:modelValue="(val) => updateItemValue(index, 'cyberon', Number(val))"
+                :maxlength="20"
+                :data-row="index"
+                :data-column="0"
+                @focus="setFocus(0)"
+                placeholder="Введите значение"
+            />
+        </template>
+    </AppDataTable>
 </template>
+
+<style scoped>
+.table__cell-fill {
+    width: 100%;
+    height: 100%;
+}
+</style>

@@ -364,7 +364,7 @@
 .devices-spinner {
     width: var(--control-height-small);
     height: var(--control-height-small);
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     box-shadow:
         inset 0 4px 0 var(--blue__white),
         0 0 0 4px var(--white-mutted-1) inset;

@@ -68,7 +68,7 @@ const formatDate = (value) => {
 
 const deviceTitle = (session) => {
     if (session.current) {
-        return 'Текущее устройство'
+        return 'Это устройство'
     }
 
     const device = session.device || {}
@@ -168,8 +168,8 @@ onMounted(loadSessions)
             :class="{ 'active-sessions-header--modal': isModalMode }"
         >
             <div class="active-sessions-heading f fdc g4">
-                <h4>Активные сессии</h4>
-                <span>Управление устройствами, где выполнен вход в аккаунт</span>
+                <h4>Активные устройства</h4>
+                <span>Устройства с доступом к аккаунту</span>
             </div>
             <div class="active-sessions-actions f faic g6">
                 <AppButton
@@ -178,7 +178,7 @@ onMounted(loadSessions)
                     title="Обновить"
                     @click="loadSessions"
                 >
-                    <AppIcon name="refresh" color="var(--white)" />
+                    <AppIcon name="refresh" color="currentColor" />
                 </AppButton>
                 <AppButton
                     variant="danger"
@@ -208,7 +208,6 @@ onMounted(loadSessions)
 
         <div v-else class="sessions-list f fdc g12">
             <div v-if="currentSession" class="session-section f fdc g6">
-                <span class="session-section-title">Текущая сессия</span>
                 <article class="session-row session-row--current f faic fjcsb g12">
                     <div class="session-device-icon f faic fjcc">
                         <AppIcon name="lk" color="var(--white)" />
@@ -216,9 +215,6 @@ onMounted(loadSessions)
                     <div class="session-main f1 f fdc g6">
                         <div class="session-title f faic g6">
                             <strong>{{ deviceTitle(currentSession) }}</strong>
-                            <AppBadge variant="danger" size="sm" pill class="session-badge"
-                                >Текущая</AppBadge
-                            >
                         </div>
                         <div class="session-meta f fw g12">
                             <span>{{ deviceCaption(currentSession) }}</span>
@@ -234,7 +230,7 @@ onMounted(loadSessions)
 
             <div v-if="otherSessions.length" class="session-section f fdc g6">
                 <span class="session-section-title"
-                    >Другие подключения · {{ otherSessions.length }}</span
+                    >Другие устройства · {{ otherSessions.length }}</span
                 >
                 <article
                     v-for="session in otherSessions"
@@ -276,15 +272,16 @@ onMounted(loadSessions)
 .active-sessions-panel {
     width: 100%;
     min-height: 0;
-    padding: var(--padding-24);
-    border-radius: var(--border-radius-20);
+    padding: var(--padding-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .active-sessions-panel.active-sessions-panel--modal {
     padding: 0;
-    border-radius: var(--border-radius-0);
+    border-radius: 0;
     background: var(--transparent);
 }
 
@@ -312,21 +309,29 @@ onMounted(loadSessions)
     width: var(--control-height-small);
     height: var(--control-height-small);
     flex: 0 0 var(--control-height-small);
-    border-radius: var(--border-radius-100);
-    background: var(--main-color);
+    border-radius: 100%;
+    background: var(--surface-subtle);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .sessions-empty {
     min-height: 120px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
     color: var(--blue__white);
     text-align: center;
 }
 
 .sessions-list {
-    max-height: min(590px, 65dvh);
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+}
+
+.active-sessions-panel--modal .sessions-list {
+    max-height: min(590px, calc(65dvh / var(--ui-scale, 1)));
     overflow: auto;
     padding-right: var(--padding-6);
 }
@@ -339,29 +344,29 @@ onMounted(loadSessions)
 
 .session-row {
     min-width: 0;
-    min-height: 82px;
+    min-height: 72px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--main-color-mutted-1);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
     color: var(--blue__white);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
+    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .session-row--current {
-    background: var(--red-bridge-mutted-35);
-    box-shadow: inset 0 0 0 1px var(--status-danger-mutted-45);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-3);
 }
 
 .session-device-icon {
     width: 42px;
     height: 42px;
     flex: 0 0 42px;
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     background: var(--main-color-mutted-1);
 }
 
 .session-row--current .session-device-icon {
-    background: var(--red);
+    background: var(--main-color);
 }
 
 .session-main {
@@ -406,7 +411,7 @@ onMounted(loadSessions)
     }
 
     .session-icon-btn {
-        border-radius: var(--border-radius-20);
+        border-radius: var(--ui-radius);
     }
 
     .sessions-list {

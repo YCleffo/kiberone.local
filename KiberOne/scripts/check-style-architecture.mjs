@@ -24,6 +24,27 @@ const hardcodedEasingPattern =
     /cubic-bezier\(|(?:^|[\s,])(?:ease|ease-in|ease-out|ease-in-out|linear)(?=$|[\s,;])/i
 const borderPropertyPattern =
     /^border(?:-(?:top|right|bottom|left)(?:-(?:color|style|width))?|-(?:color|style|width))?$/
+const radiusPropertyPattern =
+    /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/
+const paddingPropertyPattern =
+    /^padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?$/
+const isValidRadiusValue = (value) => {
+    if (value === '0' || value === '100%' || value === 'inherit') return true
+    const parts = value.split(/\s+/)
+    return (
+        parts.length <= 4 &&
+        parts.every(
+            (part) =>
+                part === '0' ||
+                part === 'var(--ui-radius)' ||
+                part === 'var(--ui-pill-radius)'
+        )
+    )
+}
+const hasRawPaddingValue = (value) => {
+    const withoutTokens = value.replace(/var\(--[\w-]+\)/g, '').replace(/\b0\b/g, '')
+    return /\d/.test(withoutTokens)
+}
 const allowedMediaQueries = new Set([
     '(max-width: 1580px)',
     '(max-width: 1440px)',
@@ -121,6 +142,24 @@ for (const file of cssFiles) {
 
         if (
             relative !== 'src/shared/styles/tokens.css' &&
+            radiusPropertyPattern.test(declaration.prop) &&
+            !isValidRadiusValue(declaration.value.trim())
+        ) {
+            errors.push(
+                `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-pill-radius), 100%, 0 или inherit`
+            )
+        }
+
+        if (
+            relative !== 'src/shared/styles/tokens.css' &&
+            paddingPropertyPattern.test(declaration.prop) &&
+            hasRawPaddingValue(declaration.value.trim())
+        ) {
+            errors.push(`${relative}:${line}: padding должен использовать токены --padding-*`)
+        }
+
+        if (
+            relative !== 'src/shared/styles/tokens.css' &&
             hardcodedColorPattern.test(declaration.value)
         ) {
             errors.push(`${relative}:${line}: цвет текста должен использовать токен из tokens.css`)
@@ -188,6 +227,20 @@ for (const file of sourceFiles.filter((candidate) => candidate.endsWith('.vue'))
             const line = offset + (declaration.source?.start?.line ?? 1)
             if (borderPropertyPattern.test(declaration.prop) && !(declaration.prop === 'border' && /^(?:0|none)\b/.test(declaration.value.trim()))) {
                 errors.push(`${relative}:${line}: рамка должна быть box-shadow`)
+            }
+            if (
+                radiusPropertyPattern.test(declaration.prop) &&
+                !isValidRadiusValue(declaration.value.trim())
+            ) {
+                errors.push(
+                    `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-pill-radius), 100%, 0 или inherit`
+                )
+            }
+            if (
+                paddingPropertyPattern.test(declaration.prop) &&
+                hasRawPaddingValue(declaration.value.trim())
+            ) {
+                errors.push(`${relative}:${line}: padding должен использовать токены --padding-*`)
             }
             if (hardcodedColorPattern.test(declaration.value)) {
                 errors.push(`${relative}:${line}: цвет текста должен использовать токен из tokens.css`)

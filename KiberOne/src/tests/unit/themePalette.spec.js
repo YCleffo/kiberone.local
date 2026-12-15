@@ -5,6 +5,7 @@ import {
     buildPaletteTokens,
     contrastRatio,
     PALETTE_PRESETS,
+    THEME_OPTIONS,
     resolveThemePalette
 } from '@/app/theme/palette.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
@@ -39,6 +40,25 @@ describe('dynamic theme palettes', () => {
             ).toBeGreaterThanOrEqual(4.5)
             expect(
                 contrastRatio(tokens['--interactive-color'], tokens['--surface-primary'])
+            ).toBeGreaterThanOrEqual(4.5)
+            expect(
+                contrastRatio(tokens['--text-on-accent'], tokens['--accent-color'])
+            ).toBeGreaterThanOrEqual(4.5)
+        }
+    })
+
+    it('resolves contrast-aware tokens for every custom theme option', () => {
+        const customThemes = THEME_OPTIONS.filter(
+            (option) => !['light', 'dark', 'darkPurple'].includes(option.value)
+        )
+        expect(customThemes.length).toBeGreaterThanOrEqual(12)
+        for (const { value } of customThemes) {
+            const palette = resolveThemePalette(value)
+            expect(palette.colorMode).toBe('custom')
+            const { tokens } = buildPaletteTokens(palette)
+            expect(tokens['--surface-page']).toMatch(/^#[0-9A-F]{6}$/u)
+            expect(
+                contrastRatio(tokens['--text-primary'], tokens['--surface-primary'])
             ).toBeGreaterThanOrEqual(4.5)
             expect(
                 contrastRatio(tokens['--text-on-accent'], tokens['--accent-color'])

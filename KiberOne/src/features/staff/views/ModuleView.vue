@@ -7,6 +7,7 @@ import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
@@ -23,6 +24,7 @@ import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useGroupSelection } from '@/features/staff/composables/useGroupSelection.js'
 
 const modalStore = useModalStore()
+const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const groupsStore = useGroupsStore()
 const modulesStore = useModulesStore()
 const groupModulesStore = useGroupModulesStore()
@@ -349,14 +351,7 @@ watch(
                     aria-label="Разделы модулей"
                     @update:model-value="setActiveTab"
                 />
-                <AppButton
-                    v-if="activeTab === 'catalog'"
-                    variant="primary"
-                    class="h-40 px-16 f-s-12 modules-add-btn"
-                    @click="openAddCatalogModuleModal"
-                >
-                    + Добавить модуль
-                </AppButton>
+
             </div>
 
             <template v-if="activeTab === 'groups'">
@@ -373,14 +368,7 @@ watch(
                         class="module-group-dropdown modules-group-select"
                         @update:model-value="selectGroup"
                     />
-                    <AppButton
-                        v-if="selectedGroupId && !isAssigningModule"
-                        variant="outline"
-                        class="h-40 px-16 f-s-12 modules-assign-btn"
-                        @click="isAssigningModule = true"
-                    >
-                        + Назначить модуль
-                    </AppButton>
+
                 </div>
 
                 <div v-if="selectedGroupId" class="modules-facts f faic g6 fw-w">
@@ -451,13 +439,7 @@ watch(
                             >Для этой группы пока не назначено ни одного учебного модуля.</span
                         >
                     </div>
-                    <AppButton
-                        variant="primary"
-                        class="h-40 px-16 f-s-12"
-                        @click="isAssigningModule = true"
-                    >
-                        + Назначить модуль
-                    </AppButton>
+
                 </div>
 
                 <div v-else class="modules-list f fdc g12">
@@ -494,13 +476,7 @@ watch(
                         <span class="empty-title">Каталог модулей пуст</span>
                         <span class="empty-desc">Добавьте модули в глобальный справочник.</span>
                     </div>
-                    <AppButton
-                        variant="primary"
-                        class="h-40 px-16 f-s-12"
-                        @click="openAddCatalogModuleModal"
-                    >
-                        + Добавить модуль
-                    </AppButton>
+
                 </div>
 
                 <div v-else class="modules-catalog">
@@ -532,6 +508,28 @@ watch(
                 </div>
             </template>
         </div>
+        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <AppButton
+                v-if="activeTab === 'catalog'"
+                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
+                title="Добавить модуль"
+                aria-label="Добавить модуль"
+                hint-u="Добавить модуль"
+                @click="openAddCatalogModuleModal"
+            >
+                <AppIcon name="plus" size="24" color="var(--white)" />
+            </AppButton>
+            <AppButton
+                v-if="activeTab === 'groups' && selectedGroupId && !isAssigningModule"
+                class="floating-action-btn f faic fjcc pointer"
+                title="Назначить модуль"
+                aria-label="Назначить модуль"
+                hint-u="Назначить модуль"
+                @click="isAssigningModule = true"
+            >
+                <AppIcon name="check" size="24" color="var(--white)" />
+            </AppButton>
+        </Teleport>
     </div>
 </template>
 
@@ -542,7 +540,7 @@ watch(
 
 .modules-toolbar {
     padding: var(--padding-16);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -572,8 +570,8 @@ watch(
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 10px;
-    border-radius: 999px;
+    padding: var(--padding-4) var(--padding-10);
+    border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-11);
@@ -589,7 +587,7 @@ watch(
 .modules-assign-panel {
     align-items: flex-end;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
 }
@@ -607,7 +605,7 @@ watch(
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 4px 76px 0;
+    padding: 0 var(--padding-4) var(--padding-76) 0;
 }
 
 .modules-list {
@@ -622,8 +620,8 @@ watch(
 
 .catalog-card {
     min-width: 0;
-    padding: 14px var(--padding-16);
-    border-radius: var(--border-radius-30);
+    padding: var(--padding-14) var(--padding-16);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
@@ -682,7 +680,7 @@ watch(
     width: 100%;
     min-height: 220px;
     padding: var(--padding-24) var(--padding-16);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     text-align: center;
@@ -705,7 +703,7 @@ watch(
     .modules-toolbar {
         padding: var(--padding-12);
         gap: 10px;
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .modules-group-picker {
@@ -731,7 +729,7 @@ watch(
 
     .modules-assign-panel {
         align-items: stretch;
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .modules-catalog {
@@ -741,7 +739,7 @@ watch(
 
     .catalog-card {
         padding: var(--padding-12);
-        border-radius: var(--border-radius-24);
+        border-radius: var(--ui-radius);
     }
 
     .catalog-card__title {
@@ -754,8 +752,8 @@ watch(
 
     .no-modules-card {
         min-height: 180px;
-        padding: 18px var(--padding-12);
-        border-radius: var(--border-radius-24);
+        padding: var(--padding-18) var(--padding-12);
+        border-radius: var(--ui-radius);
     }
 
     .empty-title {
@@ -767,12 +765,12 @@ watch(
     }
 
     .module-fact {
-        padding: 3px 8px;
+        padding: var(--padding-3) var(--padding-8);
         font-size: var(--font-size-10);
     }
 
     .modules-content {
-        padding: 0 0 84px 0;
+        padding: 0 0 var(--padding-84) 0;
     }
 }
 </style>

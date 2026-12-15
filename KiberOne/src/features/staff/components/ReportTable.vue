@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 
 const props = defineProps({
     columns: { type: Array, default: () => [] },
@@ -43,6 +44,26 @@ const sortedRows = computed(() => {
     })
 })
 
+const tableColumns = computed(() =>
+    props.columns.map((column) => {
+        const sortable = column.sortable !== false
+        const active = sortKey.value === column.key
+        return {
+            ...column,
+            sortable,
+            format: (row) => getCellValue(row, column),
+            headerClass: [
+                column.headerClass,
+                {
+                    'is-sortable': sortable,
+                    'is-active': active
+                }
+            ],
+            ariaSort: active ? (sortDirection.value === 'asc' ? 'ascending' : 'descending') : 'none'
+        }
+    })
+)
+
 const toggleSort = (column) => {
     if (column?.sortable === false) return
     if (sortKey.value === column.key) {
@@ -61,47 +82,26 @@ const getRowKey = (row, index) => {
 
 <template>
     <div class="report-table-wrap scrollbar scrollbar--dark">
-        <table class="report-table">
-            <thead>
-                <tr>
-                    <th
-                        v-for="column in columns"
-                        :key="column.key"
-                        scope="col"
-                        :class="{
-                            'is-sortable': column.sortable !== false,
-                            'is-active': sortKey === column.key
-                        }"
-                        :aria-sort="
-                            sortKey === column.key
-                                ? sortDirection === 'asc'
-                                    ? 'ascending'
-                                    : 'descending'
-                                : 'none'
-                        "
-                        @click="toggleSort(column)"
-                    >
-                        <span>{{ column.label }}</span>
-                        <span
-                            v-if="column.sortable !== false"
-                            class="report-sort-mark"
-                            aria-hidden="true"
-                        >
-                            {{
-                                sortKey === column.key ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'
-                            }}
-                        </span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="(row, index) in sortedRows" :key="getRowKey(row, index)">
-                    <td v-for="column in columns" :key="column.key" :data-label="column.label">
-                        {{ getCellValue(row, column) }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+        <AppDataTable
+            class="report-table"
+            :columns="tableColumns"
+            :rows="sortedRows"
+            :row-key="getRowKey"
+            @header-click="toggleSort"
+        >
+            <template #header="{ column }">
+                <span>{{ column.label }}</span>
+                <span
+                    v-if="column.sortable !== false"
+                    class="report-sort-mark"
+                    aria-hidden="true"
+                >
+                    {{
+                        sortKey === column.key ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'
+                    }}
+                </span>
+            </template>
+        </AppDataTable>
     </div>
 </template>
 
@@ -114,37 +114,44 @@ const getRowKey = (row, index) => {
 .report-table {
     width: 100%;
     min-width: 520px;
-    border-collapse: collapse;
     color: var(--blue__white);
     font-size: 12.5px;
 }
 
-.report-table th,
-.report-table td {
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: middle;
+.report-table :deep(.app-data-table__row) {
+    min-height: 38px;
 }
 
-.report-table th {
+.report-table :deep(.app-data-table__cell) {
+    padding: var(--padding-8) var(--padding-10);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    box-shadow: inset 0 -1px 0 var(--divider-color);
+}
+
+.report-table :deep(.app-data-table__cell--head) {
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: var(--blue__white-mutted-6);
     box-shadow: inset 0 -1px 0 var(--divider-color);
-    white-space: nowrap;
     user-select: none;
 }
 
-.report-table th.is-sortable {
+.report-table :deep(.app-data-table__cell.is-sortable) {
     cursor: pointer;
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.report-table th.is-sortable:hover,
-.report-table th.is-active {
+.report-table :deep(.app-data-table__cell.is-sortable:hover),
+.report-table :deep(.app-data-table__cell.is-active) {
     color: var(--blue__white);
+}
+
+.report-table :deep(.app-data-table__row:last-child .app-data-table__cell) {
+    box-shadow: none;
 }
 
 .report-sort-mark {
@@ -155,16 +162,8 @@ const getRowKey = (row, index) => {
     opacity: 0.45;
 }
 
-.report-table th.is-active .report-sort-mark {
+.report-table :deep(.app-data-table__cell.is-active) .report-sort-mark {
     opacity: 1;
-}
-
-.report-table td {
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-}
-
-.report-table tbody tr:last-child td {
-    box-shadow: none;
 }
 
 @media (max-width: 768px) {
@@ -177,39 +176,35 @@ const getRowKey = (row, index) => {
         font-size: 12px;
     }
 
-    .report-table thead {
+    .report-table :deep(.app-data-table__row--head) {
         display: none;
     }
 
-    .report-table,
-    .report-table tbody,
-    .report-table tr,
-    .report-table td {
+    .report-table :deep(.app-data-table__row) {
         display: block;
-        width: 100%;
-    }
-
-    .report-table tr {
-        padding: 6px 0;
+        min-width: 0;
+        min-height: 0;
+        padding: var(--padding-6) 0;
         box-shadow: inset 0 -1px 0 var(--divider-color);
     }
 
-    .report-table tbody tr:last-child {
+    .report-table :deep(.app-data-table__row:last-child) {
         box-shadow: none;
     }
 
-    .report-table td {
+    .report-table :deep(.app-data-table__cell) {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
-        padding: 3px 0;
+        padding: var(--padding-3) 0;
         box-shadow: none;
         text-align: right;
         overflow-wrap: anywhere;
+        white-space: normal;
     }
 
-    .report-table td::before {
+    .report-table :deep(.app-data-table__cell::before) {
         content: attr(data-label);
         flex: 0 0 auto;
         max-width: 45%;
@@ -221,15 +216,15 @@ const getRowKey = (row, index) => {
         color: var(--blue__white-mutted-6);
     }
 
-    .report-table td:first-child {
-        padding-top: 4px;
+    .report-table :deep(.app-data-table__row .app-data-table__cell:first-child) {
+        padding-top: var(--padding-4);
         font-weight: 700;
         color: var(--blue__white);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .report-table th.is-sortable {
+    .report-table :deep(.app-data-table__cell.is-sortable) {
         transition: none;
     }
 }

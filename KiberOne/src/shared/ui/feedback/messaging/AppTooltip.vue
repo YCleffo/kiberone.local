@@ -24,6 +24,7 @@
 
 <script setup>
 import { ref, computed, nextTick } from 'vue'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 const props = defineProps({
     text: {
         type: String,
@@ -62,22 +63,25 @@ const updatePosition = (event) => {
     const tooltipElement = tooltipRef.value
     const tooltipWidth = tooltipElement?.offsetWidth || 0
     const tooltipHeight = tooltipElement?.offsetHeight || 0
+    const zoom = getUiScale()
+    const clientX = event.clientX / zoom
+    const clientY = event.clientY / zoom
     let x
     let y
     if (props.placement === 'right') {
         const offX = props.offsetX !== null ? props.offsetX : 40
         const offY = props.offsetY !== null ? props.offsetY : -12
-        x = event.clientX + offX
-        y = event.clientY + offY
+        x = clientX + offX
+        y = clientY + offY
     } else {
         const offX = props.offsetX !== null ? props.offsetX : 0
         const offY = props.offsetY !== null ? props.offsetY : 40
-        x = event.clientX - tooltipWidth / 2 + offX
-        y = event.clientY + offY
+        x = clientX - tooltipWidth / 2 + offX
+        y = clientY + offY
     }
     const margin = 8
-    const maxX = Math.max(margin, window.innerWidth - tooltipWidth - margin)
-    const maxY = Math.max(margin, window.innerHeight - tooltipHeight - margin)
+    const maxX = Math.max(margin, window.innerWidth / zoom - tooltipWidth - margin)
+    const maxY = Math.max(margin, window.innerHeight / zoom - tooltipHeight - margin)
     position.value = {
         x: Math.min(Math.max(x, margin), maxX),
         y: Math.min(Math.max(y, margin), maxY)
@@ -113,10 +117,10 @@ const moveTooltip = (event) => {
         0 0 0 2px var(--main-color),
         0 2px 8px 0 var(--black-mutted-4);
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     font-size: 16px;
     line-height: 1.2;
-    max-width: min(320px, calc(100vw - 16px));
+    max-width: min(320px, calc(calc(100vw / var(--ui-scale, 1)) - 16px));
     text-align: center;
     overflow-wrap: anywhere;
     pointer-events: none;
@@ -125,9 +129,9 @@ const moveTooltip = (event) => {
 
 .tooltip--sm {
     padding: var(--padding-4) var(--padding-10);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     font-size: var(--font-size-12);
-    max-width: min(220px, calc(100vw - 16px));
+    max-width: min(220px, calc(calc(100vw / var(--ui-scale, 1)) - 16px));
     box-shadow:
         0 0 0 1px var(--main-color),
         0 2px 8px 0 var(--black-mutted-4);

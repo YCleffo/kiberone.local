@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
@@ -9,10 +8,12 @@ import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
+import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
 import ParentForm from '@/features/staff/forms/ParentForm.vue'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -22,8 +23,8 @@ import {
     isInteractiveRowClick
 } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
-const router = useRouter()
 const modalStore = useModalStore()
+const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const successModalStore = useSuccessModalStore()
 const errorModalStore = useErrorModalStore()
 const parentsStore = useParentsStore()
@@ -215,6 +216,11 @@ const handleTabChange = (tab) => {
     refreshActiveTab()
 }
 
+const resetFilters = () => {
+    searchQuery.value = ''
+    statusFilter.value = 'all'
+}
+
 const openCreateModal = () => {
     modalStore.openModal('Добавить родителя', ParentForm, {
         mode: 'create',
@@ -403,142 +409,167 @@ const openInviteRowMenu = (invite, rowIndex, event) => {
     openInviteActionsMenu(invite, event)
 }
 
-const goBack = () => {
-    router.push({ name: 'administration' })
-}
-
 onMounted(async () => {
     await reloadAll()
 })
 </script>
 
 <template>
-    <StaffDirectoryShell class="parents-page f fdc g24">
-        <div class="parents-header f faic fjcsb g12 fw-w">
-            <div class="f faic g12">
-                <AppButton
-                    type="button"
-                    variant="secondary"
-                    icon-only
-                    title="Назад к администрированию"
-                    aria-label="Назад к администрированию"
-                    hint-u="Назад к администрированию"
-                    @click="goBack"
-                >
-                    <AppIcon name="arrow-down" size="18" class="parents-back-icon" />
-                </AppButton>
-                <div class="f fdc g4">
-                    <h1 class="parents-title">Родители</h1>
-                    <span class="parents-subtitle"
-                        >Управление родителями, статусами и приглашениями</span
-                    >
-                </div>
-            </div>
-            <AppButton
-                type="button"
-                variant="primary"
-                class="h-44 px-24 f faic g6"
-                title="Добавить родителя"
-                aria-label="Добавить родителя"
-                @click="openCreateModal"
-            >
-                <AppIcon name="user-add" size="18" color="var(--white)" />
-                <span>Добавить родителя</span>
-            </AppButton>
+    <StaffDirectoryShell
+        class="group parents-page"
+        :class="{ full__screen: modalStore.isFullScreen === true }"
+    >
+        <div class="parents-tabs-row f faic fjcsb g12 fw-w w-100">
+            <AppTabs
+                :model-value="activeTab"
+                :items="tabItems"
+                aria-label="Разделы родителей"
+                @update:model-value="handleTabChange"
+            />
         </div>
 
-        <AppTabs
-            :model-value="activeTab"
-            :items="tabItems"
-            variant="pills"
-            aria-label="Разделы родителей"
-            @change="({ value }) => handleTabChange(value)"
-        />
-
         <template v-if="activeTab === 'parents'">
-            <div class="parents-toolbar f faic g12 fw-w w-100">
-                <AppSearchBar
-                    id="parents-search"
-                    v-model="searchQuery"
-                    placeholder="Поиск по ФИО, email или телефону"
-                    aria-label="Поиск родителей"
-                />
-                <div class="parents-filter">
-                    <AppSelect
-                        id="parents-status-filter"
-                        v-model="statusFilter"
-                        :options="statusFilterOptions"
-                        placeholder="Все статусы"
-                        :searchable="false"
-                        aria-label="Фильтр по статусу"
-                    />
-                </div>
+            <StaffDirectoryToolbar
+                v-model="searchQuery"
+                input-id="parents-search"
+                placeholder="Поиск по ФИО, email или телефону"
+                aria-label="Поиск родителей"
+                class="parents-toolbar d__none__1040"
+            >
+                <template #actions>
+                    <div class="parents-filter">
+                        <AppSelect
+                            id="parents-status-filter"
+                            v-model="statusFilter"
+                            :options="statusFilterOptions"
+                            placeholder="Все статусы"
+                            :searchable="false"
+                            aria-label="Фильтр по статусу"
+                        />
+                    </div>
+                    <AppButton
+                        type="button"
+                        variant="secondary"
+                        icon-only
+                        title="Обновить список"
+                        aria-label="Обновить список"
+                        hint-u="Обновить список"
+                        @click="reloadParents()"
+                    >
+                        <AppIcon name="reset-icon" size="18" />
+                    </AppButton>
+                </template>
+            </StaffDirectoryToolbar>
+
+            <AppEmptyState
+                v-if="!isLoading && filteredParents.length === 0"
+                icon="search"
+                :title="
+                    searchQuery || statusFilter !== 'all'
+                        ? 'Родители не найдены'
+                        : 'Родителей пока нет'
+                "
+                :description="
+                    searchQuery || statusFilter !== 'all'
+                        ? 'Попробуйте изменить параметры поиска или сбросить фильтры'
+                        : 'Добавьте первого родителя в систему'
+                "
+                class="table__no-data"
+            >
                 <AppButton
-                    type="button"
-                    variant="secondary"
-                    icon-only
-                    title="Обновить список"
-                    aria-label="Обновить список"
-                    hint-u="Обновить список"
-                    @click="reloadParents()"
+                    v-if="searchQuery || statusFilter !== 'all'"
+                    variant="outline"
+                    class="h-40 px-16 f-s-11"
+                    @click="resetFilters"
                 >
-                    <AppIcon name="reset-icon" size="18" />
+                    Сбросить фильтры
                 </AppButton>
-            </div>
+            </AppEmptyState>
+            <AppDataTable
+                v-else
+                class="parents-table"
+                :columns="parentColumns"
+                :rows="filteredParents"
+                :columns-template="parentTableColumns"
+                row-key="id"
+                :loading="isLoading"
+                loading-text="Загрузка родителей..."
+                :empty="!isLoading && filteredParents.length === 0"
+                empty-title="Родители не найдены"
+                empty-description="Попробуйте изменить параметры поиска или фильтр статуса"
+                @row-click="openParentRowMenu"
+                @row-contextmenu="openParentActionsMenu"
+            >
+                <template #cell-full_name="{ row }">
+                    <span class="parents-cell-strong">{{ getParentName(row) }}</span>
+                </template>
+                <template #cell-email="{ row }">
+                    <span>{{ row.email || '—' }}</span>
+                </template>
+                <template #cell-phone="{ row }">
+                    <span>{{ row.phone || '—' }}</span>
+                </template>
+                <template #cell-status="{ row }">
+                    <AppBadge :variant="statusVariants[row.status] || 'default'">
+                        {{ statusLabels[row.status] || row.status || '—' }}
+                    </AppBadge>
+                </template>
+                <template #cell-children="{ row }">
+                    <span>{{ getChildrenNames(row) }}</span>
+                </template>
+                <template #cell-actions="{ row }">
+                    <div class="f faic fjcc parents-actions">
+                        <AppButton
+                            type="button"
+                            variant="secondary"
+                            icon-only
+                            class="row-actions-btn"
+                            title="Действия"
+                            aria-label="Действия"
+                            hint-u="Действия"
+                            @click.stop="openParentActionsMenu(row, $event)"
+                            @contextmenu.stop.prevent="openParentActionsMenu(row, $event)"
+                        >
+                            <AppIcon name="dots-horizontal" size="20" />
+                        </AppButton>
+                    </div>
+                </template>
+            </AppDataTable>
 
-            <div class="parents-table-wrap">
-                <AppDataTable
-                    class="scrollbar"
-                    :columns="parentColumns"
-                    :rows="filteredParents"
-                    :columns-template="parentTableColumns"
-                    row-key="id"
-                    :loading="isLoading"
-                    loading-text="Загрузка родителей..."
-                    :empty="!isLoading && filteredParents.length === 0"
-                    empty-title="Родители не найдены"
-                    empty-description="Попробуйте изменить параметры поиска или фильтр статуса"
-                    @row-click="openParentRowMenu"
-                    @row-contextmenu="openParentActionsMenu"
-                >
-                    <template #cell-full_name="{ row }">
-                        <span class="parents-cell-strong">{{ getParentName(row) }}</span>
-                    </template>
-                    <template #cell-email="{ row }">
-                        <span>{{ row.email || '—' }}</span>
-                    </template>
-                    <template #cell-phone="{ row }">
-                        <span>{{ row.phone || '—' }}</span>
-                    </template>
-                    <template #cell-status="{ row }">
-                        <AppBadge :variant="statusVariants[row.status] || 'default'">
-                            {{ statusLabels[row.status] || row.status || '—' }}
-                        </AppBadge>
-                    </template>
-                    <template #cell-children="{ row }">
-                        <span>{{ getChildrenNames(row) }}</span>
-                    </template>
-                    <template #cell-actions="{ row }">
-                        <div class="f faic fjcc parents-actions">
-                            <AppButton
-                                type="button"
-                                variant="secondary"
-                                icon-only
-                                class="row-actions-btn"
-                                title="Действия"
-                                aria-label="Действия"
-                                hint-u="Действия"
-                                @click.stop="openParentActionsMenu(row, $event)"
-                                @contextmenu.stop.prevent="openParentActionsMenu(row, $event)"
-                            >
-                                <AppIcon name="dots-horizontal" size="20" />
-                            </AppButton>
+            <StaffDirectoryMobileList>
+                <div class="filtered__mobile f fdc g6 w-100">
+                    <div class="f g12 fjcsb faic w-100">
+                        <AppSearchBar
+                            id="parents-mobile-search"
+                            v-model="searchQuery"
+                            placeholder="Поиск по ФИО, email или телефону"
+                            aria-label="Поиск родителей"
+                        />
+                    </div>
+                    <div class="f faic g6 fw w-100">
+                        <div class="parents-filter f-g-1 min-w-0">
+                            <AppSelect
+                                id="parents-mobile-status-filter"
+                                v-model="statusFilter"
+                                :options="statusFilterOptions"
+                                placeholder="Все статусы"
+                                :searchable="false"
+                                aria-label="Фильтр по статусу"
+                            />
                         </div>
-                    </template>
-                </AppDataTable>
-            </div>
-
-            <StaffDirectoryMobileList class="parents-mobile-list f fdc g12">
+                        <AppButton
+                            type="button"
+                            variant="secondary"
+                            icon-only
+                            title="Обновить список"
+                            aria-label="Обновить список"
+                            hint-u="Обновить список"
+                            @click="reloadParents()"
+                        >
+                            <AppIcon name="reset-icon" size="18" />
+                        </AppButton>
+                    </div>
+                </div>
                 <div v-if="isLoading" class="parents-mobile-state">Загрузка родителей...</div>
                 <div v-else-if="filteredParents.length === 0" class="parents-mobile-state">
                     Родители не найдены
@@ -549,99 +580,99 @@ onMounted(async () => {
                         :key="'mob-parent-' + parent.id"
                         class="parents-mobile-card f fdc g12"
                     >
-                    <div class="f faic fjcsb g12 fw-w">
-                        <strong>{{ getParentName(parent) }}</strong>
-                        <AppBadge :variant="statusVariants[parent.status] || 'default'">
-                            {{ statusLabels[parent.status] || parent.status || '—' }}
-                        </AppBadge>
-                    </div>
-                    <div class="f fdc g6 f-s-13">
-                        <span><strong>Email:</strong> {{ parent.email || '—' }}</span>
-                        <span><strong>Телефон:</strong> {{ parent.phone || '—' }}</span>
-                        <span><strong>Дети:</strong> {{ getChildrenNames(parent) }}</span>
-                    </div>
-                    <div class="f faic g6 fw parents-actions">
-                        <AppButton
-                            v-if="parent.status === 'pending'"
-                            type="button"
-                            variant="primary"
-                            icon-only
-                            title="Одобрить родителя"
-                            aria-label="Одобрить родителя"
-                            hint-u="Одобрить родителя"
-                            @click="changeParentStatus(parent, 'active')"
-                        >
-                            <AppIcon name="check" size="18" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            v-if="parent.status === 'pending'"
-                            type="button"
-                            variant="danger"
-                            icon-only
-                            title="Отклонить родителя"
-                            aria-label="Отклонить родителя"
-                            hint-u="Отклонить родителя"
-                            @click="changeParentStatus(parent, 'rejected')"
-                        >
-                            <AppIcon name="close" size="18" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            v-if="parent.status === 'active'"
-                            type="button"
-                            variant="danger"
-                            icon-only
-                            title="Заблокировать родителя"
-                            aria-label="Заблокировать родителя"
-                            hint-u="Заблокировать родителя"
-                            @click="changeParentStatus(parent, 'blocked')"
-                        >
-                            <AppIcon name="close-cross" size="18" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            v-if="parent.status === 'blocked' || parent.status === 'rejected'"
-                            type="button"
-                            variant="primary"
-                            icon-only
-                            title="Активировать родителя"
-                            aria-label="Активировать родителя"
-                            hint-u="Активировать родителя"
-                            @click="changeParentStatus(parent, 'active')"
-                        >
-                            <AppIcon name="check" size="18" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            type="button"
-                            variant="secondary"
-                            icon-only
-                            title="Редактировать родителя"
-                            aria-label="Редактировать родителя"
-                            hint-u="Редактировать родителя"
-                            @click="openEditModal(parent)"
-                        >
-                            <AppIcon name="edit" size="18" />
-                        </AppButton>
-                        <AppButton
-                            type="button"
-                            variant="danger"
-                            icon-only
-                            title="Удалить родителя"
-                            aria-label="Удалить родителя"
-                            hint-u="Удалить родителя"
-                            @click="confirmDeleteParent(parent)"
-                        >
-                            <AppIcon name="trash" size="18" color="var(--white)" />
-                        </AppButton>
-                    </div>
+                        <div class="f faic fjcsb g12 fw-w">
+                            <strong>{{ getParentName(parent) }}</strong>
+                            <AppBadge :variant="statusVariants[parent.status] || 'default'">
+                                {{ statusLabels[parent.status] || parent.status || '—' }}
+                            </AppBadge>
+                        </div>
+                        <div class="f fdc g6 f-s-13">
+                            <span><strong>Email:</strong> {{ parent.email || '—' }}</span>
+                            <span><strong>Телефон:</strong> {{ parent.phone || '—' }}</span>
+                            <span><strong>Дети:</strong> {{ getChildrenNames(parent) }}</span>
+                        </div>
+                        <div class="f faic g6 fw parents-actions">
+                            <AppButton
+                                v-if="parent.status === 'pending'"
+                                type="button"
+                                variant="primary"
+                                icon-only
+                                title="Одобрить родителя"
+                                aria-label="Одобрить родителя"
+                                hint-u="Одобрить родителя"
+                                @click="changeParentStatus(parent, 'active')"
+                            >
+                                <AppIcon name="check" size="18" color="var(--white)" />
+                            </AppButton>
+                            <AppButton
+                                v-if="parent.status === 'pending'"
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                title="Отклонить родителя"
+                                aria-label="Отклонить родителя"
+                                hint-u="Отклонить родителя"
+                                @click="changeParentStatus(parent, 'rejected')"
+                            >
+                                <AppIcon name="close" size="18" color="var(--white)" />
+                            </AppButton>
+                            <AppButton
+                                v-if="parent.status === 'active'"
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                title="Заблокировать родителя"
+                                aria-label="Заблокировать родителя"
+                                hint-u="Заблокировать родителя"
+                                @click="changeParentStatus(parent, 'blocked')"
+                            >
+                                <AppIcon name="close-cross" size="18" color="var(--white)" />
+                            </AppButton>
+                            <AppButton
+                                v-if="parent.status === 'blocked' || parent.status === 'rejected'"
+                                type="button"
+                                variant="primary"
+                                icon-only
+                                title="Активировать родителя"
+                                aria-label="Активировать родителя"
+                                hint-u="Активировать родителя"
+                                @click="changeParentStatus(parent, 'active')"
+                            >
+                                <AppIcon name="check" size="18" color="var(--white)" />
+                            </AppButton>
+                            <AppButton
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                title="Редактировать родителя"
+                                aria-label="Редактировать родителя"
+                                hint-u="Редактировать родителя"
+                                @click="openEditModal(parent)"
+                            >
+                                <AppIcon name="edit" size="18" />
+                            </AppButton>
+                            <AppButton
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                title="Удалить родителя"
+                                aria-label="Удалить родителя"
+                                hint-u="Удалить родителя"
+                                @click="confirmDeleteParent(parent)"
+                            >
+                                <AppIcon name="trash" size="18" color="var(--white)" />
+                            </AppButton>
+                        </div>
                     </article>
                 </template>
             </StaffDirectoryMobileList>
         </template>
 
         <template v-else>
-            <div class="parents-toolbar f faic g12 fw-w w-100">
+            <div class="parents-invites-toolbar f faic fjcsb g12 fw-w w-100">
                 <div class="f fdc g4">
-                    <strong>Приглашения родителей</strong>
-                    <span class="f-s-12 text-muted">Всего: {{ parentInvites.length }}</span>
+                    <strong class="parents-section-title">Приглашения родителей</strong>
+                    <span class="parents-section-subtitle">Всего: {{ parentInvites.length }}</span>
                 </div>
                 <AppButton
                     type="button"
@@ -656,61 +687,67 @@ onMounted(async () => {
                 </AppButton>
             </div>
 
-            <div class="parents-table-wrap">
-                <AppDataTable
-                    class="scrollbar"
-                    :columns="inviteColumns"
-                    :rows="parentInvites"
-                    :columns-template="inviteTableColumns"
-                    row-key="id"
-                    :loading="isLoading"
-                    loading-text="Загрузка приглашений..."
-                    :empty="!isLoading && parentInvites.length === 0"
-                    empty-title="Приглашений пока нет"
-                    empty-description="Приглашения родителей будут отображаться здесь"
-                    @row-click="openInviteRowMenu"
-                    @row-contextmenu="openInviteActionsMenu"
-                >
-                    <template #cell-student="{ row }">
-                        <span>{{ getInviteStudentName(row) }}</span>
-                    </template>
-                    <template #cell-created_by="{ row }">
-                        <span>{{ getInviteCreatorName(row) }}</span>
-                    </template>
-                    <template #cell-code="{ row }">
-                        <span>{{ row.code || '—' }}</span>
-                    </template>
-                    <template #cell-status="{ row }">
-                        <AppBadge
-                            :variant="inviteStatusVariants[getInviteStatus(row)] || 'default'"
+            <AppEmptyState
+                v-if="!isLoading && parentInvites.length === 0"
+                icon="search"
+                title="Приглашений пока нет"
+                description="Приглашения родителей будут отображаться здесь"
+                class="table__no-data"
+            />
+            <AppDataTable
+                v-else
+                class="parents-table"
+                :columns="inviteColumns"
+                :rows="parentInvites"
+                :columns-template="inviteTableColumns"
+                row-key="id"
+                :loading="isLoading"
+                loading-text="Загрузка приглашений..."
+                :empty="!isLoading && parentInvites.length === 0"
+                empty-title="Приглашений пока нет"
+                empty-description="Приглашения родителей будут отображаться здесь"
+                @row-click="openInviteRowMenu"
+                @row-contextmenu="openInviteActionsMenu"
+            >
+                <template #cell-student="{ row }">
+                    <span>{{ getInviteStudentName(row) }}</span>
+                </template>
+                <template #cell-created_by="{ row }">
+                    <span>{{ getInviteCreatorName(row) }}</span>
+                </template>
+                <template #cell-code="{ row }">
+                    <span>{{ row.code || '—' }}</span>
+                </template>
+                <template #cell-status="{ row }">
+                    <AppBadge
+                        :variant="inviteStatusVariants[getInviteStatus(row)] || 'default'"
+                    >
+                        {{ inviteStatusLabels[getInviteStatus(row)] || getInviteStatus(row) }}
+                    </AppBadge>
+                </template>
+                <template #cell-expires_at="{ row }">
+                    <span>{{ formatDateTime(row.expires_at) }}</span>
+                </template>
+                <template #cell-actions="{ row }">
+                    <div class="f faic fjcc parents-actions">
+                        <AppButton
+                            type="button"
+                            variant="secondary"
+                            icon-only
+                            class="row-actions-btn"
+                            title="Действия"
+                            aria-label="Действия"
+                            hint-u="Действия"
+                            @click.stop="openInviteActionsMenu(row, $event)"
+                            @contextmenu.stop.prevent="openInviteActionsMenu(row, $event)"
                         >
-                            {{ inviteStatusLabels[getInviteStatus(row)] || getInviteStatus(row) }}
-                        </AppBadge>
-                    </template>
-                    <template #cell-expires_at="{ row }">
-                        <span>{{ formatDateTime(row.expires_at) }}</span>
-                    </template>
-                    <template #cell-actions="{ row }">
-                        <div class="f faic fjcc parents-actions">
-                            <AppButton
-                                type="button"
-                                variant="secondary"
-                                icon-only
-                                class="row-actions-btn"
-                                title="Действия"
-                                aria-label="Действия"
-                                hint-u="Действия"
-                                @click.stop="openInviteActionsMenu(row, $event)"
-                                @contextmenu.stop.prevent="openInviteActionsMenu(row, $event)"
-                            >
-                                <AppIcon name="dots-horizontal" size="20" />
-                            </AppButton>
-                        </div>
-                    </template>
-                </AppDataTable>
-            </div>
+                            <AppIcon name="dots-horizontal" size="20" />
+                        </AppButton>
+                    </div>
+                </template>
+            </AppDataTable>
 
-            <StaffDirectoryMobileList class="parents-mobile-list f fdc g12">
+            <StaffDirectoryMobileList>
                 <div v-if="isLoading" class="parents-mobile-state">Загрузка приглашений...</div>
                 <div v-else-if="parentInvites.length === 0" class="parents-mobile-state">
                     Приглашений пока нет
@@ -721,51 +758,66 @@ onMounted(async () => {
                         :key="'mob-invite-' + invite.id"
                         class="parents-mobile-card f fdc g12"
                     >
-                    <div class="f faic fjcsb g12 fw-w">
-                        <strong>{{ getInviteStudentName(invite) }}</strong>
-                        <AppBadge
-                            :variant="inviteStatusVariants[getInviteStatus(invite)] || 'default'"
-                        >
-                            {{
-                                inviteStatusLabels[getInviteStatus(invite)] ||
-                                getInviteStatus(invite)
-                            }}
-                        </AppBadge>
-                    </div>
-                    <div class="f fdc g6 f-s-13">
-                        <span><strong>Создал:</strong> {{ getInviteCreatorName(invite) }}</span>
-                        <span><strong>Код:</strong> {{ invite.code || '—' }}</span>
-                        <span><strong>Истекает:</strong> {{ formatDateTime(invite.expires_at) }}</span>
-                    </div>
-                    <div class="f faic g6 fw parents-actions">
-                        <AppButton
-                            type="button"
-                            variant="secondary"
-                            icon-only
-                            title="Отозвать приглашение"
-                            aria-label="Отозвать приглашение"
-                            hint-u="Отозвать приглашение"
-                            :disabled="getInviteStatus(invite) !== 'active'"
-                            @click="confirmRevokeInvite(invite)"
-                        >
-                            <AppIcon name="close-cross" size="18" />
-                        </AppButton>
-                        <AppButton
-                            type="button"
-                            variant="danger"
-                            icon-only
-                            title="Удалить приглашение"
-                            aria-label="Удалить приглашение"
-                            hint-u="Удалить приглашение"
-                            @click="confirmDeleteInvite(invite)"
-                        >
-                            <AppIcon name="trash" size="18" color="var(--white)" />
-                        </AppButton>
-                    </div>
+                        <div class="f faic fjcsb g12 fw-w">
+                            <strong>{{ getInviteStudentName(invite) }}</strong>
+                            <AppBadge
+                                :variant="
+                                    inviteStatusVariants[getInviteStatus(invite)] || 'default'
+                                "
+                            >
+                                {{
+                                    inviteStatusLabels[getInviteStatus(invite)] ||
+                                    getInviteStatus(invite)
+                                }}
+                            </AppBadge>
+                        </div>
+                        <div class="f fdc g6 f-s-13">
+                            <span><strong>Создал:</strong> {{ getInviteCreatorName(invite) }}</span>
+                            <span><strong>Код:</strong> {{ invite.code || '—' }}</span>
+                            <span><strong>Истекает:</strong> {{ formatDateTime(invite.expires_at) }}</span>
+                        </div>
+                        <div class="f faic g6 fw parents-actions">
+                            <AppButton
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                title="Отозвать приглашение"
+                                aria-label="Отозвать приглашение"
+                                hint-u="Отозвать приглашение"
+                                :disabled="getInviteStatus(invite) !== 'active'"
+                                @click="confirmRevokeInvite(invite)"
+                            >
+                                <AppIcon name="close-cross" size="18" />
+                            </AppButton>
+                            <AppButton
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                title="Удалить приглашение"
+                                aria-label="Удалить приглашение"
+                                hint-u="Удалить приглашение"
+                                @click="confirmDeleteInvite(invite)"
+                            >
+                                <AppIcon name="trash" size="18" color="var(--white)" />
+                            </AppButton>
+                        </div>
                     </article>
                 </template>
             </StaffDirectoryMobileList>
         </template>
+
+        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <AppButton
+                v-if="activeTab === 'parents'"
+                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
+                title="Добавить родителя"
+                aria-label="Добавить родителя"
+                hint-u="Добавить родителя"
+                @click="openCreateModal"
+            >
+                <AppIcon name="user-add" size="24" color="var(--white)" />
+            </AppButton>
+        </Teleport>
     </StaffDirectoryShell>
 </template>
 
@@ -774,49 +826,71 @@ onMounted(async () => {
     min-height: 0;
 }
 
-.parents-title {
-    margin: 0;
-    font-size: var(--font-size-24);
-    color: var(--text-primary);
+.parents-tabs-row {
+    flex-shrink: 0;
 }
 
-.parents-subtitle {
-    font-size: var(--font-size-13);
-    color: var(--text-muted);
-}
-
-.parents-back-icon {
-    transform: rotate(90deg);
+.parents-add-btn {
+    white-space: nowrap;
 }
 
 .parents-toolbar {
     flex-shrink: 0;
 }
 
+.parents-toolbar :deep(.staff-directory-toolbar__actions) {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+}
+
 .parents-filter {
     min-width: 220px;
+    max-width: 300px;
+}
+
+.parents-invites-toolbar {
+    flex-shrink: 0;
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-primary);
+    box-shadow: var(--shadow-outline-surface);
+}
+
+.parents-section-title {
+    color: var(--blue__white);
+    font-size: var(--font-size-14);
+    font-weight: 700;
+}
+
+.parents-section-subtitle {
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-12);
 }
 
 .parents-cell-strong {
     font-weight: 600;
 }
 
-.parents-table-wrap {
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow: auto;
+.parents-table {
+    min-height: 240px;
+    max-height: 100%;
 }
 
-.parents-mobile-list {
-    display: none;
+.parents-table :deep(.app-data-table__cell) {
+    color: var(--interactive-color);
 }
 
 .parents-mobile-card {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-24);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
-    box-shadow: var(--shadow-outline-surface);
+    box-shadow: inset 0 -1px 0 var(--divider-color);
     color: var(--interactive-color);
+}
+
+.parents-mobile-card:last-child {
+    box-shadow: none;
 }
 
 .parents-mobile-state {
@@ -829,12 +903,14 @@ onMounted(async () => {
 }
 
 @media (max-width: 1040px) {
-    .parents-table-wrap {
-        display: none;
+    .parents-table {
+        display: none !important;
     }
 
-    .parents-mobile-list {
-        display: flex;
+    .parents-filter {
+        min-width: 0;
+        max-width: none;
+        width: 100%;
     }
 }
 </style>

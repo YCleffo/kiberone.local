@@ -86,12 +86,12 @@ const formatTime = (time) => {
     padding: var(--padding-12);
     color: var(--blue__white);
     box-shadow: 0 0 0 2px var(--blue__white) inset;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .view__task__item span {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     background-color: var(--interactive-color);
     color: var(--white);
 }

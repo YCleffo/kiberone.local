@@ -232,6 +232,7 @@ import {
     getActiveGroupBySchedule,
     getGroupDate
 } from '@/features/staff/composables/useGroupSelection.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const applyActiveGroupSelection = (activeGroup) => {
     autoSelectedGroupId.value = activeGroup.id
@@ -1278,7 +1279,7 @@ onMounted(() => {
                                             <span>{{ selectedGroupTopLabel }}</span>
                                             <AppIcon
                                                 name="arrow-down"
-                                                color="var(--white)"
+                                                color="currentColor"
                                                 class="chevron-icon"
                                                 :class="{ 'rotate-180': isOpen }"
                                             />
@@ -1332,7 +1333,7 @@ onMounted(() => {
                                             <span>{{ selectedDateTopLabel }}</span>
                                             <AppIcon
                                                 name="arrow-down"
-                                                color="var(--white)"
+                                                color="currentColor"
                                                 class="chevron-icon"
                                                 :class="{ 'rotate-180': isOpen }"
                                             />
@@ -1426,8 +1427,8 @@ onMounted(() => {
                             { 'h-100dvh': isMobile }
                         ]"
                     >
-                        <form
-                            @submit.prevent="confirmSubmitAttendance"
+                        <AppForm
+                            @submit="confirmSubmitAttendance"
                             @keydown.enter="
                                 (e) => {
                                     if (
@@ -1481,7 +1482,7 @@ onMounted(() => {
                                 "
                                 @update:item="handleUpdateItem"
                             />
-                        </form>
+                        </AppForm>
                     </div>
 
                     <teleport
@@ -1613,7 +1614,7 @@ onMounted(() => {
                                         <AppIcon
                                             v-if="selectedGroupId"
                                             name="reset-icon"
-                                            color="var(--white)"
+                                            color="currentColor"
                                             hint-u="Сбросить выбранную группу"
                                             class="pointer"
                                             style="width: 18px; height: 18px"
@@ -1774,7 +1775,7 @@ onMounted(() => {
 }
 
 .mobile__group__dropdown .dropdown__open {
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     box-shadow: none !important;
     overflow: hidden;
 }
@@ -1803,7 +1804,7 @@ onMounted(() => {
 .quick-btn {
     width: 30px;
     height: 30px;
-    border-radius: var(--border-radius-50);
+    border-radius: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1837,7 +1838,7 @@ onMounted(() => {
 
 .module-control-card {
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-24);
     display: flex;
     align-items: center;
@@ -1868,7 +1869,7 @@ onMounted(() => {
 }
 
 .module-dropdown-btn {
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     padding: 0 var(--padding-12);
     height: 44px;
     display: flex;
@@ -1899,7 +1900,7 @@ onMounted(() => {
     font-size: var(--font-size-14);
     background-color: var(--surface-raised);
     transition: all var(--motion-duration-standard) var(--motion-ease-standard);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 0 0 1px var(--transparent) inset;
 }
 
@@ -1925,7 +1926,7 @@ onMounted(() => {
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color) !important;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: var(--border-radius-10);
+    border-radius: var(--ui-radius);
     font-weight: 600;
 }
 
@@ -1963,9 +1964,9 @@ onMounted(() => {
     left: auto;
     z-index: 1050;
     width: 450px;
-    max-width: 94vw;
+    max-width: calc(94vw / var(--ui-scale, 1));
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     box-shadow: 0 -8px 32px var(--main-color-mutted-2);
     transform-origin: bottom right;
 }
@@ -1981,7 +1982,7 @@ onMounted(() => {
         color var(--motion-duration-moderate) var(--motion-ease-material),
         opacity var(--motion-duration-moderate) var(--motion-ease-material),
         transform var(--motion-duration-moderate) var(--motion-ease-material) !important;
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     background: var(--main-color) !important;
     box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
     color: var(--white) !important;
@@ -1995,87 +1996,6 @@ onMounted(() => {
 
 .module-opener-btn.active svg {
     color: var(--white) !important;
-}
-
-.student-card-section {
-    box-shadow: 0 0 0 1px var(--main-color);
-    border-radius: var(--border-radius-16);
-    overflow: hidden;
-    padding: 0 var(--padding-6);
-}
-
-.student-card-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--padding-12) var(--padding-12);
-    min-height: 44px;
-    gap: var(--gap-6);
-}
-
-.student-card-col {
-    padding: var(--padding-12) var(--padding-12);
-}
-
-.student-card-divider {
-    height: 1px;
-    background-color: var(--interactive-color);
-    margin: 0 10px;
-}
-
-.student-card-label {
-    color: var(--blue__white);
-    font-size: var(--font-size-14);
-    flex-shrink: 0;
-}
-
-.student-card-value {
-    color: var(--blue__white);
-    font-size: var(--font-size-14);
-    text-align: right;
-    word-break: break-word;
-}
-
-.student-card-empty {
-    opacity: 0.4;
-}
-
-.student-card-phone {
-    color: var(--text-on-accent) !important;
-    font-weight: 500;
-    text-decoration: none;
-    background-color: var(--interactive-color);
-    border-radius: 8px;
-    padding: var(--padding-6) var(--padding-6);
-}
-
-.student-status-active {
-    color: var(--status-success) !important;
-    font-weight: 600;
-}
-
-.student-status-inactive {
-    color: var(--status-danger) !important;
-    font-weight: 600;
-}
-
-.student-btn-info,
-.student-btn-edit,
-.student-btn-delete {
-    height: 46px;
-    letter-spacing: 0.5px !important;
-    text-transform: none !important;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.student-btn-info {
-    flex-shrink: 0;
-}
-
-.student-btn-info:hover,
-.student-btn-edit:hover,
-.student-btn-delete:hover {
-    opacity: 0.85;
 }
 
 .attendance-loader {
@@ -2111,15 +2031,26 @@ onMounted(() => {
 
 .attendance-top-dropdown__button {
     min-width: 0;
-    padding-inline: 16px;
+    padding-inline: var(--padding-16);
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     justify-items: stretch;
     column-gap: var(--gap-12);
-    font-size: var(--font-size-16);
+    font-size: var(--font-size-14);
     font-weight: 600;
     overflow: hidden;
+    background-color: var(--surface-primary) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--ui-radius) !important;
+    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+}
+
+.attendance-top-dropdown__button.active,
+.attendance-top-dropdown__button:hover {
+    background-color: var(--surface-hover) !important;
+    color: var(--text-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--interactive-color) !important;
 }
 
 .attendance-top-dropdown__button.disabled {
@@ -2145,11 +2076,14 @@ onMounted(() => {
 }
 
 .attendance-top-dropdown .attendance-top-dropdown__menu {
-    background: var(--main-color);
-    color: var(--white);
-    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
-    box-shadow: none;
-    padding: var(--padding-12);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    border-radius: var(--ui-radius);
+    box-shadow:
+        var(--shadow-elevation-medium),
+        inset 0 0 0 1px var(--border-control);
+    margin-top: var(--padding-6);
+    padding: var(--padding-6);
 }
 
 .attendance-top-dropdown .attendance-top-dropdown__menu--calendar {
@@ -2164,7 +2098,7 @@ onMounted(() => {
 }
 
 .attendance-top-dropdown__scroll {
-    max-height: min(486px, 60dvh);
+    max-height: min(486px, calc(60dvh / var(--ui-scale, 1)));
     overflow-y: auto;
     overflow-x: hidden;
     padding-right: var(--padding-6);
@@ -2174,14 +2108,28 @@ onMounted(() => {
     width: 100%;
     min-height: 44px;
     padding: var(--padding-6) var(--padding-12);
-    color: var(--blue__white) !important;
-    background: var(--surface-raised);
-    border-radius: var(--border-radius-30);
+    color: var(--text-primary) !important;
+    background: var(--transparent);
+    border-radius: var(--ui-radius);
     box-shadow: none;
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.attendance-top-dropdown__item:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary) !important;
+}
+
+.attendance-top-dropdown__item.active {
+    background: var(--surface-selected);
+    color: var(--interactive-color) !important;
+}
+
+.attendance-top-dropdown__meta {
+    color: var(--text-secondary);
 }
 
 .attendance-top-dropdown__item span:first-child {
@@ -2207,32 +2155,35 @@ onMounted(() => {
     right: 0;
     bottom: 50px;
     z-index: 1100;
-    width: min(430px, 94vw);
-    padding: var(--padding-12);
-    color: var(--white);
-    background: var(--main-color);
-    border-radius: var(--border-radius-30);
-    box-shadow: 0 -8px 32px var(--main-color-mutted-2);
+    width: min(430px, calc(94vw / var(--ui-scale, 1)));
+    padding: var(--padding-6);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: var(--ui-radius);
+    box-shadow:
+        var(--shadow-elevation-medium),
+        inset 0 0 0 1px var(--border-control);
     transform-origin: bottom right;
 }
 
 .attendance-floating-popover--groups {
-    width: min(360px, 94vw);
+    width: min(360px, calc(94vw / var(--ui-scale, 1)));
 }
 
 .attendance-floating-popover--calendar {
-    width: min(520px, 94vw);
+    width: min(520px, calc(94vw / var(--ui-scale, 1)));
 }
 
 .attendance-floating-popover__head {
     min-height: 32px;
-    color: var(--white);
-    font-size: var(--font-size-17);
+    padding: var(--padding-6) var(--padding-8);
+    color: var(--text-primary);
+    font-size: var(--font-size-13);
     font-weight: 700;
 }
 
 .attendance-floating-group-list {
-    max-height: min(340px, 48dvh);
+    max-height: min(340px, calc(48dvh / var(--ui-scale, 1)));
     overflow-y: auto !important;
     overflow-x: hidden;
     padding-right: var(--padding-6);
@@ -2240,11 +2191,11 @@ onMounted(() => {
 
 .attendance-floating-group-option {
     width: 100%;
-    min-height: 46px;
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-30);
-    color: var(--blue__white);
-    background: var(--surface-raised);
+    min-height: 44px;
+    padding: var(--padding-8) var(--padding-12);
+    border-radius: var(--ui-radius);
+    color: var(--text-primary);
+    background: var(--transparent);
     box-shadow: none;
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -2253,15 +2204,15 @@ onMounted(() => {
 }
 
 .attendance-floating-group-option:hover {
-    color: var(--interactive-color);
+    color: var(--text-primary);
     background: var(--surface-hover);
-    box-shadow: 0 0 0 2px var(--white) inset;
+    box-shadow: none;
 }
 
 .attendance-floating-group-option.active {
-    color: var(--white);
-    background: var(--red);
-    box-shadow: 0 0 0 2px var(--red) inset;
+    color: var(--interactive-color);
+    background: var(--surface-selected);
+    box-shadow: none;
 }
 
 .attendance-floating-group-option span:first-child {
@@ -2281,26 +2232,113 @@ onMounted(() => {
 
 .attendance-floating-empty {
     min-height: 90px;
-    color: var(--white);
+    color: var(--text-secondary);
     font-weight: 700;
 }
 
 .attendance-selected-date {
-    margin-bottom: 8px;
-    color: var(--white);
-    font-size: var(--font-size-14);
+    margin-bottom: var(--padding-6);
+    padding: var(--padding-6) var(--padding-8);
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
     font-weight: 600;
 }
 
 .attendance-floating-calendar-body {
-    max-height: min(430px, 58dvh);
+    max-height: min(430px, calc(58dvh / var(--ui-scale, 1)));
     overflow-y: auto;
     overflow-x: hidden;
-    padding-right: var(--padding-6);
+    padding: var(--padding-6);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: var(--ui-radius);
 }
 
 .attendance-floating-calendar-body .calendar-picker-panel {
     width: 100%;
+    color: var(--text-primary);
+    background: var(--transparent);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header {
+    color: var(--text-primary);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header .month-btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .year-btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .prev__btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .next__btn {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header svg path {
+    stroke: var(--interactive-color) !important;
+}
+
+.attendance-floating-calendar-body .month-cell,
+.attendance-floating-calendar-body .year-cell {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.attendance-floating-calendar-body .month-cell:hover,
+.attendance-floating-calendar-body .year-cell:hover,
+.attendance-floating-calendar-body .month-cell.active,
+.attendance-floating-calendar-body .year-cell.active {
+    background: var(--interactive-color);
+    color: var(--text-on-accent);
+    box-shadow: none;
+}
+
+.attendance-floating-calendar-body .calendar-grid.days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: var(--gap-6);
+    justify-items: center;
+    width: 100%;
+}
+
+.attendance-floating-calendar-body .calendar-grid .day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    color: var(--text-primary);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day .day__cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    border-radius: var(--ui-radius);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day .day__cell::before {
+    box-shadow: 0 0 0 0 var(--interactive-color);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day.today .day__cell::before,
+.attendance-floating-calendar-body
+    .calendar-grid
+    .day:hover:not(.selected):not(.prev):not(.next):not(.today)
+    .day__cell::before {
+    box-shadow: 0 0 0 2px var(--interactive-color);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day.selected .day__cell {
+    background-color: var(--interactive-color);
+    color: var(--text-on-accent);
+    box-shadow: 0 0 0 2px var(--surface-primary) inset;
+}
+
+.attendance-floating-calendar-body .calendar-grid .weekday {
+    color: var(--text-secondary);
 }
 
 .floating-action-btn.active:not(.module-opener-btn) {
@@ -2330,6 +2368,38 @@ onMounted(() => {
     width: 100%;
     min-width: var(--attendance-table-min-width, 100%);
     --attendance-row-background: var(--surface-primary);
+}
+
+.attendance__page .table__grid .attendance-table-header {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2) {
+    position: sticky;
+    left: 40px;
+    z-index: 4;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(3) {
+    position: sticky;
+    left: 90px;
+    z-index: 3;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell.is-crosshair {
+    background-color: color-mix(
+        in srgb,
+        var(--attendance-main-color) 20%,
+        var(--surface-primary)
+    ) !important;
 }
 
 .attendance__page .attendance-table-header {
@@ -2472,14 +2542,14 @@ onMounted(() => {
 
 .attendance-value-cell .app-number-input,
 .attendance-typing-cell .app-number-input {
-    padding: 5px 8px;
+    padding: var(--padding-5) var(--padding-8);
 }
 
 .attendance-value-cell .input,
 .attendance-typing-cell .input {
     height: var(--control-height-medium) !important;
     padding: 0 var(--padding-6) !important;
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     background-color: var(--surface-control) !important;
     box-shadow: inset 0 0 0 1px var(--border-control) !important;
     color: var(--text-primary) !important;
@@ -2596,7 +2666,7 @@ onMounted(() => {
 
 .scroll__dropdown {
     overflow-y: auto;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
 }
 
 .width__auto {
@@ -2632,7 +2702,7 @@ onMounted(() => {
     width: 28px;
     height: 28px;
     display: flex;
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     align-items: center;
     justify-content: center;
     color: var(--attendance-main-color);
@@ -2652,7 +2722,7 @@ onMounted(() => {
 
 @media (max-width: 1440px) {
     .scrollbar {
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
     }
 }
 
@@ -2679,12 +2749,12 @@ onMounted(() => {
 
     .attendance-floating-popover {
         right: -46px;
-        width: 94vw;
-        max-height: 75dvh;
+        width: calc(94vw / var(--ui-scale, 1));
+        max-height: calc(75dvh / var(--ui-scale, 1));
     }
 
     .attendance-floating-popover--calendar .attendance-floating-calendar-body {
-        max-height: min(430px, 58dvh);
+        max-height: min(430px, calc(58dvh / var(--ui-scale, 1)));
         overflow-y: auto;
         padding-right: var(--padding-6);
     }
@@ -2694,7 +2764,7 @@ onMounted(() => {
     min-height: var(--control-height-small);
     padding-inline: var(--padding-6);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
-    border-radius: var(--control-radius);
+    border-radius: var(--ui-radius);
     background-color: var(--surface-control);
     color: var(--attendance-main-color);
     font-size: var(--font-size-14);
@@ -2768,7 +2838,8 @@ onMounted(() => {
     .attendance__modile {
         display: flex;
         overflow: auto;
-        border-radius: var(--border-radius-30);
+        gap: 0 !important;
+        border-radius: var(--ui-radius);
         max-height: 100%;
         min-height: 0;
     }
@@ -2779,7 +2850,7 @@ onMounted(() => {
 
     .attendance__modile .dropdown__menu__iteam {
         padding: var(--padding-6);
-        border-radius: var(--border-radius-0);
+        border-radius: 0;
     }
 
     .select-header span {
@@ -2803,21 +2874,21 @@ onMounted(() => {
 
     .dropdown__menu__iteam .select-dropdown {
         max-height: 202px;
-        border-radius: var(--border-radius-20);
+        border-radius: var(--ui-radius);
         padding: var(--padding-6);
         gap: var(--gap-6);
     }
 
     .dropdown__menu__iteam .select-component {
         background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
         color: var(--interactive-color);
         box-shadow: 0 0 0 2px var(--main-color) inset !important;
     }
 
     .dropdown__menu__iteam .input {
         background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
         color: var(--blue__white);
         box-shadow: 0 0 0 2px var(--main-color) inset;
         font-size: var(--font-size-15);
@@ -2827,7 +2898,7 @@ onMounted(() => {
 
     .dropdown__menu__iteam .input:focus,
     .dropdown__menu__iteam .input:hover {
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
         box-shadow: 0 0 0 2px var(--blue__white) inset;
     }
 

@@ -4,6 +4,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
+import { getUiScale } from '@/shared/lib/uiScale.js'
 
 const props = defineProps({
     month: {
@@ -93,16 +94,21 @@ const showMonthTooltip = (monthIndex, event) => {
         tooltip.value.visible = true
         tooltip.value.isMonth = true
         tooltip.value.events = matchingEvents
-        let x = event.pageX + 15
-        let y = event.pageY + 15
+        const zoom = getUiScale()
+        const pageX = event.pageX / zoom
+        const pageY = event.pageY / zoom
+        const viewportWidth = window.innerWidth / zoom
+        const viewportHeight = window.innerHeight / zoom
+        let x = pageX + 15
+        let y = pageY + 15
 
-        if (x + 300 > window.innerWidth) {
-            x = event.pageX - 315
+        if (x + 300 > viewportWidth) {
+            x = pageX - 315
         }
 
         const estimatedHeight = Math.min(matchingEvents.length * 40, 300)
-        if (y + estimatedHeight > window.innerHeight + window.scrollY) {
-            y = event.pageY - estimatedHeight - 15
+        if (y + estimatedHeight > viewportHeight + window.scrollY / zoom) {
+            y = pageY - estimatedHeight - 15
         }
 
         tooltip.value.x = x
@@ -128,6 +134,8 @@ const resetSelection = () => {
     currentDate.value = new Date()
     emit('reset-dates', [])
 }
+
+defineExpose({ resetSelection })
 
 const selectDate = (dateObj) => {
     if (startSelectionDate.value && endSelectionDate.value) {
@@ -321,18 +329,23 @@ const showTooltip = (dateObj, event) => {
         tooltip.value.isMonth = false
         tooltip.value.events = matchingEvents
         // Базовое позиционирование
-        let x = event.pageX + 15
-        let y = event.pageY + 15
+        const zoom = getUiScale()
+        const pageX = event.pageX / zoom
+        const pageY = event.pageY / zoom
+        const viewportWidth = window.innerWidth / zoom
+        const viewportHeight = window.innerHeight / zoom
+        let x = pageX + 15
+        let y = pageY + 15
 
         // Защита от вылета за правый край
-        if (x + 300 > window.innerWidth) {
-            x = event.pageX - 315
+        if (x + 300 > viewportWidth) {
+            x = pageX - 315
         }
 
         // Защита от вылета за нижний край (примерная высота)
         const estimatedHeight = Math.min(matchingEvents.length * 40, 300)
-        if (y + estimatedHeight > window.innerHeight + window.scrollY) {
-            y = event.pageY - estimatedHeight - 15
+        if (y + estimatedHeight > viewportHeight + window.scrollY / zoom) {
+            y = pageY - estimatedHeight - 15
         }
 
         tooltip.value.x = x
@@ -348,8 +361,9 @@ const hideTooltip = () => {
 
 const moveTooltip = (event) => {
     if (tooltip.value.visible) {
-        tooltip.value.x = event.pageX + 10
-        tooltip.value.y = event.pageY + 10
+        const zoom = getUiScale()
+        tooltip.value.x = event.pageX / zoom + 10
+        tooltip.value.y = event.pageY / zoom + 10
     }
 }
 
@@ -554,7 +568,7 @@ onMounted(() => {
     color: var(--white);
     padding: var(--padding-12) var(--padding-24);
     font-size: 14px;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     z-index: 1000;
     pointer-events: none;
     white-space: nowrap;
@@ -570,7 +584,7 @@ onMounted(() => {
     top: 50%;
     transform: translate(-50%, -50%);
     z-index: 99;
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     box-shadow: 0 0 0 2px var(--white);
     pointer-events: none;
 }
@@ -621,7 +635,7 @@ onMounted(() => {
 
 .datepicker {
     user-select: none;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     display: flex;
     flex-direction: column;
     background-color: var(--interactive-color);
@@ -669,7 +683,7 @@ onMounted(() => {
 
 .datepicker :deep(.day .day__cell) {
     box-shadow: none;
-    border-radius: var(--border-radius-30);
+    border-radius: var(--ui-radius);
     transition:
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
         box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
@@ -722,7 +736,7 @@ onMounted(() => {
 
 .datepicker :deep(.day.selected .day__cell) {
     background-color: var(--calendar-range-bg, var(--white-mutted-25));
-    border-radius: var(--border-radius-0);
+    border-radius: 0;
     box-shadow:
         0 2px 0 0 var(--white) inset,
         0 -2px 0 0 var(--white) inset;
@@ -730,14 +744,14 @@ onMounted(() => {
 
 .datepicker :deep(.day.selected.is-row-intermediate .day__cell),
 .datepicker :deep(.day.selected.intermediate:not(.is-row-start):not(.is-row-end) .day__cell) {
-    border-radius: var(--border-radius-0) !important;
+    border-radius: 0 !important;
     box-shadow:
         0 2px 0 0 var(--white) inset,
         0 -2px 0 0 var(--white) inset !important;
 }
 
 .datepicker :deep(.day.selected.is-row-start:not(.is-row-end) .day__cell) {
-    border-radius: var(--border-up-left-bottom-rigth-radius-30) !important;
+    border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
     box-shadow:
         2px 0 0 0 var(--white) inset,
         0 2px 0 0 var(--white) inset,
@@ -745,7 +759,7 @@ onMounted(() => {
 }
 
 .datepicker :deep(.day.selected.is-row-end:not(.is-row-start) .day__cell) {
-    border-radius: var(--border-up-left-bottom-left-radius-30) !important;
+    border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
     box-shadow:
         -2px 0 0 0 var(--white) inset,
         0 2px 0 0 var(--white) inset,
@@ -754,13 +768,13 @@ onMounted(() => {
 
 .datepicker :deep(.day.selected.is-row-start.is-row-end .day__cell),
 .datepicker :deep(.day.selected.range-start.range-end .day__cell) {
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     box-shadow: 0 0 0 2px var(--white) inset !important;
 }
 
 .datepicker :deep(.day.today:not(.selected) .day__cell) {
     background-color: var(--red) !important;
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     box-shadow: 0 0 0 2px var(--white);
     color: var(--white) !important;
 }
@@ -772,7 +786,7 @@ onMounted(() => {
 
 .datepicker :deep(.day.today.selected.is-row-start:not(.is-row-end) .day__cell) {
     background-color: var(--red) !important;
-    border-radius: var(--border-up-left-bottom-rigth-radius-30) !important;
+    border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
     box-shadow:
         2px 0 0 0 var(--white) inset,
         0 2px 0 0 var(--white) inset,
@@ -781,7 +795,7 @@ onMounted(() => {
 
 .datepicker :deep(.day.today.selected.is-row-end:not(.is-row-start) .day__cell) {
     background-color: var(--red) !important;
-    border-radius: var(--border-up-left-bottom-left-radius-30) !important;
+    border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
     box-shadow:
         -2px 0 0 0 var(--white) inset,
         0 2px 0 0 var(--white) inset,
@@ -791,14 +805,14 @@ onMounted(() => {
 .datepicker :deep(.day.today.selected.is-row-start.is-row-end .day__cell),
 .datepicker :deep(.day.today.selected.range-start.range-end .day__cell) {
     background-color: var(--red) !important;
-    border-radius: var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) !important;
     box-shadow: 0 0 0 2px var(--white) inset !important;
 }
 
 .datepicker :deep(.day.today.selected.is-row-intermediate .day__cell),
 .datepicker :deep(.day.today.selected.intermediate:not(.is-row-start):not(.is-row-end) .day__cell) {
     background-color: var(--red) !important;
-    border-radius: var(--border-radius-0) !important;
+    border-radius: 0 !important;
     box-shadow:
         0 2px 0 0 var(--white) inset,
         0 -2px 0 0 var(--white) inset !important;
@@ -817,13 +831,13 @@ onMounted(() => {
 
     :deep(.has-event)::after {
         width: 100%;
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
     }
 
     .datepicker :deep(.day),
     .datepicker :deep(.day .day__cell) {
         width: 100%;
-        border-radius: var(--border-radius-30);
+        border-radius: var(--ui-radius);
     }
 }
 
@@ -839,7 +853,7 @@ onMounted(() => {
     .datepicker {
         padding: var(--padding-12);
         gap: var(--gap-12);
-        border-radius: var(--border-radius-12);
+        border-radius: var(--ui-radius);
     }
 
     .calendar-picker-panel {
@@ -886,18 +900,6 @@ onMounted(() => {
         font-size: 12px;
     }
 
-    .months-grid,
-    .years-grid {
-        gap: var(--gap-6);
-        padding: var(--padding-6) 0;
-    }
-
-    .month-cell,
-    .year-cell {
-        height: 40px;
-        font-size: 14px;
-        border-radius: var(--border-radius-12);
-    }
 }
 
 @media (max-width: 420px) {
@@ -955,47 +957,6 @@ onMounted(() => {
     }
 }
 
-.months-grid,
-.years-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--gap-12);
-    padding: var(--padding-12) 0;
-}
-
-.month-cell,
-.year-cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 60px;
-    background: var(--main-color-mutted-7);
-    border-radius: var(--border-radius-20);
-    color: var(--white);
-    font-size: 16px;
-    cursor: pointer;
-    transition: all var(--app-transition-speed) var(--motion-ease-spring);
-    position: relative;
-    user-select: none;
-}
-
-.month-cell:hover,
-.year-cell:hover {
-    background: var(--main-color);
-    box-shadow: 0 0 0 2px var(--white);
-}
-
-.month-cell.active,
-.year-cell.active {
-    background-color: var(--red);
-    box-shadow: 0 0 0 2px var(--white);
-}
-
-.month-cell.current,
-.year-cell.current {
-    box-shadow: 0 0 0 2px var(--white) inset;
-}
-
 /* Calendar header: inset like the calendar grid, segmented buttons with smooth width animation */
 .datepicker :deep(.calendar-picker-panel) {
     gap: var(--gap-12);
@@ -1025,7 +986,7 @@ onMounted(() => {
     min-width: 0 !important;
     height: 46px !important;
     min-height: 46px !important;
-    padding: 0 6px !important;
+    padding: 0 var(--padding-6) !important;
     border-radius: 0 !important;
     background: var(--white-mutted-2) !important;
     color: var(--white) !important;
@@ -1049,7 +1010,7 @@ onMounted(() => {
 .datepicker :deep(.calendar-picker-panel > .header .month-btn) {
     flex: 1.85 1 0 !important;
     margin-left: 0 !important;
-    border-radius: var(--border-radius-30) 0 0 var(--border-radius-30) !important;
+    border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
 }
 
 .datepicker :deep(.calendar-picker-panel > .header .year-btn) {
@@ -1066,7 +1027,7 @@ onMounted(() => {
     flex: 1.15 1 0 !important;
     width: auto !important;
     height: 46px !important;
-    border-radius: 0 var(--border-radius-30) var(--border-radius-30) 0 !important;
+    border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
 }
 
 .datepicker :deep(.calendar-picker-panel > .header .reset__button) {
@@ -1093,7 +1054,7 @@ onMounted(() => {
 .datepicker :deep(.calendar-picker-panel > .header .reset__button--visible) {
     flex: 0.85 1 0 !important;
     margin-left: 4px !important;
-    padding: 0 6px !important;
+    padding: 0 var(--padding-6) !important;
     opacity: 1 !important;
     visibility: visible;
     pointer-events: auto;
@@ -1131,7 +1092,7 @@ onMounted(() => {
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%) scale(0.6);
-    border-radius: var(--border-radius-100);
+    border-radius: 100%;
     background: var(--white-mutted-2);
     opacity: 0;
     pointer-events: none;
@@ -1171,7 +1132,7 @@ onMounted(() => {
     .datepicker :deep(.calendar-picker-panel > .header button) {
         height: 38px !important;
         min-height: 38px !important;
-        padding: 0 4px !important;
+        padding: 0 var(--padding-4) !important;
         font-size: 14px !important;
     }
 
@@ -1182,15 +1143,15 @@ onMounted(() => {
     }
 
     .datepicker :deep(.calendar-picker-panel > .header .month-btn) {
-        border-radius: var(--border-radius-12) 0 0 var(--border-radius-12) !important;
+        border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
     }
 
     .datepicker :deep(.calendar-picker-panel > .header .next__btn) {
-        border-radius: 0 var(--border-radius-12) var(--border-radius-12) 0 !important;
+        border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
     }
 
     .datepicker :deep(.calendar-picker-panel > .header .reset__button--visible) {
-        padding: 0 4px !important;
+        padding: 0 var(--padding-4) !important;
     }
 }
 </style>

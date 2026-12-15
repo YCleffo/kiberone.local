@@ -5,7 +5,7 @@ import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
-import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 
 const router = useRouter()
@@ -149,9 +149,10 @@ const cancelTotp = () => {
         @submit="handleLogin"
     >
         <template v-if="!totpStep">
-            <BubbleTabs
+            <AppTabs
                 v-model="loginRole"
-                :options="roleOptions"
+                :items="roleOptions"
+                variant="pills"
                 class="login-role-tabs"
                 aria-label="Тип аккаунта"
                 :disabled="isSubmitting"
@@ -245,13 +246,19 @@ const cancelTotp = () => {
 </template>
 
 <style scoped>
-.login-role-tabs :deep(.app-tab-item) {
+.login-role-tabs {
+    display: flex;
+    width: 100%;
+}
+
+.login-role-tabs :deep(.app-tabs__item) {
+    flex: 1;
     padding-inline: var(--padding-6);
     letter-spacing: 0;
 }
 
 @media (max-width: 420px) {
-    .login-role-tabs :deep(.app-tab-item) {
+    .login-role-tabs :deep(.app-tabs__item) {
         font-size: var(--font-size-11);
     }
 }

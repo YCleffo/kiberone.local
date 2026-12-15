@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
 .temp-password-modal__credentials {
     width: 100%;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     box-shadow: inset 0 0 0 1px var(--border-control);
 }
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
 .temp-password-modal__warning {
     width: 100%;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--status-warning-soft);
     color: var(--status-warning-text);
     font-size: var(--font-size-14);
@@ -222,13 +222,13 @@ onBeforeUnmount(() => {
 .temp-password-modal__qr {
     width: 100%;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
 }
 
 .temp-password-modal__qr-frame {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--border-control);
 }

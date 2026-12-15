@@ -1,5 +1,6 @@
 <script setup>
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 defineProps({
     dates: {
@@ -56,7 +57,7 @@ const dayTooltipText = (dateObj) => {
             :text="dayTooltip ? dayTooltipText(dateObj) : ''"
             size="sm"
         >
-            <button
+            <AppButton
                 type="button"
                 @click="$emit('select', dateObj, index)"
                 @mouseenter="$emit('mouseenter', dateObj, $event)"
@@ -81,7 +82,7 @@ const dayTooltipText = (dateObj) => {
                         </slot>
                     </span>
                 </span>
-            </button>
+            </AppButton>
         </AppTooltip>
     </div>
 </template>

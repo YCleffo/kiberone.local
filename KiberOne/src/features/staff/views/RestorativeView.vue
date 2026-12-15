@@ -19,6 +19,7 @@ import { usePagedData } from '@/shared/lib/composables/usePagination.js'
 import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const attendanceValues = ref({})
 const sortColumn = ref(null)
@@ -317,9 +318,9 @@ onMounted(async () => {
                             placeholder="Поиск по фамилии, имени или группе"
                             class="mobile__vertical__gap__540"
                         />
-                        <form
+                        <AppForm
                             v-if="!isRestorativeLoading && mergedAttendance.length > 0"
-                            @submit.prevent="confirmSubmitRestorative"
+                            @submit="confirmSubmitRestorative"
                             class="f fdc g24 table__attendance__form"
                         >
                             <AppDataTable
@@ -443,7 +444,7 @@ onMounted(async () => {
                                 v-model:current-page="currentPage"
                                 :total-pages="totalPages"
                             />
-                        </form>
+                        </AppForm>
                         <AppEmptyState
                             v-else-if="!isRestorativeLoading"
                             icon="calendar"

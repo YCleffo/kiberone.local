@@ -97,4 +97,83 @@ describe('modalStore', () => {
         store.toggleDatepicker()
         expect(store.isDatepickerOpen).toBe(false)
     })
+
+    it('applies global border radius independently', () => {
+        const store = useModalStore()
+        store.syncWithDatabase = vi.fn().mockResolvedValue()
+        const root = document.documentElement
+
+        expect(store.uiRadius).toBe(12)
+
+        store.applyUiShapeSettings()
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('12px')
+
+        store.setUiRadius(20)
+        expect(store.uiRadius).toBe(20)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('20px')
+        expect(JSON.parse(localStorage.getItem('uiRadius'))).toBe(20)
+        expect(store.syncWithDatabase).toHaveBeenCalledTimes(1)
+
+        store.setUiRadius(999)
+        expect(store.uiRadius).toBe(24)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('24px')
+
+        store.loadSettingsFromObject({ uiRadius: 18 })
+        expect(store.uiRadius).toBe(18)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('18px')
+
+        localStorage.setItem('uiRadius', JSON.stringify(8))
+        store.loadStateFromLocalStorage()
+        expect(store.uiRadius).toBe(8)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('8px')
+    })
+
+    it('migrates legacy uiShapeScale to uiRadius', () => {
+        const store = useModalStore()
+        const root = document.documentElement
+        localStorage.removeItem('uiRadius')
+        localStorage.setItem('uiShapeScale', JSON.stringify(150))
+
+        store.loadStateFromLocalStorage()
+        expect(store.uiRadius).toBe(18)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('18px')
+
+        store.loadSettingsFromObject({ uiShapeScale: 50 })
+        expect(store.uiRadius).toBe(6)
+        expect(root.style.getPropertyValue('--ui-radius')).toBe('6px')
+    })
+
+    it('applies global interface scale with clamping and persistence', () => {
+        const store = useModalStore()
+        store.syncWithDatabase = vi.fn().mockResolvedValue()
+        const root = document.documentElement
+
+        expect(store.uiScale).toBe(100)
+
+        store.applyUiShapeSettings()
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('1')
+
+        store.setUiScale(110)
+        expect(store.uiScale).toBe(110)
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('1.1')
+        expect(JSON.parse(localStorage.getItem('uiScale'))).toBe(110)
+        expect(store.syncWithDatabase).toHaveBeenCalledTimes(1)
+
+        store.setUiScale(999)
+        expect(store.uiScale).toBe(125)
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('1.25')
+
+        store.setUiScale(10)
+        expect(store.uiScale).toBe(75)
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('0.75')
+
+        store.loadSettingsFromObject({ uiScale: 85 })
+        expect(store.uiScale).toBe(85)
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('0.85')
+
+        localStorage.setItem('uiScale', JSON.stringify(120))
+        store.loadStateFromLocalStorage()
+        expect(store.uiScale).toBe(120)
+        expect(root.style.getPropertyValue('--ui-scale')).toBe('1.2')
+    })
 })

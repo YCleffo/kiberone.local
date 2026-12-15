@@ -10,6 +10,7 @@ import {
 } from '@/shared/media/useFileItems.js'
 import { calculateSingleVisualBox } from '@/features/chat/composables/useMessageMediaLayout.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import MessageMediaTile from './MessageMediaTile.vue'
 
 defineProps({
@@ -171,28 +172,13 @@ function getMessageReferenceText(reference) {
             ]"
         >
             <div class="checkbox__input">
-                <input
-                    type="checkbox"
+                <AppCheckbox
                     :id="'checkbox-' + message.id"
                     :name="'chat_message_selected_' + message.id"
-                    :checked="message.isSelected"
-                    @change="chatStore.toggleSelection(message.id)"
+                    :model-value="Boolean(message.isSelected)"
                     aria-label="Выбрать сообщение"
-                    hidden
+                    @update:model-value="chatStore.toggleSelection(message.id)"
                 />
-                <label :for="'checkbox-' + message.id" class="checkbox__stock">
-                    <div class="checkbox checkbox__inactive relative f faic fjcc">
-                        <AppIcon name="square-checkbox" />
-                        <AppIcon
-                            :class="[
-                                'checkbox',
-                                'checkbox__active',
-                                message.isSelected ? 'active' : ''
-                            ]"
-                            name="check-circle"
-                        />
-                    </div>
-                </label>
             </div>
             <template>
                 <AppButton

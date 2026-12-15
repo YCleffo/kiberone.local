@@ -2,11 +2,24 @@ const isBrowser = typeof window !== 'undefined'
 const isProduction = import.meta.env.PROD && !import.meta.env.DEV
 const shouldShowDebug = import.meta.env.DEV
 
+const readRootToken = (token, fallback) => {
+    if (!isBrowser || typeof window.getComputedStyle !== 'function') return fallback
+    return window.getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback
+}
+
 const palette = {
     brand: 'color:#ffde3b;font-size:18px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 0 #121212;',
     dark: 'color:#111827;font-size:18px;font-weight:900;',
-    title: 'color:#ffde3b;background:#111827;padding:4px 8px;border-radius:8px;font-weight:900;',
-    badge: 'color:#111827;background:#ffde3b;padding:3px 7px;border-radius:999px;font-weight:900;',
+    get title() {
+        const radius = readRootToken('--ui-radius', '12px')
+        const padding = `${readRootToken('--padding-4', '4px')} ${readRootToken('--padding-8', '8px')}`
+        return `color:#ffde3b;background:#111827;padding:${padding};border-radius:${radius};font-weight:900;`
+    },
+    get badge() {
+        const padding = `${readRootToken('--padding-3', '3px')} ${readRootToken('--padding-7', '7px')}`
+        const radius = readRootToken('--ui-pill-radius', '9999px')
+        return `color:#111827;background:#ffde3b;padding:${padding};border-radius:${radius};font-weight:900;`
+    },
     text: 'color:#d7e0ff;font-weight:600;',
     muted: 'color:#94a3b8;',
     info: 'color:#38bdf8;font-weight:800;',

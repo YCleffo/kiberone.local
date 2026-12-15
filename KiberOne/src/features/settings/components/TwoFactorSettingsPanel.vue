@@ -4,6 +4,7 @@ import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const qrModules = import.meta.glob('../../../shared/ui/system/AppQrCode.vue')
 const qrComponent = shallowRef(null)
@@ -323,7 +324,7 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <form class="two-factor-form f fdc g12" @submit.prevent="confirmSetup">
+                <AppForm class="two-factor-form f fdc g12" @submit="confirmSetup">
                     <h4 class="two-factor-step-title">Шаг 2. Подтвердите код</h4>
                     <AppInput
                         id="two-factor-confirm-code"
@@ -357,7 +358,7 @@ onMounted(() => {
                             Отмена
                         </AppButton>
                     </div>
-                </form>
+                </AppForm>
             </div>
 
             <div
@@ -398,7 +399,7 @@ onMounted(() => {
                         Отключить 2FA
                     </AppButton>
                 </div>
-                <form v-else class="two-factor-form f fdc g12" @submit.prevent="disableTwoFactor">
+                <AppForm v-else class="two-factor-form f fdc g12" @submit="disableTwoFactor">
                     <AppInput
                         id="two-factor-disable-code"
                         v-model="disableCode"
@@ -440,7 +441,7 @@ onMounted(() => {
                             Отмена
                         </AppButton>
                     </div>
-                </form>
+                </AppForm>
             </div>
         </template>
     </section>
@@ -448,8 +449,8 @@ onMounted(() => {
 
 <style scoped>
 .two-factor-panel {
-    padding: 12px 14px;
-    border-radius: var(--border-radius-24);
+    padding: var(--padding-12) var(--padding-14);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
@@ -478,8 +479,8 @@ onMounted(() => {
 }
 
 .two-factor-alert {
-    padding: 10px 12px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-10) var(--padding-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-raised);
     color: var(--blue__white);
     font-size: 11.5px;
@@ -501,7 +502,7 @@ onMounted(() => {
 
 .two-factor-qr {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
@@ -509,7 +510,7 @@ onMounted(() => {
 .two-factor-qr-image {
     width: 200px;
     height: 200px;
-    border-radius: var(--border-radius-12);
+    border-radius: var(--ui-radius);
     background: var(--white);
     object-fit: contain;
 }
@@ -522,8 +523,8 @@ onMounted(() => {
 }
 
 .two-factor-code {
-    padding: 6px 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-6) var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     color: var(--blue__white);
     font-family: monospace;
@@ -542,8 +543,8 @@ onMounted(() => {
 }
 
 .two-factor-recovery-code {
-    padding: 6px 10px;
-    border-radius: var(--border-radius-12);
+    padding: var(--padding-6) var(--padding-10);
+    border-radius: var(--ui-radius);
     background: var(--surface-control);
     color: var(--blue__white);
     font-family: monospace;

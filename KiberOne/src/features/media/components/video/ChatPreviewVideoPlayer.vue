@@ -608,16 +608,16 @@ onBeforeUnmount(() => {
     --cpv-accent: var(--main-color);
     --cpv-accent-soft: var(--main-color-mutted-1);
     --cpv-stage: var(--black-solid);
-    --cpv-radius: var(--border-radius-30, 30px);
+    --cpv-radius: var(--ui-radius);
     position: relative;
-    width: min(92vw, 1280px);
-    height: min(82dvh, 820px);
-    min-height: min(420px, 70dvh);
+    width: min(calc(92vw / var(--ui-scale, 1)), 1280px);
+    height: min(calc(82dvh / var(--ui-scale, 1)), 820px);
+    min-height: min(420px, calc(70dvh / var(--ui-scale, 1)));
     overflow: hidden;
     display: block;
     background: var(--cpv-bg);
     color: var(--cpv-text);
-    border-radius: var(--cpv-radius);
+    border-radius: var(--ui-radius);
     box-shadow:
         0 24px 80px var(--black-mutted-4),
         0 0 0 2px var(--main-color-mutted-1) inset;
@@ -635,22 +635,22 @@ onBeforeUnmount(() => {
     right: 24px;
     bottom: 24px;
     z-index: 2147483200;
-    width: min(430px, 90vw);
-    height: min(310px, 72dvh);
+    width: min(430px, calc(90vw / var(--ui-scale, 1)));
+    height: min(310px, calc(72dvh / var(--ui-scale, 1)));
     min-height: 248px;
     overflow: visible;
     background: var(--transparent);
-    border-radius: var(--border-radius-24, 24px);
+    border-radius: var(--ui-radius);
     pointer-events: auto;
     box-shadow: none;
 }
 
 .chat-video-player:fullscreen,
 .chat-video-player:-webkit-full-screen {
-    width: 100vw;
-    height: 100dvh;
-    min-height: 100dvh;
-    border-radius: var(--border-radius-0);
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+    min-height: calc(100dvh / var(--ui-scale, 1));
+    border-radius: 0;
 }
 
 .chat-video-player__stage {
@@ -709,7 +709,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--border-radius-50, 50%);
+    border-radius: 100%;
     background: var(--cpv-bg);
     color: var(--cpv-accent);
     cursor: pointer;
@@ -742,7 +742,7 @@ onBeforeUnmount(() => {
     bottom: 18px;
     z-index: 5;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-24, 24px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--cpv-text);
     box-shadow:
@@ -769,7 +769,7 @@ onBeforeUnmount(() => {
     right: 10px;
     bottom: 10px;
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--ui-radius);
 }
 
 .chat-video-player__caption {
@@ -863,7 +863,7 @@ onBeforeUnmount(() => {
     z-index: 2147483200;
     min-width: 44px;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     font-size: 11px;
@@ -883,7 +883,7 @@ onBeforeUnmount(() => {
     height: 75px;
     margin-bottom: 6px;
     object-fit: cover;
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--transparent__gray);
     box-shadow: 0 10px 24px var(--black-mutted-3);
 }
@@ -893,7 +893,7 @@ onBeforeUnmount(() => {
     height: 4px;
     display: inline-block;
     margin: 0 2px;
-    border-radius: var(--border-radius-50, 50%);
+    border-radius: 100%;
     background: currentColor;
     opacity: 0.72;
 }
@@ -954,7 +954,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--cpv-bg-soft);
     color: var(--cpv-text);
     cursor: pointer;
@@ -985,8 +985,8 @@ onBeforeUnmount(() => {
 
 .chat-video-player .tone-slider,
 .chat-video-player .tone-slider.generated-volume-inline {
-    --tone-rail-inset-x: 10px;
-    --tone-rail-inset-y: 6px;
+    --tone-rail-inset-x: var(--padding-10);
+    --tone-rail-inset-y: var(--padding-6);
     --tone-bar-gap: 1px;
     --tone-canvas-bar-width: 1.25px;
     --tone-canvas-bar-gap: 1px;
@@ -1000,11 +1000,11 @@ onBeforeUnmount(() => {
     width: 130px;
     height: 38px;
     min-width: 96px;
-    max-width: 16vw;
+    max-width: calc(16vw / var(--ui-scale, 1));
     min-height: 38px;
     flex: 0 1 130px;
     padding: var(--tone-rail-inset-y) var(--tone-rail-inset-x);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--cpv-bg-soft);
     box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset;
     cursor: pointer;
@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
     bottom: var(--tone-rail-inset-y);
     left: 0;
     width: 2px;
-    border-radius: var(--border-radius-50, 999px);
+    border-radius: 100%;
     background: var(--cpv-accent);
     box-shadow:
         0 0 0 1px var(--main-color-mutted-2),
@@ -1041,7 +1041,7 @@ onBeforeUnmount(() => {
     left: 0;
     min-width: 42px;
     padding: var(--padding-6) var(--padding-6);
-    border-radius: var(--border-radius-50, 999px);
+    border-radius: 100%;
     background: var(--surface-primary);
     color: var(--blue__white);
     font-size: 11px;
@@ -1091,7 +1091,7 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: space-between;
     gap: var(--gap-6);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--cpv-bg-soft);
     color: var(--cpv-text);
     box-shadow:
@@ -1141,7 +1141,7 @@ onBeforeUnmount(() => {
     position: fixed;
     z-index: 2147483200;
     overflow: hidden;
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--blue__white);
     box-shadow:
@@ -1166,7 +1166,7 @@ onBeforeUnmount(() => {
 .app-select-message {
     position: relative;
     padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-10, 10px);
+    border-radius: var(--ui-radius);
     color: currentColor;
     font-size: 13px;
     font-weight: 700;
@@ -1222,7 +1222,7 @@ onBeforeUnmount(() => {
 .chat-video-player.is-mini .viewer-icon-btn {
     width: 32px;
     height: 32px;
-    border-radius: var(--border-radius-10, 10px);
+    border-radius: var(--ui-radius);
 }
 
 .chat-video-player.is-mini .tone-slider.generated-volume-inline {
@@ -1233,8 +1233,7 @@ onBeforeUnmount(() => {
 
 .chat-video-player.is-mini .chat-video-player__stage {
     inset: 0 0 104px 0;
-    border-radius: var(--border-radius-24, 24px) var(--border-radius-24, 24px)
-        var(--border-radius-14, 14px) var(--border-radius-14, 14px);
+    border-radius: var(--ui-radius) var(--ui-radius) var(--ui-radius) var(--ui-radius);
     box-shadow: 0 18px 44px var(--black-mutted-4);
 }
 
@@ -1244,7 +1243,7 @@ onBeforeUnmount(() => {
     bottom: 0;
     padding: var(--padding-12);
     overflow: visible;
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow:
         0 18px 46px var(--black-mutted-3),
@@ -1274,7 +1273,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--interactive-color);
     box-shadow: 0 10px 24px var(--black-mutted-2);
@@ -1314,10 +1313,10 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1040px) {
     .chat-video-player {
-        width: 96vw;
-        height: 82dvh;
-        min-height: min(360px, 70dvh);
-        border-radius: var(--border-radius-24, 24px);
+        width: calc(96vw / var(--ui-scale, 1));
+        height: calc(82dvh / var(--ui-scale, 1));
+        min-height: min(360px, calc(70dvh / var(--ui-scale, 1)));
+        border-radius: var(--ui-radius);
     }
 
     .chat-video-player__chrome {
@@ -1325,7 +1324,7 @@ onBeforeUnmount(() => {
         right: 10px;
         bottom: 10px;
         padding: var(--padding-12);
-        border-radius: var(--border-radius-20, 20px);
+        border-radius: var(--ui-radius);
     }
 
     .chat-video-player .viewer-video-controls-row {
@@ -1335,7 +1334,7 @@ onBeforeUnmount(() => {
     .chat-video-player .viewer-icon-btn {
         width: 34px;
         height: 34px;
-        border-radius: var(--border-radius-12, 12px);
+        border-radius: var(--ui-radius);
     }
 
     .chat-video-player .tone-slider.generated-volume-inline,
@@ -1353,8 +1352,8 @@ onBeforeUnmount(() => {
 
 .chat-video-player:fullscreen .chat-video-player__video,
 .chat-video-player:-webkit-full-screen .chat-video-player__video {
-    width: 100vw;
-    height: 100dvh;
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
     object-fit: cover;
 }
 
@@ -1423,7 +1422,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     object-fit: cover;
     background: var(--black-solid);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--ui-radius);
     box-shadow: 0 12px 28px var(--black-mutted-3);
 }
 
