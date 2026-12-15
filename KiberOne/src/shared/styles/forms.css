@@ -634,13 +634,37 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     background: var(--white-mutted-2) !important;
 }
 
-#app .app-dropdown .dropdown__button:not(.date-only-trigger) {
+#app .app-dropdown .dropdown__button {
     height: 48px !important;
     min-height: 48px !important;
+    padding: 0 var(--padding-16) !important;
+    font-size: var(--font-size-15) !important;
     background: var(--interactive-color) !important;
     color: var(--white) !important;
     border-radius: var(--border-radius-24) !important;
     box-shadow: none !important;
+}
+
+#app .app-number-input .input {
+    height: 48px !important;
+    min-height: 48px !important;
+}
+
+#app .app-number-input--controlled {
+    height: 48px !important;
+    min-height: 48px !important;
+}
+
+#app .app-number-input--controlled .app-number-input__step {
+    width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    flex-basis: 48px !important;
+}
+
+#app .app-search-bar__input {
+    height: 48px !important;
+    min-height: 48px !important;
 }
 
 #app .app-dropdown .dropdown__menu {

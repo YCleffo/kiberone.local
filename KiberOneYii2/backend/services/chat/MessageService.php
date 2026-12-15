@@ -118,6 +118,67 @@ final class MessageService
         }
     }
 
+    public function updateMessage(array $data, int $actor_chat_user_id): array
+    {
+        if ($actor_chat_user_id <= 0) {
+            return $this->fail('Не авторизован', 401);
+        }
+        $messageId = (int)($data['message_id'] ?? $data['id'] ?? 0);
+        if ($messageId <= 0) {
+            return $this->fail('Недостаточно данных');
+        }
+        $text = $data['encrypted_text'] ?? $data['content'] ?? $data['text'] ?? '';
+        $text = is_string($text) ? $text : '';
+        if (trim($text) === '') {
+            return $this->fail('Текст сообщения не может быть пустым');
+        }
+        if (mb_strlen($text, 'UTF-8') > 10000) {
+            return $this->fail('Сообщение слишком длинное', 422);
+        }
+
+        $message = Message::find()
+            ->where(['id' => $messageId])
+            ->with(['messageAttachments.mediaAsset', 'messageStatuses'])
+            ->one();
+        if (!$message instanceof Message) {
+            return $this->fail('Сообщение не найдено', 404);
+        }
+        if (!$this->hasChatAccess((int)$message->chat_id, $actor_chat_user_id)) {
+            return $this->fail('Доступ к чату запрещен.', 403);
+        }
+        if (!empty($message->deleted_at)) {
+            return $this->fail('Сообщение не найдено', 404);
+        }
+        if ((string)$message->type !== 'text') {
+            return $this->fail('Можно изменить только текстовое сообщение');
+        }
+
+        $principal = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
+        if ($message->sender_type !== null && $message->sender_principal_id !== null) {
+            if ((string)$message->sender_type !== $principal['type']
+                || (int)$message->sender_principal_id !== (int)$principal['id']) {
+                return $this->fail('Редактировать можно только собственное сообщение', 403);
+            }
+        } elseif ((int)$message->sender_id !== $actor_chat_user_id) {
+            return $this->fail('Редактировать можно только собственное сообщение', 403);
+        }
+
+        $message->encrypted_text = $text;
+        if (!$message->save(false, ['encrypted_text'])) {
+            return $this->fail('Не удалось обновить сообщение', 500);
+        }
+
+        $message = Message::find()
+            ->where(['id' => $messageId])
+            ->with(['messageAttachments.mediaAsset', 'messageStatuses'])
+            ->one() ?: $message;
+
+        return [
+            'success' => true,
+            'message' => $this->serializeMessage($message, $actor_chat_user_id),
+        ];
+    }
+
     public function hasChatAccess(int $chatId, int $chat_user_id): bool
     {
         return (new ChatParticipantService())->hasActiveParticipant($chatId, $chat_user_id);

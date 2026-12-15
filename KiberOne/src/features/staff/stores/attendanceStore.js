@@ -153,6 +153,78 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         }
     }
 
+    const deleteAttendanceRecord = async (attendanceId) => {
+        if (!attendanceId) {
+            return { success: false, message: 'Не указана запись посещаемости.' }
+        }
+        try {
+            const response = await api.delete(apiConfig.deleteAttendanceRecord(attendanceId))
+            const result = response?.data
+            if (result && result.success === false) {
+                return {
+                    success: false,
+                    message: getApiErrorMessage(response, 'Не удалось удалить запись посещаемости.'),
+                    data: result
+                }
+            }
+
+            const idStr = String(attendanceId)
+            attendance.value = attendance.value.filter(
+                (record) => String(record?.id) !== idStr
+            )
+
+            const nextRecords = {}
+            Object.entries(records.value || {}).forEach(([userId, byTrainer]) => {
+                if (!byTrainer || typeof byTrainer !== 'object') {
+                    nextRecords[userId] = byTrainer
+                    return
+                }
+                const nextByTrainer = {}
+                Object.entries(byTrainer).forEach(([trainerId, value]) => {
+                    if (Array.isArray(value)) {
+                        nextByTrainer[trainerId] = value.filter(
+                            (item) => String(item?.id) !== idStr
+                        )
+                    } else if (value && typeof value === 'object') {
+                        if (String(value.id) === idStr) return
+                        const cleaned = {}
+                        Object.entries(value).forEach(([key, item]) => {
+                            if (key === idStr) return
+                            if (
+                                item &&
+                                typeof item === 'object' &&
+                                !Array.isArray(item) &&
+                                String(item.id) === idStr
+                            ) {
+                                return
+                            }
+                            cleaned[key] = item
+                        })
+                        nextByTrainer[trainerId] = cleaned
+                    } else if (String(trainerId) !== idStr) {
+                        nextByTrainer[trainerId] = value
+                    }
+                })
+                nextRecords[userId] = nextByTrainer
+            })
+            records.value = nextRecords
+
+            return {
+                success: true,
+                message:
+                    result?.message ||
+                    result?.data?.message ||
+                    'Запись посещаемости удалена.',
+                data: result
+            }
+        } catch (error) {
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось удалить запись посещаемости.')
+            }
+        }
+    }
+
     const refreshNavigationStats = async (force = false) => {
         const userStore = useUserStore()
         if (!userStore.isAuthenticated || !userStore.user?.id) {
@@ -198,6 +270,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         loadStudentAttendance,
         submitRestorative,
         fetchRecords,
+        deleteAttendanceRecord,
         refreshNavigationStats,
         resetLocalState
     }

@@ -449,6 +449,19 @@
     transform: translateX(10px);
 }
 
+.context-menu-enter-active,
+.context-menu-leave-active {
+    transition:
+        opacity var(--motion-duration-standard) var(--motion-ease-in-out),
+        transform var(--motion-duration-standard) var(--motion-ease-in-out);
+}
+
+.context-menu-enter-from,
+.context-menu-leave-to {
+    opacity: 0;
+    transform: translateX(10px);
+}
+
 .move-scale-enter-active,
 .move-scale-leave-active {
     transition:

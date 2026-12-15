@@ -9,6 +9,11 @@ import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import {
+    useContextMenuStore,
+    normalizeContextMenuEvent,
+    isInteractiveRowClick
+} from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
 const props = defineProps({
     groupModule: {
@@ -28,6 +33,7 @@ const emit = defineEmits([
 const lessonsStore = useLessonsStore()
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
+const menuStore = useContextMenuStore()
 
 const selectedIds = ref([])
 const cancelReason = ref('')
@@ -103,6 +109,43 @@ const cancelSelected = async () => {
 const loadLessons = async (force = false) => {
     if (!props.groupModule?.id) return
     await lessonsStore.loadLessons(props.groupModule.id, force)
+}
+
+const openLessonActionsMenu = (lesson, event) => {
+    if (!lesson) return
+    const items = [
+        {
+            label: `Домашние задания (${lesson.homework_count || 0})`,
+            icon: 'homework',
+            action: () => emit('open-homeworks', lesson)
+        },
+        {
+            label: 'Изменить занятие',
+            icon: 'edit',
+            action: () => emit('edit-lesson', lesson)
+        }
+    ]
+    if (lesson.status !== 'cancelled') {
+        items.push({
+            label: 'Отменить занятие',
+            icon: 'clock-off',
+            danger: true,
+            action: () => emit('cancel-lesson', lesson)
+        })
+    }
+    items.push({
+        label: 'Удалить занятие',
+        icon: 'trash',
+        danger: true,
+        action: () => emit('delete-lesson', lesson)
+    })
+    event?.preventDefault?.()
+    menuStore.showMenu(normalizeContextMenuEvent(event), items, lesson)
+}
+
+const openLessonRowMenu = (lesson, event) => {
+    if (!event || menuStore.isVisible || isInteractiveRowClick(event)) return
+    openLessonActionsMenu(lesson, event)
 }
 
 const formatDateTime = (value) => {
@@ -227,6 +270,8 @@ defineExpose({ reload: () => loadLessons(true) })
                 v-for="lesson in lessons"
                 :key="lesson.id"
                 class="lesson-row f faic fjcsb g12 fw-w"
+                @click="openLessonRowMenu(lesson, $event)"
+                @contextmenu.prevent="openLessonActionsMenu(lesson, $event)"
             >
                 <div class="lesson-row__main f faic g12">
                     <AppCheckbox
@@ -254,34 +299,17 @@ defineExpose({ reload: () => loadLessons(true) })
                         {{ statusLabel(lesson.status) }}
                     </AppBadge>
                     <AppButton
-                        variant="outline"
-                        class="h-32 px-12 f-s-12 f faic g6"
-                        @click="emit('open-homeworks', lesson)"
+                        type="button"
+                        variant="secondary"
+                        icon-only
+                        class="row-actions-btn"
+                        title="Действия занятия"
+                        aria-label="Действия занятия"
+                        hint-u="Действия занятия"
+                        @click.stop="openLessonActionsMenu(lesson, $event)"
+                        @contextmenu.stop.prevent="openLessonActionsMenu(lesson, $event)"
                     >
-                        <AppIcon name="homework" size="14" />
-                        ДЗ ({{ lesson.homework_count || 0 }})
-                    </AppButton>
-                    <AppButton
-                        variant="outline"
-                        class="h-32 px-12 f-s-12"
-                        @click="emit('edit-lesson', lesson)"
-                    >
-                        Изменить
-                    </AppButton>
-                    <AppButton
-                        v-if="lesson.status !== 'cancelled'"
-                        variant="danger"
-                        class="h-32 px-12 f-s-12"
-                        @click="emit('cancel-lesson', lesson)"
-                    >
-                        Отменить
-                    </AppButton>
-                    <AppButton
-                        variant="danger"
-                        class="h-32 px-12 f-s-12"
-                        @click="emit('delete-lesson', lesson)"
-                    >
-                        Удалить
+                        <AppIcon name="dots-horizontal" size="20" />
                     </AppButton>
                 </div>
             </div>
@@ -367,11 +395,7 @@ defineExpose({ reload: () => loadLessons(true) })
     .lesson-row__actions {
         width: 100%;
         gap: var(--gap-6);
-    }
-
-    .lesson-row__actions .btn {
-        flex: 1 1 calc(50% - 6px);
-        white-space: normal;
+        justify-content: flex-start;
     }
 
     .lesson-bulk-bar .btn {

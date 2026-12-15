@@ -515,6 +515,15 @@ onUnmounted(() => {
                                     <AppIcon name="students" />
                                 </RouterLink>
                                 <RouterLink
+                                    v-if="isStaffAdmin"
+                                    to="/administration/parents"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Родители</span>
+                                    <AppIcon name="group" />
+                                </RouterLink>
+                                <RouterLink
                                     to="/notifications"
                                     class="nav__link f faic fjcc"
                                     @click="closeMenusBeforeNavigation"
@@ -1050,6 +1059,16 @@ onUnmounted(() => {
                         >
                             Администрирование
                             <AppIcon name="admin-panel" />
+                        </AppButton>
+                        <AppButton
+                            v-if="isStaffAdmin"
+                            to="/administration/parents"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
+                            Родители
+                            <AppIcon name="group" />
                         </AppButton>
                         <AppButton
                             v-if="isStaffAdmin"

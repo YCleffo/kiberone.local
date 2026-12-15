@@ -12,10 +12,14 @@ const props = defineProps({
     expanded: {
         type: Boolean,
         default: false
+    },
+    canManage: {
+        type: Boolean,
+        default: true
     }
 })
 
-const emit = defineEmits(['activate', 'complete', 'toggle-lessons'])
+const emit = defineEmits(['activate', 'complete', 'delete', 'toggle-lessons'])
 
 const totalLessons = computed(() =>
     Number(
@@ -154,6 +158,18 @@ const formatDate = (dateString) => {
                     @click.stop="emit('complete')"
                 >
                     Завершить модуль
+                </AppButton>
+                <AppButton
+                    v-if="canManage"
+                    type="button"
+                    variant="danger"
+                    icon-only
+                    title="Удалить модуль из группы"
+                    aria-label="Удалить модуль из группы"
+                    hint-u="Удалить модуль из группы"
+                    @click.stop="emit('delete')"
+                >
+                    <AppIcon name="trash" size="18" color="var(--white)" />
                 </AppButton>
             </div>
 

@@ -281,6 +281,10 @@ const detectFileType = (file, forcedType = null) => {
 
 const queueAndUploadFiles = async (files, forcedType = null) => {
     if (!files || files.length === 0) return
+    if (chatStore.editingMessage) {
+        errorModalStore.openErrorModal('Нельзя прикреплять файлы при редактировании сообщения')
+        return
+    }
     const chatId = currentChat.value?.id
     if (!chatId) {
         errorModalStore.openErrorModal('Чат не выбран')
@@ -393,6 +397,46 @@ const retryUpload = async (id) => {
 
 // Fire-and-forget: сообщение сразу появляется в чате, файлы грузятся уже в пузыре сообщения
 const sendMessage = async () => {
+    if (chatStore.editingMessage) {
+        const rawEditId = chatStore.editingMessage.id || chatStore.editingMessage.serverId
+        const editId =
+            typeof rawEditId === 'string' && rawEditId.startsWith('server-')
+                ? Number(rawEditId.slice(7))
+                : rawEditId
+        if (!editId) {
+            errorModalStore.openErrorModal('Не удалось определить сообщение для редактирования')
+            return
+        }
+        const trimmedText = message.value.trim()
+        if (!trimmedText) {
+            errorModalStore.openErrorModal('Текст сообщения не может быть пустым')
+            return
+        }
+        if (attachments.value.length > 0) {
+            errorModalStore.openErrorModal(
+                'Нельзя прикреплять файлы при редактировании сообщения'
+            )
+            return
+        }
+
+        const editResult = await chatStore.updateMessageApiAndEmit(editId, trimmedText)
+        if (!editResult?.success) {
+            errorModalStore.openErrorModal(
+                editResult?.message || 'Не удалось обновить сообщение'
+            )
+            return
+        }
+
+        chatStore.clearEditingMessage()
+        message.value = ''
+        nextTick(() => {
+            editorRef.value?.clear()
+            editorRef.value?.keepFocus()
+        })
+        emit('layout-change')
+        return
+    }
+
     if (!message.value.trim() && attachments.value.length === 0) return
 
     const hasError = attachments.value.some((a) => a.status === 'error')

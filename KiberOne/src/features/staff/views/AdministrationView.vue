@@ -9,6 +9,7 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
+import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
@@ -22,6 +23,11 @@ import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
 import { getRoleLabel, isAdminRole, roleMapToDb } from '@/features/auth/lib/roleLabels.js'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
+import {
+    useContextMenuStore,
+    normalizeContextMenuEvent,
+    isInteractiveRowClick
+} from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
 const groupsStore = useGroupsStore()
 const modalStore = useModalStore()
@@ -30,6 +36,7 @@ const userStore = useUserStore()
 const successModalStore = useSuccessModalStore()
 const errorModalStore = useErrorModalStore()
 const { getAvatarUrl } = useAvatarUrl()
+const menuStore = useContextMenuStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -41,7 +48,7 @@ const staffColumns = [
     { key: 'role', label: 'Роль', width: 'minmax(140px, 0.75fr)', sortable: true },
     { key: 'groups', label: 'Группы', width: 'minmax(190px, 1.15fr)', sortable: true },
     { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.85fr)', sortable: true },
-    { key: 'actions', label: 'Действия', width: 'minmax(116px, 0.6fr)', align: 'center' }
+    { key: 'actions', label: '', width: '64px', align: 'center' }
 ]
 
 const staffTableColumns = staffColumns.map((column) => column.width).join(' ')
@@ -346,6 +353,9 @@ const canManageStaff = (user) =>
     (currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role)) && !user?.isSuperAdmin
 const canDeleteStaff = (user) =>
     canManageStaff(user) && Number(user?.id) !== Number(userStore.user?.id)
+const canCreateStaff = computed(() =>
+    Boolean(currentUserIsSuperAdmin.value || isAdminRole(userStore.user?.role))
+)
 
 const openStaffProfile = (user) => {
     if (!user?.id) return
@@ -358,6 +368,11 @@ const openEditModal = (user) => {
         return
     }
     modalStore.openModal('Редактирование сотрудника', StaffForm, { user, onSave: loadStaff })
+}
+
+const openCreateStaffModal = () => {
+    if (!canCreateStaff.value) return
+    modalStore.openModal('Добавить сотрудника', StaffForm, { mode: 'create', onSave: loadStaff })
 }
 
 const confirmDeleteStaff = async (user) => {
@@ -392,6 +407,91 @@ const executeDeleteStaff = async (user) => {
             error.response?.data?.message || 'Ошибка при удалении сотрудника.'
         )
     }
+}
+
+const executeResetStaffPassword = async (user) => {
+    try {
+        const response = await api.post(apiConfig.resetStaffPassword, { id: user.id })
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success) {
+            const tempPassword = payload.tempPassword || responseData.tempPassword
+            if (!tempPassword) {
+                errorModalStore.openErrorModal('Не удалось сбросить пароль.')
+                return
+            }
+            successModalStore.opensuccessModal(
+                'Пароль сброшен',
+                'Новый временный пароль сгенерирован.'
+            )
+            modalStore.openModal('Новый пароль', ShowPasswordModal, {
+                generatedPassword: tempPassword
+            })
+            return
+        }
+        errorModalStore.openErrorModal(
+            responseData?.error?.message || responseData?.message || 'Не удалось сбросить пароль.'
+        )
+    } catch (error) {
+        schoolConsole.error('Ошибка при сбросе пароля', error)
+        errorModalStore.openErrorModal(
+            error?._normalizedMessage ||
+                error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
+                'Ошибка при сбросе пароля.'
+        )
+    }
+}
+
+const openStaffActionsMenu = (user, event) => {
+    if (!user) return
+    const items = []
+    if (canManageStaff(user)) {
+        items.push({
+            label: 'Редактировать',
+            icon: 'edit',
+            action: () => openEditModal(user)
+        })
+        items.push({
+            label: 'Выдать временный пароль',
+            icon: 'reset-icon',
+            action: () => confirmResetPassword(user)
+        })
+    }
+    if (canDeleteStaff(user)) {
+        items.push({
+            label: 'Удалить',
+            icon: 'trash',
+            danger: true,
+            action: () => confirmDeleteStaff(user)
+        })
+    }
+    if (items.length === 0) return
+    event?.preventDefault?.()
+    menuStore.showMenu(normalizeContextMenuEvent(event), items, user)
+}
+
+const openStaffRowMenu = (user, rowIndex, event) => {
+    if (!event || menuStore.isVisible || isInteractiveRowClick(event)) return
+    openStaffActionsMenu(user, event)
+}
+
+const confirmResetPassword = async (user) => {
+    if (!user) return
+    if (!canManageStaff(user)) {
+        errorModalStore.openErrorModal('Недостаточно прав для сброса пароля этого сотрудника.')
+        return
+    }
+    const fullName = getUserFullName(user)
+    await confirmAction({
+        message: `Вы действительно хотите сбросить пароль для сотрудника ${fullName}? Все его текущие авторизованные сессии будут немедленно принудительно завершены.`,
+        action: async () => {
+            await executeResetStaffPassword(user)
+        }
+    })
 }
 
 const resetFilters = () => {
@@ -500,6 +600,14 @@ onBeforeUnmount(() => {
                     <AppIcon name="students" size="18" />
                     <span>Массовые операции</span>
                 </AppButton>
+                <AppButton
+                    to="/administration/parents"
+                    variant="secondary"
+                    class="h-44 px-24 f faic g6"
+                >
+                    <AppIcon name="group" size="18" />
+                    <span>Родители</span>
+                </AppButton>
             </nav>
         </header>
 
@@ -527,6 +635,18 @@ onBeforeUnmount(() => {
                         <strong>{{ getRoleCount(option.value) }}</strong>
                     </AppButton>
                 </div>
+                <AppButton
+                    v-if="canCreateStaff"
+                    type="button"
+                    variant="primary"
+                    class="h-44 px-24 f faic g6 admin-create-btn"
+                    title="Добавить сотрудника"
+                    aria-label="Добавить сотрудника"
+                    @click="openCreateStaffModal"
+                >
+                    <AppIcon name="user-add" size="18" color="var(--white)" />
+                    <span>Добавить сотрудника</span>
+                </AppButton>
             </section>
 
             <div class="admin-table-wrap">
@@ -542,6 +662,8 @@ onBeforeUnmount(() => {
                     empty-title="Сотрудники не найдены"
                     empty-description="Попробуйте изменить параметры поиска или сбросить фильтры"
                     @header-click="onStaffHeaderClick"
+                    @row-click="openStaffRowMenu"
+                    @row-contextmenu="openStaffActionsMenu"
                 >
                     <template #header="{ column }">
                         <span>{{ column.label }}</span>
@@ -605,35 +727,28 @@ onBeforeUnmount(() => {
                         <span v-else class="admin-muted">{{ formatStaffLastVisit(row) }}</span>
                     </template>
                     <template #cell-actions="{ row }">
-                        <div class="admin-actions f faic fjcc g6">
-                            <template v-if="canManageStaff(row)">
-                                <AppButton
-                                    variant="secondary"
-                                    icon-only
-                                    class="admin-icon-btn"
-                                    title="Редактировать"
-                                    aria-label="Редактировать"
-                                    @click.stop="openEditModal(row)"
-                                >
-                                    <AppIcon
-                                        name="edit"
-                                        size="16"
-                                        color="var(--interactive-color)"
-                                    />
-                                </AppButton>
-                                <AppButton
-                                    v-if="canDeleteStaff(row)"
-                                    variant="secondary"
-                                    icon-only
-                                    class="admin-icon-btn"
-                                    title="Удалить"
-                                    aria-label="Удалить"
-                                    @click.stop="confirmDeleteStaff(row)"
-                                >
-                                    <AppIcon name="trash" size="16" color="var(--red)" />
-                                </AppButton>
-                            </template>
-                            <span v-else class="admin-muted">Защищён</span>
+                        <div class="admin-actions f faic fjcc">
+                            <AppButton
+                                v-if="canManageStaff(row)"
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                class="row-actions-btn"
+                                title="Действия"
+                                aria-label="Действия"
+                                hint-u="Действия"
+                                @click.stop="openStaffActionsMenu(row, $event)"
+                                @contextmenu.stop.prevent="openStaffActionsMenu(row, $event)"
+                            >
+                                <AppIcon name="dots-horizontal" size="20" />
+                            </AppButton>
+                            <span
+                                v-else
+                                class="admin-muted"
+                                title="Защищённый сотрудник"
+                            >
+                                —
+                            </span>
                         </div>
                     </template>
                     <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
@@ -704,23 +819,48 @@ onBeforeUnmount(() => {
                         <AppBadge v-if="isStaffOnline(user)" variant="success" dot>В сети</AppBadge>
                         <span v-else class="admin-muted">{{ formatStaffLastVisit(user) }}</span>
                     </div>
-                    <div class="f g12">
+                    <div class="f faic g8 fw admin-mobile-actions">
                         <template v-if="canManageStaff(user)">
                             <AppButton
+                                type="button"
                                 variant="primary"
-                                class="w-100 h-44 f faic fjcc g6"
+                                icon-only
+                                class="admin-mobile-icon-btn"
+                                title="Редактировать"
+                                aria-label="Редактировать"
+                                hint-u="Редактировать"
                                 @click="openEditModal(user)"
                             >
-                                <AppIcon name="edit" size="16" color="var(--white)" />
-                                <span>Изменить</span>
+                                <AppIcon name="edit" size="18" color="var(--white)" />
                             </AppButton>
                             <AppButton
-                                variant="danger"
-                                class="w-100 h-44 f faic fjcc g6"
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                class="admin-mobile-icon-btn"
+                                title="Выдать временный пароль"
+                                aria-label="Выдать временный пароль"
+                                hint-u="Выдать временный пароль"
                                 @click="confirmResetPassword(user)"
                             >
-                                <AppIcon name="settings" size="16" color="var(--white)" />
-                                <span>Пароль</span>
+                                <AppIcon
+                                    name="reset-icon"
+                                    size="18"
+                                    color="var(--interactive-color)"
+                                />
+                            </AppButton>
+                            <AppButton
+                                v-if="canDeleteStaff(user)"
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                class="admin-mobile-icon-btn"
+                                title="Удалить"
+                                aria-label="Удалить"
+                                hint-u="Удалить"
+                                @click="confirmDeleteStaff(user)"
+                            >
+                                <AppIcon name="trash" size="18" color="var(--white)" />
                             </AppButton>
                         </template>
                         <span v-else class="admin-muted w-100">Защищён</span>
@@ -990,13 +1130,12 @@ onBeforeUnmount(() => {
     width: 100%;
 }
 
-.admin-actions .admin-icon-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
-    flex: 0 0 36px;
-    border-radius: var(--border-radius-50);
-    aspect-ratio: 1;
+.admin-mobile-actions .admin-mobile-icon-btn {
+    --icon-button-size: 36px;
+}
+
+.admin-mobile-actions {
+    width: 100%;
 }
 
 .admin-mobile-list {

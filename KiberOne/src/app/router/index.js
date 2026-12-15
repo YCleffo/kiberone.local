@@ -31,6 +31,7 @@ const HomeworkParentView = () => import('@/features/homework/views/HomeworkParen
 const AdministrationView = () => import('@/features/staff/views/AdministrationView.vue')
 const ReportsView = () => import('@/features/staff/views/ReportsView.vue')
 const BulkStudentsView = () => import('@/features/staff/views/BulkStudentsView.vue')
+const ParentsView = () => import('@/features/staff/views/ParentsView.vue')
 const ProgressView = () => import('@/features/progress/views/ProgressView.vue')
 const NotificationsView = () => import('@/features/notifications/views/NotificationsView.vue')
 const ChatProfileView = () => import('@/features/chat/views/ChatProfileView.vue')
@@ -138,6 +139,17 @@ const routes = [
         meta: {
             title: 'Массовые операции',
             subtitle: 'Экспорт, импорт и сброс паролей учеников и групп',
+            requiresAdmin: true
+        }
+    },
+    {
+        path: '/administration/parents',
+        name: 'administration-parents',
+        component: ParentsView,
+        beforeEnter: authGuard,
+        meta: {
+            title: 'Родители',
+            subtitle: 'Управление родителями, статусами и приглашениями',
             requiresAdmin: true
         }
     },

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
     columns: { type: Array, default: () => [] },
@@ -16,10 +16,45 @@ const props = defineProps({
     stickyHeader: { type: Boolean, default: true }
 })
 
-defineEmits(['header-click', 'row-click'])
+defineEmits(['header-click', 'row-click', 'row-contextmenu'])
 
-const hoveredColumn = ref(-1)
-const hoveredRow = ref(-1)
+const tableRef = ref(null)
+let activeTarget = null
+let activeRow = null
+let activeColIndex = -1
+
+const clearHover = () => {
+    if (activeRow) activeRow.classList.remove('is-row-hover')
+    if (activeTarget) activeTarget.classList.remove('is-crosshair')
+    activeRow = null
+    activeTarget = null
+    activeColIndex = -1
+    if (tableRef.value) delete tableRef.value.dataset.hoverCol
+}
+
+const handleMouseOver = (event) => {
+    const cell = event.target?.closest?.('.app-data-table__cell')
+    if (!cell || !tableRef.value?.contains(cell) || cell === activeTarget) return
+    const row = cell.parentElement
+    const colIndex = row ? Array.prototype.indexOf.call(row.children, cell) : -1
+    if (colIndex < 0) return
+    if (activeRow) activeRow.classList.remove('is-row-hover')
+    if (activeTarget) activeTarget.classList.remove('is-crosshair')
+    activeTarget = cell
+    activeRow = row?.classList.contains('app-data-table__row--head') ? null : row
+    if (activeRow) activeRow.classList.add('is-row-hover')
+    cell.classList.add('is-crosshair')
+    if (activeColIndex !== colIndex) {
+        activeColIndex = colIndex
+        tableRef.value.dataset.hoverCol = String(colIndex)
+    }
+}
+
+watch(
+    () => [props.rows, props.columns],
+    () => clearHover()
+)
+
 const DEFAULT_COLUMN_MIN_WIDTH = '120px'
 
 const normalizeMinWidth = (value) => {
@@ -97,18 +132,15 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
 
 <template>
     <div
+        ref="tableRef"
         class="app-data-table scrollbar"
         :class="{ 'app-data-table--sticky': stickyHeader }"
         :style="{
             '--data-table-columns': templateColumns,
             '--data-table-min-width': `${tableMinWidth}px`
         }"
-        @mouseleave="
-            () => {
-                hoveredColumn = -1
-                hoveredRow = -1
-            }
-        "
+        @mouseover="handleMouseOver"
+        @mouseleave="clearHover"
     >
         <div
             v-if="columns.length > 0"
@@ -123,14 +155,11 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                     column.headerClass,
                     column.align ? `is-align-${column.align}` : '',
                     {
-                        'is-sortable': column.sortable,
-                        'is-col-hover': hoveredColumn === columnIndex
+                        'is-sortable': column.sortable
                     }
                 ]"
                 role="columnheader"
                 @click="$emit('header-click', column)"
-                @mouseenter="hoveredColumn = columnIndex"
-                @mouseleave="hoveredColumn = -1"
             >
                 <slot name="header" :column="column" :index="columnIndex">
                     <slot :name="`header-${column.key}`" :column="column" :index="columnIndex">
@@ -158,12 +187,11 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                 class="app-data-table__row"
                 :class="[
                     getRowClass(row, rowIndex),
-                    { 'is-clickable': clickableRows, 'is-row-hover': hoveredRow === rowIndex }
+                    { 'is-clickable': clickableRows }
                 ]"
                 role="row"
-                @click="$emit('row-click', row, rowIndex)"
-                @mouseenter="hoveredRow = rowIndex"
-                @mouseleave="hoveredRow = -1"
+                @click="$emit('row-click', row, rowIndex, $event)"
+                @contextmenu="$emit('row-contextmenu', row, $event)"
             >
                 <div
                     v-for="(column, columnIndex) in columns"
@@ -171,15 +199,9 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                     class="app-data-table__cell"
                     :class="[
                         column.class,
-                        column.align ? `is-align-${column.align}` : '',
-                        {
-                            'is-col-hover': hoveredColumn === columnIndex,
-                            'is-crosshair': hoveredColumn === columnIndex && hoveredRow === rowIndex
-                        }
+                        column.align ? `is-align-${column.align}` : ''
                     ]"
                     role="cell"
-                    @mouseenter="hoveredColumn = columnIndex"
-                    @mouseleave="hoveredColumn = -1"
                 >
                     <slot
                         :name="`cell-${column.key}`"

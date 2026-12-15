@@ -5,7 +5,6 @@ import ViewTask from '@/features/staff/components/ViewTask.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
-import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TaskForm from '@/features/staff/forms/TaskForm.vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
@@ -712,11 +711,23 @@ const hideCalendarMenu = () => {
 }
 
 const localDates = ref([])
-const isScheduleView = ref(false)
 
 const props = defineProps({
     selectedDates: Array,
-    filterCriteria: Array
+    filterCriteria: Array,
+    activeMonth: {
+        type: Date,
+        default: null
+    }
+})
+
+const emit = defineEmits(['month-change'])
+
+const isScheduleView = computed({
+    get: () => modalStore.calendarViewMode === 'schedule',
+    set: (value) => {
+        modalStore.setAndPersistSetting('calendarViewMode', value ? 'schedule' : 'calendar')
+    }
 })
 
 const resetDates = async () => {
@@ -802,9 +813,24 @@ const setScheduleMonth = (date) => {
     )
 }
 
+const emitMonthChange = (monthStart) => {
+    const active = props.activeMonth
+    if (
+        active instanceof Date &&
+        !Number.isNaN(active.getTime()) &&
+        active.getFullYear() === monthStart.getFullYear() &&
+        active.getMonth() === monthStart.getMonth()
+    ) {
+        return
+    }
+    emit('month-change', new Date(monthStart.getFullYear(), monthStart.getMonth(), 1))
+}
+
 const shiftScheduleMonth = (delta) => {
     const anchor = scheduleMonthDate.value || new Date()
-    setScheduleMonth(new Date(anchor.getFullYear(), anchor.getMonth() + delta, 1))
+    const nextMonth = new Date(anchor.getFullYear(), anchor.getMonth() + delta, 1)
+    setScheduleMonth(nextMonth)
+    emitMonthChange(nextMonth)
 }
 
 const capitalizeFirst = (value) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : value)
@@ -851,11 +877,58 @@ const scheduleRangeLabel = computed(() => {
     return `${capitalizeFirst(monthName)} ${start.getFullYear()} г.`
 })
 
+const isScheduleMonthCurrent = computed(() => {
+    if (!scheduleMonthDate.value) return true
+    const now = new Date()
+    return (
+        scheduleMonthDate.value.getFullYear() === now.getFullYear() &&
+        scheduleMonthDate.value.getMonth() === now.getMonth()
+    )
+})
+
+const resetScheduleMonth = () => {
+    const currentMonth = new Date()
+    setScheduleMonth(currentMonth)
+    emitMonthChange(currentMonth)
+}
+
 const initScheduleRange = () => {
     const week = datesToShow.value.filter(Boolean)
-    const baseDate = week[0] ? cloneDateOnly(week[0]) : cloneDateOnly(new Date())
+    const activeMonth =
+        props.activeMonth instanceof Date && !Number.isNaN(props.activeMonth.getTime())
+            ? cloneDateOnly(props.activeMonth)
+            : null
+    const baseDate = activeMonth || (week[0] ? cloneDateOnly(week[0]) : cloneDateOnly(new Date()))
     setScheduleMonth(baseDate)
+    emitMonthChange(baseDate)
 }
+
+watch(
+    scheduleMonthDate,
+    (month) => {
+        if (!month) return
+        taskStore.ensureBirthdayMonths([{ year: month.getFullYear(), month: month.getMonth() }])
+    },
+    { immediate: true }
+)
+
+watch(
+    () => props.activeMonth,
+    (month) => {
+        if (!isScheduleView.value) return
+        if (!(month instanceof Date) || Number.isNaN(month.getTime())) return
+        const current = scheduleMonthDate.value
+        if (
+            current &&
+            current.getFullYear() === month.getFullYear() &&
+            current.getMonth() === month.getMonth()
+        ) {
+            return
+        }
+        setScheduleMonth(month)
+    },
+    { immediate: true }
+)
 
 watch(
     isScheduleView,
@@ -1376,7 +1449,6 @@ onUnmounted(() => {
                     </AppButton>
                 </transition>
             </teleport>
-            <ContextMenu />
             <div class="time__bar__container">
                 <div class="time__zone__header f faic fjcc">
                     <div class="time__zone f faic fjcc">UTC {{ timeZoneOffset }}</div>
@@ -1573,6 +1645,15 @@ onUnmounted(() => {
                     <span class="schedule-subtitle">Событий: {{ scheduleEventsCount }}</span>
                 </div>
                 <AppButton
+                    v-if="!isScheduleMonthCurrent"
+                    class="schedule-nav-btn schedule-nav-btn--reset f faic fjcc pointer"
+                    aria-label="Вернуться к текущему месяцу"
+                    hint-u="Вернуться к текущему месяцу"
+                    @click="resetScheduleMonth"
+                >
+                    <AppIcon name="refresh" size="18" color="var(--blue__white)" />
+                </AppButton>
+                <AppButton
                     class="schedule-nav-btn f faic fjcc pointer"
                     aria-label="Следующий месяц"
                     hint-u="Следующий месяц"
@@ -1751,7 +1832,6 @@ onUnmounted(() => {
     overflow-y: auto;
     background-color: var(--surface-primary);
     border-radius: var(--border-radius-30);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     padding: 12px;
     display: flex;
     flex-direction: column;

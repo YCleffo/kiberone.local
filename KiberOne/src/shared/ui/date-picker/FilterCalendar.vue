@@ -65,7 +65,7 @@ onMounted(() => {
 </template>
 <style scoped>
 .dropdown__item {
-    min-height: 44px;
+    min-height: 48px;
 }
 
 .dropdown__item__btn {

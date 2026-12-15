@@ -23,7 +23,7 @@ const NEW_PASSWORD = 'NewE2ePass123!'
 
 async function login(page, role, email, password) {
     await page.goto('/login')
-    await page.locator(`label[for="login-role-${role}"]`).click()
+    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
     await page.locator('#login-email').fill(email)
     await page.locator('#login-password').fill(password)
     await page.getByRole('button', { name: 'Войти' }).click()
@@ -46,8 +46,14 @@ function extractCodeFromMailFile(filePath) {
     const separatorIndex = raw.search(/\r?\n\r?\n/)
     const rawBody = separatorIndex >= 0 ? raw.slice(separatorIndex).replace(/^\r?\n\r?\n/, '') : raw
     const decoded = decodeQuotedPrintable(rawBody)
+    const digitCells = [
+        ...decoded.matchAll(/<td[^>]*height:\s*54px[^>]*>\s*(\d)\s*<\/td>/gi)
+    ].map((match) => match[1])
+    if (digitCells.length >= 6) return digitCells.slice(0, 6).join('')
     const contextual = decoded.match(/letter-spacing:\s*6px;[^>]*>\s*(\d{6})\s*</i)
     if (contextual) return contextual[1]
+    const textPartCode = decoded.match(/:\s*(\d{6})(?:\s|$)/m)
+    if (textPartCode) return textPartCode[1]
     const candidates = [...decoded.matchAll(/(?<!\d)(\d{6})(?!\d)/g)].map((match) => match[1])
     const candidate = candidates.find((value) => value !== '000000')
     return candidate || ''
@@ -149,8 +155,13 @@ test.describe('KiberOne student first-login onboarding', () => {
         await page.locator('#onboarding-email-send').click()
         await expect(page.locator('#onboarding-email-code')).toBeVisible({ timeout: 20000 })
         const { code } = await waitForNewMailCode(config.onboardNewEmail, beforeMailFiles)
+        expect(code).toMatch(/^\d{6}$/)
 
-        await page.locator('#onboarding-email-code').fill(code)
+        const codeBoxes = page.locator('.email-code-input__box')
+        await expect(codeBoxes).toHaveCount(6)
+        for (let index = 0; index < code.length; index += 1) {
+            await codeBoxes.nth(index).fill(code[index])
+        }
         await page.locator('#onboarding-email-confirm').click()
         await expect(page.locator('#force-current-password')).toBeVisible({ timeout: 20000 })
         await expect(page.locator('.restore-message-success')).toContainText(

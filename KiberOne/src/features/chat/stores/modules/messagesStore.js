@@ -798,6 +798,90 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         }
     }
 
+    const updateMessageApiAndEmit = async (messageId, text) => {
+        if (!messageId) {
+            return { success: false, message: 'Не указано сообщение для редактирования' }
+        }
+        const cleanText = String(text ?? '').trim()
+        if (!cleanText) {
+            return { success: false, message: 'Текст сообщения не может быть пустым' }
+        }
+        const encrypted = encryptText(buildEncryptedMessageText(cleanText))
+        try {
+            const response = await api.patch(apiConfig.updateMessage(messageId), {
+                encrypted_text: encrypted,
+                text: cleanText,
+                content: cleanText
+            })
+            if (!isSuccessfulResponse(response) || response?.data?.success === false) {
+                return {
+                    success: false,
+                    message: getApiErrorMessage(response, 'Не удалось обновить сообщение')
+                }
+            }
+
+            const result = response.data
+            const savedMessage = result?.data?.message || result?.message || null
+            const index = messages.value.findIndex(
+                (message) => String(message.id) === String(messageId)
+            )
+            if (index !== -1) {
+                const current = messages.value[index]
+                const normalizedSaved = savedMessage
+                    ? normalizeMessage({ ...current, ...savedMessage })
+                    : null
+                const serverAttachments = normalizeAttachments(savedMessage?.attachments)
+                messages.value[index] = {
+                    ...current,
+                    ...(normalizedSaved || {}),
+                    id: current.id,
+                    text: cleanText,
+                    encrypted_text: encrypted,
+                    attachments:
+                        Array.isArray(current.attachments) && current.attachments.length
+                            ? current.attachments
+                            : serverAttachments,
+                    media_url:
+                        current.media_url && current.media_url !== 'none'
+                            ? current.media_url
+                            : normalizedSaved?.media_url || 'none'
+                }
+            }
+
+            Object.entries(lastMessages.value || {}).forEach(([chatId, last]) => {
+                if (last && String(last.id) === String(messageId)) {
+                    lastMessages.value[chatId] = {
+                        ...last,
+                        text: cleanText,
+                        encrypted_text: encrypted
+                    }
+                }
+            })
+            chats.value.forEach((chat) => {
+                if (chat?.last_message && String(chat.last_message.id) === String(messageId)) {
+                    chat.last_message = {
+                        ...chat.last_message,
+                        text: cleanText,
+                        encrypted_text: encrypted
+                    }
+                }
+            })
+
+            editingMessage.value = null
+
+            return {
+                success: true,
+                message: 'Сообщение обновлено',
+                data: savedMessage || { id: messageId, text: cleanText }
+            }
+        } catch (error) {
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось обновить сообщение')
+            }
+        }
+    }
+
     const loadLastMessage = async (chatId) => {
         const connectivityStore = useChatConnectivityStore()
         if (!connectivityStore.getChatIdentityUserId()) return null
@@ -1223,6 +1307,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         loadMessages,
         loadMessageContext,
         sendMessageToApiAndEmit,
+        updateMessageApiAndEmit,
         loadLastMessage,
         updateChatLastMessage,
         deleteMessages,

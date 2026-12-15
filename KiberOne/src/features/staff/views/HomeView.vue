@@ -11,6 +11,22 @@ const getSelectedDates = ref([])
 
 const filterCriteria = ref([])
 
+const now = new Date()
+const activeCalendarMonth = ref(new Date(now.getFullYear(), now.getMonth(), 1))
+
+function updateCalendarMonth(month) {
+    if (!(month instanceof Date) || Number.isNaN(month.getTime())) return
+    const current = activeCalendarMonth.value
+    if (
+        current &&
+        current.getFullYear() === month.getFullYear() &&
+        current.getMonth() === month.getMonth()
+    ) {
+        return
+    }
+    activeCalendarMonth.value = new Date(month.getFullYear(), month.getMonth(), 1)
+}
+
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const isDatepickerOpen = computed(() => modalStore.isDatepickerOpen)
 const isDatepickerToggle = computed(() => modalStore.isDatepickerToggle)
@@ -57,8 +73,10 @@ function handleResetDates() {
                 Закрыть</AppButton
             >
             <CalendarDatePicker
+                :month="activeCalendarMonth"
                 @datesSelected="updateSelectedDates"
                 @reset-dates="handleResetDates"
+                @month-change="updateCalendarMonth"
                 class="calendar-date-picker"
             />
             <FilterCalendar @updateFilter="updateFilter" class="filter-calendar" />
@@ -84,6 +102,8 @@ function handleResetDates() {
         <BigCalendar
             :selected-dates="getSelectedDates"
             :filter-criteria="filterCriteria"
+            :active-month="activeCalendarMonth"
+            @month-change="updateCalendarMonth"
             class="big-calendar"
         />
     </main>

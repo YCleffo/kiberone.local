@@ -122,8 +122,8 @@ final class ParentRegistrationService
         $first_name = trim((string) ($data['first_name'] ?? ''));
         $last_name = trim((string) ($data['last_name'] ?? ''));
         $phone = trim((string) ($data['phone'] ?? ''));
-        $inviteCode = trim((string) ($data['inviteCode'] ?? ''));
-        $childNameHint = trim((string) ($data['childNameHint'] ?? ''));
+        $inviteCode = trim((string) ($data['inviteCode'] ?? $data['invite_code'] ?? ''));
+        $childNameHint = trim((string) ($data['childNameHint'] ?? $data['child_name_hint'] ?? ''));
 
         if ($email === '' || $password === '' || $first_name === '' || $last_name === '') {
             return [

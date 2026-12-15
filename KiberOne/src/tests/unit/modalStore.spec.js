@@ -72,6 +72,21 @@ describe('modalStore', () => {
         expect(store.isDatepickerToggle).toBe(initial)
     })
 
+    it('persists calendarViewMode in localStorage and database settings', () => {
+        const store = useModalStore()
+        expect(store.calendarViewMode).toBe('calendar')
+
+        store.syncWithDatabase = vi.fn().mockResolvedValue()
+        store.setAndPersistSetting('calendarViewMode', 'schedule')
+
+        expect(store.calendarViewMode).toBe('schedule')
+        expect(JSON.parse(localStorage.getItem('calendarViewMode'))).toBe('schedule')
+        expect(store.syncWithDatabase).toHaveBeenCalledTimes(1)
+
+        store.loadSettingsFromObject({ calendarViewMode: 'calendar' })
+        expect(store.calendarViewMode).toBe('calendar')
+    })
+
     it('toggles isDatepickerOpen using toggleDatepicker and manages history', () => {
         const store = useModalStore()
         expect(store.isDatepickerOpen).toBe(false)

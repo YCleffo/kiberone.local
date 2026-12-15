@@ -5,7 +5,7 @@ import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
-import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
+import BubbleTabs from '@/shared/ui/forms/choices/BubbleTabs.vue'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 
 const router = useRouter()
@@ -149,11 +149,10 @@ const cancelTotp = () => {
         @submit="handleLogin"
     >
         <template v-if="!totpStep">
-            <AppRadioGroup
+            <BubbleTabs
                 v-model="loginRole"
                 :options="roleOptions"
-                name="login-role"
-                class="login-role-group"
+                class="login-role-tabs"
                 aria-label="Тип аккаунта"
                 :disabled="isSubmitting"
             />
@@ -246,15 +245,15 @@ const cancelTotp = () => {
 </template>
 
 <style scoped>
-.login-role-group :deep(.btn-radio) {
-    justify-content: flex-start;
-    min-height: var(--control-height-medium);
-    padding-inline: var(--padding-16);
+.login-role-tabs :deep(.app-tab-item) {
+    padding-inline: var(--padding-6);
+    letter-spacing: 0;
 }
 
-.login-role-group :deep(.option-content) {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
+@media (max-width: 420px) {
+    .login-role-tabs :deep(.app-tab-item) {
+        font-size: var(--font-size-11);
+    }
 }
 
 .login-totp-account {

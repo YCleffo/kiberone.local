@@ -12,7 +12,7 @@ const config = {
 
 async function login(page, role, email, password) {
     await page.goto('/login')
-    await page.locator(`label[for="login-role-${role}"]`).click()
+    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
     await page.locator('#login-email').fill(email)
     await page.locator('#login-password').fill(password)
     await page.getByRole('button', { name: 'Войти' }).click()
@@ -117,8 +117,12 @@ test.describe('KiberOne UI regressions', () => {
         await ensureAttendanceTable(page)
         await makeAttendanceDirty(page)
 
-        const homeworkLink = page
-            .locator('.nav__links a.nav__link__a[href="/homework-tutor"]')
+        await page.locator('.nav__right__box').click()
+        const rightMenu = page.locator('.right__menu.open')
+        await expect(rightMenu).toBeVisible()
+        const homeworkLink = rightMenu
+            .locator('a')
+            .filter({ hasText: 'Домашние задания' })
             .first()
         await expect(homeworkLink).toBeVisible()
         await homeworkLink.click()
@@ -157,7 +161,7 @@ test.describe('KiberOne UI regressions', () => {
         expect(new URL(page.url()).pathname).toBe('/attendance')
     })
 
-    test('attendance bulk toolbar is below table and bulk presence actions update all selected rows', async ({
+    test('attendance selection floating actions update all selected rows', async ({
         page
     }) => {
         test.skip(
@@ -175,49 +179,25 @@ test.describe('KiberOne UI regressions', () => {
         expect(rowCount).toBeGreaterThan(0)
 
         const grid = page.locator('.table__grid')
-        const toolbar = page.locator('.attendance-bulk-toolbar')
         await expect(grid).toBeVisible()
-        await expect(toolbar).toBeVisible()
+        const selectAllCheckbox = page.locator('#attendance-select-all')
+        await expect(selectAllCheckbox).toHaveCount(1)
+        await expect(selectAllCheckbox).not.toBeChecked()
 
-        const gridBox = await grid.boundingBox()
-        const toolbarBox = await toolbar.boundingBox()
-        expect(gridBox).not.toBeNull()
-        expect(toolbarBox).not.toBeNull()
-        expect(toolbarBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height - 1)
+        const btnPresent = page.getByRole('button', { name: 'Отметить выбранных: Были' })
+        const btnAbsent = page.getByRole('button', { name: 'Отметить выбранных: Не были' })
+        const btnClear = page.locator('.floating-action-btn[aria-label="Снять выделение"]').last()
+        await expect(btnPresent).toHaveCount(0)
+        await expect(btnAbsent).toHaveCount(0)
 
-        const domOrder = await page.evaluate(() => {
-            const table = document.querySelector('.table__grid')
-            const bulk = document.querySelector('.attendance-bulk-toolbar')
-            return Boolean(
-                table &&
-                bulk &&
-                table.compareDocumentPosition(bulk) & Node.DOCUMENT_POSITION_FOLLOWING
-            )
-        })
-        expect(domOrder).toBe(true)
-
-        const btnPresent = toolbar.getByRole('button', { name: 'Были', exact: true })
-        const btnAbsent = toolbar.getByRole('button', { name: 'Не были', exact: true })
-        const btnClear = toolbar.getByRole('button', { name: 'Снять', exact: true })
-        await expect(btnPresent).toBeVisible()
-        await expect(btnAbsent).toBeVisible()
-        await expect(btnClear).toBeVisible()
-        await expect(btnPresent).toBeDisabled()
-        await expect(btnAbsent).toBeDisabled()
-        await expect(btnClear).toBeDisabled()
-
-        const counter = toolbar.locator('.attendance-bulk-check strong')
-        await expect(counter).toHaveText('Выбрать всех')
-
-        await page.locator('label[for="attendance-bulk-select-all"]').click()
-        await expect(counter).toHaveText(`Выбрано: ${rowCount}`)
-        await expect(page.locator('#attendance-bulk-select-all')).toBeChecked()
+        await page.locator('label[for="attendance-select-all"]').click()
+        await expect(selectAllCheckbox).toBeChecked()
         await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(
             rowCount
         )
-        await expect(btnPresent).toBeEnabled()
-        await expect(btnAbsent).toBeEnabled()
-        await expect(btnClear).toBeEnabled()
+        await expect(btnPresent).toBeVisible()
+        await expect(btnAbsent).toBeVisible()
+        await expect(btnClear).toBeVisible()
 
         const confirmDialog = page.locator('.app-confirm-dialog__backdrop')
         const presentRadios = page.locator(
@@ -264,10 +244,10 @@ test.describe('KiberOne UI regressions', () => {
             .toBe(true)
 
         await btnClear.click()
-        await expect(counter).toHaveText('Выбрать всех')
-        await expect(btnPresent).toBeDisabled()
-        await expect(btnAbsent).toBeDisabled()
-        await expect(btnClear).toBeDisabled()
+        await expect(selectAllCheckbox).not.toBeChecked()
+        await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(0)
+        await expect(btnPresent).toHaveCount(0)
+        await expect(btnAbsent).toHaveCount(0)
 
         const tableMetrics = await grid.evaluate((el) => {
             const style = getComputedStyle(el)
@@ -308,7 +288,10 @@ test.describe('KiberOne UI regressions', () => {
         await login(page, 'staff', config.staffEmail, config.staffPassword)
         await page.goto('/administration')
 
-        await expect(page.locator('.app-page-header__heading')).toHaveText('Администрирование')
+        await expect(page.locator('.admin-top')).toBeVisible()
+        await expect(page.locator('.admin-radio-switch__legend')).toHaveText(
+            'Раздел администрирования'
+        )
         await expect(page.locator('.app-stat-summary-grid')).toHaveCount(0)
         await expect(page.locator('.admin-page')).toBeVisible()
 
@@ -318,7 +301,7 @@ test.describe('KiberOne UI regressions', () => {
         const table = page.locator('.admin-table.app-data-table')
         await expect(table).toBeVisible()
         const tableClass = (await table.getAttribute('class')) || ''
-        expect(tableClass.split(/\s+/)).toContain('scroll')
+        expect(tableClass.split(/\s+/)).toContain('scrollbar')
         expect(tableClass.split(/\s+/)).toContain('app-data-table')
 
         const rows = table.locator('.app-data-table__row:not(.app-data-table__row--head)')
@@ -330,18 +313,17 @@ test.describe('KiberOne UI regressions', () => {
         const headerWidths = await table
             .locator('.app-data-table__row--head .app-data-table__cell--head')
             .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width))
-        for (const width of headerWidths) {
-            expect(width).toBeGreaterThanOrEqual(80)
-        }
+        expect(headerWidths.slice(0, -1).every((width) => width >= 80)).toBe(true)
+        expect(headerWidths[headerWidths.length - 1]).toBeGreaterThanOrEqual(40)
+        expect(headerWidths[headerWidths.length - 1]).toBeLessThanOrEqual(90)
 
         const firstRowWidths = await rows
             .first()
             .locator('.app-data-table__cell')
             .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width))
         expect(firstRowWidths.length).toBe(headerCellCount)
-        for (const width of firstRowWidths) {
-            expect(width).toBeGreaterThanOrEqual(80)
-        }
+        expect(firstRowWidths.slice(0, -1).every((width) => width >= 80)).toBe(true)
+        expect(firstRowWidths[firstRowWidths.length - 1]).toBeLessThanOrEqual(90)
 
         const layout = await page.evaluate(() => {
             const wrap = document.querySelector('.admin-table-wrap')?.getBoundingClientRect()

@@ -17,6 +17,11 @@ import { roleMapToDb } from '@/features/auth/lib/roleLabels.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 
 const props = defineProps({
+    mode: {
+        type: String,
+        default: 'edit',
+        validator: (value) => ['create', 'edit'].includes(value)
+    },
     user: {
         type: Object,
         default: () => ({})
@@ -27,6 +32,8 @@ const props = defineProps({
     }
 })
 
+const isCreateMode = computed(() => props.mode === 'create')
+
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
 const successModalStore = useSuccessModalStore()
@@ -35,6 +42,8 @@ const userStore = useUserStore()
 
 const first_name = ref(props.user?.first_name || '')
 const last_name = ref(props.user?.last_name || '')
+const email = ref(props.user?.email || '')
+const password = ref('')
 
 const currentUser = computed(() => userStore.user || userStore.getUser?.())
 const isTargetSuperAdmin = computed(
@@ -49,10 +58,14 @@ const currentUserIsAdmin = computed(
 )
 const isSelf = computed(() => Number(currentUser.value?.id) === Number(props.user?.id))
 const canEditRole = computed(
-    () => !isSelf.value && !isTargetSuperAdmin.value && currentUserIsAdmin.value
+    () => isCreateMode.value || (!isSelf.value && !isTargetSuperAdmin.value && currentUserIsAdmin.value)
 )
-const canEditGroups = computed(() => !isTargetSuperAdmin.value && currentUserIsAdmin.value)
-const canResetPassword = computed(() => !isTargetSuperAdmin.value && currentUserIsAdmin.value)
+const canEditGroups = computed(
+    () => isCreateMode.value || (!isTargetSuperAdmin.value && currentUserIsAdmin.value)
+)
+const canResetPassword = computed(
+    () => !isCreateMode.value && !isTargetSuperAdmin.value && currentUserIsAdmin.value
+)
 
 const role = ref(
     isTargetSuperAdmin.value ? 'superadmin' : roleMapToDb(props.user?.role || 'assistant')
@@ -64,11 +77,16 @@ const baseRoleOptions = [
     { value: 'assistant', label: 'Помощник' }
 ]
 
-const roleOptions = computed(() =>
-    isTargetSuperAdmin.value
+const roleOptions = computed(() => {
+    if (isCreateMode.value) {
+        return currentUserIsSuperAdmin.value
+            ? [{ value: 'superadmin', label: 'Суперадмин' }, ...baseRoleOptions]
+            : baseRoleOptions
+    }
+    return isTargetSuperAdmin.value
         ? [{ value: 'superadmin', label: 'Суперадмин' }, ...baseRoleOptions]
         : baseRoleOptions
-)
+})
 
 // Groups: normalize to numbers for reliable comparison
 const originalGroupIds = (props.user?.groups || props.user?.admin_groups || []).map((g) =>
@@ -104,6 +122,8 @@ const clearSelectedGroups = () => {
 const snapshotForm = () => ({
     first_name: first_name.value,
     last_name: last_name.value,
+    email: email.value,
+    password: password.value,
     role: canEditRole.value ? role.value : originalRole,
     groups: [...selectedGroups.value].map(Number).sort((a, b) => a - b)
 })
@@ -113,6 +133,66 @@ useFormSafety(isDirty)
 
 const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
     async () => {
+        if (isCreateMode.value) {
+            const trimmedFirstName = first_name.value.trim()
+            const trimmedLastName = last_name.value.trim()
+            const trimmedEmail = email.value.trim()
+            if (!trimmedFirstName || !trimmedLastName) {
+                errorModalStore.openErrorModal('Укажите имя и фамилию сотрудника.')
+                return
+            }
+            if (!trimmedEmail) {
+                errorModalStore.openErrorModal('Укажите email сотрудника.')
+                return
+            }
+            if (password.value && password.value.length < 8) {
+                errorModalStore.openErrorModal('Пароль должен быть не короче 8 символов.')
+                return
+            }
+
+            const createPayload = {
+                first_name: trimmedFirstName,
+                last_name: trimmedLastName,
+                email: trimmedEmail,
+                role: role.value,
+                group_ids: [...selectedGroups.value].map(Number),
+                groups: [...selectedGroups.value].map(Number)
+            }
+            if (password.value) {
+                createPayload.password = password.value
+            }
+
+            const createRes = await api.post(apiConfig.createStaff, createPayload)
+            const responseData = createRes?.data || {}
+            const responsePayload =
+                responseData.data && typeof responseData.data === 'object'
+                    ? responseData.data
+                    : responseData
+            if (!responseData.success) {
+                errorModalStore.openErrorModal(
+                    responseData?.error?.message ||
+                        responseData?.message ||
+                        'Не удалось создать сотрудника.'
+                )
+                return
+            }
+
+            const tempPassword = responsePayload?.tempPassword || responseData.tempPassword || ''
+            resetDirty()
+            modalStore.resetBeforeClose()
+            modalStore.closeModal()
+            successModalStore.opensuccessModal('Сотрудник создан', 'Новый сотрудник успешно добавлен.')
+            if (props.onSave) {
+                await props.onSave()
+            }
+            if (tempPassword) {
+                modalStore.openModal('Новый пароль', ShowPasswordModal, {
+                    generatedPassword: tempPassword
+                })
+            }
+            return
+        }
+
         const detailsPayload = {
             id: props.user?.id,
             first_name: first_name.value,
@@ -169,7 +249,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
 )
 
 const saveChanges = async () => {
-    if (!isDirty.value) {
+    if (!isCreateMode.value && !isDirty.value) {
         modalStore.closeModal()
         return
     }
@@ -256,6 +336,30 @@ onMounted(async () => {
             />
         </div>
 
+        <template v-if="isCreateMode">
+            <AppInput
+                id="csf-email"
+                v-model="email"
+                name="staff_email"
+                type="email"
+                label="Эл. почта"
+                placeholder="email@example.com"
+                autocomplete="email"
+                :required="true"
+                aria-label="Эл. почта сотрудника"
+            />
+            <AppInput
+                id="csf-password"
+                v-model="password"
+                name="staff_password"
+                type="password"
+                label="Пароль (необязательно)"
+                autocomplete="new-password"
+                hint="Если оставить пустым, будет сгенерирован временный пароль."
+                aria-label="Пароль сотрудника"
+            />
+        </template>
+
         <AppSelect
             id="staff-role"
             v-model="role"
@@ -326,7 +430,7 @@ onMounted(async () => {
         <AppFormActions
             :loading="isSubmitting"
             cancel-text="Отмена"
-            submit-text="Сохранить"
+            :submit-text="isCreateMode ? 'Создать' : 'Сохранить'"
             height="44"
             @cancel="modalStore.closeModal"
         />

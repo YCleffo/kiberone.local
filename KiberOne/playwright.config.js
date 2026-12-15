@@ -5,6 +5,7 @@ const webServerCommand = process.env.E2E_WEB_SERVER_COMMAND
 
 export default defineConfig({
     testDir: './e2e',
+    globalTeardown: './e2e/global-teardown.js',
     timeout: 90000,
     expect: {
         timeout: 10000

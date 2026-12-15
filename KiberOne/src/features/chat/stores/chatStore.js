@@ -208,6 +208,7 @@ export const useChatStore = defineStore('chatStore', () => {
         pollCurrentChat: messagesStore.pollCurrentChat,
         setCurrentChat: messagesStore.setCurrentChat,
         sendMessageToApiAndEmit: messagesStore.sendMessageToApiAndEmit,
+        updateMessageApiAndEmit: messagesStore.updateMessageApiAndEmit,
         loadMessages: messagesStore.loadMessages,
         loadMessageContext: messagesStore.loadMessageContext,
         deleteMessages: messagesStore.deleteMessages,

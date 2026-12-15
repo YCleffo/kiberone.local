@@ -132,26 +132,24 @@ const computedType = computed(() => {
     white-space: nowrap;
 }
 
-.btn--icon-only {
-    width: var(--control-height-medium);
-    height: var(--control-height-medium);
-    min-height: var(--control-height-medium);
-    flex: 0 0 var(--control-height-medium);
+.btn.btn--icon-only:not(.btn--unstyled) {
+    --icon-button-default-size: var(--control-height-medium);
+    --icon-button-final-size: var(--icon-button-size, var(--icon-button-default-size));
+    width: var(--icon-button-final-size);
+    height: var(--icon-button-final-size);
+    min-height: var(--icon-button-final-size);
+    flex: 0 0 var(--icon-button-final-size);
     padding: 0;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
 }
 
-.btn--icon-only.btn--sm {
-    width: var(--control-height-small);
-    height: var(--control-height-small);
-    min-height: var(--control-height-small);
-    flex-basis: var(--control-height-small);
+.btn.btn--icon-only.btn--sm:not(.btn--unstyled) {
+    --icon-button-default-size: var(--control-height-small);
 }
 
-.btn--icon-only.btn--lg {
-    width: var(--control-height-large);
-    height: var(--control-height-large);
-    min-height: var(--control-height-large);
-    flex-basis: var(--control-height-large);
+.btn.btn--icon-only.btn--lg:not(.btn--unstyled) {
+    --icon-button-default-size: var(--control-height-large);
 }
 
 .btn--sm:not(.btn--unstyled) {

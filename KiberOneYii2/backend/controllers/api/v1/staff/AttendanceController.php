@@ -17,6 +17,7 @@ class AttendanceController extends BaseStaffApiController
             'records-select' => ['POST', 'OPTIONS'],
             'admin-groups' => ['POST', 'OPTIONS'],
             'trainers' => ['GET', 'OPTIONS'],
+            'delete' => ['DELETE', 'POST', 'OPTIONS'],
         ]);
     }
 
@@ -57,6 +58,19 @@ class AttendanceController extends BaseStaffApiController
     public function actionTrainers(): array
     {
         return $this->serviceResult((new StaffApiService())->trainers($this->getActor()));
+    }
+
+    public function actionDelete(?int $id = null): array
+    {
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $attendanceId = $id !== null && $id > 0
+            ? $id
+            : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        if ($attendanceId <= 0) {
+            return $this->fail('validation_error', 'Требуется ID записи посещаемости.', 422);
+        }
+
+        return $this->serviceResult((new StaffApiService())->deleteAttendance($this->getActor(), $attendanceId));
     }
 
     /**

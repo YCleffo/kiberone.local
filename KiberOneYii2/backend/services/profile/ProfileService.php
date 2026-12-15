@@ -78,7 +78,7 @@ final class ProfileService
     public function updateStaff(Admins $actor, int $id, array $data): array
     {
         if ((int)$actor->id !== $id) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $admin = Admins::findOne($id);
@@ -125,7 +125,7 @@ final class ProfileService
     public function adminUpdateStaff(Admins $actor, int $id, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $admin = Admins::findOne($id);
@@ -133,7 +133,7 @@ final class ProfileService
             return $this->fail('Admin was not found.');
         }
         if ($admin->isSuperAdmin()) {
-            return $this->fail('Суперадмин изменяет личные данные только в собственном профиле.');
+            return $this->fail('Суперадмин изменяет личные данные только в собственном профиле.', 403, 'forbidden');
         }
 
         // Admin can update presentation fields and role, but not email (challenge flow only)
@@ -176,7 +176,7 @@ final class ProfileService
     public function updateStaffAvatar(Admins $actor, int $id, ?UploadedFile $file): array
     {
         if (!$this->canUpdateStaff($actor, $id)) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $admin = Admins::findOne($id);
@@ -195,7 +195,7 @@ final class ProfileService
     {
         $id = (int)($data['id'] ?? 0);
         if (!$this->canUpdateStaff($actor, $id)) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $admin = Admins::findOne($id);
@@ -212,7 +212,7 @@ final class ProfileService
     public function updateStudentAvatar(Users $actor, int $id, ?UploadedFile $file): array
     {
         if ((int)$actor->id !== $id) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $student = Users::findOne($id);
@@ -233,7 +233,7 @@ final class ProfileService
     {
         $id = (int)($data['id'] ?? 0);
         if ((int)$actor->id !== $id) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $student = Users::findOne($id);
@@ -300,7 +300,7 @@ final class ProfileService
     public function updateParentAvatar(Parents $parent, int $id, ?UploadedFile $file): array
     {
         if ((int)$parent->id !== $id) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $result = $this->storeAvatar($parent, $file, 'parent', static function (string $path): string {
@@ -321,7 +321,7 @@ final class ProfileService
     public function changeParentPassword(Parents $parent, array $data): array
     {
         if ((int)($data['id'] ?? 0) !== (int)$parent->id) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         return $this->changePassword($parent, (string)($data['oldPassword'] ?? ''), (string)($data['newPassword'] ?? ''), (string)($data['confirmPassword'] ?? ''));
@@ -334,7 +334,7 @@ final class ProfileService
     {
         $student = $this->parentStudent($parent, $studentId);
         if (!$student instanceof Users) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         return $this->studentAttendance($student, ['group_id' => $group_id]);
@@ -347,7 +347,7 @@ final class ProfileService
     {
         $student = $this->parentStudent($parent, $studentId);
         if (!$student instanceof Users) {
-            return $this->fail('Access denied.');
+            return $this->fail('Access denied.', 403, 'forbidden');
         }
 
         $query = TrainerNotes::find()->where(['student_id' => $studentId]);
@@ -516,8 +516,8 @@ final class ProfileService
     /**
      * @return array<string,mixed>
      */
-    private function fail(string $message): array
+    private function fail(string $message, int $status = 422, string $code = 'validation_error'): array
     {
-        return ['success' => false, 'message' => $message];
+        return ['success' => false, 'message' => $message, 'status' => $status, 'code' => $code];
     }
 }

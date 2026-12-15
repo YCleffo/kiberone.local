@@ -1,8 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useAttendanceRecords } from '@/features/staff/composables/useAttendanceRecords.js'
+import { ref } from 'vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AttendanceStudentLine from './AttendanceStudentLine.vue'
 
@@ -23,10 +20,6 @@ const props = defineProps({
         type: Number,
         required: true
     },
-    hasAnyTrainerSelected: {
-        type: Boolean,
-        default: false
-    },
     selectedStudentIds: {
         type: Array,
         default: () => []
@@ -42,37 +35,14 @@ const emit = defineEmits([
     'open-edit-student',
     'set-focus',
     'attendance-change',
+    'delete-attendance',
     'update:item',
     'toggle-student-selection',
     'toggle-all-selection',
     'paste-error'
 ])
 
-const attendanceStore = useAttendanceStore()
-const modalStore = useModalStore()
-
 const hoveredColumn = ref(null)
-
-const timeColumn = computed(() => props.hasAnyTrainerSelected && modalStore.timeColumn)
-const symbolColumn = computed(() => props.hasAnyTrainerSelected && modalStore.symbolColumn)
-const speedColumn = computed(() => props.hasAnyTrainerSelected && modalStore.speedColumn)
-const accuracyColumn = computed(() => props.hasAnyTrainerSelected && modalStore.accuracyColumn)
-const wordColumn = computed(() => props.hasAnyTrainerSelected && modalStore.wordColumn)
-const trainerColumn = computed(() => modalStore.trainerColumn)
-const typingHeaders = computed(() =>
-    [
-        { label: 'Время печати', hovered: 4, visible: timeColumn.value },
-        { label: 'Набрано символов', hovered: 5, visible: symbolColumn.value },
-        { label: 'Скорость', hovered: 7, visible: speedColumn.value },
-        { label: 'Точность', hovered: 8, visible: accuracyColumn.value },
-        { label: 'Набрано слов', hovered: 6, visible: wordColumn.value },
-        { label: 'Тренажёр', hovered: 9, visible: trainerColumn.value }
-    ].filter((header) => header.visible)
-)
-
-const { safeGetRecord, isRecordBroken, hasAnyRecordBroken, options } = useAttendanceRecords(
-    () => props.attendanceValues
-)
 
 const setHoveredColumn = (columnIndex) => {
     hoveredColumn.value = columnIndex
@@ -90,13 +60,6 @@ const handleAttendanceChange = (index, isPresent) => {
     emit('attendance-change', { index, isPresent })
 }
 
-const handleTimeBlur = (index) => {
-    const att = props.attendanceValues[index]
-    if (att && att.selected_trainer && att.user_id) {
-        attendanceStore.fetchRecords(att.selected_trainer, att.user_id)
-    }
-}
-
 const updateItemValue = (index, field, value) => {
     emit('update:item', { index, field, value })
 }
@@ -104,15 +67,6 @@ const updateItemValue = (index, field, value) => {
 const setFocus = (row, column) => {
     emit('set-focus', { row, column })
 }
-
-const pasteFields = [
-    'cyberon',
-    'typing_time',
-    'typing_typed',
-    'typing_speed',
-    'typing_accuracy',
-    'typed_word'
-]
 
 const pasteRange = (event) => {
     const input = event.target
@@ -138,22 +92,17 @@ const pasteRange = (event) => {
             return
         }
 
-        for (const [offset, cell] of cells.entries()) {
-            const field = pasteFields[columns[firstColumn + offset]]
-            const text = cell.trim().replace(',', '.')
+        for (const cell of cells) {
+            const text = cell.trim()
             if (!text) continue
-            if (
-                !/^\d+(?:\.\d+)?$/.test(text) ||
-                text.length > 20 ||
-                (field === 'cyberon' && (!/^\d+$/.test(text) || Number(text) > 2147483647))
-            ) {
+            if (!/^\d+$/.test(text) || Number(text) > 2147483647) {
                 emit(
                     'paste-error',
-                    'В этом диапазоне можно вставлять только числа. Кибероны должны быть целыми.'
+                    'В этой колонке можно вставлять только целые числа. Кибероны должны быть целыми.'
                 )
                 return
             }
-            edits.push({ index, field, value: field === 'cyberon' ? Number(text) : text })
+            edits.push({ index, field: 'cyberon', value: Number(text) })
         }
     }
 
@@ -214,16 +163,6 @@ const pasteRange = (event) => {
             >
                 Кибероны
             </div>
-            <div
-                v-for="header in typingHeaders"
-                :key="header.label"
-                class="table__grid__cell attendance-typing-column"
-                :class="{ highlight: hoveredColumn === header.hovered }"
-                @mouseover="setHoveredColumn(header.hovered)"
-                @mouseleave="clearHoveredColumn"
-            >
-                {{ header.label }}
-            </div>
         </div>
         <AttendanceStudentLine
             v-for="(student, index) in filteredStudents"
@@ -233,26 +172,16 @@ const pasteRange = (event) => {
             :index="index"
             :attendance-value="attendanceValues[index]"
             :is-selected="isStudentSelected(student)"
-            :time-column="timeColumn"
-            :symbol-column="symbolColumn"
-            :speed-column="speedColumn"
-            :accuracy-column="accuracyColumn"
-            :word-column="wordColumn"
-            :trainer-column="trainerColumn"
             :hovered-column="hoveredColumn"
-            :options="options"
-            :is-record-broken="isRecordBroken"
-            :safe-get-record="safeGetRecord"
-            :has-any-record-broken="hasAnyRecordBroken(index)"
             @toggle-student-selection="(val) => emit('toggle-student-selection', val)"
             @open-view-student="(val) => emit('open-view-student', val)"
             @open-edit-student="(val) => emit('open-edit-student', val)"
             @attendance-change="
                 (payload) => handleAttendanceChange(payload.index, payload.isPresent)
             "
+            @delete-attendance="(payload) => emit('delete-attendance', payload)"
             @update-item="(payload) => updateItemValue(payload.index, payload.field, payload.value)"
             @set-focus="(payload) => setFocus(payload.row, payload.column)"
-            @handle-time-blur="handleTimeBlur"
             @set-hovered-column="setHoveredColumn"
             @clear-hovered-column="clearHoveredColumn"
         />

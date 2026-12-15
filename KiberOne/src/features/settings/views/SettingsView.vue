@@ -29,12 +29,6 @@ const isStudent = computed(() => userStore.user?.role === 'Ученик')
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 const isFullscreen = computed(() => modalStore.isFullScreen)
 
-const isSymbolColumn = computed(() => modalStore.symbolColumn)
-const isTimeColumn = computed(() => modalStore.timeColumn)
-const isSpeedColumn = computed(() => modalStore.speedColumn)
-const isAccuracyColumn = computed(() => modalStore.accuracyColumn)
-const isWordColumn = computed(() => modalStore.wordColumn)
-const isTrainerColumn = computed(() => modalStore.trainerColumn)
 const isDatepickerToggle = computed(() => modalStore.isDatepickerToggle)
 const transitionSpeed = computed(() => modalStore.transitionSpeed)
 const isCustomCursorEnabled = computed(() => modalStore.isCustomCursorEnabled)
@@ -242,13 +236,6 @@ const toggleDatepicker = () => {
     modalStore.toggleSetting('isDatepickerToggle')
 }
 
-const toggleTimeColumn = () => modalStore.toggleSetting('timeColumn')
-const toggleSymbolColumn = () => modalStore.toggleSetting('symbolColumn')
-const toggleSpeedColumn = () => modalStore.toggleSetting('speedColumn')
-const toggleAccuracyColumn = () => modalStore.toggleSetting('accuracyColumn')
-const toggleWordColumn = () => modalStore.toggleSetting('wordColumn')
-const toggleTrainerColumn = () => modalStore.toggleSetting('trainerColumn')
-
 const changeTheme = (themeName) => {
     themeStore.setTheme(themeName)
     return modalStore.syncWithDatabase()
@@ -286,9 +273,6 @@ const categories = computed(() => {
         { key: 'basic', label: 'Основные настройки', icon: 'settings' },
         { key: 'bg', label: 'Интерактивного фон', icon: 'sun' }
     ]
-    if (!isStudent.value) {
-        list.push({ key: 'typing', label: 'Скоропечатание', icon: 'task' })
-    }
     list.push({ key: 'notifications', label: 'Звук и уведомления', icon: 'bell' })
     if (!isStudent.value) {
         list.push({ key: 'security', label: 'Двухфакторная защита', icon: 'security' })
@@ -358,57 +342,6 @@ const basicSettings = computed(() => [
         buttonText: 'Сбросить',
         icon: 'refresh',
         action: resetTheme
-    }
-])
-
-const typingSettings = computed(() => [
-    {
-        key: 'symbolColumn',
-        label: 'Символы',
-        checked: isSymbolColumn.value,
-        descActive: 'Скрыть количество набранных символов (Отображается)',
-        descInactive: 'Отображать количество набранных символов(Скрыто)',
-        action: toggleSymbolColumn
-    },
-    {
-        key: 'timeColumn',
-        label: 'Время',
-        checked: isTimeColumn.value,
-        descActive: 'Скрыть время прохождения теста (Отображается)',
-        descInactive: 'Отображать время прохождения теста(Скрыто)',
-        action: toggleTimeColumn
-    },
-    {
-        key: 'speedColumn',
-        label: 'Скорость',
-        checked: isSpeedColumn.value,
-        descActive: 'Скрыть скорость печати зн/мин (Отображается)',
-        descInactive: 'Отображать скорость печати зн / мин(Скрыто)',
-        action: toggleSpeedColumn
-    },
-    {
-        key: 'accuracyColumn',
-        label: 'Точность',
-        checked: isAccuracyColumn.value,
-        descActive: 'Скрыть процент попаданий и ошибок (Отображается)',
-        descInactive: 'Отображать процент попаданий и ошибок(Скрыто)',
-        action: toggleAccuracyColumn
-    },
-    {
-        key: 'wordColumn',
-        label: 'Слова',
-        checked: isWordColumn.value,
-        descActive: 'Скрыть количество правильных слов (Отображается)',
-        descInactive: 'Отображать количество правильных слов(Скрыто)',
-        action: toggleWordColumn
-    },
-    {
-        key: 'trainerColumn',
-        label: 'Тренажёр',
-        checked: isTrainerColumn.value,
-        descActive: 'Скрыть используемую раскладку и язык (Отображается)',
-        descInactive: 'Отображать используемую раскладку и язык(Скрыто)',
-        action: toggleTrainerColumn
     }
 ])
 
@@ -724,25 +657,6 @@ onMounted(async () => {
                                             @update:checked="setting.action"
                                             @update:value="setting.updateValue"
                                             @action="setting.action"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div v-else-if="!isStudent && activeCategoryPage === 'typing'">
-                                    <div class="overlay-section-title u__s">Параметры теста</div>
-                                    <div class="overlay-list no-box-shadow">
-                                        <SettingsRow
-                                            v-for="setting in typingSettings"
-                                            :key="setting.key"
-                                            type="switch"
-                                            :label="setting.label"
-                                            :description="
-                                                setting.checked
-                                                    ? setting.descActive
-                                                    : setting.descInactive
-                                            "
-                                            :checked="setting.checked"
-                                            @update:checked="setting.action"
                                         />
                                     </div>
                                 </div>

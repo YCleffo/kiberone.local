@@ -50,18 +50,6 @@
             >
                 <AppIcon name="chat" size="18" />
             </AppButton>
-            <AppButton
-                v-if="item.phone"
-                variant="ghost"
-                size="sm"
-                icon-only
-                class="quick-action-btn"
-                title="Позвонить"
-                aria-label="Позвонить"
-                @click.stop="handleQuickAction('call')"
-            >
-                <AppIcon name="call-audio" size="18" />
-            </AppButton>
         </div>
 
         <AppBadge

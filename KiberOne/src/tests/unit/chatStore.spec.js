@@ -266,4 +266,73 @@ describe('chatStore tests', () => {
         expect(store.currentChat.id).toBe(105)
         expect(store.currentChat.is_draft).toBeUndefined()
     })
+
+    it('edits an existing message via PATCH and preserves attachments', async () => {
+        const store = useChatStore()
+        store.currentChat = { id: 5, type: 'group' }
+        store.messages = [
+            {
+                id: 10,
+                chat_id: 5,
+                text: 'Старый текст',
+                attachments: [{ id: 1, url: '/uploads/file.png' }],
+                media_url: '/uploads/file.png',
+                created_at: '2026-06-24 12:00:00',
+                direction: 'to'
+            }
+        ]
+        store.lastMessages = {
+            5: { id: 10, text: 'Старый текст', chat_id: 5 }
+        }
+        store.editingMessage = { id: 10, text: 'Старый текст' }
+        api.patch.mockResolvedValue({
+            data: {
+                success: true,
+                data: {
+                    message: {
+                        id: 10,
+                        chat_id: 5,
+                        user_id: 1,
+                        text: 'Новый текст',
+                        encrypted_text: 'Новый текст',
+                        attachments: [{ id: 1, url: '/uploads/file.png' }],
+                        created_at: '2026-06-24 12:00:00'
+                    }
+                }
+            }
+        })
+
+        const result = await store.updateMessageApiAndEmit(10, '  Новый текст  ')
+
+        expect(api.patch).toHaveBeenCalledWith(apiConfig.updateMessage(10), {
+            encrypted_text: 'Новый текст',
+            text: 'Новый текст',
+            content: 'Новый текст'
+        })
+        expect(result.success).toBe(true)
+        expect(store.messages[0].id).toBe(10)
+        expect(store.messages[0].text).toBe('Новый текст')
+        expect(store.messages[0].attachments).toEqual([{ id: 1, url: '/uploads/file.png' }])
+        expect(store.lastMessages[5].text).toBe('Новый текст')
+        expect(store.editingMessage).toBeNull()
+    })
+
+    it('keeps editing state and returns error when message update fails', async () => {
+        const store = useChatStore()
+        store.editingMessage = { id: 10, text: 'Старый текст' }
+        api.patch.mockRejectedValue({
+            response: {
+                status: 403,
+                data: { success: false, error: { message: 'Редактировать можно только своё сообщение' } }
+            }
+        })
+
+        const result = await store.updateMessageApiAndEmit(10, 'Новый текст')
+
+        expect(result).toMatchObject({
+            success: false,
+            message: 'Редактировать можно только своё сообщение'
+        })
+        expect(store.editingMessage).toEqual({ id: 10, text: 'Старый текст' })
+    })
 })

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
@@ -9,6 +10,11 @@ import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import HomeworkForm from '@/features/homework/forms/HomeworkForm.vue'
 import CheckHomeworkSubmissions from '@/features/homework/components/CheckHomeworkSubmissions.vue'
+import {
+    useContextMenuStore,
+    normalizeContextMenuEvent,
+    isInteractiveRowClick
+} from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
 const props = defineProps({
     lessonId: {
@@ -35,6 +41,7 @@ const props = defineProps({
 
 const modalStore = useModalStore()
 const homeworkStore = useHomeworkStore()
+const menuStore = useContextMenuStore()
 
 const homeworks = ref([])
 const isLoading = ref(false)
@@ -73,6 +80,18 @@ const openCheckSubmissions = (homework) => {
     modalStore.openModal(`Ответы: ${homework.title}`, CheckHomeworkSubmissions, { homework })
 }
 
+const openEditHomework = (homework) => {
+    modalStore.openModal('Редактирование домашнего задания', HomeworkForm, {
+        mode: 'edit',
+        homework,
+        onSaved: async () => {
+            await loadLesson()
+            await notifyChanged()
+            await homeworkStore.fetchHomeworks(true)
+        }
+    })
+}
+
 const deleteHomework = async (homework) => {
     await confirmAction({
         title: 'Удалить домашнее задание?',
@@ -88,6 +107,35 @@ const deleteHomework = async (homework) => {
             return ok
         }
     })
+}
+
+const openHomeworkActionsMenu = (homework, event) => {
+    if (!homework) return
+    const items = [
+        {
+            label: 'Проверить ответы',
+            icon: 'eye',
+            action: () => openCheckSubmissions(homework)
+        },
+        {
+            label: 'Редактировать задание',
+            icon: 'edit',
+            action: () => openEditHomework(homework)
+        },
+        {
+            label: 'Удалить задание',
+            icon: 'trash',
+            danger: true,
+            action: () => deleteHomework(homework)
+        }
+    ]
+    event?.preventDefault?.()
+    menuStore.showMenu(normalizeContextMenuEvent(event), items, homework)
+}
+
+const openHomeworkRowMenu = (homework, event) => {
+    if (!event || menuStore.isVisible || isInteractiveRowClick(event)) return
+    openHomeworkActionsMenu(homework, event)
 }
 
 const formatDeadline = (value) => {
@@ -133,7 +181,13 @@ onMounted(() => {
         </div>
 
         <div v-else class="f fdc g8">
-            <div v-for="hw in homeworks" :key="hw.id" class="hw-row f fdc g8">
+            <div
+                v-for="hw in homeworks"
+                :key="hw.id"
+                class="hw-row f fdc g8"
+                @click="openHomeworkRowMenu(hw, $event)"
+                @contextmenu.prevent="openHomeworkActionsMenu(hw, $event)"
+            >
                 <div class="f faic fjcsb g12 fw-w">
                     <div class="f fdc g4">
                         <strong>{{ hw.title }}</strong>
@@ -151,18 +205,17 @@ onMounted(() => {
                 </div>
                 <div class="f faic g8 fw-w">
                     <AppButton
-                        variant="outline"
-                        class="h-32 px-12 f-s-12"
-                        @click="openCheckSubmissions(hw)"
+                        type="button"
+                        variant="secondary"
+                        icon-only
+                        class="row-actions-btn"
+                        title="Действия задания"
+                        aria-label="Действия задания"
+                        hint-u="Действия задания"
+                        @click.stop="openHomeworkActionsMenu(hw, $event)"
+                        @contextmenu.stop.prevent="openHomeworkActionsMenu(hw, $event)"
                     >
-                        Проверить ответы
-                    </AppButton>
-                    <AppButton
-                        variant="danger"
-                        class="h-32 px-12 f-s-12"
-                        @click="deleteHomework(hw)"
-                    >
-                        Удалить
+                        <AppIcon name="dots-horizontal" size="20" />
                     </AppButton>
                 </div>
             </div>

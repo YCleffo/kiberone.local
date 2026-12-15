@@ -39,6 +39,7 @@ npm --prefix KiberOne run check
 npm --prefix KiberOne run build
 npm --prefix KiberOne run build:check-env
 node scripts/build-shared-hosting.mjs
+node scripts/update-shared-hosting.mjs
 ```
 
 ## Сборка для shared-хостинга (`build-shared-hosting.mjs`)
@@ -71,5 +72,20 @@ node scripts/build-shared-hosting.mjs
 - `SKIP_DATABASE_EXPORT=1 node scripts/build-shared-hosting.mjs` — пропустить экспорт БД (например, если нужен только архив кода).
 - Если в окружении заданы `VITE_*`, скрипт их очищает и собирает фронтенд с production-настройками.
 - Готовый архив распаковывается **выше** `public_html`; затем скопируйте `KiberOneYii2/.env.example` в `.env`, заполните доступы к БД/SMTP/ключи, импортируйте `database.sql` и выполните на сервере `php yii migrate --interactive=0` и `php yii project/schema-check`.
+
+## Обновление shared-хостинга (`update-shared-hosting.mjs`)
+
+Скрипт собирает архив обновления для уже развёрнутого сайта:
+
+```sh
+node scripts/update-shared-hosting.mjs
+```
+
+1. Собирает обновлённый Vue-фронтенд и копирует изменённый PHP-код `backend`, `common`, `console`, публичные ассеты, миграции, `yii`, `.htaccess`, `.env.example` и скрипты бэкапа.
+2. Не включает в архив `.env`, `config/main-local.php`, `config/params-local.php`, `runtime/`, `uploads/`, `private-media/`, `backups/` — существующие ключи, локальные конфиги и пользовательские данные на сервере не затираются.
+3. Устанавливает production-зависимости (`composer install --no-dev --optimize-autoloader`).
+4. Экспортирует `database-update.sql` (если не задан `SKIP_DATABASE_EXPORT=1`) и кладёт его рядом с архивом и в корень архива. Этот SQL безопасно импортировать в существующую БД: `CREATE TABLE IF NOT EXISTS`, добавление недостающих колонок/индексов/внешних ключей и `INSERT IGNORE` — существующие строки не изменяются и не удаляются.
+5. Проверяет архив и SQL: защищённые файлы и каталоги данных не должны попасть в архив, а в SQL не должно быть `DROP`, `TRUNCATE`, `DELETE`, `REPLACE`, `UPDATE` и обычных `INSERT INTO`.
+6. Результат — `_bundles/kiberone-update-*/KiberOne-shared-hosting-update.tar.gz`. Распакуйте его поверх корня существующего сайта (выше `public_html`), при необходимости импортируйте `database-update.sql` в текущую БД через phpMyAdmin (добавятся только отсутствующие таблицы, колонки, индексы и строки; текущие данные сохранятся), затем выполните на сервере `cd KiberOneYii2 && php yii migrate --interactive=0 && php yii project/schema-check`.
 
 Подробности деплоя — в `scripts/shared-hosting/DEPLOY.md`.

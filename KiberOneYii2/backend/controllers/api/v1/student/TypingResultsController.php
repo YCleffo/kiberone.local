@@ -15,6 +15,7 @@ class TypingResultsController extends BaseApiController
             'index' => ['GET', 'OPTIONS'],
             'save' => ['POST', 'OPTIONS'],
             'clear' => ['DELETE', 'OPTIONS'],
+            'delete' => ['DELETE', 'OPTIONS'],
         ]);
     }
 
@@ -56,6 +57,36 @@ class TypingResultsController extends BaseApiController
         $result = (new StudentTypingResultService())->clear($student);
 
         return $this->success($result);
+    }
+
+    public function actionDelete(?int $id = null): array
+    {
+        $student = $this->resolveStudent();
+        if ($student === null) {
+            return $this->fail('forbidden', 'Требуется аккаунт ученика.', 403);
+        }
+
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $resultId = $id !== null && $id > 0
+            ? $id
+            : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        if ($resultId <= 0) {
+            return $this->fail('validation_error', 'Требуется ID результата.', 422);
+        }
+
+        $result = (new StudentTypingResultService())->deleteOne($student, $resultId);
+        if (($result['success'] ?? false) !== true) {
+            return $this->fail(
+                (string)($result['code'] ?? 'not_found'),
+                (string)($result['message'] ?? 'Результат не найден.'),
+                (int)($result['status'] ?? 404)
+            );
+        }
+
+        return $this->success([
+            'id' => (int)($result['id'] ?? $resultId),
+            'deleted' => (int)($result['deleted'] ?? 0),
+        ]);
     }
 
     private function resolveStudent(): ?Users

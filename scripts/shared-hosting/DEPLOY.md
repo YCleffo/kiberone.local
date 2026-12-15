@@ -148,6 +148,28 @@ tar -xzf backups/kiberone-private-media-YYYYmmdd-HHMMSS.tar.gz -C backend/runtim
 
 Чат работает через обычные HTTP-запросы Yii2: новые сообщения опрашиваются примерно раз в 6 секунд, список чатов обновляется раз в 30 секунд, скрытая вкладка запросы останавливает. Presence обновляется через `POST /api/v1/presence/last-visit`. Node.js, Socket.IO, Redis, LiveKit, KiberOneStorage и KiberOneAgent не требуются.
 
+## Обновление существующего размещения
+
+```sh
+node scripts/update-shared-hosting.mjs
+```
+
+Скрипт собирает `_bundles/kiberone-update-*/KiberOne-shared-hosting-update.tar.gz` и экспортирует `database-update.sql` (рядом с архивом и в корне архива). В отличие от первичной сборки, архив обновления не содержит `.env`, `backend|common|console/config/{main-local,params-local}.php`, `runtime/`, `uploads/`, `private-media/` и `backups/` — при распаковке поверх существующего каталога сайта ключи, локальные конфиги и пользовательские данные сохраняются.
+
+`database-update.sql` безопасно импортировать в существующую БД через phpMyAdmin: скрипт создаёт недостающие таблицы (`CREATE TABLE IF NOT EXISTS`), добавляет недостающие колонки, индексы и внешние ключи, а недостающие строки вставляет через `INSERT IGNORE`. Существующие строки не изменяются и не удаляются; `DROP`, `DELETE`, `UPDATE`, `REPLACE` и `TRUNCATE` в файле отсутствуют (проверяется при сборке). Полный дамп `database.sql` из `build-shared-hosting.mjs` по-прежнему предназначен только для новой/пустой БД и заменяет данные.
+
+Перед обновлением сделайте резервную копию. Распакуйте архив выше `public_html` в корень существующего сайта, импортируйте `database-update.sql` в текущую БД (если нужно добавить недостающие данные), затем на сервере выполните:
+
+```sh
+cd ~/example.com/KiberOneYii2
+php yii maintenance/backup
+php yii migrate --interactive=0
+php yii project/schema-check
+php yii maintenance/health-check
+```
+
+Миграции (`php yii migrate --interactive=0`) применяют штатные изменения схемы и данных и также не заменяют пользовательские данные. Если в `.env.example` появились новые ключи, добавьте их в серверный `KiberOneYii2/.env` вручную — сам `.env` в архив не входит. Node.js на сервере не нужен.
+
 ## Сборка
 
 ```sh

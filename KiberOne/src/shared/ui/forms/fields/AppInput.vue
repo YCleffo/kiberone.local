@@ -111,6 +111,20 @@ const togglePasswordVisibility = () => {
     isPasswordVisible.value = !isPasswordVisible.value
 }
 
+const syncModelFromInput = () => {
+    if (!inputRef.value) return
+    const value = inputRef.value.value
+    if (model.value !== value) {
+        model.value = value
+    }
+}
+
+const handleAutofillAnimation = (event) => {
+    if (String(event.animationName || '').startsWith('app-input-autofill')) {
+        syncModelFromInput()
+    }
+}
+
 const effectivePlaceholder = computed(() => {
     if (props.type === 'password') {
         return '***'
@@ -195,6 +209,8 @@ defineExpose({
                     :aria-invalid="error ? 'true' : undefined"
                     :aria-describedby="error ? errorId : hint ? hintId : undefined"
                     :class="['input w-100 h-44 has-floating-placeholder', inputClass]"
+                    @animationstart="handleAutofillAnimation"
+                    @change="syncModelFromInput"
                     v-bind="forwardedAttrs"
                 />
             </div>
@@ -291,7 +307,8 @@ defineExpose({
 }
 
 .app-input-field:focus-within .app-input-floating-placeholder,
-.app-input-field.has-value .app-input-floating-placeholder {
+.app-input-field.has-value .app-input-floating-placeholder,
+.app-input-field:has(.input:is(:autofill, :-webkit-autofill)) .app-input-floating-placeholder {
     transform: translateY(-50%) translateY(-10px) scale(0.92);
     opacity: 0;
 }
@@ -329,6 +346,18 @@ defineExpose({
     -webkit-text-fill-color: var(--text-primary);
     caret-color: var(--text-primary);
     transition: none;
+    animation-name: app-input-autofill;
+    animation-duration: var(--motion-duration-reduced);
+}
+
+@keyframes app-input-autofill {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 .eye-btn {
@@ -357,7 +386,9 @@ defineExpose({
     }
 
     .app-input-field:focus-within .app-input-floating-placeholder,
-    .app-input-field.has-value .app-input-floating-placeholder {
+    .app-input-field.has-value .app-input-floating-placeholder,
+    .app-input-field:has(.input:is(:autofill, :-webkit-autofill))
+        .app-input-floating-placeholder {
         transform: translateY(-50%);
     }
 }

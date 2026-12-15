@@ -245,13 +245,13 @@ defineExpose({
 .app-search-bar__input {
     flex: 1;
     min-width: 0;
-    height: 44px;
+    height: 48px;
     background: var(--transparent) !important;
     box-shadow: none !important;
     outline: none !important;
     padding: 0 !important;
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .app-search-bar__input::-webkit-search-decoration,

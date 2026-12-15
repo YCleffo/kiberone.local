@@ -41,6 +41,7 @@ const LOCAL_SETTING_KEYS = [
     'wordColumn',
     'trainerColumn',
     'isDatepickerToggle',
+    'calendarViewMode',
     'isBackVideo',
     'isCustomCursorEnabled',
     'transitionSpeed',
@@ -115,6 +116,7 @@ export const useModalStore = defineStore('modalStore', {
         isDatepickerOpen: false,
         isDatepickerToggle: true,
         iscloseDatepicker: false,
+        calendarViewMode: 'calendar',
 
         isBackVideo: true,
         isRemovingClass: false,

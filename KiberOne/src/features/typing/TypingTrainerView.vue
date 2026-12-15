@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TypingStage from './TypingStage.vue'
 import TypingKeyboard from './TypingKeyboard.vue'
 import { useTypingSession } from './useTypingSession.js'
@@ -42,8 +45,30 @@ const {
     updateConfig,
     applyCustomText,
     loadRemoteHistory,
+    removeHistoryItem,
     clearHistory
 } = useTypingSession()
+
+const errorModalStore = useErrorModalStore()
+
+const handleRemoveHistoryItem = async (item) => {
+    await confirmAction({
+        title: 'Удалить результат?',
+        message: 'Результат тренировки будет удалён из истории.',
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            const result = await removeHistoryItem(item)
+            if (!result?.success) {
+                errorModalStore.openErrorModal(
+                    result?.message || 'Не удалось удалить результат.'
+                )
+                return false
+            }
+            return true
+        }
+    })
+}
 
 const stageRef = ref(null)
 const showKeyboard = ref(
@@ -625,6 +650,7 @@ onBeforeUnmount(() => {
                                     <th>Язык</th>
                                     <th>Время</th>
                                     <th>Дата</th>
+                                    <th>Действия</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -637,6 +663,24 @@ onBeforeUnmount(() => {
                                     <td>{{ String(item.language || '').toUpperCase() }}</td>
                                     <td>{{ formatTime(item.elapsedSeconds) }}</td>
                                     <td>{{ formatHistoryDate(item.completedAt) }}</td>
+                                    <td>
+                                        <AppButton
+                                            type="button"
+                                            variant="danger"
+                                            icon-only
+                                            class="typing-history__delete"
+                                            title="Удалить результат"
+                                            aria-label="Удалить результат"
+                                            hint-u="Удалить результат"
+                                            @click="handleRemoveHistoryItem(item)"
+                                        >
+                                            <AppIcon
+                                                name="trash"
+                                                size="16"
+                                                color="var(--white)"
+                                            />
+                                        </AppButton>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1121,6 +1165,10 @@ onBeforeUnmount(() => {
 .typing-history__table td strong {
     color: var(--interactive-color);
     font-weight: 700;
+}
+
+.typing-history__delete {
+    --icon-button-size: 32px;
 }
 
 @media (max-width: 1040px) {

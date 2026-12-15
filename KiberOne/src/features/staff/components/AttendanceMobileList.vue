@@ -1,7 +1,5 @@
 <script setup>
 import { ref } from 'vue'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { useAttendanceRecords } from '@/features/staff/composables/useAttendanceRecords.js'
 import AttendanceStudentLine from './AttendanceStudentLine.vue'
 import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 
@@ -24,19 +22,14 @@ const emit = defineEmits([
     'open-view-student',
     'open-edit-student',
     'attendance-change',
+    'delete-attendance',
     'update:item',
     'toggle-student-selection'
 ])
 
-const attendanceStore = useAttendanceStore()
-
 const openStudentId = ref(null)
 const mobileCont = ref(null)
 const DROPDOWN_HEIGHT = 655
-
-const { safeGetRecord, isRecordBroken, hasAnyRecordBroken, options } = useAttendanceRecords(
-    () => props.attendanceValues
-)
 
 const isStudentSelected = (student) => {
     return props.selectedStudentIds.map(String).includes(String(student.id))
@@ -58,13 +51,6 @@ const handleAttendanceChange = (index, isPresent) => {
     emit('attendance-change', { index, isPresent })
 }
 
-const handleTimeBlur = (index) => {
-    const att = props.attendanceValues[index]
-    if (att && att.selected_trainer && att.user_id) {
-        attendanceStore.fetchRecords(att.selected_trainer, att.user_id)
-    }
-}
-
 const updateItemValue = (index, field, value) => {
     emit('update:item', { index, field, value })
 }
@@ -84,10 +70,6 @@ defineExpose({
             :index="index"
             :attendance-value="attendanceValues[index]"
             :is-selected="isStudentSelected(student)"
-            :options="options"
-            :is-record-broken="isRecordBroken"
-            :safe-get-record="safeGetRecord"
-            :has-any-record-broken="hasAnyRecordBroken(index)"
             :is-open="openStudentId === student.id"
             @toggle-dropdown="toggleDropdownStudent"
             @toggle-student-selection="(val) => emit('toggle-student-selection', val)"
@@ -96,8 +78,8 @@ defineExpose({
             @attendance-change="
                 (payload) => handleAttendanceChange(payload.index, payload.isPresent)
             "
+            @delete-attendance="(payload) => emit('delete-attendance', payload)"
             @update-item="(payload) => updateItemValue(payload.index, payload.field, payload.value)"
-            @handle-time-blur="handleTimeBlur"
         />
     </div>
 </template>

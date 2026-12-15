@@ -102,6 +102,52 @@ export const useHomeworkStore = defineStore('homework', () => {
         }
     }
 
+    const updateHomework = async (homeworkId, hwData, onUploadProgress = null) => {
+        try {
+            const config = {}
+            if (onUploadProgress) {
+                config.onUploadProgress = onUploadProgress
+            }
+            const response = await api.post(apiConfig.homeworkUpdate(homeworkId), hwData, config)
+            if (isSuccessfulResponse(response)) {
+                successModalStore.opensuccessModal('Задание успешно обновлено!')
+                fetchHomeworks(true)
+                return true
+            } else {
+                errorModalStore.openErrorModal(
+                    getApiErrorMessage(response, 'Ошибка обновления ДЗ')
+                )
+                return false
+            }
+        } catch (error) {
+            errorModalStore.openErrorModal(
+                getApiErrorMessage(error, 'Ошибка сети при обновлении ДЗ')
+            )
+            return false
+        }
+    }
+
+    const deleteSubmission = async (submissionId) => {
+        try {
+            const response = await api.delete(apiConfig.deleteHomeworkSubmission(submissionId))
+            if (isSuccessfulResponse(response)) {
+                successModalStore.opensuccessModal('Ответ успешно удалён!')
+                await fetchHomeworks(true)
+                return true
+            } else {
+                errorModalStore.openErrorModal(
+                    getApiErrorMessage(response, 'Ошибка при удалении ответа')
+                )
+                return false
+            }
+        } catch (error) {
+            errorModalStore.openErrorModal(
+                getApiErrorMessage(error, 'Ошибка сети при удалении ответа')
+            )
+            return false
+        }
+    }
+
     const submitHomework = async (homeworkId, content, file = null, assignmentId = null) => {
         try {
             const formData = new FormData()
@@ -188,7 +234,9 @@ export const useHomeworkStore = defineStore('homework', () => {
         isLoading,
         fetchHomeworks,
         createHomework,
+        updateHomework,
         deleteHomework,
+        deleteSubmission,
         submitHomework,
         fetchSubmissions,
         gradeSubmission,

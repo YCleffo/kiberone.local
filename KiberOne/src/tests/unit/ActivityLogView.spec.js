@@ -120,6 +120,12 @@ describe('ActivityLogView.vue', () => {
         const wrapper = mount(ActivityLogView)
         await flushPromises()
 
+        const detailsButton = wrapper.find('button[aria-label="Показать детали"]')
+        expect(detailsButton.exists()).toBe(true)
+        expect(detailsButton.classes()).toContain('btn--icon-only')
+        expect(detailsButton.attributes('aria-expanded')).toBe('false')
+        expect(detailsButton.find('.icon-eye').exists()).toBe(true)
+
         // Click row to expand
         const rowMain = wrapper.find('.activity-row-main')
         expect(rowMain.exists()).toBe(true)
@@ -129,5 +135,15 @@ describe('ActivityLogView.vue', () => {
         expect(wrapper.text()).toContain('req-xyz-789')
         expect(wrapper.text()).toContain('Изменения (было → стало)')
         expect(wrapper.text()).toContain('Проверить ДЗ')
+
+        const hideButton = wrapper.find('button[aria-label="Скрыть детали"]')
+        expect(hideButton.exists()).toBe(true)
+        expect(hideButton.classes()).toContain('btn--icon-only')
+        expect(hideButton.attributes('aria-expanded')).toBe('true')
+        expect(hideButton.find('.icon-arrow-down').exists()).toBe(true)
+
+        await hideButton.trigger('click')
+        expect(wrapper.find('.activity-row-details').exists()).toBe(false)
+        expect(wrapper.find('button[aria-label="Показать детали"]').exists()).toBe(true)
     })
 })

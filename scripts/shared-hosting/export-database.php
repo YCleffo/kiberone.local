@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 function exportSource(string $backend): PDO
 {
-    require $backend . '/common/config/env.php';
+    require_once $backend . '/common/config/env.php';
     kiberone_env_bootstrap();
 
     $dsn = getenv('KIBERONE_DB_DSN_OVERRIDE') ?: getenv('DB_DSN');
@@ -71,16 +71,26 @@ function exportReadSchema(string $ddl): array
     $tables = [];
     foreach ($matches as [, $name, $body, $options]) {
         $columns = [];
+        $columnDefinitions = [];
+        $indexDefinitions = [];
         $definitions = [];
         $foreignKeys = [];
         $lines = preg_split('/\R/', trim($body));
         foreach ($lines as $line) {
             $definition = rtrim(trim($line), ',');
+            if ($definition === '') {
+                continue;
+            }
             if (preg_match('/^(?:CONSTRAINT `[^`]+` )?FOREIGN KEY\s/i', $definition)) {
                 $foreignKeys[] = $definition;
                 continue;
             }
             $definitions[] = $definition;
+            if (preg_match('/^`([^`]+)`\s+/', $definition, $match)) {
+                $columnDefinitions[$match[1]] = $definition;
+            } elseif (preg_match('/^(?:UNIQUE\s+)?KEY\s+`([^`]+)`/i', $definition, $match)) {
+                $indexDefinitions[$match[1]] = $definition;
+            }
             if (preg_match('/^`([^`]+)` ([a-z]+)/i', $definition, $match) && !str_contains($definition, ' GENERATED ALWAYS ')) {
                 $columns[$match[1]] = [
                     'required' => str_contains($definition, 'NOT NULL') && !preg_match('/\b(?:DEFAULT|AUTO_INCREMENT)\b/', $definition),
@@ -92,13 +102,15 @@ function exportReadSchema(string $ddl): array
         $tables[$name] = [
             'ddl' => "CREATE TABLE $table (\n  " . implode(",\n  ", $definitions) . "\n)$options;\n",
             'columns' => $columns,
+            'columnDefinitions' => $columnDefinitions,
+            'indexDefinitions' => $indexDefinitions,
             'foreignKeys' => $foreignKeys,
         ];
     }
     return $tables;
 }
 
-function exportInsertRows($stream, PDO $source, string $table, array $columns, iterable $rows): int
+function exportInsertRows($stream, PDO $source, string $table, array $columns, iterable $rows, bool $ignoreDuplicates = false): int
 {
     $header = '';
     $batch = [];
@@ -107,7 +119,7 @@ function exportInsertRows($stream, PDO $source, string $table, array $columns, i
     foreach ($rows as $row) {
         if ($header === '') {
             $names = array_map('exportQuoteIdentifier', array_keys($row));
-            $header = 'INSERT INTO ' . exportQuoteIdentifier($table) . ' (' . implode(', ', $names) . ") VALUES\n";
+            $header = 'INSERT ' . ($ignoreDuplicates ? 'IGNORE ' : '') . 'INTO ' . exportQuoteIdentifier($table) . ' (' . implode(', ', $names) . ") VALUES\n";
         }
 
         $values = [];
@@ -139,6 +151,71 @@ function exportWrite($stream, string $sql): void
 {
     if (fwrite($stream, $sql) !== strlen($sql)) {
         throw new RuntimeException('Could not write database.sql.');
+    }
+}
+
+function exportSqlString(string $value): string
+{
+    return "'" . str_replace(['\\', "'"], ['\\\\', "''"], $value) . "'";
+}
+
+function exportConditionalAlter($stream, string $condition, string $statement): void
+{
+    exportWrite($stream,
+        'SET @kiberone_schema_sql = IF((' . $condition . ') = 0, ' . exportSqlString($statement) . ", 'DO 0');\n" .
+        "PREPARE kiberone_schema_stmt FROM @kiberone_schema_sql;\n" .
+        "EXECUTE kiberone_schema_stmt;\n" .
+        "DEALLOCATE PREPARE kiberone_schema_stmt;\n");
+}
+
+function exportSchemaPatches($stream, array $tables): void
+{
+    exportWrite($stream, "\n-- Add missing columns and indexes to existing tables without changing existing rows.\n");
+    foreach ($tables as $table => $definition) {
+        foreach ($definition['columnDefinitions'] as $column => $columnDefinition) {
+            $condition = 'SELECT COUNT(*) FROM information_schema.COLUMNS'
+                . ' WHERE TABLE_SCHEMA = DATABASE()'
+                . ' AND TABLE_NAME = ' . exportSqlString($table)
+                . ' AND COLUMN_NAME = ' . exportSqlString($column);
+            exportConditionalAlter(
+                $stream,
+                $condition,
+                'ALTER TABLE ' . exportQuoteIdentifier($table) . ' ADD COLUMN ' . $columnDefinition
+            );
+        }
+        foreach ($definition['indexDefinitions'] as $index => $indexDefinition) {
+            $condition = 'SELECT COUNT(*) FROM information_schema.STATISTICS'
+                . ' WHERE TABLE_SCHEMA = DATABASE()'
+                . ' AND TABLE_NAME = ' . exportSqlString($table)
+                . ' AND INDEX_NAME = ' . exportSqlString($index);
+            exportConditionalAlter(
+                $stream,
+                $condition,
+                'ALTER TABLE ' . exportQuoteIdentifier($table) . ' ADD ' . $indexDefinition
+            );
+        }
+    }
+}
+
+function exportForeignKeyPatches($stream, array $tables): void
+{
+    exportWrite($stream, "\n-- Add missing foreign keys without changing existing rows.\n");
+    foreach ($tables as $table => $definition) {
+        foreach ($definition['foreignKeys'] as $foreignKey) {
+            if (!preg_match('/^CONSTRAINT `([^`]+)`/i', $foreignKey, $match)) {
+                throw new RuntimeException("Unsupported foreign key definition on $table: $foreignKey");
+            }
+            $condition = 'SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS'
+                . ' WHERE CONSTRAINT_SCHEMA = DATABASE()'
+                . ' AND TABLE_NAME = ' . exportSqlString($table)
+                . ' AND CONSTRAINT_NAME = ' . exportSqlString($match[1])
+                . " AND CONSTRAINT_TYPE = 'FOREIGN KEY'";
+            exportConditionalAlter(
+                $stream,
+                $condition,
+                'ALTER TABLE ' . exportQuoteIdentifier($table) . ' ADD ' . $foreignKey
+            );
+        }
     }
 }
 
@@ -187,7 +264,7 @@ function exportMigrationRows(PDO $source, bool $hasHistory, string $snapshot): a
     return $history;
 }
 
-function exportDatabase(PDO $source, string $baseline, $stream): array
+function exportDatabase(PDO $source, string $baseline, $stream, bool $updateMode = false): array
 {
     $ddl = file_get_contents($baseline);
     if ($ddl === false) {
@@ -215,8 +292,13 @@ SQL);
         'migration' => exportMigrationRows($source, isset($from['migration']), $snapshot),
     ];
 
+    if ($updateMode) {
+        exportWrite($stream, "-- KiberOne database update. Safe to import into an existing MySQL 8 database:\n"
+            . "-- creates missing tables, columns, indexes and foreign keys, and inserts only missing rows.\n");
+    } else {
+        exportWrite($stream, "-- KiberOne database. Import into a new, empty MySQL 8 database.\n");
+    }
     exportWrite($stream, <<<'SQL'
--- KiberOne database. Import into a new, empty MySQL 8 database.
 SET NAMES utf8mb4;
 SET @kiberone_sql_mode = @@SESSION.sql_mode;
 SET @kiberone_time_zone = @@SESSION.time_zone;
@@ -226,17 +308,34 @@ SET SESSION time_zone = '+00:00';
 
 SQL);
     foreach ($tables as $definition) {
-        exportWrite($stream, $definition['ddl']);
+        $tableDdl = $definition['ddl'];
+        if ($updateMode) {
+            $tableDdl = preg_replace('/^CREATE TABLE /', 'CREATE TABLE IF NOT EXISTS ', $tableDdl, 1);
+        }
+        exportWrite($stream, $tableDdl);
     }
 
-    exportWrite($stream, "\nSTART TRANSACTION;\n");
+    if ($updateMode) {
+        exportSchemaPatches($stream, $tables);
+        exportWrite($stream, "\nSET SESSION foreign_key_checks = 0;\nSTART TRANSACTION;\n");
+    } else {
+        exportWrite($stream, "\nSTART TRANSACTION;\n");
+    }
     $counts = [];
     foreach ($tables as $table => $definition) {
         $rows = $converted[$table] ?? (isset($from[$table])
             ? exportCopiedRows($source, $table, $from[$table], $definition['columns'])
             : []);
-        $counts[$table] = exportInsertRows($stream, $source, $table, $definition['columns'], $rows);
+        $counts[$table] = exportInsertRows($stream, $source, $table, $definition['columns'], $rows, $updateMode);
     }
+
+    if ($updateMode) {
+        exportWrite($stream, "COMMIT;\nSET SESSION foreign_key_checks = @kiberone_fk_checks;\n");
+        exportForeignKeyPatches($stream, $tables);
+        exportWrite($stream, "SET SESSION time_zone = @kiberone_time_zone;\nSET SESSION sql_mode = @kiberone_sql_mode;\n");
+        return $counts;
+    }
+
     exportWrite($stream, "COMMIT;\nSET SESSION foreign_key_checks = 1;\n");
 
     // Check existing rows when adding the keys, including references within the same table.
@@ -251,12 +350,15 @@ SQL);
     return $counts;
 }
 
-if ($argc !== 2) {
-    fwrite(STDERR, "Usage: php scripts/shared-hosting/export-database.php <new-database.sql>\n");
+$args = array_slice($argv, 1);
+$updateMode = in_array('--update', $args, true);
+$args = array_values(array_filter($args, static fn (string $arg): bool => $arg !== '--update'));
+if (count($args) !== 1) {
+    fwrite(STDERR, "Usage: php scripts/shared-hosting/export-database.php <new-database.sql> [--update]\n");
     exit(2);
 }
 
-$output = $argv[1];
+$output = $args[0];
 $backend = dirname(__DIR__, 2) . '/KiberOneYii2';
 $partial = $output . '.part';
 $stream = false;
@@ -272,7 +374,7 @@ try {
 
     $source = exportSource($backend);
     try {
-        $counts = exportDatabase($source, $backend . '/console/schema/kiberone_baseline.sql', $stream);
+        $counts = exportDatabase($source, $backend . '/console/schema/kiberone_baseline.sql', $stream, $updateMode);
     } finally {
         $source->exec('ROLLBACK');
     }
@@ -283,8 +385,11 @@ try {
         throw new RuntimeException('Could not move the completed export into place.');
     }
 
-    printf("Database exported: %d students, %d group memberships, %d attendance rows, %d typing records.\n",
-        $counts['users'], $counts['student_group_memberships'], $counts['attendance'], $counts['typing_records']);
+    printf(
+        $updateMode ? "Database update SQL exported: %d students, %d group memberships, %d attendance rows, %d typing records.\n"
+            : "Database exported: %d students, %d group memberships, %d attendance rows, %d typing records.\n",
+        $counts['users'], $counts['student_group_memberships'], $counts['attendance'], $counts['typing_records']
+    );
 } catch (Throwable $error) {
     if (is_resource($stream)) {
         fclose($stream);

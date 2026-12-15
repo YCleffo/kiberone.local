@@ -2,7 +2,6 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, onUnmounted } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
-import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
 import ForwardModal from './ForwardModal.vue'
@@ -726,7 +725,6 @@ defineExpose({
         @touchend="handleTouchEnd"
         @touchcancel="handleTouchEnd"
     >
-        <ContextMenu />
         <transition name="move__left">
             <div
                 class="message__to__bottom pointer f faic fjcc"

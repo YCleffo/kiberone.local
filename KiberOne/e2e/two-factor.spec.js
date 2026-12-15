@@ -80,7 +80,7 @@ async function dismissSuccessMessage(page) {
 
 async function login(page, role, email, password) {
     await page.goto('/login')
-    await page.locator(`label[for="login-role-${role}"]`).click()
+    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
     await page.locator('#login-email').fill(email)
     await page.locator('#login-password').fill(password)
     await page.getByRole('button', { name: 'Войти' }).click()

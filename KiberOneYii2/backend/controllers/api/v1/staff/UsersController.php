@@ -29,6 +29,7 @@ class UsersController extends BaseStaffApiController
             'staff-profile' => ['GET', 'OPTIONS'],
             'reset-staff-password' => ['POST', 'OPTIONS'],
             'reset-password' => ['POST', 'OPTIONS'],
+            'create-staff' => ['POST', 'OPTIONS'],
         ]);
     }
 
@@ -167,6 +168,16 @@ class UsersController extends BaseStaffApiController
         );
     }
 
+    public function actionCreateStaff(): array
+    {
+        if (!$this->getActor()->isAdmin()) {
+            return $this->fail('forbidden', 'Требуется роль администратора.', 403);
+        }
+
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        return $this->serviceResult((new StaffApiService())->createStaff($this->getActor(), $body), 201);
+    }
+
     public function actionDeleteStaff(): array
     {
         $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
@@ -182,20 +193,14 @@ class UsersController extends BaseStaffApiController
             return $this->fail('validation_error', 'Требуется id.', 422);
         }
 
-        $result = (new PasswordService())->issueTemporaryPassword(
-            $this->getActor(),
-            PrincipalResolver::ACTOR_STAFF,
-            $id
-        );
-
-        if (!empty($result['success'])) {
-            return $result;
-        }
-
-        return $this->fail(
-            (string)($result['code'] ?? 'password_reset_failed'),
-            (string)($result['message'] ?? 'Не удалось сбросить пароль.'),
-            (int)($result['status'] ?? 422)
+        return $this->serviceResult(
+            (new PasswordService())->issueTemporaryPassword(
+                $this->getActor(),
+                PrincipalResolver::ACTOR_STAFF,
+                $id
+            ),
+            200,
+            'password_reset_failed'
         );
     }
 }

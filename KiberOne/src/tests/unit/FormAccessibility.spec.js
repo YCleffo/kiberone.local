@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
@@ -27,6 +28,28 @@ describe('form field accessibility attributes', () => {
         const hintId = hintInput.attributes('aria-describedby')
         expect(hintId).toBe('login-email-hint')
         expect(errorWrapper.find(`#${hintId}`).text()).toBe('Используйте рабочую почту')
+    })
+
+    it('syncs autofilled AppInput value from the DOM and hides the floating placeholder', async () => {
+        const wrapper = mount(AppInput, {
+            props: {
+                id: 'login-email',
+                label: 'Эл. почта',
+                modelValue: '',
+                'onUpdate:modelValue': (value) => wrapper.setProps({ modelValue: value })
+            }
+        })
+
+        const input = wrapper.find('input')
+        input.element.value = 'ura.nikogosuan@gmail.com'
+        await input.trigger('animationstart')
+        await input.trigger('change')
+        await nextTick()
+
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([
+            'ura.nikogosuan@gmail.com'
+        ])
+        expect(wrapper.find('.app-input-field').classes()).toContain('has-value')
     })
 
     it('links AppTextarea error via aria-invalid and aria-describedby', () => {

@@ -10,8 +10,12 @@ use app\models\GroupModule;
 use app\models\Groups;
 use app\models\Homework;
 use app\models\HomeworkAssignment;
+use app\models\HomeworkAttachment;
+use app\models\HomeworkMediaAttachment;
 use app\models\HomeworkSubmission;
+use app\models\HomeworkSubmissionAttachment;
 use app\models\Lesson;
+use app\models\MediaAsset;
 use app\models\Message;
 use app\models\MessageStatus;
 use app\models\Module;
@@ -28,8 +32,10 @@ use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\audit\AuditService;
 use backend\services\attendance\AttendanceRecordsService;
+use backend\services\auth\PasswordService;
 use backend\services\auth\SessionService;
 use backend\services\chat\ChatParticipantService;
+use backend\services\media\MediaStorageService;
 use DateTime;
 use Yii;
 use yii\db\Expression;
@@ -44,7 +50,7 @@ final class StaffApiService
     public function groups(Admins $actor): array
     {
         if (!$this->canReadAssignedGroups($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $query = Groups::find();
@@ -75,7 +81,7 @@ final class StaffApiService
     public function createGroup(Admins $actor, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $id = (int)($data['id'] ?? 0);
@@ -94,7 +100,7 @@ final class StaffApiService
     public function updateGroup(Admins $actor, int $id, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $group = Groups::findOne($id);
@@ -163,7 +169,7 @@ final class StaffApiService
     public function deleteGroup(Admins $actor, int $id): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $group = Groups::findOne($id);
@@ -199,7 +205,7 @@ final class StaffApiService
     public function assignStudents(Admins $actor, array $data): array
     {
         if (!$this->isTutor($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $group_id = (int)($data['group_id'] ?? 0);
@@ -216,7 +222,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($group_id, $allowed_group_ids, true)) {
-                return $this->fail('Можно назначать учеников только в закреплённые за вами группы.');
+                return $this->fail('Можно назначать учеников только в закреплённые за вами группы.', 403, 'forbidden');
             }
         } else {
             $allowed_group_ids = [];
@@ -245,7 +251,7 @@ final class StaffApiService
                     if (!$actor->isAdmin()) {
                         if (!in_array((int)$m->group_id, $allowed_group_ids, true)) {
                             $transaction->rollBack();
-                            return $this->fail("Доступ запрещён: ученик {$studentId} относится к другой группе.");
+                            return $this->fail("Доступ запрещён: ученик {$studentId} относится к другой группе.", 403, 'forbidden');
                         }
                     }
                     $m->left_at = $now;
@@ -304,7 +310,7 @@ final class StaffApiService
     public function transferStudent(Admins $actor, int $studentId, int $newGroupId): array
     {
         if (!$this->isTutor($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $student = Users::findOne($studentId);
@@ -320,11 +326,11 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($newGroupId, $allowed_group_ids, true)) {
-                return $this->fail('Нет доступа к целевой группе.');
+                return $this->fail('Нет доступа к целевой группе.', 403, 'forbidden');
             }
             $activeM = $student->activeMembership;
             if ($activeM && !in_array((int)$activeM->group_id, $allowed_group_ids, true)) {
-                return $this->fail('Нет доступа к текущей группе ученика.');
+                return $this->fail('Нет доступа к текущей группе ученика.', 403, 'forbidden');
             }
         }
 
@@ -405,14 +411,14 @@ final class StaffApiService
     public function createStudent(Admins $actor, array $data): array
     {
         if (!$this->isTutor($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $group_id = (int)($data['group_id'] ?? 0);
         if (!$actor->isAdmin() && $group_id > 0) {
             $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($group_id, $allowed_group_ids, true)) {
-                return $this->fail('Можно создавать учеников только в закреплённых за вами группах.');
+                return $this->fail('Можно создавать учеников только в закреплённых за вами группах.', 403, 'forbidden');
             }
         }
 
@@ -481,7 +487,7 @@ final class StaffApiService
     public function updateStudent(Admins $actor, int $id, array $data): array
     {
         if (!$this->isTutor($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $student = Users::findOne($id);
@@ -494,12 +500,12 @@ final class StaffApiService
         $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
         if (!$actor->isAdmin()) {
             if ($currentGroupId > 0 && !in_array($currentGroupId, $allowed_group_ids, true)) {
-                return $this->fail('Нет доступа к изменению этого ученика.');
+                return $this->fail('Нет доступа к изменению этого ученика.', 403, 'forbidden');
             }
             if (array_key_exists('group_id', $data)) {
                 $new_group_id = (int)$data['group_id'];
                 if ($new_group_id > 0 && !in_array($new_group_id, $allowed_group_ids, true)) {
-                    return $this->fail('Можно переносить учеников только в закреплённые за вами группы.');
+                    return $this->fail('Можно переносить учеников только в закреплённые за вами группы.', 403, 'forbidden');
                 }
             }
         }
@@ -574,7 +580,7 @@ final class StaffApiService
     public function deleteStudent(Admins $actor, int $id): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $student = Users::findOne($id);
@@ -632,7 +638,7 @@ final class StaffApiService
     public function generateInvite(Admins $actor, int $studentId): array
     {
         if (!$this->isTutor($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $student = Users::findOne($studentId);
@@ -645,7 +651,7 @@ final class StaffApiService
             $activeM = $student->activeMembership;
             $student_group_id = $activeM ? (int)$activeM->group_id : 0;
             if ($student_group_id > 0 && !in_array($student_group_id, $allowed_group_ids, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -713,7 +719,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -732,7 +738,7 @@ final class StaffApiService
     public function createModule(Admins $actor, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $module = new Module();
@@ -761,7 +767,7 @@ final class StaffApiService
     public function updateModule(Admins $actor, int $id, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $module = Module::findOne($id);
@@ -799,7 +805,7 @@ final class StaffApiService
     public function deleteModule(Admins $actor, int $id): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $module = Module::findOne($id);
@@ -836,7 +842,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -881,7 +887,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$gm->group_id, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -932,7 +938,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$gm->group_id, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -960,7 +966,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$gm->group_id, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -1000,7 +1006,7 @@ final class StaffApiService
             if (!$actor->isAdmin()) {
                 $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
                 if (!in_array((int)$gm->group_id, $allowed, true)) {
-                    return $this->fail('Доступ запрещён.');
+                    return $this->fail('Доступ запрещён.', 403, 'forbidden');
                 }
             }
             $query->where(['group_module_id' => $groupModuleId])->orderBy(['lesson_number' => SORT_ASC]);
@@ -1008,7 +1014,7 @@ final class StaffApiService
             if (!$actor->isAdmin()) {
                 $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
                 if (!in_array($groupId, $allowed, true)) {
-                    return $this->fail('Доступ запрещён.');
+                    return $this->fail('Доступ запрещён.', 403, 'forbidden');
                 }
             }
             $query->innerJoinWith('groupModule')->where(['group_modules.group_id' => $groupId])->orderBy(['starts_at' => SORT_ASC]);
@@ -1085,7 +1091,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -1170,7 +1176,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array($groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -1225,7 +1231,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -1262,7 +1268,7 @@ final class StaffApiService
         if (!$actor->isAdmin()) {
             $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
-                return $this->fail('Доступ запрещён.');
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
@@ -1276,7 +1282,7 @@ final class StaffApiService
     public function trainers(Admins $actor): array
     {
         if (!$this->canReadAssignedGroups($actor)) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $query = Trainers::find()->where(['is_active' => 1]);
@@ -1306,7 +1312,7 @@ final class StaffApiService
             // Tutor/helper всегда видят только свои связи. Client-controlled admin_id игнорируется.
             $query->andWhere(['admin_id' => (int)$actor->id]);
         } else {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $adminGroups = $query->all();
@@ -1356,7 +1362,7 @@ final class StaffApiService
     public function updateStaffGroups(Admins $actor, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $id = (int)($data['id'] ?? 0);
@@ -1369,7 +1375,7 @@ final class StaffApiService
             return $this->fail('Сотрудник не найден.');
         }
         if (!$this->canManageStaffTarget($actor, $admin)) {
-            return $this->fail('Суперадмина может менять только суперадмин.');
+            return $this->fail('Суперадмина может менять только суперадмин.', 403, 'forbidden');
         }
 
         $unique_group_ids = array_values(array_unique(array_map('intval', $groups)));
@@ -1421,7 +1427,7 @@ final class StaffApiService
     public function deleteStaff(Admins $actor, int $id): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
         if ($id <= 0) {
             return $this->fail('Требуется id сотрудника.');
@@ -1514,7 +1520,7 @@ final class StaffApiService
     public function updateStaffRole(Admins $actor, array $data): array
     {
         if (!$actor->isAdmin()) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $id = (int)($data['id'] ?? 0);
@@ -1532,12 +1538,12 @@ final class StaffApiService
             return $this->fail('Сотрудник не найден.');
         }
         if (!$this->canManageStaffTarget($actor, $admin)) {
-            return $this->fail('Суперадмина может менять только суперадмин.');
+            return $this->fail('Суперадмина может менять только суперадмин.', 403, 'forbidden');
         }
 
         $roleLower = mb_strtolower($role, 'UTF-8');
         if (in_array($roleLower, ['superadmin', 'суперадмин'], true) && !$admin->isSuperAdmin()) {
-            return $this->fail('Суперадмин задаётся только системной настройкой.');
+            return $this->fail('Суперадмин задаётся только системной настройкой.', 403, 'forbidden');
         }
 
         $isNewRoleAdmin = ($roleLower === 'admin' || $roleLower === 'администратор' || $roleLower === 'superadmin' || $roleLower === 'суперадмин');
@@ -1673,7 +1679,7 @@ final class StaffApiService
                 $lessonGroupId = (int)$lesson->groupId;
                 if (!$actor->isAdmin() && !in_array($lessonGroupId, $allowed_group_ids, true)) {
                     $transaction->rollBack();
-                    return $this->fail("Нет доступа к группе {$lessonGroupId}.");
+                    return $this->fail("Нет доступа к группе {$lessonGroupId}.", 403, 'forbidden');
                 }
 
                 // Verify student belonged to this group at the date of the lesson
@@ -1871,7 +1877,7 @@ final class StaffApiService
                     $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
                     if (!in_array((int)$attendance->lesson->groupId, $allowed, true)) {
                         $transaction->rollBack();
-                        return $this->fail('Доступ запрещён.');
+                        return $this->fail('Доступ запрещён.', 403, 'forbidden');
                     }
                 }
 
@@ -2009,7 +2015,7 @@ final class StaffApiService
             return $this->fail('Задача не найдена.');
         }
         if (!$actor->isAdmin() && (int)$task->admin_id !== (int)$actor->id) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         if (array_key_exists('direction', $data)) {
@@ -2081,7 +2087,7 @@ final class StaffApiService
             return $this->fail('Задача не найдена.');
         }
         if (!$actor->isAdmin() && (int)$task->admin_id !== (int)$actor->id) {
-            return $this->fail('Доступ запрещён.');
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
         }
 
         $isNote = ($task->direction === 'note');
@@ -2115,11 +2121,39 @@ final class StaffApiService
      */
     public function birthdays(Admins $actor, array $query): array
     {
-        $start_date = (string)($query['start_date'] ?? date('Y-m-01'));
-        $end_date = (string)($query['end_date'] ?? date('Y-m-t'));
-        $start_month_day = date('m-d', strtotime($start_date));
-        $end_month_day = date('m-d', strtotime($end_date));
-        $is_year_end = (int)date('m', strtotime($start_date)) > (int)date('m', strtotime($end_date));
+        $parseDate = static function (string $value): ?DateTime {
+            $value = trim($value);
+            if ($value === '' || $value === '0000-00-00') {
+                return null;
+            }
+
+            foreach (['!Y-m-d', '!d.m.Y'] as $format) {
+                $parsed = DateTime::createFromFormat($format, $value);
+                if ($parsed instanceof DateTime) {
+                    return $parsed;
+                }
+            }
+
+            $timestamp = strtotime($value);
+            if ($timestamp === false) {
+                return null;
+            }
+
+            return (new DateTime())->setTimestamp($timestamp);
+        };
+
+        $startDate = $parseDate((string)($query['start_date'] ?? ''))
+            ?? new DateTime(date('Y-m-01'));
+        $endDate = $parseDate((string)($query['end_date'] ?? ''))
+            ?? new DateTime($startDate->format('Y-m-t'));
+        if ($endDate < $startDate) {
+            [$startDate, $endDate] = [$endDate, $startDate];
+        }
+
+        $startYmd = $startDate->format('Y-m-d');
+        $endYmd = $endDate->format('Y-m-d');
+        $startYear = (int)$startDate->format('Y');
+        $endYear = (int)$endDate->format('Y');
 
         $birthdayQuery = (new Query())
             ->select([
@@ -2133,39 +2167,645 @@ final class StaffApiService
             ])
             ->from('users')
             ->innerJoin('student_group_memberships sgm', 'sgm.student_id = users.id AND sgm.status = "active" AND sgm.left_at IS NULL')
-            ->innerJoin('groups', 'sgm.group_id = groups.id');
+            ->innerJoin('groups', 'sgm.group_id = groups.id')
+            ->andWhere(['not', ['users.birthdate' => null]]);
 
         if (!$actor->isAdmin()) {
             $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
             $birthdayQuery->andWhere(['groups.id' => $allowed_group_ids]);
         }
 
-        if ($is_year_end) {
-            $birthdayQuery->where([
-                'or',
-                ['between', new Expression("DATE_FORMAT(users.birthdate, '%m-%d')"), $start_month_day, '12-31'],
-                ['between', new Expression("DATE_FORMAT(users.birthdate, '%m-%d')"), '01-01', $end_month_day],
-            ]);
-        } else {
-            $birthdayQuery->where(['between', new Expression("DATE_FORMAT(users.birthdate, '%m-%d')"), $start_month_day, $end_month_day]);
-        }
-
         $tasks = [];
         foreach ($birthdayQuery->all() as $birthday) {
-            $birth_year = (int)date('Y', strtotime((string)$birthday['birthdate']));
-            $current_year = (int)date('Y', strtotime($start_date));
-            $tasks[] = [
-                'direction' => 'happy',
-                'title' => 'happy',
-                'description' => trim((string)$birthday['first_name'] . ' ' . (string)$birthday['last_name']),
-                'date' => $current_year . '-' . date('m-d', strtotime((string)$birthday['birthdate'])),
-                'time' => $birthday['group_time'],
-                'group_name' => $birthday['group_name'],
-                'age' => $current_year - $birth_year,
+            $birthDate = $parseDate((string)$birthday['birthdate']);
+            if (!$birthDate) {
+                continue;
+            }
+
+            $birthYear = (int)$birthDate->format('Y');
+            $month = (int)$birthDate->format('n');
+            $day = (int)$birthDate->format('j');
+
+            for ($year = $startYear; $year <= $endYear; $year++) {
+                $occurrenceDay = $day;
+                if (!checkdate($month, $occurrenceDay, $year)) {
+                    if ($month === 2 && $day === 29) {
+                        $occurrenceDay = 28;
+                    } else {
+                        continue;
+                    }
+                }
+
+                $occurrenceYmd = sprintf('%04d-%02d-%02d', $year, $month, $occurrenceDay);
+                if ($occurrenceYmd < $startYmd || $occurrenceYmd > $endYmd) {
+                    continue;
+                }
+
+                $tasks[] = [
+                    'direction' => 'happy',
+                    'title' => 'happy',
+                    'description' => trim((string)$birthday['first_name'] . ' ' . (string)$birthday['last_name']),
+                    'date' => $occurrenceYmd,
+                    'time' => $birthday['group_time'],
+                    'group_name' => $birthday['group_name'],
+                    'user_id' => (int)$birthday['user_id'],
+                    'age' => $year - $birthYear,
+                ];
+            }
+        }
+
+        usort($tasks, static function (array $left, array $right): int {
+            return [
+                $left['date'] ?? '',
+                $left['time'] ?? '',
+                $left['description'] ?? '',
+            ] <=> [
+                $right['date'] ?? '',
+                $right['time'] ?? '',
+                $right['description'] ?? '',
+            ];
+        });
+
+        return ['success' => true, 'tasks' => $tasks];
+    }
+
+    public function createStaff(Admins $actor, array $data): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        $firstName = trim((string)($data['first_name'] ?? ''));
+        $lastName = trim((string)($data['last_name'] ?? ''));
+        $email = mb_strtolower(trim((string)($data['email'] ?? '')), 'UTF-8');
+        $roleRaw = trim((string)($data['role'] ?? ''));
+        $role = $this->normalizeStaffCreationRole($roleRaw);
+        $rawPassword = (string)($data['password'] ?? '');
+
+        $errors = [];
+        if ($firstName === '') {
+            $errors['first_name'][] = 'Укажите имя.';
+        }
+        if ($lastName === '') {
+            $errors['last_name'][] = 'Укажите фамилию.';
+        }
+        if ($email === '') {
+            $errors['email'][] = 'Укажите email.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'][] = 'Некорректный email.';
+        } elseif (!$this->isEmailUnique($email, PrincipalResolver::ACTOR_STAFF, 0)) {
+            $errors['email'][] = 'Email уже используется другим аккаунтом.';
+        }
+        if ($role === '') {
+            $errors['role'][] = 'Некорректная роль.';
+        }
+        if ($role === 'superadmin' && !$actor->isSuperAdmin()) {
+            $errors['role'][] = 'Только суперадмин может создать суперадминистратора.';
+        }
+        if ($rawPassword !== '' && mb_strlen($rawPassword) < 8) {
+            $errors['password'][] = 'Пароль должен быть не короче 8 символов.';
+        }
+
+        $rawGroups = $data['group_ids'] ?? $data['groups'] ?? [];
+        if ($rawGroups === null || $rawGroups === '') {
+            $rawGroups = [];
+        }
+        if (!is_array($rawGroups)) {
+            $errors['groups'][] = 'Группы должны быть массивом ID.';
+            $rawGroups = [];
+        }
+        $groupIds = [];
+        foreach ($rawGroups as $groupId) {
+            $groupId = (int)$groupId;
+            if ($groupId > 0) {
+                $groupIds[$groupId] = $groupId;
+            }
+        }
+        $groupIds = array_values($groupIds);
+        foreach ($groupIds as $groupId) {
+            if (!Groups::find()->where(['id' => $groupId])->exists()) {
+                $errors['groups'][] = "Группа с ID {$groupId} не найдена.";
+            }
+        }
+
+        if ($errors !== []) {
+            return [
+                'success' => false,
+                'message' => 'Некорректные данные сотрудника.',
+                'errors' => $errors,
+                'status' => 422,
+                'code' => 'validation_error',
             ];
         }
 
-        return ['success' => true, 'tasks' => $tasks];
+        $generatedPassword = false;
+        $plainPassword = $rawPassword;
+        if ($plainPassword === '') {
+            $plainPassword = (new PasswordService())->generateTemporaryPassword();
+            $generatedPassword = true;
+        }
+
+        $admin = new Admins();
+        $admin->first_name = $firstName;
+        $admin->last_name = $lastName;
+        $admin->email = $email;
+        $admin->email_normalized = $email;
+        $admin->role = $role === 'superadmin' ? 'admin' : $role;
+        $admin->password = Yii::$app->security->generatePasswordHash($plainPassword);
+        $admin->must_change = $generatedPassword ? 1 : 0;
+        $admin->online = 0;
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if (!$admin->save()) {
+                $transaction->rollBack();
+                return [
+                    'success' => false,
+                    'message' => 'Не удалось сохранить сотрудника.',
+                    'errors' => $admin->getErrors(),
+                    'status' => 422,
+                    'code' => 'validation_error',
+                ];
+            }
+
+            if ($role === 'superadmin') {
+                Admins::updateAll(['role' => 'superadmin'], ['id' => (int)$admin->id]);
+                $admin->role = 'superadmin';
+            }
+
+            foreach ($groupIds as $groupId) {
+                $link = new AdminGroup();
+                $link->admin_id = (int)$admin->id;
+                $link->group_id = $groupId;
+                if (!$link->save()) {
+                    $transaction->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => 'Не удалось привязать группы сотрудника.',
+                        'errors' => $link->getErrors(),
+                        'status' => 422,
+                        'code' => 'validation_error',
+                    ];
+                }
+            }
+
+            $transaction->commit();
+        } catch (\Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $exception;
+        }
+
+        (new AuditService())->record('staff.create', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'staff',
+            'subject_id' => (string)$admin->id,
+            'summary' => 'Создан сотрудник ' . trim($firstName . ' ' . $lastName),
+            'metadata' => [
+                'staff_id' => (int)$admin->id,
+                'staff_email' => $email,
+                'role' => $role,
+                'groups' => $groupIds,
+            ],
+        ]);
+
+        $result = [
+            'success' => true,
+            'staff' => StaffDomainSerializer::staffUserWithGroups($admin),
+        ];
+        if ($generatedPassword) {
+            $result['tempPassword'] = $plainPassword;
+        }
+
+        return $result;
+    }
+
+    public function deleteGroupModule(Admins $actor, int $id): array
+    {
+        $gm = GroupModule::findOne($id);
+        if (!$gm) {
+            return $this->fail('Модуль группы не найден.', 404, 'not_found');
+        }
+
+        if (!$actor->isAdmin()) {
+            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            if (!in_array((int)$gm->group_id, $allowed, true)) {
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
+            }
+        }
+
+        if (Lesson::find()->where(['group_module_id' => $id])->exists()) {
+            return $this->fail('Нельзя удалить модуль группы, пока в нём есть занятия.', 409, 'conflict');
+        }
+
+        $groupId = (int)$gm->group_id;
+        $moduleId = (int)$gm->module_id;
+        if ($gm->delete() === false) {
+            return $this->fail('Не удалось удалить модуль группы.');
+        }
+
+        (new AuditService())->record('group_module.delete', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'group_module',
+            'subject_id' => (string)$id,
+            'summary' => 'Удалён модуль группы #' . $id,
+            'metadata' => ['group_id' => $groupId, 'module_id' => $moduleId],
+        ]);
+
+        return ['success' => true, 'message' => 'Модуль группы удалён.'];
+    }
+
+    public function deleteAttendance(Admins $actor, int $id): array
+    {
+        $attendance = Attendance::findOne($id);
+        if (!$attendance instanceof Attendance) {
+            return $this->fail('Запись посещаемости не найдена.', 404, 'not_found');
+        }
+        $lesson = $attendance->lesson;
+        if (!$lesson instanceof Lesson) {
+            return $this->fail('Занятие не найдено.', 404, 'not_found');
+        }
+
+        if (!$actor->isAdmin()) {
+            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            if (!in_array((int)$lesson->groupId, $allowed, true)) {
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
+            }
+        }
+
+        $lessonId = (int)$attendance->lesson_id;
+        $studentId = (int)$attendance->student_id;
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            TypingRecords::deleteAll(['attendance_id' => $id]);
+            if ($attendance->delete() === false) {
+                $transaction->rollBack();
+                return $this->fail('Не удалось удалить запись посещаемости.');
+            }
+            $transaction->commit();
+        } catch (\Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $exception;
+        }
+
+        (new AuditService())->record('attendance.delete', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'attendance',
+            'subject_id' => (string)$id,
+            'summary' => 'Удалена запись посещаемости #' . $id,
+            'metadata' => ['lesson_id' => $lessonId, 'student_id' => $studentId],
+        ]);
+
+        return ['success' => true, 'message' => 'Запись посещаемости удалена.'];
+    }
+
+    public function trainer(Admins $actor, int $id): array
+    {
+        if (!$this->canReadAssignedGroups($actor)) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+        $trainer = Trainers::findOne($id);
+        if (!$trainer instanceof Trainers) {
+            return $this->fail('Тренажёр не найден.', 404, 'not_found');
+        }
+
+        return ['success' => true, 'trainer' => StaffDomainSerializer::trainerRecord($trainer)];
+    }
+
+    public function createTrainer(Admins $actor, array $data): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        $trainer = new Trainers();
+        $trainer->name = trim((string)($data['name'] ?? ''));
+        $trainer->value = trim((string)($data['value'] ?? ''));
+        $trainer->url = array_key_exists('url', $data) ? trim((string)$data['url']) : null;
+        if ($trainer->url === '') {
+            $trainer->url = null;
+        }
+        $trainer->is_active = array_key_exists('is_active', $data) ? $this->normalizeFlag($data['is_active']) : 1;
+        if ($trainer->is_active === null) {
+            return ['success' => false, 'message' => 'Некорректное значение is_active.', 'errors' => ['is_active' => ['Ожидается 0 или 1.']], 'status' => 422, 'code' => 'validation_error'];
+        }
+        $now = date('Y-m-d H:i:s');
+        $trainer->created_at = $now;
+        $trainer->updated_at = $now;
+
+        if (!$trainer->save()) {
+            return ['success' => false, 'message' => 'Некорректные данные тренажёра.', 'errors' => $trainer->getErrors(), 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        (new AuditService())->record('trainer.create', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer',
+            'subject_id' => (string)$trainer->id,
+            'summary' => 'Создан тренажёр ' . $trainer->name,
+        ]);
+
+        return ['success' => true, 'trainer' => StaffDomainSerializer::trainerRecord($trainer)];
+    }
+
+    public function updateTrainer(Admins $actor, int $id, array $data): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+        $trainer = Trainers::findOne($id);
+        if (!$trainer instanceof Trainers) {
+            return $this->fail('Тренажёр не найден.', 404, 'not_found');
+        }
+
+        if (array_key_exists('name', $data)) {
+            $trainer->name = trim((string)$data['name']);
+        }
+        if (array_key_exists('value', $data)) {
+            $trainer->value = trim((string)$data['value']);
+        }
+        if (array_key_exists('url', $data)) {
+            $url = trim((string)$data['url']);
+            $trainer->url = $url === '' ? null : $url;
+        }
+        if (array_key_exists('is_active', $data)) {
+            $flag = $this->normalizeFlag($data['is_active']);
+            if ($flag === null) {
+                return ['success' => false, 'message' => 'Некорректное значение is_active.', 'errors' => ['is_active' => ['Ожидается 0 или 1.']], 'status' => 422, 'code' => 'validation_error'];
+            }
+            $trainer->is_active = $flag;
+        }
+        $trainer->updated_at = date('Y-m-d H:i:s');
+
+        if (!$trainer->save()) {
+            return ['success' => false, 'message' => 'Некорректные данные тренажёра.', 'errors' => $trainer->getErrors(), 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        (new AuditService())->record('trainer.update', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer',
+            'subject_id' => (string)$trainer->id,
+            'summary' => 'Обновлён тренажёр ' . $trainer->name,
+        ]);
+
+        return ['success' => true, 'trainer' => StaffDomainSerializer::trainerRecord($trainer)];
+    }
+
+    public function deleteTrainer(Admins $actor, int $id): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+        $trainer = Trainers::findOne($id);
+        if (!$trainer instanceof Trainers) {
+            return $this->fail('Тренажёр не найден.', 404, 'not_found');
+        }
+        if (TypingRecords::find()->where(['trainer_id' => $id])->exists()) {
+            return $this->fail('Нельзя удалить тренажёра: он используется в записях посещаемости.', 409, 'conflict');
+        }
+
+        $name = $trainer->name;
+        if ($trainer->delete() === false) {
+            return $this->fail('Не удалось удалить тренажёра.');
+        }
+
+        (new AuditService())->record('trainer.delete', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer',
+            'subject_id' => (string)$id,
+            'summary' => 'Удалён тренажёр ' . $name,
+        ]);
+
+        return ['success' => true, 'message' => 'Тренажёр удалён.'];
+    }
+
+    public function trainerNotes(Admins $actor, array $query): array
+    {
+        $modelQuery = TrainerNotes::find()->with(['student', 'group', 'admin']);
+        if (!$actor->isAdmin()) {
+            $allowed = $this->allowed_group_ids($actor);
+            if ($allowed === []) {
+                return ['success' => true, 'notes' => [], 'trainer_notes' => [], 'data' => []];
+            }
+            $modelQuery->andWhere(['group_id' => $allowed]);
+        }
+        if (!empty($query['student_id'])) {
+            $modelQuery->andWhere(['student_id' => (int)$query['student_id']]);
+        }
+        if (!empty($query['group_id'])) {
+            $modelQuery->andWhere(['group_id' => (int)$query['group_id']]);
+        }
+        if (!empty($query['date'])) {
+            $date = $this->normalizeDate((string)$query['date']);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                $modelQuery->andWhere(['date' => $date]);
+            }
+        }
+
+        $notes = array_map(
+            [StaffDomainSerializer::class, 'trainerNote'],
+            $modelQuery->orderBy(['date' => SORT_DESC, 'id' => SORT_DESC])->all()
+        );
+
+        return ['success' => true, 'notes' => $notes, 'trainer_notes' => $notes, 'data' => $notes];
+    }
+
+    public function createTrainerNote(Admins $actor, array $data): array
+    {
+        $studentId = (int)($data['student_id'] ?? 0);
+        $groupId = (int)($data['group_id'] ?? 0);
+        $date = $this->normalizeDate((string)($data['date'] ?? ''));
+
+        $errors = [];
+        if ($studentId <= 0) {
+            $errors['student_id'][] = 'Требуется student_id.';
+        } elseif (!Users::find()->where(['id' => $studentId])->exists()) {
+            $errors['student_id'][] = 'Ученик не найден.';
+        }
+        if ($groupId <= 0) {
+            $errors['group_id'][] = 'Требуется group_id.';
+        } elseif (!Groups::find()->where(['id' => $groupId])->exists()) {
+            $errors['group_id'][] = 'Группа не найдена.';
+        }
+        if ($date === '') {
+            $errors['date'][] = 'Требуется date.';
+        } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !checkdate((int)substr($date, 5, 2), (int)substr($date, 8, 2), (int)substr($date, 0, 4))) {
+            $errors['date'][] = 'Некорректная дата.';
+        }
+        if ($errors === [] && !$actor->isAdmin() && !in_array($groupId, $this->allowed_group_ids($actor), true)) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+        if ($errors === [] && !$this->studentBelongsToGroup($studentId, $groupId)) {
+            $errors['student_id'][] = 'Ученик не состоит в указанной группе.';
+        }
+        if ($errors !== []) {
+            return ['success' => false, 'message' => 'Некорректные данные заметки.', 'errors' => $errors, 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        $note = new TrainerNotes();
+        $note->student_id = $studentId;
+        $note->group_id = $groupId;
+        $note->date = $date;
+        $note->note = array_key_exists('note', $data) ? (string)$data['note'] : null;
+        $note->admin_id = (int)$actor->id;
+        $now = date('Y-m-d H:i:s');
+        $note->created_at = $now;
+        $note->updated_at = $now;
+
+        if (!$note->save()) {
+            return ['success' => false, 'message' => 'Не удалось сохранить заметку.', 'errors' => $note->getErrors(), 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        (new AuditService())->record('trainernotes.create', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer_note',
+            'subject_id' => (string)$note->id,
+            'summary' => 'Создана заметка тьютора #' . $note->id,
+            'metadata' => ['student_id' => $studentId, 'group_id' => $groupId, 'date' => $date],
+        ]);
+
+        $note = TrainerNotes::find()->where(['id' => (int)$note->id])->with(['student', 'group', 'admin'])->one() ?: $note;
+
+        return ['success' => true, 'note' => StaffDomainSerializer::trainerNote($note)];
+    }
+
+    public function updateTrainerNote(Admins $actor, int $id, array $data): array
+    {
+        $note = TrainerNotes::findOne($id);
+        if (!$note instanceof TrainerNotes) {
+            return $this->fail('Заметка не найдена.', 404, 'not_found');
+        }
+        if (!$actor->isAdmin() && !in_array((int)$note->group_id, $this->allowed_group_ids($actor), true)) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        $studentId = array_key_exists('student_id', $data) ? (int)$data['student_id'] : (int)$note->student_id;
+        $groupId = array_key_exists('group_id', $data) ? (int)$data['group_id'] : (int)$note->group_id;
+        $date = array_key_exists('date', $data) ? $this->normalizeDate((string)$data['date']) : (string)$note->date;
+
+        if (!$actor->isAdmin() && !in_array($groupId, $this->allowed_group_ids($actor), true)) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        $errors = [];
+        if ($studentId <= 0 || !Users::find()->where(['id' => $studentId])->exists()) {
+            $errors['student_id'][] = 'Ученик не найден.';
+        }
+        if ($groupId <= 0 || !Groups::find()->where(['id' => $groupId])->exists()) {
+            $errors['group_id'][] = 'Группа не найдена.';
+        }
+        if ($date === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !checkdate((int)substr($date, 5, 2), (int)substr($date, 8, 2), (int)substr($date, 0, 4))) {
+            $errors['date'][] = 'Некорректная дата.';
+        }
+        if ($errors === [] && !$this->studentBelongsToGroup($studentId, $groupId)) {
+            $errors['student_id'][] = 'Ученик не состоит в указанной группе.';
+        }
+        if ($errors !== []) {
+            return ['success' => false, 'message' => 'Некорректные данные заметки.', 'errors' => $errors, 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        $note->student_id = $studentId;
+        $note->group_id = $groupId;
+        $note->date = $date;
+        if (array_key_exists('note', $data)) {
+            $note->note = $data['note'] !== null ? (string)$data['note'] : null;
+        }
+        $note->updated_at = date('Y-m-d H:i:s');
+
+        if (!$note->save()) {
+            return ['success' => false, 'message' => 'Не удалось сохранить заметку.', 'errors' => $note->getErrors(), 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        (new AuditService())->record('trainernotes.update', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer_note',
+            'subject_id' => (string)$note->id,
+            'summary' => 'Обновлена заметка тьютора #' . $note->id,
+        ]);
+
+        $note = TrainerNotes::find()->where(['id' => (int)$note->id])->with(['student', 'group', 'admin'])->one() ?: $note;
+
+        return ['success' => true, 'note' => StaffDomainSerializer::trainerNote($note)];
+    }
+
+    public function deleteTrainerNote(Admins $actor, int $id): array
+    {
+        $note = TrainerNotes::findOne($id);
+        if (!$note instanceof TrainerNotes) {
+            return $this->fail('Заметка не найдена.', 404, 'not_found');
+        }
+        if (!$actor->isAdmin() && !in_array((int)$note->group_id, $this->allowed_group_ids($actor), true)) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        if ($note->delete() === false) {
+            return $this->fail('Не удалось удалить заметку.');
+        }
+
+        (new AuditService())->record('trainernotes.delete', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'trainer_note',
+            'subject_id' => (string)$id,
+            'summary' => 'Удалена заметка тьютора #' . $id,
+        ]);
+
+        return ['success' => true, 'message' => 'Заметка удалена.'];
+    }
+
+    private function normalizeStaffCreationRole(string $role): string
+    {
+        $role = mb_strtolower(trim($role), 'UTF-8');
+        return match ($role) {
+            'admin', 'администратор' => 'admin',
+            'tutor', 'тьютор' => 'tutor',
+            'assistant', 'помощник', 'ассистент' => 'assistant',
+            'superadmin', 'суперадмин' => 'superadmin',
+            default => '',
+        };
+    }
+
+    private function normalizeFlag($value): ?int
+    {
+        if (is_bool($value)) {
+            return $value ? 1 : 0;
+        }
+        if (is_string($value)) {
+            $lower = mb_strtolower(trim($value), 'UTF-8');
+            if (in_array($lower, ['1', 'true', 'yes', 'on'], true)) {
+                return 1;
+            }
+            if (in_array($lower, ['0', 'false', 'no', 'off'], true)) {
+                return 0;
+            }
+            return null;
+        }
+        if (is_int($value) || is_float($value)) {
+            $int = (int)$value;
+            return in_array($int, [0, 1], true) ? $int : null;
+        }
+        if ($value === null) {
+            return 0;
+        }
+
+        return null;
+    }
+
+    private function studentBelongsToGroup(int $studentId, int $groupId): bool
+    {
+        return StudentGroupMembership::find()
+            ->where(['student_id' => $studentId, 'group_id' => $groupId])
+            ->exists();
     }
 
     /**
@@ -2318,9 +2958,9 @@ final class StaffApiService
     /**
      * @return array<string,mixed>
      */
-    private function fail(string $message): array
+    private function fail(string $message, int $status = 422, string $code = 'validation_error'): array
     {
-        return ['success' => false, 'message' => $message];
+        return ['success' => false, 'message' => $message, 'status' => $status, 'code' => $code];
     }
 
     /**

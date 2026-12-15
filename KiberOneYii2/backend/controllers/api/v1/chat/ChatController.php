@@ -16,6 +16,7 @@ class ChatController extends BaseChatApiController
             'participants' => ['POST', 'OPTIONS'],
             'clear-history' => ['POST', 'OPTIONS'],
             'delete' => ['POST', 'OPTIONS'],
+            'update' => ['PATCH', 'POST', 'OPTIONS'],
         ]);
     }
 
@@ -61,6 +62,24 @@ class ChatController extends BaseChatApiController
         }
 
         return $this->success(ChatSerializer::createResult($result), $status);
+    }
+
+    public function actionUpdate(?int $id = null): array
+    {
+        $context = $this->authContext();
+        if ($context === null) {
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
+        }
+        $actor_chat_user_id = $this->actor_chat_user_id();
+        if ($actor_chat_user_id <= 0) {
+            return $this->chatContextRequired();
+        }
+        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        if ($id !== null && $id > 0) {
+            $payload['chat_id'] = $id;
+        }
+
+        return $this->presentChatMutation((new ChatService())->updateChat($payload, $actor_chat_user_id));
     }
 
     public function actionParticipants(): array

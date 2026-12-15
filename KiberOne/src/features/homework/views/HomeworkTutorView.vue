@@ -38,6 +38,16 @@ const openSubmissions = (hw) => {
     modalStore.openModal(`Ответы: ${hw.title}`, CheckHomeworkSubmissions, { homework: hw })
 }
 
+const openEditHomework = (hw) => {
+    modalStore.openModal('Редактирование задания', HomeworkForm, {
+        mode: 'edit',
+        homework: hw,
+        onSaved: async () => {
+            await homeworkStore.fetchHomeworks(true)
+        }
+    })
+}
+
 const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     deleteAction: (id) => homeworkStore.deleteHomework(id),
     title: 'Удалить задание?',
@@ -56,8 +66,10 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                     <template #actions="{ homework: hw }">
                         <div class="f faic g6">
                             <AppButton
+                                type="button"
                                 variant="secondary"
                                 icon-only
+                                title="Проверить ответы"
                                 hint-u="Проверить ответы"
                                 aria-label="Проверить ответы"
                                 @click="openSubmissions(hw)"
@@ -65,13 +77,26 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                                 <AppIcon name="eye" color="var(--main-color)" size="18" />
                             </AppButton>
                             <AppButton
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                title="Редактировать задание"
+                                hint-u="Редактировать задание"
+                                aria-label="Редактировать задание"
+                                @click="openEditHomework(hw)"
+                            >
+                                <AppIcon name="edit" color="var(--main-color)" size="18" />
+                            </AppButton>
+                            <AppButton
+                                type="button"
                                 variant="danger"
                                 icon-only
+                                title="Удалить задание"
                                 hint-u="Удалить задание"
                                 aria-label="Удалить задание"
                                 @click="confirmDeleteHomework(hw)"
                             >
-                                <AppIcon name="close-small" color="var(--white)" size="18" />
+                                <AppIcon name="trash" color="var(--white)" size="18" />
                             </AppButton>
                         </div>
                     </template>

@@ -518,7 +518,7 @@ onBeforeUnmount(() => {
 
 .chat-wizard .search-input {
     width: 100%;
-    height: 46px;
+    height: 48px;
     outline: none;
     background: var(--white-mutted-1);
     border-radius: var(--border-radius-10);

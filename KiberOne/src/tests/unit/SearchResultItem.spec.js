@@ -137,7 +137,7 @@ describe('SearchResultItem.vue', () => {
         expect(wrapper.emitted('select')[0]).toEqual([studentItem])
     })
 
-    it('emits quick-action on chat and call clicks without triggering select', async () => {
+    it('renders only chat quick action and emits it without triggering select', async () => {
         const wrapper = mount(SearchResultItem, {
             props: {
                 item: studentItem,
@@ -149,16 +149,12 @@ describe('SearchResultItem.vue', () => {
         })
 
         const actionBtns = wrapper.findAll('.quick-action-btn')
-        expect(actionBtns.length).toBe(2)
+        expect(actionBtns.length).toBe(1)
+        expect(wrapper.find('[aria-label="Позвонить"]').exists()).toBe(false)
 
-        // Chat button
         await actionBtns[0].trigger('click')
         expect(wrapper.emitted('quick-action')).toBeTruthy()
         expect(wrapper.emitted('quick-action')[0]).toEqual([{ item: studentItem, action: 'chat' }])
-
-        // Call button
-        await actionBtns[1].trigger('click')
-        expect(wrapper.emitted('quick-action')[1]).toEqual([{ item: studentItem, action: 'call' }])
 
         // Select should NOT have been triggered because of @click.stop
         expect(wrapper.emitted('select')).toBeFalsy()

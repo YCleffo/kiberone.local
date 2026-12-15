@@ -7,7 +7,6 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import ViewStudent from '@/features/student/components/ViewStudent.vue'
 import StudentForm from '@/features/student/forms/StudentForm.vue'
@@ -26,7 +25,6 @@ import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
-const toastStore = useToastStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -86,6 +84,52 @@ const openEditStudent = (student) => {
         StudentForm,
         { mode: 'edit', student }
     )
+}
+
+const handleDeleteAttendance = async ({ student, attendance } = {}) => {
+    const attendanceId = attendance?.id
+    if (!attendanceId) return
+    const studentName = [student?.first_name, student?.last_name].filter(Boolean).join(' ')
+    await confirmAction({
+        title: 'Удалить отметку посещаемости?',
+        message: studentName
+            ? `Отметка посещаемости для ученика ${studentName} будет удалена.`
+            : 'Отметка посещаемости будет удалена.',
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            const result = await attendanceStore.deleteAttendanceRecord(attendanceId)
+            if (!result?.success) {
+                errorModalStore.openErrorModal(
+                    result?.message || 'Не удалось удалить отметку посещаемости.'
+                )
+                return false
+            }
+            if (selectedGroupId.value && selectedDate.value) {
+                await handleDateSelection({ preferSelectedModule: true })
+            } else {
+                const index = attendanceValues.value.findIndex(
+                    (row) => String(row?.id) === String(attendanceId)
+                )
+                if (index !== -1) {
+                    attendanceValues.value[index] = createAttendanceRow(
+                        filteredStudents.value[index],
+                        {
+                            lesson_id: currentLesson.value?.id,
+                            date: selectedDate.value
+                                ? formatDateForRequest(selectedDate.value)
+                                : ''
+                        }
+                    )
+                }
+            }
+            successModalStore.opensuccessModal(
+                'Отметка удалена',
+                'Запись посещаемости удалена.'
+            )
+            return true
+        }
+    })
 }
 
 // DatePicker
@@ -503,114 +547,8 @@ const formatDateForRequest = (date) => {
     return `${year}-${month}-${day}`
 }
 
-const typingRecordFields = [
-    'typing_time',
-    'typing_typed',
-    'typed_word',
-    'typing_speed',
-    'typing_accuracy'
-]
-
-const hasTypingValue = (value) =>
+const hasFieldValue = (value) =>
     value !== null && value !== undefined && value.toString().trim() !== ''
-
-const hasTypingRecordValue = (record) =>
-    typingRecordFields.some((field) => hasTypingValue(record?.[field]))
-
-const sameTrainer = (left, right) => String(left ?? '').trim() === String(right ?? '').trim()
-
-const normalizeTypingRecord = (record = {}) => ({
-    selected_trainer: record.selected_trainer ?? '',
-    typing_time: record.typing_time ?? '',
-    typing_typed: record.typing_typed ?? '',
-    typed_word: record.typed_word ?? '',
-    typing_speed: record.typing_speed ?? '',
-    typing_accuracy: record.typing_accuracy ?? ''
-})
-
-const getEntryTypingRecords = (entry) => {
-    if (Array.isArray(entry?.typingRecords)) {
-        return entry.typingRecords.map(normalizeTypingRecord)
-    }
-
-    const typingRecord = normalizeTypingRecord(entry)
-    return typingRecord.selected_trainer ? [typingRecord] : []
-}
-
-const getTypingRecordForTrainer = (attendance, trainerId) => {
-    if (!attendance || !trainerId || !Array.isArray(attendance.typingRecords)) return null
-    return (
-        attendance.typingRecords.find((record) =>
-            sameTrainer(record.selected_trainer, trainerId)
-        ) || null
-    )
-}
-
-const applyTypingRecordToAttendance = (attendance, typingRecord) => {
-    typingRecordFields.forEach((field) => {
-        attendance[field] = typingRecord?.[field] ?? ''
-    })
-}
-
-const syncActiveTypingRecord = (attendance) => {
-    if (!attendance?.selected_trainer) return
-    if (!Array.isArray(attendance.typingRecords)) {
-        attendance.typingRecords = []
-    }
-
-    let record = getTypingRecordForTrainer(attendance, attendance.selected_trainer)
-    if (!record) {
-        record = normalizeTypingRecord({ selected_trainer: attendance.selected_trainer })
-        attendance.typingRecords.push(record)
-    }
-
-    typingRecordFields.forEach((field) => {
-        record[field] = attendance[field] ?? ''
-    })
-}
-
-const extractTypingRecords = (records) => {
-    const byTrainer = new Map()
-
-    records.forEach((record) => {
-        getEntryTypingRecords(record).forEach((typingRecord) => {
-            if (!typingRecord.selected_trainer) return
-            byTrainer.set(String(typingRecord.selected_trainer).trim(), typingRecord)
-        })
-    })
-
-    return Array.from(byTrainer.values())
-}
-
-const buildTypingRecordsPayload = (attendance) => {
-    if (attendance?.selected_trainer) {
-        syncActiveTypingRecord(attendance)
-    }
-
-    const records = Array.isArray(attendance?.typingRecords)
-        ? attendance.typingRecords.map(normalizeTypingRecord)
-        : []
-
-    return records.filter((record) => record.selected_trainer && hasTypingRecordValue(record))
-}
-
-const refreshSelectedTrainerRecords = async () => {
-    const requestsByKey = new Map()
-
-    attendanceValues.value.forEach((attendance) => {
-        if (!attendance?.user_id || !attendance?.selected_trainer) return
-
-        const key = `${attendance.user_id}_${attendance.selected_trainer}`
-        if (!requestsByKey.has(key)) {
-            requestsByKey.set(
-                key,
-                attendanceStore.fetchRecords(attendance.selected_trainer, attendance.user_id)
-            )
-        }
-    })
-
-    await Promise.all([...requestsByKey.values()])
-}
 
 const normalizeAttendancePresence = (record = null) => {
     if (record?.status) {
@@ -623,15 +561,15 @@ const normalizeAttendancePresence = (record = null) => {
     let present
     let absent
 
-    if (hasTypingValue(rawPresent)) {
+    if (hasFieldValue(rawPresent)) {
         present = Number(rawPresent) === 1 ? 1 : 0
-    } else if (hasTypingValue(rawAbsent)) {
+    } else if (hasFieldValue(rawAbsent)) {
         present = Number(rawAbsent) === 1 ? 0 : 1
     } else {
         present = 1
     }
 
-    if (hasTypingValue(rawAbsent)) {
+    if (hasFieldValue(rawAbsent)) {
         absent = Number(rawAbsent) === 1 ? 1 : 0
     } else {
         absent = present === 1 ? 0 : 1
@@ -643,7 +581,7 @@ const normalizeAttendancePresence = (record = null) => {
     return { present, absent }
 }
 
-const createAttendanceRow = (student, record = null, typingRecords = []) => {
+const createAttendanceRow = (student, record = null) => {
     const { present, absent } = normalizeAttendancePresence(record)
     const status = record?.status || (present === 1 ? 'present' : 'absent')
     const date =
@@ -670,13 +608,6 @@ const createAttendanceRow = (student, record = null, typingRecords = []) => {
         updated_by_staff_name: record?.updated_by_staff_name ?? '',
         created_at: record?.created_at ?? null,
         updated_at: record?.updated_at ?? null,
-        selected_trainer: '',
-        typingRecords,
-        typing_time: '',
-        typing_typed: '',
-        typed_word: '',
-        typing_speed: '',
-        typing_accuracy: '',
         isChecked: present === 1
     }
 }
@@ -806,20 +737,13 @@ const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
         attendanceValues.value = students.map((student) => {
             const dayRecords = recordsByStudent.get(student.id) || []
             const record = dayRecords[0]
-            const typingRecords = extractTypingRecords(dayRecords)
             if (!student.id) {
                 return null
             }
             return createAttendanceRow(
                 student,
-                record || { lesson_id: targetLesson.id, date: formattedDate },
-                typingRecords
+                record || { lesson_id: targetLesson.id, date: formattedDate }
             )
-        })
-        attendanceValues.value.forEach((att) => {
-            if (att && att.student_id && att.selected_trainer) {
-                attendanceStore.fetchRecords(att.selected_trainer, att.student_id)
-            }
         })
         nextTick(() => {
             isInitializing = false
@@ -946,83 +870,15 @@ const handleAttendanceChange = (index, isPresent) => {
 }
 
 const handleUpdateItem = ({ index, field, value }) => {
-    if (attendanceValues.value[index]) {
-        const attendance = attendanceValues.value[index]
-
-        if (field === 'selected_trainer') {
-            const hadTrainer = hasTypingValue(attendance.selected_trainer)
-            const hasVisibleTypingValues = hasTypingRecordValue(attendance)
-
-            if (sameTrainer(attendance.selected_trainer, value)) {
-                if (value && attendance.user_id) {
-                    attendanceStore.fetchRecords(value, attendance.user_id)
-                }
-                return
-            }
-
-            isDirty.value = true
-
-            if (hadTrainer) {
-                syncActiveTypingRecord(attendance)
-            }
-
-            attendance.selected_trainer = value
-
-            const existingRecord = getTypingRecordForTrainer(attendance, value)
-            if (existingRecord) {
-                applyTypingRecordToAttendance(attendance, existingRecord)
-            } else if (value && !hadTrainer && hasVisibleTypingValues) {
-                syncActiveTypingRecord(attendance)
-            } else {
-                applyTypingRecordToAttendance(attendance, null)
-            }
-
-            if (value && attendance.user_id) {
-                attendanceStore.fetchRecords(value, attendance.user_id)
-            }
-
-            return
-        }
-
-        isDirty.value = true
-        attendance[field] = value
-
-        if (typingRecordFields.includes(field)) {
-            syncActiveTypingRecord(attendance)
-        }
-    }
+    if (!attendanceValues.value[index]) return
+    isDirty.value = true
+    attendanceValues.value[index][field] = value
 }
 
 const submitAttendance = async () => {
     if (!selectedGroupId.value || !selectedDate.value) {
         errorModalStore.openErrorModal('Выберите группу и дату перед сохранением!')
         return
-    }
-
-    for (const attendance of attendanceValues.value) {
-        if (!attendance) continue
-        const hasRecord = hasTypingRecordValue(attendance)
-
-        if (
-            hasRecord &&
-            (!attendance.selected_trainer || attendance.selected_trainer.toString().trim() === '')
-        ) {
-            const studentId = attendance.studentId || attendance.user_id
-            const student = studentDirectoryStore.students.find((s) => s.id === studentId)
-            const studentName = student ? `${student.first_name} ${student.last_name}` : 'ученика'
-
-            toastStore.addToast({
-                groupKey: 'attendance-error',
-                message: `Укажите тренажер для ${studentName}!`,
-                formatMessage: (count) => {
-                    const extra = Math.max(0, count - 1)
-                    const suffix = extra > 0 ? ` (+${extra})` : ''
-                    return `Укажите тренажер для ${studentName}!${suffix}`
-                },
-                duration: 2500
-            })
-            return
-        }
     }
 
     const formattedAttendance = attendanceValues.value
@@ -1040,8 +896,7 @@ const submitAttendance = async () => {
             penalty: Number(attendance.penalty) || 0,
             additional_cyberon: Number(attendance.additional_cyberon) || 0,
             penalty_count: Number(attendance.penalty_count) || 0,
-            restorative: Number(attendance.restorative) ? 1 : 0,
-            typing_records: buildTypingRecordsPayload(attendance)
+            restorative: Number(attendance.restorative) ? 1 : 0
         }))
 
     try {
@@ -1058,7 +913,6 @@ const submitAttendance = async () => {
         )
         if (result && result.success !== false) {
             isDirty.value = false
-            await refreshSelectedTrainerRecords()
             await Promise.all([
                 groupModulesStore.loadGroupModules(selectedGroupId.value, true),
                 lessonsStore.loadGroupLessons(selectedGroupId.value, true),
@@ -1116,7 +970,6 @@ onMounted(async () => {
 
     const groupsRequest = withInitialLoadTimeout(groupsStore.loadGroups())
     const studentsRequest = withInitialLoadTimeout(studentDirectoryStore.loadStudents())
-    const trainersRequest = withInitialLoadTimeout(attendanceStore.loadTrainers())
     const backgroundSelection = groupsRequest
         .then(() => {
             preloadActiveGroupSelection()
@@ -1126,7 +979,6 @@ onMounted(async () => {
     const initialRequests = await Promise.allSettled([
         groupsRequest,
         studentsRequest,
-        trainersRequest,
         backgroundSelection
     ])
 
@@ -1186,9 +1038,6 @@ onMounted(async () => {
                     existing.present = present
                     existing.absent = absent
                     existing.isChecked = present === 1
-                    existing.typingRecords = Array.isArray(existing.typingRecords)
-                        ? existing.typingRecords
-                        : []
                     return existing
                 }
 
@@ -1217,45 +1066,18 @@ const handleResize = () => {
     checkVerticalScroll()
 }
 
-const hasAnyTrainerSelected = computed(() => {
-    return attendanceValues.value.some(
-        (att) => att && att.selected_trainer && String(att.selected_trainer).trim() !== ''
-    )
-})
-
-const columnVisibility = computed(() => {
-    const hasTrainer = hasAnyTrainerSelected.value
-    return [
-        hasTrainer && modalStore.timeColumn,
-        hasTrainer && modalStore.symbolColumn,
-        hasTrainer && modalStore.speedColumn,
-        hasTrainer && modalStore.accuracyColumn,
-        hasTrainer && modalStore.wordColumn,
-        modalStore.trainerColumn
-    ]
-})
-
 const baseColumns = [
     [48, '48px'],
     [56, '56px'],
-    [230, '1.25fr'],
-    [160, '0.95fr'],
-    [160, '0.8fr'],
-    [170, '1fr'],
-    [190, '1fr'],
-    [140, '1fr'],
-    [140, '1fr'],
-    [160, '1fr'],
-    [220, '1.1fr']
+    [300, '1.6fr'],
+    [200, '1fr'],
+    [200, '0.9fr']
 ]
 
-const visibleColumns = computed(() =>
-    baseColumns.filter((_, index) => index < 5 || columnVisibility.value[index - 5])
-)
 const gridColumns = computed(() =>
-    visibleColumns.value.map(([min, max]) => `minmax(${min}px, ${max})`).join(' ')
+    baseColumns.map(([min, max]) => `minmax(${min}px, ${max})`).join(' ')
 )
-const tableMinWidth = computed(() => visibleColumns.value.reduce((sum, [width]) => sum + width, 0))
+const tableMinWidth = computed(() => baseColumns.reduce((sum, [width]) => sum + width, 0))
 
 const showMobileDropdowns = ref(false)
 const showModuleControl = ref(false)
@@ -1629,11 +1451,11 @@ onMounted(() => {
                                 :grid-columns="gridColumns"
                                 :table-min-width="tableMinWidth"
                                 @paste-error="errorModalStore.openErrorModal"
-                                :has-any-trainer-selected="hasAnyTrainerSelected"
                                 :selected-student-ids="selectedAttendanceIds"
                                 :is-all-selected="attendanceSelection.isAllSelected.value"
                                 @open-view-student="openViewStudent"
                                 @open-edit-student="openEditStudent"
+                                @delete-attendance="handleDeleteAttendance"
                                 @toggle-student-selection="toggleAttendanceStudentSelection"
                                 @toggle-all-selection="toggleAllAttendanceStudents"
                                 @set-focus="({ row, column }) => setFocus(row, column)"
@@ -1651,6 +1473,7 @@ onMounted(() => {
                                 :selected-student-ids="selectedAttendanceIds"
                                 @open-view-student="openViewStudent"
                                 @open-edit-student="openEditStudent"
+                                @delete-attendance="handleDeleteAttendance"
                                 @toggle-student-selection="toggleAttendanceStudentSelection"
                                 @attendance-change="
                                     ({ index, isPresent }) =>
@@ -2668,7 +2491,7 @@ onMounted(() => {
 .attendance-value-cell .input::placeholder,
 .attendance-typing-cell .input::placeholder {
     color: var(--text-secondary) !important;
-    font-size: var(--font-size-13);
+    font-size: var(--font-size-14);
     opacity: 1;
 }
 
@@ -2755,7 +2578,7 @@ onMounted(() => {
 
 .attendance__modile .mobile-field-label {
     color: var(--interactive-color) !important;
-    font-size: var(--font-size-13);
+    font-size: var(--font-size-14);
     font-weight: 600;
 }
 
@@ -2874,7 +2697,7 @@ onMounted(() => {
     border-radius: var(--control-radius);
     background-color: var(--surface-control);
     color: var(--attendance-main-color);
-    font-size: var(--font-size-13);
+    font-size: var(--font-size-14);
     font-weight: 600;
     cursor: pointer;
 }

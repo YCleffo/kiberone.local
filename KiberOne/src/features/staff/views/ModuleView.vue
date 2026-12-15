@@ -223,6 +223,31 @@ const handleActivateGroupModule = async (gm) => {
     }
 }
 
+const handleDeleteGroupModule = async (gm) => {
+    await confirmAction({
+        title: 'Удалить модуль из группы?',
+        message: `Модуль «${gm.module_name || gm.name || ''}» будет удалён из группы.`,
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            const res = await groupModulesStore.deleteGroupModule(gm.id, selectedGroupId.value)
+            if (res && res.success !== false) {
+                if (Number(expandedModuleId.value) === Number(gm.id)) {
+                    expandedModuleId.value = null
+                    syncModulesQuery()
+                }
+                await refreshModuleData()
+                successModalStore.opensuccessModal('Успех', 'Модуль удалён из группы.')
+                return true
+            }
+            errorModalStore.openErrorModal(
+                res?.error?.message || res?.message || 'Не удалось удалить модуль из группы.'
+            )
+            return false
+        }
+    })
+}
+
 const handleCompleteGroupModule = async (gm) => {
     try {
         const res = await groupModulesStore.completeGroupModule(gm.id, selectedGroupId.value)
@@ -443,6 +468,7 @@ watch(
                         :expanded="expandedModuleId === gm.id"
                         @activate="handleActivateGroupModule(gm)"
                         @complete="handleCompleteGroupModule(gm)"
+                        @delete="handleDeleteGroupModule(gm)"
                         @toggle-lessons="toggleModuleLessons(gm)"
                     >
                         <ModuleLessonsPanel

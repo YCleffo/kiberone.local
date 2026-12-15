@@ -122,7 +122,20 @@ class BaseApiController extends Controller
         try {
             return parent::runAction($id, $params);
         } catch (\Throwable $exception) {
-            Yii::error($exception, 'api_v1_error');
+            $logMessage = sprintf(
+                'API exception %s at %s:%d',
+                get_class($exception),
+                basename($exception->getFile()),
+                $exception->getLine()
+            );
+            if ($exception instanceof \yii\db\Exception) {
+                $sqlState = $exception->errorInfo[0] ?? null;
+                $driverCode = $exception->errorInfo[1] ?? null;
+                if ($sqlState !== null) {
+                    $logMessage .= sprintf(' (SQLSTATE %s, driver code %s)', $sqlState, $driverCode ?? '');
+                }
+            }
+            Yii::error($logMessage, 'api_v1_error');
 
             $status = 500;
             if ($exception instanceof \yii\web\HttpException) {

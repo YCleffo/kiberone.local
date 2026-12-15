@@ -241,7 +241,7 @@
 .app-data-table__row {
     display: grid;
     grid-template-columns: var(--data-table-columns, minmax(120px, 1fr));
-    align-items: center;
+    align-items: stretch;
     min-height: 58px;
     min-width: max(100%, var(--data-table-min-width, 0px));
     background: var(--surface-primary);
@@ -264,7 +264,6 @@
     align-items: center;
     gap: var(--gap-6);
     min-width: 0;
-    min-height: 100%;
     padding: var(--padding-12);
     color: inherit;
     font-size: var(--font-size-14);
@@ -321,12 +320,31 @@
     background: color-mix(in srgb, var(--interactive-color) 8%, var(--surface-primary));
 }
 
-.app-data-table__cell.is-col-hover {
+.app-data-table[data-hover-col='0'] .app-data-table__cell:nth-child(1),
+.app-data-table[data-hover-col='1'] .app-data-table__cell:nth-child(2),
+.app-data-table[data-hover-col='2'] .app-data-table__cell:nth-child(3),
+.app-data-table[data-hover-col='3'] .app-data-table__cell:nth-child(4),
+.app-data-table[data-hover-col='4'] .app-data-table__cell:nth-child(5),
+.app-data-table[data-hover-col='5'] .app-data-table__cell:nth-child(6),
+.app-data-table[data-hover-col='6'] .app-data-table__cell:nth-child(7),
+.app-data-table[data-hover-col='7'] .app-data-table__cell:nth-child(8),
+.app-data-table[data-hover-col='8'] .app-data-table__cell:nth-child(9),
+.app-data-table[data-hover-col='9'] .app-data-table__cell:nth-child(10),
+.app-data-table[data-hover-col='10'] .app-data-table__cell:nth-child(11),
+.app-data-table[data-hover-col='11'] .app-data-table__cell:nth-child(12),
+.app-data-table[data-hover-col='12'] .app-data-table__cell:nth-child(13),
+.app-data-table[data-hover-col='13'] .app-data-table__cell:nth-child(14),
+.app-data-table[data-hover-col='14'] .app-data-table__cell:nth-child(15),
+.app-data-table[data-hover-col='15'] .app-data-table__cell:nth-child(16) {
     background: color-mix(in srgb, var(--interactive-color) 14%, var(--surface-primary));
 }
 
 .app-data-table__cell.is-crosshair {
     background: color-mix(in srgb, var(--interactive-color) 22%, var(--surface-primary));
+}
+
+.row-actions-btn {
+    --icon-button-size: 36px;
 }
 
 .app-data-table__row.is-clickable {

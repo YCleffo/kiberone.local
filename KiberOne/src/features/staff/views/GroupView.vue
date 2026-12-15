@@ -521,6 +521,7 @@ onMounted(async () => {
                     :options="bulkActionOptions"
                     user-id="group-bulk-action"
                     label="Сначала выберите действие"
+                    compact
                     class="floating-bulk-select"
                 />
                 <AppActionSelect
@@ -529,15 +530,20 @@ onMounted(async () => {
                     :options="bulkGroupOptions"
                     user-id="group-bulk-group"
                     label="Выберите группу"
+                    compact
                     class="floating-bulk-select"
                 />
                 <AppButton
                     variant="primary"
-                    class="floating-bulk-apply h-44 px-16"
+                    icon-only
+                    class="floating-bulk-apply"
+                    title="Применить"
+                    aria-label="Применить"
+                    hint-u="Применить"
                     :disabled="!canApplyBulkAction"
                     @click="applyBulkAction"
                 >
-                    Применить
+                    <AppIcon name="check" size="20" color="var(--white)" />
                 </AppButton>
             </div>
             <AppButton

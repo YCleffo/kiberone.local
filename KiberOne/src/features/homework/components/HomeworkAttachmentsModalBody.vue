@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import FileItemsView from '@/shared/media/FileItemsView.vue'
 import { useFileItems } from '@/shared/media/useFileItems.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
@@ -255,9 +254,6 @@ const handleFileContextMenu = ({ event, file }) => {
             @contextmenu="handleFileContextMenu"
         />
 
-        <teleport to="body">
-            <ContextMenu />
-        </teleport>
     </section>
 </template>
 

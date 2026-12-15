@@ -14,10 +14,21 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../KiberOneYii2/common/config/env.php';
 kiberone_env_bootstrap();
 
-$options = getopt('', ['out::', 'prefix::']);
+$options = getopt('', ['out::', 'prefix::', 'skip-clean']);
 $outFile = isset($options['out']) && is_string($options['out']) && $options['out'] !== ''
     ? $options['out']
     : __DIR__ . '/.fixtures.json';
+
+if (!isset($options['skip-clean'])) {
+    $cleanupCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/cleanup.php') . ' --quiet 2>&1';
+    $cleanupOutput = [];
+    $cleanupCode = 0;
+    exec($cleanupCommand, $cleanupOutput, $cleanupCode);
+    if ($cleanupCode !== 0) {
+        fwrite(STDERR, 'Pre-seed cleanup failed: ' . implode(PHP_EOL, $cleanupOutput) . PHP_EOL);
+        exit(1);
+    }
+}
 
 $dsn = (string)(getenv('DB_DSN') ?: 'mysql:host=127.0.1.31;port=3306;dbname=KiberOne');
 $parts = [];
@@ -258,6 +269,7 @@ $payload = [
     ],
     'fixtures' => [
         'prefix' => $rand,
+        'created_at' => $now,
         'staff_id' => $staffId,
         'staff_email' => $staffEmail,
         'student_id' => $studentId,

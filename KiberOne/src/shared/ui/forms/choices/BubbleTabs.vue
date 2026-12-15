@@ -13,6 +13,10 @@ const props = defineProps({
     size: {
         type: String,
         default: 'md' // sm | md | lg
+    },
+    disabled: {
+        type: Boolean,
+        default: false
     }
 })
 
@@ -54,7 +58,10 @@ onUnmounted(() => {
     resizeObserver?.disconnect()
 })
 
-const select = (value) => emit('update:modelValue', value)
+const select = (value, option) => {
+    if (props.disabled || option?.disabled) return
+    emit('update:modelValue', value)
+}
 </script>
 
 <template>
@@ -72,9 +79,11 @@ const select = (value) => emit('update:modelValue', value)
             type="button"
             role="radio"
             :aria-checked="modelValue === option.value"
+            :disabled="disabled || option.disabled"
+            :data-value="option.value"
             class="app-tab-item"
             :class="{ 'app-tab-item--active': modelValue === option.value }"
-            @click="select(option.value)"
+            @click="select(option.value, option)"
         >
             <span v-if="option.icon" class="app-tab-icon">
                 <svg
@@ -153,8 +162,12 @@ const select = (value) => emit('update:modelValue', value)
     user-select: none;
 }
 
-.app-tab-item:hover:not(.app-tab-item--active) {
+.app-tab-item:hover:not(.app-tab-item--active, :disabled) {
     opacity: 0.8;
+}
+
+.app-tab-item:disabled {
+    cursor: default;
 }
 
 .app-tab-item--active {

@@ -111,6 +111,28 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         }
     }
 
+    const deleteGroupModule = async (groupModuleId, groupId = null) => {
+        try {
+            const response = await api.delete(apiConfig.deleteGroupModule(groupModuleId))
+            const data = response?.data
+            if (data && data.success !== false) {
+                const gid = groupId || currentGroupModule.value?.group_id
+                if (gid) {
+                    await loadGroupModules(Number(gid), true)
+                }
+                if (Number(currentGroupModule.value?.id) === Number(groupModuleId)) {
+                    currentGroupModule.value = null
+                }
+            }
+            return data
+        } catch (error) {
+            return error?.response?.data || {
+                success: false,
+                message: error?.message || 'Не удалось удалить модуль группы.'
+            }
+        }
+    }
+
     const getModulesByGroup = (groupId) => {
         const gid = Number(groupId)
         return groupModulesByGroup.value[gid] || []
@@ -141,6 +163,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         assignModule,
         activateGroupModule,
         completeGroupModule,
+        deleteGroupModule,
         getModulesByGroup,
         resetLocalState
     }

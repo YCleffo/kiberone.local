@@ -174,6 +174,148 @@ final class ChatService
         }
     }
 
+    public function updateChat(array $data, int $actor_chat_user_id): array
+    {
+        if ($actor_chat_user_id <= 0) {
+            return $this->fail('Не авторизован.', 401);
+        }
+        $chatId = (int)($data['chat_id'] ?? $data['id'] ?? 0);
+        if ($chatId <= 0) {
+            return $this->fail('Некорректный chat_id.');
+        }
+        $membershipUserId = $this->resolveStorageUserId($actor_chat_user_id);
+        if ($membershipUserId <= 0) {
+            return $this->fail('Не удалось определить профиль чата.', 401);
+        }
+        if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
+            return $this->fail('Доступ к чату запрещен.', 403);
+        }
+        $chat = Chat::findOne($chatId);
+        if (!$chat instanceof Chat) {
+            return $this->fail('Чат не найден', 404);
+        }
+        if ((int)$chat->is_group !== 1) {
+            return $this->fail('Изменять можно только групповой чат.', 422);
+        }
+        try {
+            (new ChatMutationPolicy())->assertCanUpdateChat($actor_chat_user_id, $chat);
+        } catch (ForbiddenHttpException $exception) {
+            return $this->fail($exception->getMessage(), 403);
+        }
+
+        $hasChanges = false;
+        if (array_key_exists('title', $data) || array_key_exists('name', $data)) {
+            $rawTitle = array_key_exists('title', $data) ? $data['title'] : $data['name'];
+            $title = $this->normalizeChatTitle($rawTitle);
+            if ($title === null) {
+                return $this->fail('Название беседы обязательно.');
+            }
+            $chat->title = $title;
+            $hasChanges = true;
+        }
+
+        $iconMedia = null;
+        if (array_key_exists('icon_asset_id', $data)) {
+            $iconAssetId = (int)$data['icon_asset_id'];
+            if ($iconAssetId > 0) {
+                $principal = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
+                $iconMedia = (new MediaAssetService())->findAttachableForOwner(
+                    $iconAssetId,
+                    $principal['type'],
+                    (int)$principal['id'],
+                    MediaAsset::PURPOSE_CHAT_ICON
+                );
+                if ($iconMedia === null) {
+                    return $this->fail('Некорректная иконка чата.');
+                }
+                $chat->icon = $this->chatAssetIconMarker((int)$iconMedia->id);
+            } else {
+                $chat->icon = null;
+            }
+            $hasChanges = true;
+        } elseif (array_key_exists('icon', $data)) {
+            $rawIcon = trim((string)($data['icon'] ?? ''));
+            if ($rawIcon === '') {
+                $chat->icon = null;
+            } elseif (str_starts_with($rawIcon, 'chat-asset-icon:')) {
+                $chat->icon = $rawIcon;
+            } else {
+                $iconMedia = $this->resolveUploadedChatIconAsset($rawIcon, $actor_chat_user_id);
+                if ($iconMedia === null) {
+                    return $this->fail('Некорректная иконка чата.');
+                }
+                $chat->icon = $this->chatAssetIconMarker((int)$iconMedia->id);
+            }
+            $hasChanges = true;
+        }
+
+        if ($hasChanges) {
+            $chat->updated_at = date('Y-m-d H:i:s');
+            $transaction = Yii::$app->db->beginTransaction();
+            try {
+                if (!$chat->save()) {
+                    $transaction->rollBack();
+                    if ($iconMedia !== null) {
+                        try {
+                            (new MediaAssetService())->deleteAsset($iconMedia);
+                        } catch (\Throwable $_) {
+                        }
+                    }
+                    return $this->fail('Не удалось обновить чат.', 400, ['errors' => $chat->getErrors()]);
+                }
+                if ($iconMedia !== null) {
+                    (new MediaAssetService())->markAttached($iconMedia);
+                }
+                $transaction->commit();
+            } catch (\Throwable $exception) {
+                if ($transaction->isActive) {
+                    $transaction->rollBack();
+                }
+                if ($iconMedia !== null) {
+                    try {
+                        (new MediaAssetService())->deleteAsset($iconMedia);
+                    } catch (\Throwable $_) {
+                    }
+                }
+                Yii::error('Не удалось обновить чат: ' . $exception->getMessage(), __METHOD__);
+                return $this->fail('Не удалось обновить чат.');
+            }
+        }
+
+        return [
+            'success' => true,
+            'chat' => $this->serializeChatForActor($chat, $membershipUserId, $actor_chat_user_id),
+        ];
+    }
+
+    private function serializeChatForActor(Chat $chat, int $membershipUserId, int $actor_chat_user_id): array
+    {
+        $companionId = null;
+        if ((int)$chat->is_group === 0) {
+            foreach ((new ChatParticipantService())->activeChatUserIds((int)$chat->id) as $chat_user_id) {
+                if ((int)$chat_user_id !== $membershipUserId) {
+                    $companionId = (int)$chat_user_id;
+                    break;
+                }
+            }
+        }
+
+        return [
+            'id' => (int)$chat->id,
+            'name' => $this->chatDisplayName($chat, $membershipUserId),
+            'title' => $chat->title,
+            'icon' => $this->chatDisplayIcon($chat, $membershipUserId),
+            'date' => date('c', strtotime((string)$chat->created_at)),
+            'type' => (int)$chat->is_group === 1 ? 'group' : 'dialog',
+            'unread_count' => $this->unreadCount((int)$chat->id, $actor_chat_user_id),
+            'companion_id' => $companionId,
+            'permissions' => (new \backend\services\settings\PrivacySettingsService())->capabilitiesForChat(
+                (int)$chat->id,
+                $actor_chat_user_id
+            ),
+        ];
+    }
+
     public function chat_user_idForContext(AuthContext $context): int
     {
         if ($context->actorType === PrincipalResolver::ACTOR_STAFF) {

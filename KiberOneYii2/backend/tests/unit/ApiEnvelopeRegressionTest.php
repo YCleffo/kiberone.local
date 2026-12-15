@@ -31,6 +31,9 @@ final class ApiEnvelopeRegressionTest extends TestCase
 
         $this->assertStringContainsString('public function runAction($id, $params = [])', $source);
         $this->assertStringContainsString('catch (\Throwable $exception)', $source);
+        $this->assertStringNotContainsString('Yii::error($exception', $source);
+        $this->assertStringContainsString('get_class($exception)', $source);
+        $this->assertStringContainsString('errorInfo', $source);
         $this->assertStringContainsString("'Произошла внутренняя ошибка сервера.'", $source);
         $this->assertStringContainsString('requestId', $source);
         $this->assertStringContainsString('request_id', $source);

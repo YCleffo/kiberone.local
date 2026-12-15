@@ -24,6 +24,15 @@ import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 
 const props = defineProps({
+    mode: {
+        type: String,
+        default: '',
+        validator: (value) => ['', 'create', 'edit'].includes(value)
+    },
+    homework: {
+        type: Object,
+        default: null
+    },
     lesson_id: {
         type: [String, Number],
         default: null
@@ -39,6 +48,10 @@ const props = defineProps({
     onCreated: {
         type: Function,
         default: null
+    },
+    onSaved: {
+        type: Function,
+        default: null
     }
 })
 
@@ -49,22 +62,53 @@ const groupModulesStore = useGroupModulesStore()
 const lessonsStore = useLessonsStore()
 const errorModalStore = useErrorModalStore()
 
+const formatPickerDate = (value) => {
+    if (!value) return ''
+    return String(value).replace(' ', 'T').slice(0, 16)
+}
+
+const effectiveHomework = computed(() => props.homework || modalStore.params?.homework || null)
+const isEditMode = computed(() => props.mode === 'edit' || Boolean(effectiveHomework.value?.id))
+
+const initialTitle = effectiveHomework.value?.title || ''
+const initialDescription = effectiveHomework.value?.description || ''
+const initialDeadline = formatPickerDate(effectiveHomework.value?.deadline_at)
+
 // Cascading selectors if lesson_id is not passed directly
 const selectedGroupId = ref(props.group_id || modalStore.params?.group_id || null)
 const selectedGroupModuleId = ref(
     props.group_module_id || modalStore.params?.group_module_id || null
 )
-const selectedLessonId = ref(props.lesson_id || modalStore.params?.lesson_id || null)
+const selectedLessonId = ref(
+    effectiveHomework.value?.lesson_id || props.lesson_id || modalStore.params?.lesson_id || null
+)
 
 const newHw = ref({
-    title: '',
-    description: '',
-    deadline_at: ''
+    title: initialTitle,
+    description: initialDescription,
+    deadline_at: initialDeadline
 })
 
 const attachments = ref([])
 const uploadProgress = ref(0)
 const isFilesView = ref(false)
+
+const lessonInfoLabel = computed(() => {
+    const hw = effectiveHomework.value
+    if (!hw) return ''
+    const lessonNumber = hw.lesson?.lesson_number
+    const groupName = hw.group?.name || hw.group_name || ''
+    const moduleName = hw.module?.name || hw.module_name || ''
+    const parts = []
+    if (lessonNumber) {
+        parts.push(`занятию №${lessonNumber}`)
+    } else if (hw.lesson_id) {
+        parts.push(`занятию (ID: ${hw.lesson_id})`)
+    }
+    if (groupName) parts.push(groupName)
+    if (moduleName) parts.push(moduleName)
+    return parts.length > 0 ? parts.join(' • ') : 'выбранному занятию'
+})
 
 const snapshotForm = () => ({
     lesson_id: selectedLessonId.value || '',
@@ -76,6 +120,14 @@ const snapshotForm = () => ({
 
 const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
     customIsDirty: () => {
+        if (isEditMode.value) {
+            return (
+                newHw.value.title !== initialTitle ||
+                newHw.value.description !== initialDescription ||
+                newHw.value.deadline_at !== initialDeadline ||
+                attachments.value.length > 0
+            )
+        }
         return (
             selectedLessonId.value !== (props.lesson_id || null) ||
             newHw.value.title !== '' ||
@@ -137,7 +189,7 @@ const optionsLessons = computed(() => {
 watch(
     () => selectedGroupId.value,
     async (newGid) => {
-        if (newGid && !props.lesson_id) {
+        if (!isEditMode.value && newGid && !props.lesson_id) {
             selectedGroupModuleId.value = null
             selectedLessonId.value = null
             const list = await groupModulesStore.loadGroupModules(newGid)
@@ -152,7 +204,7 @@ watch(
 watch(
     () => selectedGroupModuleId.value,
     async (newGmid) => {
-        if (newGmid && !props.lesson_id) {
+        if (!isEditMode.value && newGmid && !props.lesson_id) {
             selectedLessonId.value = null
             const lessons = await lessonsStore.loadLessons(newGmid)
             if (lessons && lessons.length > 0) {
@@ -225,20 +277,26 @@ const saveCroppedImage = (blob) => {
     editingFileObj.value = null
 }
 
+const handleUploadProgress = (progressEvent) => {
+    if (progressEvent.total) {
+        uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+    }
+}
+
 const { isLoading: isUploading, execute: executeSubmitHomework } = useAsyncAction(
     async (hwData) => {
-        const success = await homeworkStore.createHomework(hwData, (progressEvent) => {
-            if (progressEvent.total) {
-                uploadProgress.value = Math.round(
-                    (progressEvent.loaded * 100) / progressEvent.total
-                )
-            }
-        })
+        const editingId = effectiveHomework.value?.id
+        const success = isEditMode.value
+            ? await homeworkStore.updateHomework(editingId, hwData, handleUploadProgress)
+            : await homeworkStore.createHomework(hwData, handleUploadProgress)
 
         if (success) {
             resetDirty()
-            if (typeof props.onCreated === 'function') {
-                await props.onCreated()
+            const callback = isEditMode.value
+                ? props.onSaved || props.onCreated
+                : props.onCreated
+            if (typeof callback === 'function') {
+                await callback()
             }
             modalStore.resetBeforeClose()
             modalStore.closeModal()
@@ -252,7 +310,7 @@ const { isLoading: isUploading, execute: executeSubmitHomework } = useAsyncActio
 )
 
 const submitHomework = async () => {
-    if (!selectedLessonId.value) {
+    if (!isEditMode.value && !selectedLessonId.value) {
         errorModalStore.openErrorModal('Необходимо выбрать занятие для домашнего задания!')
         return
     }
@@ -265,13 +323,18 @@ const submitHomework = async () => {
     if (isUploading.value) return
 
     const hwData = new FormData()
-    hwData.append('lesson_id', selectedLessonId.value)
-    hwData.append('title', newHw.value.title.trim())
-    if (newHw.value.description) {
-        hwData.append('description', newHw.value.description)
+    if (selectedLessonId.value) {
+        hwData.append('lesson_id', selectedLessonId.value)
     }
-    if (newHw.value.deadline_at) {
-        hwData.append('deadline_at', newHw.value.deadline_at.replace('T', ' ') + ':00')
+    hwData.append('title', newHw.value.title.trim())
+    if (isEditMode.value || newHw.value.description) {
+        hwData.append('description', newHw.value.description || '')
+    }
+    if (isEditMode.value || newHw.value.deadline_at) {
+        hwData.append(
+            'deadline_at',
+            newHw.value.deadline_at ? newHw.value.deadline_at.replace('T', ' ') + ':00' : ''
+        )
     }
     if (attachments.value.length > 0) {
         attachments.value.forEach((att) => {
@@ -291,6 +354,7 @@ const revokeAllAttachmentURLs = () => {
 }
 
 onMounted(async () => {
+    if (isEditMode.value) return
     try {
         if (!groupsStore.groups || groupsStore.groups.length === 0) {
             await groupsStore.loadGroups()
@@ -327,8 +391,16 @@ onBeforeUnmount(() => {
                 <DateTimeComboPicker v-model="newHw.deadline_at" />
             </div>
 
+            <!-- Edit mode: lesson is fixed, show read-only info -->
+            <div v-if="isEditMode" class="p-12 br-8 bg-subtle text-muted f-s-13">
+                Задание привязано к {{ lessonInfoLabel }}
+            </div>
+
             <!-- If lesson_id is already passed from caller, show simple badge -->
-            <div v-if="props.lesson_id" class="p-12 br-8 bg-subtle text-muted f-s-13">
+            <div
+                v-else-if="props.lesson_id"
+                class="p-12 br-8 bg-subtle text-muted f-s-13"
+            >
                 Задание создается для выбранного урока (ID: {{ props.lesson_id }})
             </div>
 

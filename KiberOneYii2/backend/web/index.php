@@ -1,6 +1,6 @@
 <?php
 
-require __DIR__ . '/../../common/config/env.php';
+require_once __DIR__ . '/../../common/config/env.php';
 kiberone_env_bootstrap();
 
 require __DIR__ . '/../config/bootstrap.php';

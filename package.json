@@ -8,6 +8,7 @@
     "test": "npm --prefix KiberOne run test",
     "lint": "npm --prefix KiberOne run lint",
     "check": "npm --prefix KiberOne run check:styles && npm --prefix KiberOne run check:components && npm --prefix KiberOne run check:imports && npm --prefix KiberOne run check:forms",
-    "build:shared": "node scripts/build-shared-hosting.mjs"
+    "build:shared": "node scripts/build-shared-hosting.mjs",
+    "update:shared": "node scripts/update-shared-hosting.mjs"
   }
 }

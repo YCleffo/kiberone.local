@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ChatItem from '@/features/chat/components/ChatItem.vue'
-import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
@@ -251,7 +250,5 @@ onBeforeUnmount(() => {
         </div>
 
         <AppEmptyState v-else icon="chat" title="Чатов пока нет" class="chat-empty u__s h-100" />
-
-        <ContextMenu v-if="!chatStore.currentChat" />
     </div>
 </template>

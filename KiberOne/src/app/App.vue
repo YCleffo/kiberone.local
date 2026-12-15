@@ -13,6 +13,7 @@ import { useRoute } from 'vue-router'
 import SchoolConsoleBanner from '@/shared/ui/system/SchoolConsoleBanner.vue'
 import AppIconSprite from '@/shared/ui/system/AppIconSprite.vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
+import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import { useCalendarNotifications } from '@/features/notifications/composables/useCalendarNotifications.js'
 import AppFloatingActions from '@/shared/layout/AppFloatingActions.vue'
 import ThemeCanvasBackground from '@/shared/ui/background/ThemeCanvasBackground.vue'
@@ -925,6 +926,7 @@ onMounted(async () => {
         <AppShellBase :role="appRole" />
     </div>
     <GlobalToast />
+    <ContextMenu />
 </template>
 <style scoped>
 #app__cont {

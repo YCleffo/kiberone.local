@@ -2,6 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 import HomeworkAttachments from '@/features/homework/components/HomeworkAttachments.vue'
 
@@ -29,6 +31,25 @@ const gradeSub = async (subId, status) => {
             submissions.value = await homeworkStore.fetchSubmissions(homework.value.id)
         }
     }
+}
+
+const deleteSub = async (sub) => {
+    const studentName = [sub.student?.first_name, sub.student?.last_name].filter(Boolean).join(' ')
+    await confirmAction({
+        title: 'Удалить ответ?',
+        message: studentName
+            ? `Ответ ученика ${studentName} будет удалён.`
+            : 'Ответ ученика будет удалён.',
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            const success = await homeworkStore.deleteSubmission(sub.id)
+            if (success && homework.value?.id) {
+                submissions.value = await homeworkStore.fetchSubmissions(homework.value.id)
+            }
+            return success
+        }
+    })
 }
 
 const getStatusVariant = (status) => {
@@ -64,9 +85,22 @@ const getStatusText = (status) => {
                 <div v-for="sub in submissions" :key="sub.id" class="submission__item f fdc g12">
                     <div class="f fjcsb faic w-100">
                         <strong>{{ sub.student?.first_name }} {{ sub.student?.last_name }}</strong>
-                        <AppBadge :variant="getStatusVariant(sub.status)">
-                            {{ getStatusText(sub.status) }}
-                        </AppBadge>
+                        <div class="f faic g8">
+                            <AppBadge :variant="getStatusVariant(sub.status)">
+                                {{ getStatusText(sub.status) }}
+                            </AppBadge>
+                            <AppButton
+                                type="button"
+                                variant="danger"
+                                icon-only
+                                title="Удалить ответ"
+                                aria-label="Удалить ответ"
+                                hint-u="Удалить ответ"
+                                @click="deleteSub(sub)"
+                            >
+                                <AppIcon name="trash" size="18" color="var(--white)" />
+                            </AppButton>
+                        </div>
                     </div>
                     <p class="submission__content"><strong>Ответ:</strong> {{ sub.content }}</p>
 

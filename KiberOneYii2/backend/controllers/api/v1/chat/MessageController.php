@@ -19,6 +19,7 @@ class MessageController extends BaseChatApiController
             'last' => ['GET', 'OPTIONS'],
             'read' => ['POST', 'OPTIONS'],
             'delete' => ['POST', 'OPTIONS'],
+            'update' => ['PATCH', 'POST', 'OPTIONS'],
         ]);
     }
 
@@ -86,6 +87,29 @@ class MessageController extends BaseChatApiController
         }
 
         return $this->success(['message' => $result['message']], $status);
+    }
+
+    public function actionUpdate(?int $id = null): array
+    {
+        $context = $this->authContext();
+        if ($context === null) {
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
+        }
+        $actor_chat_user_id = (new ChatService())->chat_user_idForContext($context);
+        if ($actor_chat_user_id <= 0) {
+            return $this->chatContextRequired();
+        }
+
+        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $messageId = $id !== null && $id > 0
+            ? $id
+            : (int)($payload['message_id'] ?? $payload['id'] ?? 0);
+        if ($messageId <= 0) {
+            return $this->fail('validation_error', 'Требуется ID сообщения.', 422);
+        }
+        $payload['message_id'] = $messageId;
+
+        return $this->presentMutation((new MessageService())->updateMessage($payload, $actor_chat_user_id));
     }
 
     public function actionLast(): array

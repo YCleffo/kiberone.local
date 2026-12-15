@@ -31,6 +31,11 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
 import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
+import {
+    useContextMenuStore,
+    normalizeContextMenuEvent,
+    isInteractiveRowClick
+} from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -39,6 +44,7 @@ const chatStore = useChatStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
 const authStore = useAuthStore()
+const menuStore = useContextMenuStore()
 modalStore.loadStateFromLocalStorage()
 
 const studentSortOptions = [
@@ -245,6 +251,37 @@ const confirmResetStudentPassword = async (student) => {
     })
 }
 
+const openStudentActionsMenu = (student, event) => {
+    if (!student) return
+    const items = [
+        {
+            label: 'Редактировать',
+            icon: 'edit',
+            action: () => openChangeStudent(student)
+        }
+    ]
+    if (canIssueTemporaryPassword.value) {
+        items.push({
+            label: 'Выдать временный пароль',
+            icon: 'reset-icon',
+            action: () => confirmResetStudentPassword(student)
+        })
+    }
+    items.push({
+        label: 'Удалить',
+        icon: 'trash',
+        danger: true,
+        action: () => deleteStudent(student)
+    })
+    event?.preventDefault?.()
+    menuStore.showMenu(normalizeContextMenuEvent(event), items, student)
+}
+
+const openStudentRowMenu = (student, rowIndex, event) => {
+    if (!event || menuStore.isVisible || isInteractiveRowClick(event)) return
+    openStudentActionsMenu(student, event)
+}
+
 const executeStudentPasswordReset = async (student) => {
     const fullName =
         `${student?.first_name || ''} ${student?.last_name || ''}`.trim() || `ID: ${student?.id}`
@@ -302,17 +339,13 @@ const executeStudentPasswordReset = async (student) => {
     }
 }
 
-const openAddStutentForm = (student) => {
-    studentDirectoryStore.setCurrentStudent(student)
-    if (student) {
-        modalStore.openModal('Добавление ученика', StudentForm, { mode: 'create' })
-    } else {
-        errorModalStore.openErrorModal('Невозможно добавить ученика.')
-    }
+const openAddStutentForm = () => {
+    studentDirectoryStore.setCurrentStudent(null)
+    modalStore.openModal('Добавление ученика', StudentForm, { mode: 'create' })
 }
 
 const columnWidths = ref([
-    '36px',
+    '52px',
     '48px',
     '220px',
     '150px',
@@ -322,11 +355,11 @@ const columnWidths = ref([
     '110px',
     '320px',
     '220px',
-    '340px'
+    '64px'
 ])
 
 const studentColumns = [
-    { key: 'selection', label: '', width: '36px', align: 'center' },
+    { key: 'selection', label: '', width: '52px', align: 'center' },
     { key: 'index', label: '№', width: '48px', align: 'center' },
     { key: 'name', label: 'Фамилия Имя', width: '220px', sortable: true },
     { key: 'group', label: 'Группа', width: '150px', sortable: true },
@@ -336,7 +369,7 @@ const studentColumns = [
     { key: 'contract', label: 'Договор', width: '110px', sortable: true },
     { key: 'parents', label: 'ФИО Родителя', width: '320px' },
     { key: 'phone', label: 'Номер телефона', width: '220px' },
-    { key: 'actions', label: 'Редактирование', width: '340px' }
+    { key: 'actions', label: '', width: '64px', align: 'center' }
 ]
 
 const onStudentHeaderClick = (column) => {
@@ -558,8 +591,23 @@ onBeforeUnmount(() => {
             input-id="students-search"
             placeholder="Поиск по имени или фамилии"
             aria-label="Поиск учеников"
-            class="mobile__vertical__gap__540 d__none__1040"
-        />
+            class="mobile__vertical__gap__540 d__none__1040 students-desktop-toolbar"
+        >
+            <template #actions>
+                <AppButton
+                    type="button"
+                    variant="primary"
+                    class="students-create-btn h-44 px-16 f faic g8"
+                    title="Добавить ученика"
+                    aria-label="Добавить ученика"
+                    hint-u="Добавить ученика"
+                    @click="openAddStutentForm"
+                >
+                    <AppIcon name="user-add" size="18" color="var(--white)" />
+                    <span>Добавить ученика</span>
+                </AppButton>
+            </template>
+        </StaffDirectoryToolbar>
         <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
             <span class="students-filter-panel__title f faic g6">
                 <AppIcon name="filter" size="16" />
@@ -620,6 +668,8 @@ onBeforeUnmount(() => {
             :empty="paginatedData.length === 0"
             empty-title="Ученики не найдены"
             @header-click="onStudentHeaderClick"
+            @row-click="openStudentRowMenu"
+            @row-contextmenu="openStudentActionsMenu"
         >
             <template #header="{ column }">
                 <AppCheckbox
@@ -654,7 +704,7 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-index="{ index }">
-                <span class="student-index pointer" @click="openViewStudent(paginatedData[index])">
+                <span class="student-index pointer" @click.stop="openViewStudent(paginatedData[index])">
                     {{
                         isPaginationEnabled
                             ? (currentPage - 1) * itemsPerPage + index + 1
@@ -729,29 +779,20 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-actions="{ row }">
-                <div class="student-row-actions f faic g12">
-                    <button
+                <div class="student-row-actions f faic fjcc">
+                    <AppButton
                         type="button"
-                        class="student-action-link"
-                        @click="openChangeStudent(row)"
+                        variant="secondary"
+                        icon-only
+                        class="row-actions-btn"
+                        title="Действия"
+                        aria-label="Действия"
+                        hint-u="Действия"
+                        @click.stop="openStudentActionsMenu(row, $event)"
+                        @contextmenu.stop.prevent="openStudentActionsMenu(row, $event)"
                     >
-                        Редактировать
-                    </button>
-                    <button
-                        v-if="canIssueTemporaryPassword"
-                        type="button"
-                        class="student-action-link"
-                        @click="confirmResetStudentPassword(row)"
-                    >
-                        Выдать временный пароль
-                    </button>
-                    <button
-                        type="button"
-                        class="student-action-link is-danger"
-                        @click="deleteStudent(row)"
-                    >
-                        Удалить
-                    </button>
+                        <AppIcon name="dots-horizontal" size="20" />
+                    </AppButton>
                 </div>
             </template>
         </AppDataTable>
@@ -779,16 +820,21 @@ onBeforeUnmount(() => {
                                 :label="bulkMenuLabel"
                                 :show-back="isBulkTargetSelection"
                                 back-label="Назад"
+                                compact
                                 class="floating-bulk-select"
                                 @back="resetBulkControls"
                             />
                             <AppButton
                                 variant="primary"
-                                class="floating-bulk-apply h-44 px-16"
+                                icon-only
+                                class="floating-bulk-apply"
+                                title="Применить"
+                                aria-label="Применить"
+                                hint-u="Применить"
                                 :disabled="!canApplyBulkAction"
                                 @click="applyBulkAction"
                             >
-                                Применить
+                                <AppIcon name="check" size="20" color="var(--white)" />
                             </AppButton>
                         </div>
                         <AppButton
@@ -1120,7 +1166,6 @@ onBeforeUnmount(() => {
 }
 
 .student-name-link,
-.student-action-link,
 .student-index {
     all: unset;
     cursor: pointer;
@@ -1147,19 +1192,22 @@ onBeforeUnmount(() => {
 }
 
 .student-name-link:hover,
-.student-action-link:hover,
 .student-index:hover {
     text-decoration: underline;
 }
 
-.student-action-link.is-danger {
-    color: var(--status-danger-text);
+.student-row-actions {
+    white-space: nowrap;
 }
 
-.student-row-actions {
-    flex-wrap: wrap;
-    white-space: normal;
-    row-gap: var(--gap-6);
+.students-desktop-toolbar .staff-directory-toolbar__actions {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+}
+
+.students-create-btn {
+    white-space: nowrap;
 }
 
 .student-sort-mark {
@@ -1262,14 +1310,15 @@ onBeforeUnmount(() => {
 }
 
 .student-selection-check {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--blue__white);
     font-size: var(--font-size-14);
     line-height: 1;
+    margin: 0 auto;
 }
 
 .student-selection-check .checkbox-container {

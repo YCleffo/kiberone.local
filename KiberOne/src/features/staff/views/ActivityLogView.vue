@@ -429,20 +429,33 @@ onMounted(() => {
 
                             <div class="activity-cell-actions text-right">
                                 <AppButton
+                                    type="button"
                                     variant="outline"
                                     size="sm"
+                                    icon-only
+                                    class="activity-details-btn"
+                                    :title="
+                                        expandedEventId === event.id
+                                            ? 'Скрыть детали'
+                                            : 'Показать детали'
+                                    "
+                                    :aria-label="
+                                        expandedEventId === event.id
+                                            ? 'Скрыть детали'
+                                            : 'Показать детали'
+                                    "
+                                    :hint-u="
+                                        expandedEventId === event.id
+                                            ? 'Скрыть детали'
+                                            : 'Показать детали'
+                                    "
                                     :aria-expanded="expandedEventId === event.id"
                                     @click.stop="toggleExpand(event.id)"
                                 >
                                     <AppIcon
-                                        :name="
-                                            expandedEventId === event.id ? 'arrow-down' : 'search'
-                                        "
-                                        :size="14"
+                                        :name="expandedEventId === event.id ? 'arrow-down' : 'eye'"
+                                        :size="16"
                                     />
-                                    <span>{{
-                                        expandedEventId === event.id ? 'Скрыть' : 'Детали'
-                                    }}</span>
                                 </AppButton>
                             </div>
                         </div>
@@ -947,6 +960,10 @@ onMounted(() => {
 
 .activity-cell-actions {
     justify-self: end;
+}
+
+.activity-details-btn {
+    border-radius: var(--border-radius-50);
 }
 
 .activity-row-details {

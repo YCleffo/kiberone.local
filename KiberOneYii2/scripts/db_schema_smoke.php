@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 
 if (file_exists(__DIR__ . '/../common/config/env.php')) {
-    require __DIR__ . '/../common/config/env.php';
+    require_once __DIR__ . '/../common/config/env.php';
     if (function_exists('kiberone_env_bootstrap')) {
         kiberone_env_bootstrap();
     }

@@ -10,10 +10,12 @@ use app\models\Homework;
 use app\models\Lesson;
 use app\models\Module;
 use app\models\Tasks;
+use app\models\TrainerNotes;
 use app\models\Users;
 use app\models\Trainers;
 use app\models\TypingRecords;
 use backend\services\attendance\AttendanceRecordsService;
+use backend\services\avatar\AvatarService;
 
 /**
  * Whitelist serializers for staff-domain API responses.
@@ -68,6 +70,79 @@ final class StaffDomainSerializer
             'birthdate' => $admin['birthdate'] ?? $admin->birthdate ?? null,
             'last_visit' => $admin['last_visit'] ?? $admin->last_visit ?? null,
             'online' => (int)($admin['online'] ?? $admin->online ?? 0),
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public static function staffUserWithGroups(Admins $admin): array
+    {
+        $data = self::staffUser($admin);
+        $data['avatar'] = AvatarService::getThumbnailPath($admin->avatar, 150);
+        $groups = [];
+        try {
+            foreach ($admin->getGroups()->all() as $group) {
+                $groups[] = [
+                    'id' => (int)$group->id,
+                    'name' => $group->name,
+                ];
+            }
+        } catch (\Throwable $exception) {
+            $groups = [];
+        }
+        $data['groups'] = $groups;
+
+        return $data;
+    }
+
+    public static function trainerRecord(Trainers $trainer): array
+    {
+        return [
+            'id' => (int)$trainer->id,
+            'name' => $trainer->name,
+            'value' => $trainer->value,
+            'url' => $trainer->url,
+            'is_active' => (int)$trainer->is_active,
+            'created_at' => $trainer->created_at,
+            'updated_at' => $trainer->updated_at,
+        ];
+    }
+
+    public static function trainerNote(TrainerNotes $note): array
+    {
+        $student = $note->student;
+        $group = $note->group;
+        $admin = $note->admin;
+
+        return [
+            'id' => (int)$note->id,
+            'student_id' => (int)$note->student_id,
+            'group_id' => (int)$note->group_id,
+            'date' => $note->date,
+            'note' => $note->note,
+            'admin_id' => (int)$note->admin_id,
+            'created_at' => $note->created_at,
+            'updated_at' => $note->updated_at,
+            'student' => $student ? [
+                'id' => (int)$student->id,
+                'first_name' => $student->first_name,
+                'last_name' => $student->last_name,
+                'full_name' => trim((string)$student->first_name . ' ' . (string)$student->last_name),
+            ] : null,
+            'group' => $group ? [
+                'id' => (int)$group->id,
+                'name' => $group->name,
+            ] : null,
+            'admin' => $admin ? [
+                'id' => (int)$admin->id,
+                'first_name' => $admin->first_name,
+                'last_name' => $admin->last_name,
+                'full_name' => trim((string)$admin->first_name . ' ' . (string)$admin->last_name),
+            ] : null,
+            'student_name' => $student ? trim((string)$student->first_name . ' ' . (string)$student->last_name) : null,
+            'group_name' => $group ? $group->name : null,
+            'admin_name' => $admin ? trim((string)$admin->first_name . ' ' . (string)$admin->last_name) : null,
         ];
     }
 

@@ -132,6 +132,30 @@ class StudentTypingResultService
         ];
     }
 
+    public function deleteOne(Users $student, int $id): array
+    {
+        $model = StudentTypingResult::findOne([
+            'id' => $id,
+            'student_id' => (int)$student->id,
+        ]);
+        if (!$model instanceof StudentTypingResult) {
+            return [
+                'success' => false,
+                'status' => 404,
+                'code' => 'not_found',
+                'message' => 'Результат не найден.',
+            ];
+        }
+
+        $deleted = $model->delete();
+
+        return [
+            'success' => true,
+            'id' => $id,
+            'deleted' => (int)$deleted,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */

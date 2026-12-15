@@ -35,7 +35,7 @@ const endpointPaths = new Map()
 for (const [key, value] of Object.entries(apiConfig)) {
     if (key === 'base') continue
     if (typeof value === 'string') endpointPaths.set(key, value)
-    else if (typeof value === 'function') endpointPaths.set(key, value(1))
+    else if (typeof value === 'function') endpointPaths.set(key, value(1, 1))
 }
 
 const mainConfig = fs.readFileSync(backendConfigPath, 'utf8')

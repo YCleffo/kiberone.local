@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import {
@@ -183,6 +183,43 @@ export function useTypingSession() {
         } catch {
             // Локальная история остаётся доступной.
         }
+    }
+
+    const resolveServerId = (item) => {
+        if (!item) return 0
+        if (Number(item.serverId) > 0) return Number(item.serverId)
+        const match = String(item.id || '').match(/^server-(\d+)$/)
+        return match ? Number(match[1]) : 0
+    }
+
+    const removeHistoryItem = async (item) => {
+        if (!item) return { success: false, message: 'Результат не найден.' }
+        const serverId = resolveServerId(item)
+
+        if (isStudentUser(userStore.user) && serverId > 0) {
+            try {
+                await api.delete(apiConfig.deleteTypingResult(serverId))
+            } catch (error) {
+                return {
+                    success: false,
+                    message: getApiErrorMessage(error, 'Не удалось удалить результат.')
+                }
+            }
+        }
+
+        history.value = history.value.filter((entry) => {
+            if (String(entry?.id) !== String(item.id)) {
+                if (serverId > 0 && Number(entry?.serverId) === serverId) return false
+                return true
+            }
+            return false
+        })
+        try {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
+        } catch {
+            void 0
+        }
+        return { success: true }
     }
 
     const clearHistory = async () => {
@@ -452,6 +489,7 @@ export function useTypingSession() {
         updateConfig,
         applyCustomText,
         loadRemoteHistory,
+        removeHistoryItem,
         clearHistory
     }
 }

@@ -71,6 +71,17 @@ final class ChatMutationPolicy
         }
     }
 
+    public function assertCanUpdateChat(int $actor_chat_user_id, Chat $chat): void
+    {
+        if ((int)$chat->is_group !== 1) {
+            throw new ForbiddenHttpException('Изменять можно только групповой чат.');
+        }
+
+        if (!$this->canManageGroup($actor_chat_user_id, $chat)) {
+            throw new ForbiddenHttpException('Изменять чат может только владелец, администратор чата или сотрудник.');
+        }
+    }
+
     /**
      * @throws ForbiddenHttpException
      */

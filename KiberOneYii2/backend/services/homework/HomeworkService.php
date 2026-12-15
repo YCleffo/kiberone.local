@@ -8,13 +8,18 @@ use app\models\GroupModule;
 use app\models\Groups;
 use app\models\Homework;
 use app\models\HomeworkAssignment;
+use app\models\HomeworkAttachment;
+use app\models\HomeworkMediaAttachment;
 use app\models\HomeworkSubmission;
+use app\models\HomeworkSubmissionAttachment;
 use app\models\Lesson;
 use app\models\MediaAsset;
 use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\policies\HomeworkAccessPolicy;
+use backend\services\audit\AuditService;
 use backend\services\media\MediaAssetService;
+use backend\services\media\MediaStorageService;
 use backend\services\notifications\HomeworkNotificationService;
 use DomainException;
 use RuntimeException;
@@ -40,33 +45,280 @@ final class HomeworkService
     {
         $homework = Homework::findOne($homeworkId);
         if (!$homework) {
-            return ['success' => false, 'message' => 'Домашнее задание не найдено.'];
+            return ['success' => false, 'message' => 'Домашнее задание не найдено.', 'status' => 404, 'code' => 'not_found'];
         }
 
-        $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
-        $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
-        if (!$isAdmin && $homework->author_id !== $tutorId) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
-            if (!in_array($homework->groupId, $allowed, true)) {
-                return ['success' => false, 'message' => 'Доступ запрещён.'];
+        if (!$this->staffCanManageHomework($actor, $homework)) {
+            return ['success' => false, 'message' => 'Доступ запрещён.', 'status' => 403, 'code' => 'forbidden'];
+        }
+
+        $assignmentIds = array_map('intval', HomeworkAssignment::find()->select('id')->where(['homework_id' => $homeworkId])->column());
+        $submissionIds = $assignmentIds !== []
+            ? array_map('intval', HomeworkSubmission::find()->select('id')->where(['homework_assignment_id' => $assignmentIds])->column())
+            : [];
+
+        $assetIds = [];
+        if ($submissionIds !== []) {
+            $assetIds = array_merge($assetIds, array_map('intval', HomeworkSubmissionAttachment::find()
+                ->select('media_asset_id')
+                ->where(['submission_id' => $submissionIds])
+                ->column()));
+        }
+        $assetIds = array_merge($assetIds, array_map('intval', HomeworkMediaAttachment::find()
+            ->select('media_asset_id')
+            ->where(['homework_id' => $homeworkId])
+            ->column()));
+        $assetIds = array_values(array_unique(array_filter($assetIds)));
+
+        $mediaPaths = [];
+        if ($assetIds !== []) {
+            foreach (MediaAsset::find()->where(['id' => $assetIds])->all() as $asset) {
+                if (!empty($asset->storage_key)) {
+                    $mediaPaths[] = (string)$asset->storage_key;
+                }
+            }
+        }
+
+        $legacyQuery = HomeworkAttachment::find()->where(['homework_id' => $homeworkId]);
+        if ($submissionIds !== []) {
+            $legacyQuery->orWhere(['submission_id' => $submissionIds]);
+        }
+        foreach ($legacyQuery->all() as $legacy) {
+            if (!empty($legacy->storage_path)) {
+                $mediaPaths[] = (string)$legacy->storage_path;
             }
         }
 
         $transaction = Yii::$app->db->beginTransaction();
         try {
-            $assignmentIds = HomeworkAssignment::find()->select('id')->where(['homework_id' => $homeworkId])->column();
+            if ($submissionIds !== []) {
+                HomeworkSubmissionAttachment::deleteAll(['submission_id' => $submissionIds]);
+                HomeworkAttachment::deleteAll(['submission_id' => $submissionIds]);
+                HomeworkSubmission::deleteAll(['id' => $submissionIds]);
+            }
+            HomeworkAttachment::deleteAll(['homework_id' => $homeworkId]);
             if ($assignmentIds !== []) {
-                HomeworkSubmission::deleteAll(['homework_assignment_id' => $assignmentIds]);
                 HomeworkAssignment::deleteAll(['homework_id' => $homeworkId]);
             }
+            HomeworkMediaAttachment::deleteAll(['homework_id' => $homeworkId]);
             $homework->delete();
+            if ($assetIds !== []) {
+                MediaAsset::deleteAll(['id' => $assetIds]);
+            }
             $transaction->commit();
-            return ['success' => true, 'message' => 'Задание успешно удалено.'];
         } catch (Throwable $e) {
             if ($transaction && $transaction->isActive) {
                 $transaction->rollBack();
             }
             return ['success' => false, 'message' => 'Ошибка при удалении домашнего задания.'];
+        }
+
+        $storage = new MediaStorageService();
+        foreach (array_values(array_unique($mediaPaths)) as $path) {
+            $storage->deleteStoredPath($path);
+        }
+
+        return ['success' => true, 'message' => 'Задание успешно удалено.'];
+    }
+
+    public function viewForStaff($actor, int $homeworkId): array
+    {
+        $homework = Homework::findOne($homeworkId);
+        if (!$homework) {
+            return ['success' => false, 'message' => 'Домашнее задание не найдено.', 'status' => 404, 'code' => 'not_found'];
+        }
+        if (!$this->staffCanManageHomework($actor, $homework)) {
+            return ['success' => false, 'message' => 'Доступ запрещён.', 'status' => 403, 'code' => 'forbidden'];
+        }
+
+        $homework = Homework::find()
+            ->where(['id' => $homeworkId])
+            ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'author', 'mediaAttachments.mediaAsset', 'assignments.student', 'assignments.submission'])
+            ->one() ?: $homework;
+
+        return ['success' => true, 'homework' => $this->serializeStaffHomework($homework)];
+    }
+
+    public function updateForStaff($actor, int $homeworkId, array $data, array $uploadedFiles): array
+    {
+        $homework = Homework::findOne($homeworkId);
+        if (!$homework) {
+            return ['success' => false, 'message' => 'Домашнее задание не найдено.', 'status' => 404, 'code' => 'not_found'];
+        }
+        if (!$this->staffCanManageHomework($actor, $homework)) {
+            return ['success' => false, 'message' => 'Доступ запрещён.', 'status' => 403, 'code' => 'forbidden'];
+        }
+
+        if (array_key_exists('lesson_id', $data) && $data['lesson_id'] !== null && $data['lesson_id'] !== '') {
+            if ((int)$data['lesson_id'] !== (int)$homework->lesson_id) {
+                return [
+                    'success' => false,
+                    'message' => 'Нельзя изменить занятие домашнего задания.',
+                    'errors' => ['lesson_id' => ['Изменение lesson_id не поддерживается.']],
+                    'status' => 422,
+                    'code' => 'validation_error',
+                ];
+            }
+        }
+
+        if (array_key_exists('title', $data)) {
+            $title = trim((string)$data['title']);
+            $homework->title = $title === '' ? 'Домашнее задание' : $title;
+        }
+        if (array_key_exists('description', $data)) {
+            $description = trim((string)$data['description']);
+            $homework->description = $description === '' ? $homework->title : $description;
+        }
+        if (array_key_exists('deadline_at', $data)) {
+            $deadline = trim((string)$data['deadline_at']);
+            $homework->deadline_at = ($deadline === '' || $deadline === 'null') ? null : str_replace('T', ' ', $deadline);
+        }
+
+        $ownerType = $actor instanceof Admins ? PrincipalResolver::ACTOR_STAFF : PrincipalResolver::ACTOR_STAFF;
+        $ownerId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
+        try {
+            $assets = $this->createHomeworkAssets($uploadedFiles, $ownerType, $ownerId);
+        } catch (DomainException $exception) {
+            return ['success' => false, 'message' => $exception->getMessage(), 'status' => 422, 'code' => 'validation_error'];
+        } catch (RuntimeException $exception) {
+            Yii::error('Не удалось сохранить медиа домашнего задания.', __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить вложение домашнего задания.', 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if (!$homework->save()) {
+                $transaction->rollBack();
+                $this->cleanupAssets($assets);
+                return [
+                    'success' => false,
+                    'message' => 'Не удалось сохранить домашнее задание.',
+                    'errors' => $homework->getErrors(),
+                    'status' => 422,
+                    'code' => 'validation_error',
+                ];
+            }
+
+            $assetService = new MediaAssetService();
+            $sortOrder = (int)HomeworkMediaAttachment::find()->where(['homework_id' => $homeworkId])->count();
+            foreach ($assets as $asset) {
+                $assetService->attachToHomework($asset, $homeworkId, $sortOrder++);
+            }
+            $transaction->commit();
+        } catch (Throwable $exception) {
+            if ($transaction && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            $this->cleanupAssets($assets);
+            Yii::error($exception->getMessage(), __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание: ' . $exception->getMessage(), 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        $homework = Homework::find()
+            ->where(['id' => $homeworkId])
+            ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'author', 'mediaAttachments.mediaAsset', 'assignments.student', 'assignments.submission'])
+            ->one() ?: $homework;
+
+        return ['success' => true, 'homework' => $this->serializeStaffHomework($homework)];
+    }
+
+    public function deleteSubmissionForStaff($actor, int $submissionId): array
+    {
+        $submission = HomeworkSubmission::find()
+            ->where(['id' => $submissionId])
+            ->with(['assignment.homework'])
+            ->one();
+        if (!$submission || !$submission->assignment || !$submission->assignment->homework) {
+            return ['success' => false, 'message' => 'Ответ не найден.', 'status' => 404, 'code' => 'not_found'];
+        }
+        $homework = $submission->assignment->homework;
+        if (!$this->staffCanManageHomework($actor, $homework)) {
+            return ['success' => false, 'message' => 'Доступ запрещён.', 'status' => 403, 'code' => 'forbidden'];
+        }
+
+        $assetIds = array_values(array_unique(array_filter(array_map('intval', HomeworkSubmissionAttachment::find()
+            ->select('media_asset_id')
+            ->where(['submission_id' => $submissionId])
+            ->column()))));
+        $mediaPaths = [];
+        if ($assetIds !== []) {
+            foreach (MediaAsset::find()->where(['id' => $assetIds])->all() as $asset) {
+                if (!empty($asset->storage_key)) {
+                    $mediaPaths[] = (string)$asset->storage_key;
+                }
+            }
+        }
+        foreach (HomeworkAttachment::find()->where(['submission_id' => $submissionId])->all() as $legacy) {
+            if (!empty($legacy->storage_path)) {
+                $mediaPaths[] = (string)$legacy->storage_path;
+            }
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            HomeworkSubmissionAttachment::deleteAll(['submission_id' => $submissionId]);
+            HomeworkAttachment::deleteAll(['submission_id' => $submissionId]);
+            if ($submission->delete() === false) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Не удалось удалить ответ.', 'status' => 422, 'code' => 'validation_error'];
+            }
+            if ($assetIds !== []) {
+                MediaAsset::deleteAll(['id' => $assetIds]);
+            }
+            $transaction->commit();
+        } catch (Throwable $exception) {
+            if ($transaction && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            Yii::error($exception->getMessage(), __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось удалить ответ.', 'status' => 422, 'code' => 'validation_error'];
+        }
+
+        $storage = new MediaStorageService();
+        foreach (array_values(array_unique($mediaPaths)) as $path) {
+            $storage->deleteStoredPath($path);
+        }
+
+        if ($actor instanceof Admins) {
+            (new AuditService())->record('homework.submission.delete', 'success', [
+                'actor_type' => PrincipalResolver::ACTOR_STAFF,
+                'actor_id' => (int)$actor->id,
+                'subject_type' => 'homework_submission',
+                'subject_id' => (string)$submissionId,
+                'summary' => 'Удалён ответ на домашнее задание #' . $submissionId,
+                'metadata' => ['homework_id' => (int)$homework->id, 'assignment_id' => (int)$submission->homework_assignment_id],
+            ]);
+        }
+
+        return ['success' => true, 'message' => 'Ответ удалён.'];
+    }
+
+    private function staffCanManageHomework($actor, Homework $homework): bool
+    {
+        $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
+        $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
+        if ($isAdmin || (int)$homework->author_id === $tutorId) {
+            return true;
+        }
+        $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
+
+        return in_array((int)$homework->groupId, array_map('intval', $allowed), true);
+    }
+
+    /**
+     * @param MediaAsset[] $assets
+     */
+    private function cleanupAssets(array $assets): void
+    {
+        $assetService = new MediaAssetService();
+        foreach ($assets as $asset) {
+            if ($asset instanceof MediaAsset) {
+                try {
+                    $assetService->deleteAsset($asset);
+                } catch (Throwable $exception) {
+                    Yii::warning('Не удалось удалить медиафайл домашнего задания.', __METHOD__);
+                }
+            }
         }
     }
 

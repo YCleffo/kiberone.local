@@ -468,8 +468,8 @@ onUnmounted(() => {
 }
 
 .app-floating-actions .floating-bulk-select {
-    width: 220px;
-    min-width: 180px;
+    width: 80px;
+    min-width: 80px;
 }
 
 .app-floating-actions .floating-bulk-select .select-header {
@@ -478,15 +478,11 @@ onUnmounted(() => {
     color: var(--text-primary);
     height: 44px;
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 12px;
 }
 
 .app-floating-actions .floating-bulk-apply {
-    width: auto !important;
-    min-width: 112px;
-    height: 44px !important;
-    padding: 0 16px !important;
-    border-radius: var(--border-radius-30) !important;
+    --icon-button-size: 44px;
     pointer-events: auto;
 }
 
@@ -513,9 +509,9 @@ onUnmounted(() => {
     }
 
     .app-floating-actions .floating-bulk-select {
-        flex: 1 1 160px;
-        width: auto;
-        min-width: 0;
+        flex: 0 0 76px;
+        width: 76px;
+        min-width: 76px;
     }
 
     .app-floating-actions .floating-bulk-select .select-header {
@@ -526,9 +522,7 @@ onUnmounted(() => {
     }
 
     .app-floating-actions .floating-bulk-apply {
-        min-width: 0;
-        height: 40px !important;
-        font-size: 13px;
+        --icon-button-size: 40px;
     }
 }
 

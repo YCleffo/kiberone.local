@@ -2,7 +2,6 @@
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
-import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AttendanceStatusControls from './AttendanceStatusControls.vue'
 
@@ -12,17 +11,7 @@ const props = defineProps({
     index: { type: Number, required: true },
     attendanceValue: { type: Object, required: true },
     isSelected: { type: Boolean, default: false },
-    timeColumn: { type: Boolean, default: false },
-    symbolColumn: { type: Boolean, default: false },
-    speedColumn: { type: Boolean, default: false },
-    accuracyColumn: { type: Boolean, default: false },
-    wordColumn: { type: Boolean, default: false },
-    trainerColumn: { type: Boolean, default: false },
     hoveredColumn: { type: Number, default: null },
-    options: { type: Array, default: () => [] },
-    isRecordBroken: { type: Function, required: true },
-    safeGetRecord: { type: Function, required: true },
-    hasAnyRecordBroken: { type: Boolean, default: false },
     isOpen: { type: Boolean, default: false } // mobile only
 })
 
@@ -31,9 +20,9 @@ const emit = defineEmits([
     'open-view-student',
     'open-edit-student',
     'attendance-change',
+    'delete-attendance',
     'update-item',
     'set-focus',
-    'handle-time-blur',
     'set-hovered-column',
     'clear-hovered-column',
     'toggle-dropdown' // mobile only
@@ -104,12 +93,6 @@ const auditCaption = (attendance) => {
         >
             <span class="student-name-text pointer" @click="openStudentProfile">
                 {{ student.first_name + ' ' + student.last_name }}
-                <span
-                    v-if="hasAnyRecordBroken"
-                    class="student-record-broken-star"
-                    title="Побит рекорд! ★"
-                    >★</span
-                >
             </span>
             <span
                 v-if="auditCaption(attendanceValue)"
@@ -119,11 +102,27 @@ const auditCaption = (attendance) => {
                 {{ auditCaption(attendanceValue) }}
             </span>
             <AppButton
+                type="button"
                 class="edit-student-btn"
-                @click.stop="emit('open-edit-student', student)"
                 title="Редактировать"
+                aria-label="Редактировать"
+                hint-u="Редактировать"
+                @click.stop="emit('open-edit-student', student)"
             >
                 <AppIcon name="edit" size="14" />
+            </AppButton>
+            <AppButton
+                v-if="attendanceValue?.id"
+                type="button"
+                variant="danger"
+                icon-only
+                class="delete-attendance-btn"
+                title="Удалить отметку посещаемости"
+                aria-label="Удалить отметку посещаемости"
+                hint-u="Удалить отметку посещаемости"
+                @click.stop="emit('delete-attendance', { student, attendance: attendanceValue })"
+            >
+                <AppIcon name="trash" size="14" color="var(--white)" />
             </AppButton>
         </div>
         <div
@@ -154,204 +153,12 @@ const auditCaption = (attendance) => {
                 placeholder="Введите значение"
             />
         </div>
-        <div
-            class="table__grid__cell attendance-typing-cell"
-            :class="{ highlight: hoveredColumn === 4 }"
-            @mouseover="emit('set-hovered-column', 4)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="timeColumn"
-        >
-            <AppNumberInput
-                :model-value="String(attendanceValue.typing_time)"
-                @update:modelValue="(val) => updateItemValue('typing_time', val)"
-                :maxlength="20"
-                :data-row="index"
-                :data-column="1"
-                @focus="setFocus(1)"
-                @blur="emit('handle-time-blur', index)"
-                placeholder="Время печати"
-            />
-            <span
-                v-if="attendanceValue.selected_trainer && trainerColumn"
-                class="record"
-                :class="{ 'record-broken': isRecordBroken(index, 'typing_time') }"
-            >
-                Рекорд:
-                {{
-                    safeGetRecord(
-                        attendanceValue.user_id,
-                        attendanceValue.selected_trainer,
-                        'typing_time'
-                    )
-                }}
-                <span v-if="isRecordBroken(index, 'typing_time')" class="record-broken-badge"
-                    >★</span
-                >
-            </span>
-        </div>
-        <div
-            class="table__grid__cell attendance-typing-cell"
-            :class="{ highlight: hoveredColumn === 5 }"
-            @mouseover="emit('set-hovered-column', 5)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="symbolColumn"
-        >
-            <AppNumberInput
-                :model-value="String(attendanceValue.typing_typed)"
-                @update:modelValue="(val) => updateItemValue('typing_typed', val)"
-                :maxlength="20"
-                :data-row="index"
-                :data-column="2"
-                @focus="setFocus(2)"
-                placeholder="Набрано символов"
-            />
-            <span
-                v-if="attendanceValue.selected_trainer && trainerColumn"
-                class="record"
-                :class="{ 'record-broken': isRecordBroken(index, 'typing_typed') }"
-            >
-                Рекорд:
-                {{
-                    safeGetRecord(
-                        attendanceValue.user_id,
-                        attendanceValue.selected_trainer,
-                        'typing_typed'
-                    )
-                }}
-                <span v-if="isRecordBroken(index, 'typing_typed')" class="record-broken-badge"
-                    >★</span
-                >
-            </span>
-        </div>
-        <div
-            class="table__grid__cell attendance-typing-cell"
-            :class="{ highlight: hoveredColumn === 7 }"
-            @mouseover="emit('set-hovered-column', 7)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="speedColumn"
-        >
-            <AppNumberInput
-                :model-value="String(attendanceValue.typing_speed)"
-                @update:modelValue="(val) => updateItemValue('typing_speed', val)"
-                :maxlength="20"
-                :data-row="index"
-                :data-column="3"
-                @focus="setFocus(3)"
-                placeholder="Скорость"
-            />
-            <span
-                v-if="attendanceValue.selected_trainer && trainerColumn"
-                class="record"
-                :class="{ 'record-broken': isRecordBroken(index, 'typing_speed') }"
-            >
-                Рекорд:
-                {{
-                    safeGetRecord(
-                        attendanceValue.user_id,
-                        attendanceValue.selected_trainer,
-                        'typing_speed'
-                    )
-                }}
-                <span v-if="isRecordBroken(index, 'typing_speed')" class="record-broken-badge"
-                    >★</span
-                >
-            </span>
-        </div>
-        <div
-            class="table__grid__cell attendance-typing-cell"
-            :class="{ highlight: hoveredColumn === 8 }"
-            @mouseover="emit('set-hovered-column', 8)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="accuracyColumn"
-        >
-            <AppNumberInput
-                :model-value="String(attendanceValue.typing_accuracy)"
-                @update:modelValue="(val) => updateItemValue('typing_accuracy', val)"
-                :maxlength="20"
-                :data-row="index"
-                :data-column="4"
-                @focus="setFocus(4)"
-                placeholder="Точность"
-            />
-            <span
-                v-if="attendanceValue.selected_trainer && trainerColumn"
-                class="record"
-                :class="{ 'record-broken': isRecordBroken(index, 'typing_accuracy') }"
-            >
-                Рекорд:
-                {{
-                    safeGetRecord(
-                        attendanceValue.user_id,
-                        attendanceValue.selected_trainer,
-                        'typing_accuracy'
-                    )
-                }}
-                <span v-if="isRecordBroken(index, 'typing_accuracy')" class="record-broken-badge"
-                    >★</span
-                >
-            </span>
-        </div>
-        <div
-            class="table__grid__cell attendance-typing-cell"
-            :class="{ highlight: hoveredColumn === 6 }"
-            @mouseover="emit('set-hovered-column', 6)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="wordColumn"
-        >
-            <AppNumberInput
-                :model-value="String(attendanceValue.typed_word)"
-                @update:modelValue="(val) => updateItemValue('typed_word', val)"
-                :maxlength="20"
-                :data-row="index"
-                :data-column="5"
-                @focus="setFocus(5)"
-                placeholder="Набрано слов"
-            />
-            <span
-                v-if="attendanceValue.selected_trainer && trainerColumn"
-                class="record"
-                :class="{ 'record-broken': isRecordBroken(index, 'typed_word') }"
-            >
-                Рекорд:
-                {{
-                    safeGetRecord(
-                        attendanceValue.user_id,
-                        attendanceValue.selected_trainer,
-                        'typed_word'
-                    )
-                }}
-                <span v-if="isRecordBroken(index, 'typed_word')" class="record-broken-badge"
-                    >★</span
-                >
-            </span>
-        </div>
-        <div
-            class="table__grid__cell attendance-trainer-cell"
-            :class="{ highlight: hoveredColumn === 9 }"
-            @mouseover="emit('set-hovered-column', 9)"
-            @mouseleave="emit('clear-hovered-column')"
-            v-if="trainerColumn"
-        >
-            <AppActionSelect
-                :model-value="attendanceValue.selected_trainer"
-                @update:modelValue="(val) => updateItemValue('selected_trainer', val)"
-                :options="options"
-                :data-row="index"
-                :data-column="6"
-                @click="setFocus(6)"
-                label="Выберите тренажёр"
-                class="attendance-trainer-select"
-                dropdown-class="attendance-trainer-dropdown"
-                :user-id="attendanceValue?.user_id ?? ''"
-            />
-        </div>
     </div>
 
     <AppMobileListItem
         v-else
         :title="student.first_name + ' ' + student.last_name"
         :is-open="isOpen"
-        :has-broken-record="hasAnyRecordBroken"
         @toggle="emit('toggle-dropdown', student.id, $event)"
     >
         <template #header-actions>
@@ -388,168 +195,53 @@ const auditCaption = (attendance) => {
                     />
                 </div>
             </div>
-            <div class="f fdc fjcsb faics dropdown__menu__iteam w-100 g12">
-                <span class="mobile-field-label">Скоропечатание</span>
-                <div class="f fdc g6 w-100">
-                    <AppActionSelect
-                        :model-value="attendanceValue.selected_trainer"
-                        :options="options"
-                        label="Выберите тренажёр"
-                        class="white__select attendance-trainer-select"
-                        dropdown-class="attendance-trainer-dropdown"
-                        @update:modelValue="(val) => updateItemValue('selected_trainer', val)"
-                        :user-id="attendanceValue?.user_id ?? ''"
-                    />
-
-                    <template v-if="attendanceValue.selected_trainer">
-                        <div class="f g12 faic w-100">
-                            <AppNumberInput
-                                :model-value="String(attendanceValue.typing_time)"
-                                @update:modelValue="(val) => updateItemValue('typing_time', val)"
-                                :maxlength="20"
-                                :data-row="index"
-                                inputmode="decimal"
-                                pattern="[0-9.]*"
-                                :data-column="2"
-                                @blur="emit('handle-time-blur', index)"
-                                placeholder="Время печати"
-                                class="white__input"
-                            />
-                            <span
-                                class="record text-right"
-                                :class="{ 'record-broken': isRecordBroken(index, 'typing_time') }"
-                                >Время:
-                                {{
-                                    safeGetRecord(
-                                        attendanceValue.user_id,
-                                        attendanceValue.selected_trainer,
-                                        'typing_time'
-                                    )
-                                }}</span
-                            >
-                        </div>
-                        <div class="f g12 faic w-100">
-                            <AppNumberInput
-                                :model-value="String(attendanceValue.typing_typed)"
-                                @update:modelValue="(val) => updateItemValue('typing_typed', val)"
-                                :maxlength="20"
-                                :data-row="index"
-                                inputmode="decimal"
-                                pattern="[0-9.]*"
-                                :data-column="3"
-                                placeholder="Набрано символов"
-                                class="white__input"
-                            />
-                            <span
-                                class="record text-right"
-                                :class="{ 'record-broken': isRecordBroken(index, 'typing_typed') }"
-                                >Символов:
-                                {{
-                                    safeGetRecord(
-                                        attendanceValue.user_id,
-                                        attendanceValue.selected_trainer,
-                                        'typing_typed'
-                                    )
-                                }}</span
-                            >
-                        </div>
-                        <div class="f g12 faic w-100">
-                            <AppNumberInput
-                                :model-value="String(attendanceValue.typing_speed)"
-                                @update:modelValue="(val) => updateItemValue('typing_speed', val)"
-                                :maxlength="20"
-                                :data-row="index"
-                                inputmode="decimal"
-                                pattern="[0-9.]*"
-                                :data-column="4"
-                                placeholder="Скорость"
-                                class="white__input"
-                            />
-                            <span
-                                class="record text-right"
-                                :class="{ 'record-broken': isRecordBroken(index, 'typing_speed') }"
-                                >Скорость:
-                                {{
-                                    safeGetRecord(
-                                        attendanceValue.user_id,
-                                        attendanceValue.selected_trainer,
-                                        'typing_speed'
-                                    )
-                                }}</span
-                            >
-                        </div>
-                        <div class="f g12 faic w-100">
-                            <AppNumberInput
-                                :model-value="String(attendanceValue.typing_accuracy)"
-                                @update:modelValue="
-                                    (val) => updateItemValue('typing_accuracy', val)
-                                "
-                                :maxlength="20"
-                                :data-row="index"
-                                inputmode="decimal"
-                                pattern="[0-9.]*"
-                                :data-column="5"
-                                placeholder="Точность"
-                                class="white__input"
-                            />
-                            <span
-                                class="record text-right"
-                                :class="{
-                                    'record-broken': isRecordBroken(index, 'typing_accuracy')
-                                }"
-                                >Точность:
-                                {{
-                                    safeGetRecord(
-                                        attendanceValue.user_id,
-                                        attendanceValue.selected_trainer,
-                                        'typing_accuracy'
-                                    )
-                                }}</span
-                            >
-                        </div>
-                        <div class="f g12 faic w-100">
-                            <AppNumberInput
-                                :model-value="String(attendanceValue.typed_word)"
-                                @update:modelValue="(val) => updateItemValue('typed_word', val)"
-                                :maxlength="20"
-                                :data-row="index"
-                                inputmode="decimal"
-                                pattern="[0-9.]*"
-                                :data-column="6"
-                                placeholder="Набрано слов"
-                                class="white__input"
-                            />
-                            <span
-                                class="record text-right"
-                                :class="{ 'record-broken': isRecordBroken(index, 'typed_word') }"
-                                >Слов:
-                                {{
-                                    safeGetRecord(
-                                        attendanceValue.user_id,
-                                        attendanceValue.selected_trainer,
-                                        'typed_word'
-                                    )
-                                }}</span
-                            >
-                        </div>
-                    </template>
-
-                    <div class="f g12 w-100">
-                        <AppButton
-                            variant="primary"
-                            class="f-s-16 h-55 w-100 f-sh"
-                            @click="emit('open-view-student', student)"
-                            >ИНФОРМАЦИЯ</AppButton
-                        >
-                        <AppButton
-                            variant="danger"
-                            class="f-s-16 h-55 w-100 f-sh"
-                            @click="emit('open-edit-student', student)"
-                            >РЕДАКТИРОВАТЬ</AppButton
-                        >
-                    </div>
-                </div>
+            <div class="attendance-mobile-actions f faic fjcc g12 w-100">
+                <AppButton
+                    type="button"
+                    variant="primary"
+                    icon-only
+                    class="attendance-mobile-action-btn"
+                    title="Информация"
+                    aria-label="Информация"
+                    hint-u="Информация"
+                    @click="emit('open-view-student', student)"
+                >
+                    <AppIcon name="eye" size="22" color="var(--white)" />
+                </AppButton>
+                <AppButton
+                    type="button"
+                    variant="danger"
+                    icon-only
+                    class="attendance-mobile-action-btn"
+                    title="Редактировать"
+                    aria-label="Редактировать"
+                    hint-u="Редактировать"
+                    @click="emit('open-edit-student', student)"
+                >
+                    <AppIcon name="edit" size="22" color="var(--white)" />
+                </AppButton>
+                <AppButton
+                    v-if="attendanceValue?.id"
+                    type="button"
+                    variant="danger"
+                    icon-only
+                    class="attendance-mobile-action-btn"
+                    title="Удалить отметку посещаемости"
+                    aria-label="Удалить отметку посещаемости"
+                    hint-u="Удалить отметку посещаемости"
+                    @click.stop="
+                        emit('delete-attendance', { student, attendance: attendanceValue })
+                    "
+                >
+                    <AppIcon name="trash" size="22" color="var(--white)" />
+                </AppButton>
             </div>
         </div>
     </AppMobileListItem>
 </template>
+
+<style scoped>
+.attendance-mobile-actions .btn--icon-only {
+    --icon-button-size: 48px;
+}
+</style>

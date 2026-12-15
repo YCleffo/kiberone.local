@@ -42,6 +42,10 @@ const props = defineProps({
     showSelectedIcon: {
         type: Boolean,
         default: true
+    },
+    compact: {
+        type: Boolean,
+        default: false
     }
 })
 
@@ -96,11 +100,18 @@ const selectOption = (value) => {
 const adjustDropdownPosition = async () => {
     if (!headerRef.value) return
     const rect = headerRef.value.getBoundingClientRect()
+    const width = props.compact ? Math.max(rect.width, 240) : rect.width
+    const left = props.compact
+        ? Math.min(
+              Math.max(8, rect.left + rect.width - width),
+              Math.max(8, window.innerWidth - width - 8)
+          )
+        : rect.left
     dropdownStyle.value = {
         position: 'fixed',
         zIndex: props.zIndex,
-        width: `${rect.width}px`,
-        left: `${rect.left}px`,
+        width: `${width}px`,
+        left: `${left}px`,
         top: `${rect.bottom + 6}px`
     }
 
@@ -154,19 +165,36 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="select-wrapper w-100 u__s" @click.stop>
+    <div
+        class="select-wrapper w-100 u__s"
+        :class="{ 'select-wrapper--compact': compact }"
+        @click.stop
+    >
         <div
-            class="select-header h-44 f faic fjcsb g12 pointer"
-            :class="{ active: isOpen, disabled }"
+            class="select-header h-44 f faic pointer"
+            :class="[
+                compact ? 'fjcc g6 select-header--compact' : 'fjcsb g12',
+                { active: isOpen, disabled }
+            ]"
             ref="headerRef"
+            role="button"
+            tabindex="0"
+            :aria-label="selectedLabel || label"
+            :aria-expanded="isOpen"
+            :title="selectedLabel || label"
             @click="toggleDropdown"
+            @keydown.enter.prevent="toggleDropdown"
+            @keydown.space.prevent="toggleDropdown"
         >
-            <span class="select-label">{{ selectedLabel || label }}</span>
-            <span class="select-icon">
+            <span v-if="!compact" class="select-label">{{ selectedLabel || label }}</span>
+            <span v-else class="select-compact-icon">
+                <AppIcon name="list" size="20" color="currentColor" />
+            </span>
+            <span class="select-icon" :class="{ 'select-icon--open': isOpen }">
                 <AppIcon
                     name="arrow-down"
-                    color="var(--blue__white)"
-                    :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }"
+                    :size="compact ? 18 : 24"
+                    :color="compact ? 'currentColor' : 'var(--blue__white)'"
                 />
             </span>
         </div>
@@ -237,6 +265,35 @@ onBeforeUnmount(() => {
     opacity: 0.55;
     cursor: not-allowed;
     box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
+}
+
+.select-header--compact {
+    padding: 0 var(--padding-12);
+}
+
+.select-wrapper--compact {
+    width: auto;
+    min-width: 0;
+}
+
+.select-compact-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.select-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.select-icon .icon {
+    transition: transform var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.select-icon--open .icon {
+    transform: scaleY(-1);
 }
 
 .select-label {

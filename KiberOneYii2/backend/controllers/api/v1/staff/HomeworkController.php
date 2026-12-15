@@ -15,8 +15,11 @@ class HomeworkController extends BaseStaffApiController
     {
         return [
             'index' => ['GET', 'OPTIONS'],
+            'view' => ['GET', 'OPTIONS'],
             'create' => ['POST', 'OPTIONS'],
+            'update' => ['PATCH', 'POST', 'OPTIONS'],
             'delete' => ['POST', 'DELETE', 'OPTIONS'],
+            'delete-submission' => ['DELETE', 'POST', 'OPTIONS'],
             'submissions' => ['GET', 'OPTIONS'],
             'grade' => ['POST', 'PATCH', 'OPTIONS'],
             'options' => ['OPTIONS'],
@@ -71,6 +74,55 @@ class HomeworkController extends BaseStaffApiController
         }
 
         return $this->success(['homework' => $result['homework']], 201);
+    }
+
+    public function actionView(int $id): array
+    {
+        $service = new HomeworkService();
+        $result = $service->viewForStaff($this->getActor(), $id);
+        return $this->serviceResult($result);
+    }
+
+    public function actionUpdate(int $id): array
+    {
+        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $uploadedFiles = array_merge(
+            UploadedFile::getInstancesByName('file'),
+            UploadedFile::getInstancesByName('file[]'),
+            UploadedFile::getInstancesByName('files'),
+            UploadedFile::getInstancesByName('files[]'),
+            UploadedFile::getInstancesByName('attachment'),
+            UploadedFile::getInstancesByName('attachment[]'),
+            UploadedFile::getInstancesByName('attachments'),
+            UploadedFile::getInstancesByName('attachments[]')
+        );
+        if (empty($uploadedFiles)) {
+            $single = UploadedFile::getInstanceByName('file')
+                ?: UploadedFile::getInstanceByName('files')
+                ?: UploadedFile::getInstanceByName('attachments');
+            if ($single) {
+                $uploadedFiles = [$single];
+            }
+        }
+
+        return $this->serviceResult(
+            (new HomeworkService())->updateForStaff($this->getActor(), $id, $payload, $uploadedFiles)
+        );
+    }
+
+    public function actionDeleteSubmission(?int $id = null): array
+    {
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $submissionId = $id !== null && $id > 0
+            ? $id
+            : (int)($body['submission_id'] ?? $body['id'] ?? Yii::$app->request->get('id', 0));
+        if ($submissionId <= 0) {
+            return $this->fail('validation_error', 'Требуется ID ответа.', 422);
+        }
+
+        return $this->serviceResult(
+            (new HomeworkService())->deleteSubmissionForStaff($this->getActor(), $submissionId)
+        );
     }
 
     public function actionSubmissions(?int $id = null): array
@@ -141,12 +193,15 @@ class HomeworkController extends BaseStaffApiController
         try {
             (new HomeworkAccessPolicy())->assertStaffCanManage($this->staffContext, $homework);
         } catch (ForbiddenHttpException $exception) {
-            return $this->fail('forbidden', $exception->getMessage(), 403);
+            $viewResult = $service->viewForStaff($this->getActor(), $id);
+            if (empty($viewResult['success'])) {
+                return $this->fail('forbidden', $exception->getMessage(), 403);
+            }
         }
 
         $result = $service->deleteForStaff($this->getActor(), $id);
         if (!$result['success']) {
-            return $this->fail('delete_failed', $result['message'], 400);
+            return $this->serviceResult($result);
         }
 
         return $this->success(['message' => $result['message']]);

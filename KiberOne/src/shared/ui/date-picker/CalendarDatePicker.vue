@@ -1,14 +1,38 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 
-const emit = defineEmits(['reset-dates', 'datesSelected'])
+const props = defineProps({
+    month: {
+        type: Date,
+        default: null
+    }
+})
+
+const emit = defineEmits(['reset-dates', 'datesSelected', 'month-change'])
 
 const modalStore = useModalStore()
 const taskStore = useTaskStore()
+
+const parseTaskDate = (dateValue) => {
+    if (!dateValue) return null
+    if (dateValue instanceof Date) return dateValue
+    const value = String(dateValue)
+    const parts = value.includes('.') ? value.split('.') : value.split('-')
+    if (parts.length < 3) {
+        const parsed = new Date(value)
+        return Number.isNaN(parsed.getTime()) ? null : parsed
+    }
+    if (value.includes('.')) {
+        return new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]))
+    }
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+}
+
+const BIRTHDAY_WINDOW_MONTHS = 3
 
 const tasks = computed(() => taskStore.tasks)
 
@@ -33,6 +57,22 @@ const selectedDates = ref([])
 const startSelectionDate = ref(null)
 const endSelectionDate = ref(null)
 
+const isCurrentMonth = computed(() => {
+    const today = new Date()
+    return (
+        currentDate.value.getFullYear() === today.getFullYear() &&
+        currentDate.value.getMonth() === today.getMonth()
+    )
+})
+
+const isResetVisible = computed(() => selectedDates.value.length > 0 || !isCurrentMonth.value)
+
+const resetButtonTitle = computed(() =>
+    selectedDates.value.length > 0
+        ? 'Сбросить выбранные даты'
+        : 'Вернуться к текущему месяцу'
+)
+
 const tooltip = ref({
     visible: false,
     events: [],
@@ -45,8 +85,8 @@ const showMonthTooltip = (monthIndex, event) => {
     const year = currentDate.value.getFullYear()
     const matchingEvents = tasks.value.filter((task) => {
         if (!task || !task.date) return false
-        const taskDate = new Date(task.date)
-        return taskDate.getFullYear() === year && taskDate.getMonth() === monthIndex
+        const taskDate = parseTaskDate(task.date)
+        return taskDate && taskDate.getFullYear() === year && taskDate.getMonth() === monthIndex
     })
 
     if (matchingEvents.length > 0) {
@@ -209,13 +249,11 @@ const hasEvent = (dateObj) => {
     if (!dateObj || !dateObj.date) return false
     return tasks.value.some((task) => {
         if (!task || !task.date) return false
-        const taskDate = new Date(task.date)
+        const taskDate = parseTaskDate(task.date)
         const calendarDate = new Date(dateObj.date)
+        if (!taskDate) return false
 
-        const taskDateString = taskDate.toLocaleDateString('ru-RU')
-        const calendarDateString = calendarDate.toLocaleDateString('ru-RU')
-
-        return taskDateString === calendarDateString
+        return taskDate.toDateString() === calendarDate.toDateString()
     })
 }
 
@@ -274,8 +312,8 @@ const showTooltip = (dateObj, event) => {
     const calendarDate = new Date(dateObj.date)
 
     const matchingEvents = tasks.value.filter((task) => {
-        const taskDate = new Date(task.date)
-        return taskDate.toDateString() === calendarDate.toDateString()
+        const taskDate = parseTaskDate(task.date)
+        return taskDate && taskDate.toDateString() === calendarDate.toDateString()
     })
 
     if (matchingEvents.length > 0) {
@@ -362,10 +400,39 @@ const getDayStyle = (dateObj) => {
     return diffDays >= 0 ? { '--range-index': diffDays } : {}
 }
 
+watch(
+    () => props.month,
+    (month) => {
+        if (!(month instanceof Date) || Number.isNaN(month.getTime())) return
+        const year = month.getFullYear()
+        const monthIndex = month.getMonth()
+        if (
+            currentDate.value.getFullYear() === year &&
+            currentDate.value.getMonth() === monthIndex
+        ) {
+            return
+        }
+        currentDate.value = new Date(year, monthIndex, 1)
+    },
+    { immediate: true }
+)
+
+watch(
+    () => [currentDate.value.getFullYear(), currentDate.value.getMonth()],
+    ([year, monthIndex]) => {
+        emit('month-change', new Date(year, monthIndex, 1))
+        const months = []
+        for (let offset = -BIRTHDAY_WINDOW_MONTHS; offset <= BIRTHDAY_WINDOW_MONTHS; offset++) {
+            const monthDate = new Date(year, monthIndex + offset, 1)
+            months.push({ year: monthDate.getFullYear(), month: monthDate.getMonth() })
+        }
+        taskStore.ensureBirthdayMonths(months)
+    },
+    { immediate: true }
+)
+
 onMounted(() => {
-    if (!tasks.value || tasks.value.length === 0) {
-        taskStore.loadTasks()
-    }
+    taskStore.loadTasks()
 })
 </script>
 <template>
@@ -402,12 +469,13 @@ onMounted(() => {
                     <AppButton
                         @click="resetSelection"
                         class="reset__button pointer"
-                        :class="{ 'reset__button--visible': selectedDates.length > 0 }"
-                        :disabled="selectedDates.length === 0"
-                        :aria-hidden="selectedDates.length === 0"
-                        :tabindex="selectedDates.length > 0 ? 0 : -1"
-                        title="Сбросить выбранные даты"
-                        hint-u="Сбросить выбранные даты"
+                        :class="{ 'reset__button--visible': isResetVisible }"
+                        :disabled="!isResetVisible"
+                        :aria-hidden="!isResetVisible"
+                        :aria-label="resetButtonTitle"
+                        :tabindex="isResetVisible ? 0 : -1"
+                        :title="resetButtonTitle"
+                        :hint-u="resetButtonTitle"
                     >
                         <svg
                             width="24"
