@@ -1,11 +1,43 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import api from '@/shared/lib/http/axios.js'
+import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import apiConfig from '@/apiConfig'
 import { toValidDate } from '@/shared/lib/dateHelpers.js'
+import { buildWpmChartGeometry } from '@/features/typing/typingEngine.js'
 
 const modalStore = useModalStore()
 const attendanceStore = useAttendanceStore()
+const typingSummary = ref(null)
+
+const loadTypingSummary = async () => {
+    try {
+        const response = await api.get(apiConfig.studentTypingResults, {
+            params: { limit: 40 }
+        })
+        const payload = unwrapApiData(response)
+        if (!payload) return
+        const chart = Array.isArray(payload.chart) ? payload.chart : []
+        typingSummary.value = {
+            todayBestWpm: Number(payload.today_best_wpm || 0),
+            todayCount: Number(payload.today_count || 0),
+            bestWpm: Number(payload.best_wpm || 0),
+            bestAccuracy: Number(payload.best_accuracy || 0),
+            chartPoints: buildWpmChartGeometry(
+                chart.map((item, index) => ({
+                    second: index + 1,
+                    wpm: Number(item.wpm || 0),
+                    rawWpm: Number(item.wpm || 0),
+                    errors: 0
+                }))
+            )
+        }
+    } catch {
+        typingSummary.value = null
+    }
+}
 
 const entries = computed(() =>
     attendanceStore.attendance.flatMap((item) => {
@@ -32,18 +64,15 @@ const monthShortNames = [
 
 const getDay = (date) => date.getDate()
 const getMonth = (date) => monthShortNames[date.getMonth()]
-onMounted(attendanceStore.loadStudentAttendance)
+onMounted(() => {
+    void attendanceStore.loadStudentAttendance()
+    void loadTypingSummary()
+})
 </script>
 
 <template>
     <main class="main f" :class="[{ full__screen: modalStore.isFullScreen === true }]">
-        <AppEmptyState
-            v-if="entries.length === 0"
-            icon="calendar"
-            title="Нет записей в дневнике!"
-            class="empty__message w-100 h-100 u__s"
-        />
-        <div class="scrollbar f fdc g24 user__calendar w-100" v-else>
+        <div class="scrollbar f fdc g24 user__calendar w-100">
             <div class="f faic g12 fw-w student-home-actions">
                 <AppButton to="/progress" variant="primary" class="h-44 px-24">
                     Успеваемость
@@ -51,7 +80,57 @@ onMounted(attendanceStore.loadStudentAttendance)
                 <AppButton to="/notifications" variant="outline" class="h-44 px-24">
                     Уведомления
                 </AppButton>
+                <AppButton to="/typing" variant="outline" class="h-44 px-24">
+                    Тренажёр печати
+                </AppButton>
             </div>
+
+            <section v-if="typingSummary" class="student-typing-card f fdc g12">
+                <div class="f faic fjcsb g12 fw-w">
+                    <div>
+                        <h3>Рекорды печати</h3>
+                        <p>
+                            Сегодня: {{ typingSummary.todayCount }} сессий · лучший
+                            {{ Math.round(typingSummary.todayBestWpm) }} WPM
+                        </p>
+                    </div>
+                    <div class="f faic g12 fw-w">
+                        <span class="student-typing-pill">
+                            Лучший WPM: {{ Math.round(typingSummary.bestWpm) }}
+                        </span>
+                        <span class="student-typing-pill">
+                            Точность: {{ Math.round(typingSummary.bestAccuracy) }}%
+                        </span>
+                        <AppButton to="/typing" variant="primary" class="h-40 px-16">
+                            Продолжить
+                        </AppButton>
+                    </div>
+                </div>
+                <svg
+                    v-if="typingSummary.chartPoints"
+                    viewBox="0 0 600 150"
+                    class="student-typing-chart"
+                    role="img"
+                    aria-label="График рекордов печати"
+                >
+                    <polyline
+                        :points="typingSummary.chartPoints.wpmPolyline"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </section>
+
+            <AppEmptyState
+                v-if="entries.length === 0"
+                icon="calendar"
+                title="Нет записей в дневнике!"
+                class="empty__message w-100 h-100 u__s"
+            />
+
             <div
                 v-for="entry in entries"
                 :key="entry.id"
@@ -116,7 +195,7 @@ onMounted(attendanceStore.loadStudentAttendance)
 }
 
 .user__calendar__day div:nth-child(2) {
-    font-size: 40px;
+    font-size: var(--font-size-40);
 }
 
 .user__calendar__day {
@@ -127,7 +206,7 @@ onMounted(attendanceStore.loadStudentAttendance)
     line-height: 1.1;
     width: 160px;
     box-shadow: 1px 0 0 0 var(--white);
-    font-size: 20px;
+    font-size: var(--font-size-20);
 }
 
 .user__calendar__day__data {
@@ -141,6 +220,41 @@ onMounted(attendanceStore.loadStudentAttendance)
     width: 100%;
 }
 
+.student-typing-card {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: var(--border-radius-24);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+}
+
+.student-typing-card h3 {
+    font-size: var(--font-size-18);
+    font-weight: 700;
+}
+
+.student-typing-card p {
+    margin-top: 4px;
+    font-size: var(--font-size-13);
+    color: var(--text-secondary);
+}
+
+.student-typing-pill {
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    font-size: var(--font-size-13);
+    font-weight: 600;
+}
+
+.student-typing-chart {
+    width: 100%;
+    height: 120px;
+    color: var(--interactive-color);
+}
+
 .user__calendar__day__data__item {
     white-space: nowrap;
     -webkit-user-select: none;
@@ -152,7 +266,7 @@ onMounted(attendanceStore.loadStudentAttendance)
     border-radius: var(--border-radius-30);
     height: 80px;
     padding: var(--padding-12) var(--padding-24);
-    font-size: 17px;
+    font-size: var(--font-size-17);
     display: flex;
     align-items: center;
     justify-content: center;

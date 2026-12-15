@@ -9,6 +9,11 @@
 /** @var string|null $buttonUrl */
 
 $this->title = $title;
+$student = $student ?? null;
+$group = $group ?? null;
+$deadline = $deadline ?? null;
+$buttonUrl = $buttonUrl ?? null;
+
 $details = [];
 
 if (!empty($student)) {

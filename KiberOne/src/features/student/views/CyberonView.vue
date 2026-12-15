@@ -163,7 +163,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
 .cyberons__grid__item.is-restorative {
     box-shadow: 1px 0 0 0 var(--main-color);
-    background-color: var(--task-c);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
 }
 
@@ -207,7 +207,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     font-size: 44px;
 }
 
-@media all and (max-width: 1580px) {
+@media (max-width: 1580px) {
     .cyberons__grid__view {
         grid-template-columns: 308px 1fr;
     }

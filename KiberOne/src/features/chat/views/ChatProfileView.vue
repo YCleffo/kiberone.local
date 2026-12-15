@@ -387,7 +387,7 @@ onMounted(loadProfile)
     animation: chat-profile-spin var(--motion-duration-long) var(--motion-ease-linear) infinite;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .chat-profile-page {
         width: 100%;
         padding: var(--padding-12);

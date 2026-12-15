@@ -2,8 +2,7 @@
 .app-input-field,
 .app-select-trigger,
 .select-header,
-.form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label, .textarea__cont) {
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label, .textarea__cont) {
     min-height: 48px;
     height: 48px;
     border-radius: var(--border-radius-30);
@@ -41,12 +40,8 @@
 
 .app-input-field .input::placeholder,
 .app-textarea-field .input::placeholder,
-.form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    input::placeholder,
-.form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    textarea::placeholder,
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input::placeholder,
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea::placeholder,
 .form .input__label input::placeholder {
     color: var(--text-secondary) !important;
     opacity: 1;
@@ -83,6 +78,7 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .app-input-field .input::placeholder,
     .app-textarea-field .input::placeholder,
     input:not(.has-floating-placeholder)::placeholder,
@@ -239,12 +235,6 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 .btn:not(.btn--unstyled):focus-visible {
     transform: none !important;
     scale: 1 !important;
-}
-
-.btn--primary:hover:not(:disabled),
-.btn--danger:hover:not(:disabled),
-.btn--success:hover:not(:disabled) {
-    filter: brightness(0.94);
 }
 
 .btn--secondary:hover:not(:disabled) {
@@ -558,10 +548,7 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     background: var(--transparent) !important;
 }
 
-#app
-    .form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    input::placeholder,
+#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input::placeholder,
 #app .form .input__label input::placeholder {
     color: var(--text-secondary) !important;
     opacity: 1 !important;
@@ -597,10 +584,7 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 }
 
 #app .textarea__cont textarea:focus,
-#app
-    .form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    textarea:focus {
+#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea:focus {
     box-shadow:
         inset 0 0 0 1px var(--interactive-color),
         0 0 0 3px var(--surface-selected) !important;

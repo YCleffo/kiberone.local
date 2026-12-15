@@ -517,7 +517,8 @@ onBeforeUnmount(() => {
                     <AppButton
                         v-for="option in roleFilterOptions"
                         :key="option.value"
-                        variant="secondary"
+                        :variant="activeRoleFilter === option.value ? 'primary' : 'secondary'"
+                        size="sm"
                         class="admin-filter-btn"
                         :class="{ 'is-active': activeRoleFilter === option.value }"
                         @click="activeRoleFilter = option.value"
@@ -608,6 +609,7 @@ onBeforeUnmount(() => {
                             <template v-if="canManageStaff(row)">
                                 <AppButton
                                     variant="secondary"
+                                    icon-only
                                     class="admin-icon-btn"
                                     title="Редактировать"
                                     aria-label="Редактировать"
@@ -622,7 +624,8 @@ onBeforeUnmount(() => {
                                 <AppButton
                                     v-if="canDeleteStaff(row)"
                                     variant="secondary"
-                                    class="admin-icon-btn admin-icon-btn--danger"
+                                    icon-only
+                                    class="admin-icon-btn"
                                     title="Удалить"
                                     aria-label="Удалить"
                                     @click.stop="confirmDeleteStaff(row)"
@@ -740,7 +743,7 @@ onBeforeUnmount(() => {
     border: none;
     border-radius: 999px;
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     min-width: 0;
 }
 
@@ -759,10 +762,10 @@ onBeforeUnmount(() => {
 .admin-radio-option {
     position: relative;
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 var(--padding-12);
     border-radius: 999px;
     color: var(--blue__white);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     letter-spacing: 0.2px;
     line-height: 1.15;
@@ -797,7 +800,7 @@ onBeforeUnmount(() => {
     width: 14px;
     height: 14px;
     flex: 0 0 14px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-50);
     box-shadow: inset 0 0 0 2px currentColor;
     display: inline-flex;
     align-items: center;
@@ -808,7 +811,7 @@ onBeforeUnmount(() => {
     content: '';
     width: 6px;
     height: 6px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-50);
     background-color: currentColor;
     transform: scale(0);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
@@ -864,7 +867,6 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
 }
 
-.admin-toolbar,
 .admin-mobile-card {
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
@@ -874,7 +876,6 @@ onBeforeUnmount(() => {
 
 .admin-toolbar {
     flex-shrink: 0;
-    padding: var(--padding-12);
 }
 
 .admin-search {
@@ -885,14 +886,8 @@ onBeforeUnmount(() => {
     flex: 0 1 auto;
 }
 
-.admin-filter-btn {
-    height: 40px;
+.admin-filters .admin-filter-btn {
     padding: 0 var(--padding-12);
-    gap: var(--gap-6);
-    border-radius: var(--border-radius-30);
-    background: var(--surface-control);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .admin-filter-btn strong {
@@ -905,12 +900,6 @@ onBeforeUnmount(() => {
     background: var(--surface-selected);
     color: var(--interactive-color);
     font-size: var(--font-size-12);
-}
-
-.admin-filter-btn.is-active {
-    background: var(--interactive-color);
-    color: var(--text-on-accent);
-    box-shadow: none;
 }
 
 .admin-filter-btn.is-active strong {
@@ -931,9 +920,6 @@ onBeforeUnmount(() => {
     width: 100%;
     min-height: 0;
     max-height: 100%;
-}
-
-.admin-table {
     color: var(--interactive-color);
 }
 
@@ -1004,20 +990,13 @@ onBeforeUnmount(() => {
     width: 100%;
 }
 
-.admin-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
+.admin-actions .admin-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
     flex: 0 0 36px;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
+    border-radius: var(--border-radius-50);
     aspect-ratio: 1;
-    background: var(--surface-control);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .admin-mobile-list {
@@ -1041,10 +1020,10 @@ onBeforeUnmount(() => {
     color: var(--interactive-color);
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .admin-radio-switch {
         width: 100%;
-        border-radius: 20px;
+        border-radius: var(--border-radius-20);
         flex-wrap: wrap;
     }
 
@@ -1052,12 +1031,12 @@ onBeforeUnmount(() => {
         flex: 1 1 140px;
         justify-content: center;
         min-height: 34px;
-        padding: 0 10px;
-        font-size: 10px;
+        padding: 0 var(--padding-10);
+        font-size: var(--font-size-10);
     }
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .admin-table-wrap {
         display: none;
     }

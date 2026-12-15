@@ -31,7 +31,6 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const ROW_HEIGHT = 40
-const PADDING_BLOCK = 80
 
 const hoursWheel = ref(null)
 const minutesWheel = ref(null)
@@ -399,7 +398,7 @@ onBeforeUnmount(() => {
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .time-wheel {
         width: 64px;
         height: 176px;

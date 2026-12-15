@@ -24,6 +24,34 @@ const hardcodedEasingPattern =
     /cubic-bezier\(|(?:^|[\s,])(?:ease|ease-in|ease-out|ease-in-out|linear)(?=$|[\s,;])/i
 const borderPropertyPattern =
     /^border(?:-(?:top|right|bottom|left)(?:-(?:color|style|width))?|-(?:color|style|width))?$/
+const allowedMediaQueries = new Set([
+    '(max-width: 1580px)',
+    '(max-width: 1440px)',
+    '(max-width: 1240px)',
+    '(max-width: 1040px)',
+    '(max-width: 768px)',
+    '(max-width: 540px)',
+    '(max-width: 420px)',
+    '(min-width: 769px)',
+    '(min-width: 1041px)',
+    '(min-width: 1241px)',
+    '(min-width: 769px) and (max-width: 1240px)',
+    '(max-height: 590px)',
+    '(prefers-reduced-motion: reduce)',
+    '(hover: hover) and (pointer: fine)',
+    'print'
+])
+const validateMediaQueries = (rootNode, relative, lineOffset = 0) => {
+    rootNode.walkAtRules('media', (atRule) => {
+        const params = atRule.params.trim()
+        if (!allowedMediaQueries.has(params)) {
+            const line = lineOffset + (atRule.source?.start?.line ?? 1)
+            errors.push(
+                `${relative}:${line}: медиа-запрос вне единой шкалы брейкпоинтов (@media ${params})`
+            )
+        }
+    })
+}
 
 const walk = (directory) =>
     fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -70,6 +98,7 @@ for (const file of cssFiles) {
     }
 
     const rootNode = postcss.parse(fs.readFileSync(file, 'utf8'), { from: file })
+    validateMediaQueries(rootNode, relative)
     rootNode.walkDecls((declaration) => {
         const line = declaration.source?.start?.line ?? 1
 
@@ -154,6 +183,7 @@ for (const file of sourceFiles.filter((candidate) => candidate.endsWith('.vue'))
             errors.push(`${relative}: ${error.message}`)
             continue
         }
+        validateMediaQueries(rootNode, relative, offset - 1)
         rootNode.walkDecls((declaration) => {
             const line = offset + (declaration.source?.start?.line ?? 1)
             if (borderPropertyPattern.test(declaration.prop) && !(declaration.prop === 'border' && /^(?:0|none)\b/.test(declaration.value.trim()))) {

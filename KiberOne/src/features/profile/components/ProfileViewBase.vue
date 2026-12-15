@@ -147,9 +147,24 @@ const initials = computed(() => {
     return value || 'KO'
 })
 const visibleGroups = computed(() => props.userGroups.slice(0, 3))
-const profileCaption = computed(() =>
-    props.roleLabel ? `Профиль: ${props.roleLabel}` : 'Личный профиль'
-)
+const groupStudentsLabel = (group) => {
+    const count = Number(group?.student_count ?? group?.students_count)
+    if (
+        Number.isFinite(count) &&
+        (group?.student_count !== undefined || group?.students_count !== undefined)
+    ) {
+        const mod10 = count % 10
+        const mod100 = count % 100
+        const word =
+            mod10 === 1 && mod100 !== 11
+                ? 'ученик'
+                : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+                  ? 'ученика'
+                  : 'учеников'
+        return `${count} ${word}`
+    }
+    return 'Открыть учеников'
+}
 const lastVisitLabel = computed(() => {
     if (props.isOnline) return 'Онлайн'
     if (!props.lastVisit) return 'Нет данных'
@@ -232,7 +247,6 @@ const startOrSaveInlineEdit = (field, value) => {
                     </div>
                 </div>
                 <h2>{{ fullName }}</h2>
-                <span class="profile-caption">{{ profileCaption }}</span>
                 <div class="profile-identity-divider" />
                 <dl class="profile-identity-meta w-100 f fdc g12">
                     <div class="f fdc g4">
@@ -247,10 +261,10 @@ const startOrSaveInlineEdit = (field, value) => {
             </aside>
 
             <section class="profile-main f fdc g12">
-                <div class="profile-fields-grid f fwrap g12 h-100">
+                <div class="profile-fields-grid g12">
                     <div
                         v-if="showNameFields"
-                        class="user__info__item f fdc firstname-tile"
+                        class="user__info__item f fdc firstname-tile c__span__1"
                         :class="{ 'selected-field': inlineEditField === 'first_name' }"
                     >
                         <div
@@ -295,7 +309,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
                     <div
                         v-if="showNameFields"
-                        class="user__info__item f fdc lastname-tile"
+                        class="user__info__item f fdc lastname-tile c__span__1"
                         :class="{ 'selected-field': inlineEditField === 'last_name' }"
                     >
                         <div
@@ -339,7 +353,7 @@ const startOrSaveInlineEdit = (field, value) => {
                     </div>
 
                     <div
-                        class="user__info__item f fdc email-tile"
+                        class="user__info__item f fdc email-tile c__span__1"
                         :class="{ 'selected-field': selectedField === 'email' }"
                     >
                         <div
@@ -360,7 +374,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
                     <div
                         v-if="showPassword"
-                        class="user__info__item f fdc password-tile"
+                        class="user__info__item f fdc password-tile c__span__1"
                         :class="{ 'selected-field': selectedField === 'password' }"
                     >
                         <div
@@ -380,7 +394,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
                     <div
                         v-if="showBirthdate"
-                        class="user__info__item f fdc birthdate birthdate-tile"
+                        class="user__info__item f fdc birthdate birthdate-tile c__span__1"
                         :class="{ 'selected-field': selectedField === 'birthdate' }"
                     >
                         <div
@@ -403,7 +417,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
                     <div
                         v-if="showSessions"
-                        class="user__info__item profile-sessions-tile f fdc sessions-tile"
+                        class="user__info__item profile-sessions-tile f fdc sessions-tile c__span__1"
                     >
                         <div class="f fjcsb w-100 u__title pointer" @click="$emit('open-sessions')">
                             <strong>Активные сессии</strong>
@@ -455,15 +469,11 @@ const startOrSaveInlineEdit = (field, value) => {
                             }}</span>
                             <span class="profile-group-card-main f fdc g4 min-w-0">
                                 <strong class="text-truncate">{{ groupLabel(group) }}</strong>
-                                <small>{{
-                                    group.student_count ??
-                                    group.students_count ??
-                                    'Открыть учеников'
-                                }}</small>
+                                <small class="text-truncate">{{ groupStudentsLabel(group) }}</small>
                             </span>
                             <AppIcon
                                 name="arrow-down"
-                                class="profile-group-arrow profile-logout-button"
+                                class="profile-group-arrow f-sh rotate-minus-90"
                                 color="var(--blue__white)"
                             />
                         </AppButton>
@@ -489,254 +499,23 @@ const startOrSaveInlineEdit = (field, value) => {
                     logoutClass
                 ]"
             >
-                <div class="f fdc g6">
-                    <h3>Выход</h3>
-                    <p>Завершить текущую сессию на этом устройстве.</p>
-                </div>
-                <div class="f fjcc faic g12">
-                    <AppButton
-                        variant="secondary"
-                        class="profile-logout-button g6 w-100 f faic fjcc"
-                        @click="$emit('logout')"
-                    >
-                        Выйти из аккаунта
-                    </AppButton>
-                    <AppIcon
-                        name="logout"
-                        class="profile-logout-icon"
-                        size="28"
-                        color="var(--white)"
-                    />
-                </div>
+                <AppButton
+                    variant="danger"
+                    block
+                    icon="logout"
+                    icon-position="right"
+                    class="profile-logout-button"
+                    aria-label="Выйти из аккаунта"
+                    title="Выйти из аккаунта"
+                    @click="$emit('logout')"
+                >
+                    Выйти из аккаунта
+                </AppButton>
             </aside>
         </div>
     </div>
 </template>
-<style>
-.lk.open .user__info .c__span__2__1440 {
-    grid-column: span 2;
-}
-
-.lk.open .user__info.student {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 188px 188px 124px;
-    grid-template-areas: 'img .' 'img .' 'sessions log__out';
-}
-
-.lk.open .user__info {
-    grid-template-columns: 1fr 1fr 1fr;
-    grid-template-rows: 144px 144px 144px 144px;
-    grid-template-areas:
-        'img firstname lastname'
-        'img email password'
-        'birthdate sessions log__out'
-        'groups groups groups';
-}
-
-.groups__lk__height {
-    height: 100%;
-    min-height: 0;
-}
-
-.user__info__change__container .select-dropdown .select-option:hover {
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
-}
-
-.user__info__change__container .select-dropdown {
-    position: static;
-    background: var(--surface-raised);
-    box-shadow:
-        0 0 0 2px var(--white) inset,
-        0 0 10px 0 var(--black-mutted-2) !important;
-}
-
-.user__info__change__container .select-header {
-    background: var(--surface-raised);
-    box-shadow:
-        0 0 0 2px var(--white) inset,
-        0 0 10px 0 var(--black-mutted-2) !important;
-}
-
-.user__info.student {
-    height: 100%;
-    grid-template-columns: 1fr 1fr 1fr;
-    grid-template-rows: 188px 188px;
-    grid-template-areas: 'img . .' 'img sessions log__out';
-}
-
-.user__info {
-    gap: var(--gap-24);
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr;
-    grid-template-rows: 144px 144px 144px;
-    grid-template-areas: 'img . . .' 'img . birthdate role' 'groups groups sessions log__out';
-    overflow: auto;
-    border-radius: var(--border-radius-30);
-}
-
-.user__info__item .u__title {
-    padding: var(--padding-12) var(--padding-24);
-    box-shadow: 0 1px 0 0 var(--white);
-    transition: box-shadow var(--app-transition-speed);
-}
-
-.user__info__item .u__cont {
-    padding: var(--padding-12) var(--padding-24);
-    text-align: center;
-}
-
-.edit-pen {
-    transition: transform var(--app-transition-speed) var(--motion-ease-swift);
-    transform-origin: 4px 19px;
-}
-
-.u__title:hover .edit-pen,
-.avatar__change:hover .edit-pen {
-    transform: rotate(-15deg) translate(0px, -3px);
-}
-
-.user__info__item .edit-action-icon {
-    opacity: 0;
-    transition: opacity var(--app-transition-speed);
-}
-
-.user__info__item:hover .edit-action-icon {
-    opacity: 1;
-}
-
-.user__info__item {
-    transition: all var(--app-transition-speed) var(--motion-ease-standard);
-    width: 100%;
-    overflow: hidden;
-    background-color: var(--interactive-color);
-    border-radius: var(--border-radius-30);
-    color: var(--white);
-    flex-shrink: 0;
-}
-
-.avatar__change {
-    position: absolute;
-    background-color: var(--interactive-color);
-    border-radius: var(--border-radius-100);
-    transform: translate(-20px, 20px);
-    width: 44px;
-    height: 44px;
-    top: 0;
-    right: 0;
-    opacity: 0;
-    transition: all var(--app-transition-speed);
-    z-index: 2;
-}
-
-.birthdate {
-    grid-area: birthdate;
-}
-
-.role {
-    grid-area: role;
-}
-
-.groups {
-    grid-area: groups;
-}
-
-.sessions-tile {
-    grid-area: sessions;
-}
-
-.log__out__area {
-    grid-area: log__out;
-}
-
-.avatar__container {
-    grid-area: img;
-}
-
-.avatar__hover.no__avatar .avatar {
-    width: 150px;
-    height: 150px;
-}
-
-.avatar__hover.no__avatar::after {
-    background-color: var(--interactive-color);
-    opacity: 1;
-}
-
-.avatar__hover__user {
-    height: 400px !important;
-}
-
-.avatar__hover {
-    overflow: hidden;
-    height: 350px;
-    width: 350px;
-    border-radius: 12px !important;
-}
-
-.avatar__hover:hover .avatar__change {
-    opacity: 1;
-    transform: translate(-10px, 10px);
-}
-
-.avatar__hover::after {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background-color: var(--text-primary);
-    opacity: 0.4;
-    content: '';
-    top: 0;
-    left: 0;
-    display: block;
-}
-
-.avatar__blur {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    filter: blur(2px);
-    border-radius: var(--border-radius-30);
-    transition: all var(--app-transition-speed);
-    overflow: hidden;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    pointer-events: none;
-}
-
-.avatar__circle {
-    width: 33px;
-    height: 33px;
-    border-radius: var(--border-radius-100);
-    overflow: hidden;
-}
-
-.avatar {
-    z-index: 1;
-    width: 350px;
-    height: 350px;
-    border-radius: 12px !important;
-    transition: all var(--app-transition-speed);
-    overflow: hidden;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    pointer-events: none;
-}
-
-.avatar-preview {
-    width: 300px;
-    height: 300px;
-    border-radius: var(--border-radius-30);
-    overflow: hidden;
-}
-
-.user__change__title {
-    color: var(--white);
-}
-
+<style scoped>
 .lk {
     height: 100%;
     min-height: 0;
@@ -744,24 +523,47 @@ const startOrSaveInlineEdit = (field, value) => {
     color: var(--blue__white);
 }
 
-.profile-dashboard.user__info,
-.profile-dashboard.user__info.student,
-.lk.open .profile-dashboard.user__info {
-    display: grid !important;
-    grid-template-columns: minmax(230px, 0.82fr) minmax(0, 2.35fr) minmax(190px, 0.72fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-areas: 'img profile-main profile-main' 'img log__out log__out' !important;
+.profile-dashboard.user__info {
+    display: grid;
+    grid-template-columns: minmax(250px, 0.72fr) minmax(0, 2.4fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        'img profile-main'
+        'log__out profile-main';
+    align-items: start;
     gap: var(--gap-12);
     min-height: 0;
-
     flex: 1;
     overflow: auto;
     border-radius: var(--border-radius-20);
 }
 
 .profile-dashboard.user__info.profile-dashboard--without-logout {
-    grid-template-columns: minmax(260px, 0.86fr) minmax(0, 3fr) !important;
-    grid-template-areas: 'img profile-main' !important;
+    grid-template-areas: 'img profile-main';
+}
+
+.profile-dashboard.open__left.user__info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-12);
+}
+
+.profile-main {
+    grid-area: profile-main;
+    min-width: 0;
+    min-height: 0;
+}
+
+.profile-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    width: 100%;
+    gap: var(--gap-12);
+}
+
+.profile-dashboard.open__left .profile-fields-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
 .profile-identity-panel {
@@ -770,17 +572,17 @@ const startOrSaveInlineEdit = (field, value) => {
     padding: var(--padding-24);
     border-radius: var(--border-radius-20);
     background: var(--main-color);
-    color: var(--white);
+    color: var(--text-on-accent);
 }
 
 .profile-identity-panel .avatar__hover,
 .profile-identity-panel .avatar__hover__user {
     width: clamp(180px, 16vw, 230px);
-    height: clamp(180px, 16vw, 230px) !important;
+    height: clamp(180px, 16vw, 230px);
     flex: 0 0 auto;
-    margin: 10px 0 22px;
+    margin: var(--padding-12) 0 var(--padding-24);
     overflow: visible;
-    border-radius: var(--border-radius-20) !important;
+    border-radius: var(--border-radius-20);
     background: var(--white-mutted-1);
 }
 
@@ -797,6 +599,12 @@ const startOrSaveInlineEdit = (field, value) => {
     height: 100%;
     border-radius: inherit;
     object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+}
+
+.profile-identity-panel .avatar {
+    z-index: 1;
 }
 
 .profile-identity-panel .avatar__blur,
@@ -809,43 +617,40 @@ const startOrSaveInlineEdit = (field, value) => {
     height: 100%;
     background: var(--surface-raised);
     color: var(--interactive-color);
-    font-size: clamp(24px, 2.3vw, 38px);
+    font-size: clamp(var(--font-size-24), 2.3vw, var(--avatar-size-md));
     font-weight: 700;
 }
 
 .profile-identity-panel .avatar__change {
+    position: absolute;
     top: -2px;
     right: -2px;
-    width: 44px;
-    height: 44px;
-    transform: none;
-    opacity: 1;
+    width: var(--control-height-medium);
+    height: var(--control-height-medium);
     border-radius: var(--border-radius-100);
     background: var(--main-color);
+    opacity: 1;
+    transform: none;
     box-shadow: 0 0 0 2px var(--white);
+    transition:
+        opacity var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
     z-index: 3;
 }
 
 .profile-identity-panel h2 {
     max-width: 100%;
-    color: var(--white);
-    font-size: 19px;
+    color: var(--text-on-accent);
+    font-size: var(--font-size-18);
     font-weight: 700;
     text-align: center;
     overflow-wrap: anywhere;
 }
 
-.profile-caption {
-    margin-top: 5px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-align: center;
-}
-
 .profile-identity-divider {
     width: 100%;
     height: 1px;
-    margin: 28px 0;
+    margin: calc(var(--padding-24) + var(--padding-4)) 0;
     background: var(--white-mutted-2);
 }
 
@@ -854,56 +659,34 @@ const startOrSaveInlineEdit = (field, value) => {
 }
 
 .profile-identity-meta dt {
-    color: var(--text-secondary);
-    font-size: 12px;
+    color: color-mix(in srgb, var(--text-on-accent) 68%, var(--transparent));
+    font-size: var(--font-size-12);
 }
 
 .profile-identity-meta dd {
     margin: 0;
-    color: var(--white);
-    font-size: 16px;
+    color: var(--text-on-accent);
+    font-size: var(--font-size-16);
     font-weight: 600;
 }
 
 .profile-identity-meta dd.is-online {
-    color: var(--status-success);
-}
-
-.profile-main {
-    grid-area: profile-main;
-    min-width: 0;
-    min-height: 0;
-}
-
-.profile-fields-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(116px, auto);
-    gap: var(--gap-12);
-}
-
-.firstname-tile,
-.lastname-tile,
-.password-tile,
-.birthdate-tile {
-    grid-column: span 1;
-}
-
-.email-tile,
-.sessions-tile {
-    grid-column: span 2;
+    color: var(--status-on-accent);
 }
 
 .profile-dashboard .user__info__item {
+    width: 100%;
     min-width: 0;
+    min-height: 112px;
+    height: auto;
     overflow: hidden;
     border-radius: var(--border-radius-20);
     background: var(--main-color-mutted-1);
     color: var(--blue__white);
-    transition:
-        border-color var(--app-transition-speed),
-        background-color var(--app-transition-speed);
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
+    transition:
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
+        background-color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
 .profile-dashboard .user__info__item.selected-field {
@@ -911,14 +694,14 @@ const startOrSaveInlineEdit = (field, value) => {
 }
 
 .profile-dashboard .user__info__item .u__title {
-    min-height: 44px;
+    min-height: var(--control-height-medium);
     padding: var(--padding-12) var(--padding-12) var(--padding-6);
     box-shadow: none;
 }
 
 .profile-dashboard .user__info__item .u__title strong {
     color: var(--blue__white);
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 700;
 }
 
@@ -926,21 +709,32 @@ const startOrSaveInlineEdit = (field, value) => {
     min-width: 0;
     padding: var(--padding-6) var(--padding-12) var(--padding-12);
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
     text-align: left;
     overflow-wrap: anywhere;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.user__info__item .edit-action-icon {
+    opacity: 0;
+    transition: opacity var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.user__info__item:hover .edit-action-icon {
+    opacity: 1;
 }
 
 .inline-edit-input {
     width: 100%;
-    height: 38px;
+    height: var(--control-height-small);
     padding: 0 var(--padding-12);
     border-radius: var(--border-radius-10);
     background: var(--surface-primary);
     color: var(--blue__white);
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     text-align: left;
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-3);
 }
@@ -951,19 +745,19 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-session-summary strong {
     color: var(--blue__white);
-    font-size: 30px;
+    font-size: var(--font-size-28);
     font-weight: 700;
 }
 
 .profile-session-summary span {
-    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height-small);
     padding: 0 var(--padding-12);
     border-radius: var(--border-radius-20);
     background: var(--surface-primary);
     color: var(--blue__white);
     box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset;
-    display: inline-flex;
-    align-items: center;
 }
 
 .profile-groups-panel {
@@ -976,21 +770,19 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-groups-header strong {
     color: var(--blue__white);
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 700;
 }
 
-.profile-groups-header span,
-.profile-group-summary span,
-.active-sessions-heading span {
+.profile-groups-header span {
     color: var(--blue__white-mutted-7);
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .profile-groups-edit {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
+    width: var(--control-height-small);
+    height: var(--control-height-small);
+    flex: 0 0 var(--control-height-small);
     border-radius: var(--border-radius-100);
     background: var(--surface-primary);
     box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset;
@@ -1006,7 +798,7 @@ const startOrSaveInlineEdit = (field, value) => {
     width: 100%;
     min-width: 0;
     min-height: 72px;
-    padding: var(--padding-12) var(--padding-12);
+    padding: var(--padding-12);
     border-radius: var(--border-radius-20);
     background: var(--surface-primary);
     color: var(--blue__white);
@@ -1020,15 +812,14 @@ const startOrSaveInlineEdit = (field, value) => {
     text-align: center;
 }
 
-.profile-group-initials,
-.profile-group-avatar {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
+.profile-group-initials {
+    width: var(--control-height-small);
+    height: var(--control-height-small);
+    flex: 0 0 var(--control-height-small);
     border-radius: var(--border-radius-100);
     background: var(--main-color-mutted-1);
     color: var(--blue__white);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
 }
 
@@ -1038,18 +829,15 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-group-card-main strong {
     color: var(--blue__white);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
 }
 
 .profile-group-card-main small {
+    display: block;
+    max-width: 100%;
     color: var(--blue__white-mutted-7);
-    font-size: 10px;
-}
-
-.profile-group-arrow {
-    flex: 0 0 auto;
-    transform: rotate(-90deg);
+    font-size: var(--font-size-10);
 }
 
 .profile-groups-empty {
@@ -1059,148 +847,8 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-logout-panel {
     grid-area: log__out;
+    align-self: start;
     min-width: 0;
-    padding: var(--padding-24);
-    border-radius: var(--border-radius-20);
-    background: var(--red);
-    color: var(--white);
-}
-
-.profile-logout-panel h3 {
-    color: var(--white);
-    font-size: 20px;
-    font-weight: 700;
-}
-
-.profile-logout-panel p {
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.profile-logout-icon {
-    width: 48px;
-    height: 48px;
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-100);
-    background: var(--white-mutted-1);
-}
-
-.profile-logout-button {
-    min-height: 46px;
-    border-radius: var(--border-radius-20);
-    background: var(--white-mutted-2);
-    color: var(--white);
-    font-size: 12px;
-}
-
-.modal-content.profile-modal {
-    width: min(920px, 100%);
-    max-width: 920px;
-    max-height: min(820px, 100%);
-}
-
-.profile-group-members {
-    width: 100%;
-    min-height: 0;
-    color: var(--blue__white);
-}
-
-.profile-group-switcher {
-    max-width: 100%;
-    overflow-x: auto;
-    padding-bottom: var(--padding-6);
-}
-
-.profile-group-switch-btn {
-    min-height: 38px;
-    flex: 0 0 auto;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--main-color-mutted-1);
-    color: var(--blue__white);
-}
-
-.profile-group-switch-btn.active {
-    background: var(--main-color);
-    color: var(--white);
-}
-
-.profile-group-summary strong {
-    color: var(--blue__white);
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.profile-group-search {
-    width: 100%;
-    min-height: 46px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
-}
-
-.profile-group-search input {
-    min-width: 0;
-    flex: 1;
-    background: var(--transparent);
-    color: var(--blue__white);
-}
-
-.profile-group-count {
-    min-width: 34px;
-    min-height: 30px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--main-color);
-    color: var(--white);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-}
-
-.profile-group-list {
-    max-height: min(520px, 58dvh);
-    overflow: auto;
-}
-
-.profile-group-student {
-    min-width: 0;
-    min-height: 68px;
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
-}
-
-.profile-group-student-main {
-    flex: 1;
-}
-
-.profile-group-student-main strong {
-    color: var(--blue__white);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.profile-group-student-main small {
-    color: var(--blue__white-mutted-7);
-}
-
-.profile-group-profile-btn {
-    min-height: 38px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
-    font-size: 11px;
-}
-
-.profile-group-empty {
-    min-height: 120px;
-    border-radius: var(--border-radius-20);
-    background: var(--main-color-mutted-1);
-    color: var(--blue__white-mutted-7);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1211,8 +859,8 @@ const startOrSaveInlineEdit = (field, value) => {
         pointer-events: none;
         transform: scale(0.9);
         transition:
-            opacity var(--app-transition-speed),
-            transform var(--app-transition-speed);
+            opacity var(--app-transition-speed) var(--motion-ease-standard),
+            transform var(--app-transition-speed) var(--motion-ease-standard);
     }
 
     .profile-dashboard .user__info__item:hover .edit-action-icon,
@@ -1229,181 +877,19 @@ const startOrSaveInlineEdit = (field, value) => {
     }
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1040px) {
     .profile-dashboard.user__info,
-    .profile-dashboard.user__info.student,
-    .lk.open .profile-dashboard.user__info {
-        grid-template-columns: minmax(220px, 0.75fr) minmax(0, 2fr) !important;
-        grid-template-rows: auto auto !important;
-        grid-template-areas:
-            'img profile-main'
-            'log__out profile-main' !important;
-    }
-
-    .profile-dashboard.user__info.profile-dashboard--without-logout {
-        grid-template-columns: minmax(230px, 0.8fr) minmax(0, 2.3fr) !important;
-        grid-template-rows: minmax(0, 1fr) !important;
-        grid-template-areas: 'img profile-main' !important;
-    }
-
-    .profile-logout-panel {
-        min-height: 180px;
+    .profile-dashboard.open__left.user__info {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap-12);
     }
 }
 
-@media (max-width: 900px) {
-    .profile-dashboard.user__info,
-    .profile-dashboard.user__info.student,
-    .lk.open .profile-dashboard.user__info {
-        grid-template-columns: minmax(0, 1fr) !important;
-        grid-template-rows: auto !important;
-        grid-template-areas:
-            'img'
-            'profile-main'
-            'log__out' !important;
-        overflow-y: auto;
-    }
-
-    .profile-dashboard.user__info.profile-dashboard--without-logout {
-        grid-template-columns: minmax(0, 1fr) !important;
-        grid-template-rows: auto !important;
-        grid-template-areas:
-            'img'
-            'profile-main' !important;
-    }
-
-    .profile-fields-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 560px) {
-    .lk .page__title {
-        align-items: flex-start;
-        flex-direction: column-reverse;
-    }
-
+@media (max-width: 540px) {
     .profile-fields-grid,
     .profile-groups-grid {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .firstname-tile,
-    .lastname-tile,
-    .email-tile,
-    .password-tile,
-    .birthdate-tile,
-    .sessions-tile {
-        grid-column: span 1;
-    }
-
-    .profile-group-student {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .profile-group-profile-btn {
-        width: 100%;
-    }
-
-    .modal-content.profile-modal {
-        width: 100%;
-        max-height: 100%;
-    }
-}
-
-@media all and (max-width: 1580px) {
-    .user__info {
-        grid-template-columns: 1fr 1fr 1fr;
-        grid-template-rows: 144px 144px 144px 144px;
-        grid-template-areas: 'img . .' 'img . .' 'birthdate role sessions' 'groups groups log__out';
-        gap: var(--gap-12);
-    }
-
-    .lk.open .user__info.student {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 194px 194px 124px;
-        grid-template-areas: 'img .' 'img .' 'sessions log__out';
-    }
-
-    .user__info.student {
-        height: 100%;
-        grid-template-columns: 1fr 1fr 1fr;
-        grid-template-rows: 194px 194px;
-        grid-template-areas: 'img . .' 'img sessions log__out';
-    }
-
-    .lk.open .user__info .c__span__3 {
-        grid-column: auto;
-    }
-
-    .lk.open .user__info {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 144px 144px 144px 144px 144px 100px;
-        grid-template-areas:
-            'img firstname'
-            'img lastname'
-            'email password'
-            'birthdate sessions'
-            'groups groups'
-            'log__out log__out';
-    }
-
-    .c__span__2__1440 {
-        grid-column: span 2;
-    }
-
-    .lk.open .user__info .c__span__2__1440 {
-        grid-column: auto;
-    }
-}
-
-@media (max-width: 1040px) {
-    .lk.open .user__info.student {
-        grid-template-columns: 1fr;
-        grid-template-rows: 194px 194px 124px;
-    }
-
-    .user__info.student {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 194px 194px 124px;
-        grid-template-areas: 'img .' 'img .' 'sessions log__out';
-    }
-
-    .user__info {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 144px 144px 144px 144px 144px 100px;
-        grid-template-areas: 'img . ' 'img . ' '. .' 'birthdate role' 'groups sessions' 'log__out log__out';
-        gap: var(--gap-12);
-    }
-
-    .user__info .c__span__3 {
-        grid-column: auto;
-    }
-
-    .lk.open .user__info {
-        display: flex;
-        flex-direction: column;
-    }
-}
-
-@media (max-width: 768px) {
-    .user__info {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gap-6);
-    }
-
-    .avatar__change {
-        opacity: 1;
-    }
-
-    .user__info__right__container {
-        gap: var(--gap-6) !important;
-    }
-
-    .user__info__right {
-        padding: var(--padding-6) !important;
     }
 }
 </style>

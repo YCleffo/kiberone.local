@@ -45,21 +45,15 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
             expect(localStorage.getItem('theme')).toBe('dark')
         })
 
-        it('cycles through all three themes when toggling: light -> dark -> darkPurple', () => {
+        it('cycles through all themes when toggling, including 9009 and Hanok', () => {
             const store = useThemeStore()
             store.setTheme('light')
 
-            store.toggleTheme()
-            expect(store.currentTheme).toBe('dark')
-            expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
-
-            store.toggleTheme()
-            expect(store.currentTheme).toBe('darkPurple')
-            expect(document.documentElement.getAttribute('data-theme')).toBe('darkPurple')
-
-            store.toggleTheme()
-            expect(store.currentTheme).toBe('light')
-            expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+            for (const expected of ['dark', 'darkPurple', 'mt9009', 'hanok', 'light']) {
+                store.toggleTheme()
+                expect(store.currentTheme).toBe(expected)
+                expect(document.documentElement.getAttribute('data-theme')).toBe(expected)
+            }
         })
 
         it('preserves light and darkPurple themes without modification', () => {
@@ -82,7 +76,7 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
             expect(store.currentTheme).toBe('light')
             expect(document.documentElement.getAttribute('data-theme')).toBe('light')
             expect(localStorage.getItem('theme')).toBe('light')
-            expect(AVAILABLE_THEMES).toEqual(['light', 'dark', 'darkPurple'])
+            expect(AVAILABLE_THEMES).toEqual(['light', 'dark', 'darkPurple', 'mt9009', 'hanok'])
         })
 
         it('does not restore a stale theme while the new setting is still saving', async () => {
@@ -188,21 +182,18 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
         const calendarPath = path.resolve(__dirname, '../../shared/ui/date-picker/BigCalendar.vue')
         const calendarContent = fs.readFileSync(calendarPath, 'utf-8')
 
-        it('nav corners in layout.css use mask-image and background-color for smooth coloring', () => {
-            expect(layoutCss).toContain('mask-image: var(--nav-roundet-left-box);')
-            expect(layoutCss).toContain('mask-image: var(--nav-roundet-right-box);')
-            expect(layoutCss).toContain('background-color: var(--surface-primary);')
-            expect(layoutCss).toContain(
-                'transition: background-color var(--app-transition-speed) var(--motion-ease-standard);'
-            )
-        })
-
-        it('nav roundet tokens are inlined as data URIs with zero external SVG file requests', () => {
+        it('nav corners are rendered as Vue components with currentColor instead of CSS masks', () => {
+            const navRoundetPath = path.resolve(__dirname, '../../shared/ui/system/NavRoundet.vue')
+            const navRoundet = fs.readFileSync(navRoundetPath, 'utf-8')
             const tokensCssPath = path.resolve(__dirname, '../../shared/styles/tokens.css')
             const tokensCss = fs.readFileSync(tokensCssPath, 'utf-8')
-            expect(tokensCss).toContain('--nav-roundet-left-box: url("data:image/svg+xml')
-            expect(tokensCss).toContain('--nav-roundet-right-box: url("data:image/svg+xml')
-            expect(tokensCss).not.toContain("url('../../assets/img/nav-roundet")
+
+            expect(layoutCss).not.toMatch(/mask-image:\s*var\(--nav/)
+            expect(layoutCss).toContain('.nav__roundet--left-box')
+            expect(layoutCss).toContain('.nav__roundet--right-box')
+            expect(navRoundet).toContain('fill="currentColor"')
+            expect(navRoundet).toContain("default: 'var(--surface-primary)'")
+            expect(tokensCss).not.toContain('--nav-roundet')
         })
 
         it('calendar corners in BigCalendar.vue support currentColor and smooth transition', () => {

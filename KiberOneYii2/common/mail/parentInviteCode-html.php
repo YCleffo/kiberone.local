@@ -7,6 +7,10 @@
 /** @var string|null $buttonUrl */
 
 $this->title = 'Код приглашения родителя';
+$student = $student ?? null;
+$group = $group ?? null;
+$buttonUrl = $buttonUrl ?? null;
+
 $details = [];
 
 if (!empty($student)) {

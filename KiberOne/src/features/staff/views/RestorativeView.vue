@@ -488,10 +488,6 @@ onMounted(async () => {
     </StaffDirectoryShell>
 </template>
 <style scoped>
-.table__attendance.height__on__time {
-    height: 100%;
-    min-height: 0;
-}
 .table__attendance {
     height: 100%;
     min-height: 0;
@@ -520,25 +516,18 @@ onMounted(async () => {
     width: 20px;
     height: 20px;
 }
-.scroll__dropdown {
-    overflow-y: auto;
-    border-radius: var(--border-radius-30);
-}
-.width__auto {
-    width: auto;
-}
 .group {
     color: var(--text-primary);
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .restorative-table {
         display: none !important;
     }
 
     .attendance__modile .mobile-field-label {
         color: var(--interactive-color) !important;
-        font-size: 13px;
+        font-size: var(--font-size-13);
         font-weight: 600;
     }
 }

@@ -557,7 +557,7 @@ export const useModalStore = defineStore('modalStore', {
                 { theme: themeStore.currentTheme }
             )
 
-            return userStore.saveSettings(settings)
+            return userStore.saveSettings(settings, { immediate: true })
         },
 
         loadSettingsFromObject(settings) {

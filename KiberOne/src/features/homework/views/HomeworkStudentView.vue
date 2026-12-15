@@ -94,7 +94,9 @@ const submitHomework = async (homework) => {
                                 </div>
                                 <AppButton
                                     variant="primary"
-                                    class="w-100 homework-submission-form__submit h-44"
+                                    size="md"
+                                    block
+                                    class="homework-submission-form__submit"
                                     @click="submitHomework(hw)"
                                     :disabled="!submissionContent[hw.id] && !submissionFile[hw.id]"
                                 >
@@ -172,14 +174,14 @@ const submitHomework = async (homework) => {
     flex-direction: column;
     gap: 6px;
     padding: 10px;
-    border-radius: 16px;
+    border-radius: var(--border-radius-16);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .homework-submission-form__label {
     color: var(--blue__white);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 600;
     line-height: 1.3;
     cursor: pointer;
@@ -199,21 +201,7 @@ const submitHomework = async (homework) => {
 .homework-submission-form__file :deep(.app-file-dropzone__compact-placeholder) {
     color: var(--blue__white-mutted-6);
     opacity: 1;
-    font-size: 11px;
-}
-
-.homework-submission-form :deep(.homework-submission-form__submit) {
-    min-height: 40px !important;
-    height: 40px !important;
-    padding: 0 12px !important;
-    border-radius: 999px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.2px;
-    text-transform: uppercase;
-    transition:
-        background-color var(--motion-duration-quick) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
+    font-size: var(--font-size-11);
 }
 
 @media (max-width: 768px) {
@@ -227,22 +215,10 @@ const submitHomework = async (homework) => {
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 540px) {
     .homework-submission-form {
         gap: var(--gap-12);
         padding-top: var(--padding-16);
-    }
-
-    .homework-submission-form :deep(.homework-submission-form__submit) {
-        min-height: var(--control-height-medium);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .homework-submission-form :deep(.homework-submission-form__submit),
-    .homework-submission-form :deep(.homework-submission-form__submit:hover:not(:disabled)) {
-        transition: none;
-        transform: none;
     }
 }
 </style>

@@ -303,7 +303,7 @@ defineExpose({ reload: () => loadLessons(true) })
 
 .lesson-row {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--border-radius-12);
     background: var(--surface-primary);
     box-shadow: 0 0 0 1px var(--border__line) inset;
 }
@@ -319,22 +319,18 @@ defineExpose({ reload: () => loadLessons(true) })
 }
 
 .empty-lessons {
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--border-radius-12);
     background: var(--surface-primary);
     text-align: center;
 }
 
 .p-16 {
-    padding: var(--padding-16, 16px);
-}
-
-.rotate-180 {
-    transform: rotate(180deg);
+    padding: var(--padding-16);
 }
 
 .lesson-bulk-bar {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-12, 12px);
+    border-radius: var(--border-radius-12);
     background: var(--surface-primary);
     box-shadow: 0 0 0 1px var(--border__line) inset;
 }
@@ -344,7 +340,7 @@ defineExpose({ reload: () => loadLessons(true) })
     min-width: 200px;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .module-lessons-panel {
         margin-top: 4px;
         padding-top: 10px;
@@ -365,21 +361,16 @@ defineExpose({ reload: () => loadLessons(true) })
     .lesson-number {
         width: 28px;
         height: 28px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .lesson-row__actions {
         width: 100%;
-        gap: 6px;
+        gap: var(--gap-6);
     }
 
     .lesson-row__actions .btn {
         flex: 1 1 calc(50% - 6px);
-        min-height: 32px;
-        height: auto;
-        padding: 6px 8px;
-        font-size: 10px;
-        line-height: 1.15;
         white-space: normal;
     }
 
@@ -394,8 +385,8 @@ defineExpose({ reload: () => loadLessons(true) })
     }
 
     .empty-lessons {
-        padding: 12px;
-        font-size: 12px;
+        padding: var(--padding-12);
+        font-size: var(--font-size-12);
     }
 }
 </style>

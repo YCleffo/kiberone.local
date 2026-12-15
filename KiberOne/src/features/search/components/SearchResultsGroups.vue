@@ -44,7 +44,7 @@ const handleQuickAction = (item, action) => {
             >
                 <AppIcon :name="getSearchResultIcon(type)" size="20" />
                 {{ getSearchResultLabel(type, { full: true }) }}
-                <AppBadge variant="default" size="sm" class="category-badge f faic fjcc">
+                <AppBadge variant="secondary" size="sm" pill class="category-badge">
                     {{ items.length }}
                 </AppBadge>
             </h3>
@@ -67,15 +67,7 @@ const handleQuickAction = (item, action) => {
 
 <style scoped>
 .search-category-title {
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 600;
-}
-
-.category-badge {
-    background: var(--bg-body);
-    color: var(--text__gray);
-    border-radius: 12px;
-    padding: var(--padding-6) var(--padding-6);
-    font-size: 14px;
 }
 </style>

@@ -518,7 +518,7 @@ watch(
     padding: var(--padding-16);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .modules-tabs-row {
@@ -542,10 +542,6 @@ watch(
     flex: 0 0 auto;
 }
 
-.modules-facts {
-    gap: 6px;
-}
-
 .module-fact {
     display: inline-flex;
     align-items: center;
@@ -554,7 +550,7 @@ watch(
     border-radius: 999px;
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white-mutted-7);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -566,10 +562,10 @@ watch(
 
 .modules-assign-panel {
     align-items: flex-end;
-    padding: 12px;
+    padding: var(--padding-12);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .modules-assign-select {
@@ -595,15 +591,15 @@ watch(
 .modules-catalog {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--gap-12);
 }
 
 .catalog-card {
     min-width: 0;
-    padding: 14px 16px;
+    padding: 14px var(--padding-16);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -616,11 +612,11 @@ watch(
 }
 
 .catalog-card__badge {
-    font-size: 10px;
+    font-size: var(--font-size-10);
 }
 
 .catalog-card__id {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 600;
     color: var(--blue__white-mutted-6);
     white-space: nowrap;
@@ -628,7 +624,7 @@ watch(
 
 .catalog-card__title {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
     line-height: 1.25;
     color: var(--blue__white);
@@ -636,7 +632,7 @@ watch(
 
 .catalog-card__desc {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.35;
     color: var(--blue__white-mutted-7);
     display: -webkit-box;
@@ -646,7 +642,7 @@ watch(
 }
 
 .catalog-card__footer {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 600;
     color: var(--blue__white-mutted-6);
 }
@@ -659,31 +655,31 @@ watch(
 .no-modules-card {
     width: 100%;
     min-height: 220px;
-    padding: 24px 16px;
+    padding: var(--padding-24) var(--padding-16);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     text-align: center;
 }
 
 .empty-title {
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 700;
     color: var(--blue__white);
 }
 
 .empty-desc {
     max-width: 320px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.35;
     color: var(--blue__white-mutted-7);
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .modules-toolbar {
-        padding: 12px;
+        padding: var(--padding-12);
         gap: 10px;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .modules-group-picker {
@@ -709,7 +705,7 @@ watch(
 
     .modules-assign-panel {
         align-items: stretch;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .modules-catalog {
@@ -718,35 +714,35 @@ watch(
     }
 
     .catalog-card {
-        padding: 12px;
-        border-radius: 24px;
+        padding: var(--padding-12);
+        border-radius: var(--border-radius-24);
     }
 
     .catalog-card__title {
-        font-size: 13px;
+        font-size: var(--font-size-13);
     }
 
     .catalog-card__desc {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .no-modules-card {
         min-height: 180px;
-        padding: 18px 12px;
-        border-radius: 24px;
+        padding: 18px var(--padding-12);
+        border-radius: var(--border-radius-24);
     }
 
     .empty-title {
-        font-size: 13px;
+        font-size: var(--font-size-13);
     }
 
     .empty-desc {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .module-fact {
         padding: 3px 8px;
-        font-size: 10px;
+        font-size: var(--font-size-10);
     }
 
     .modules-content {

@@ -414,39 +414,39 @@ onMounted(async () => {
             />
         </div>
 
-        <div class="f g12 w-100 app-form-actions student-form-actions sticky__bottom">
+        <div class="f faic fjce g12 w-100 app-form-actions student-form-actions sticky__bottom">
             <AppButton
                 v-if="isEditMode"
                 variant="secondary"
-                class="student-form-action-btn f faic fjcc"
+                icon-only
+                icon="plus"
+                class="student-form-action-btn"
                 :loading="isGeneratingInvite"
                 aria-label="Создать код"
                 hint-u="Создать код"
                 @click="handleGenerateInvite"
-            >
-                <AppIcon v-if="!isGeneratingInvite" name="plus" size="24" color="var(--white)" />
-            </AppButton>
+            />
             <AppButton
                 v-if="isEditMode"
                 variant="danger"
-                class="student-form-action-btn f faic fjcc"
+                icon-only
+                icon="trash"
+                class="student-form-action-btn"
                 :disabled="isSubmitting"
                 aria-label="Удалить ученика"
                 hint-u="Удалить ученика"
                 @click="handleDeleteStudent"
-            >
-                <AppIcon name="trash" size="24" color="var(--white)" />
-            </AppButton>
+            />
             <AppButton
                 type="submit"
                 variant="primary"
-                class="student-form-action-btn f faic fjcc"
+                icon-only
+                icon="check"
+                class="student-form-action-btn"
                 :loading="isSubmitting"
                 :aria-label="isEditMode ? 'Сохранить' : 'Добавить'"
                 :hint-u="isEditMode ? 'Сохранить' : 'Добавить'"
-            >
-                <AppIcon v-if="!isSubmitting" name="check" size="24" color="var(--white)" />
-            </AppButton>
+            />
         </div>
     </form>
 </template>
@@ -462,28 +462,4 @@ onMounted(async () => {
     border-radius: var(--border-radius-24);
 }
 
-.student-birthday-trigger {
-    cursor: pointer;
-}
-
-.student-form-actions {
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--gap-12);
-}
-
-.student-form-action-btn {
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
-    flex: 0 0 48px;
-}
-
-@media (max-width: 1040px) {
-    .student-birthday-select .dropdown__menu {
-        max-height: 35dvh;
-    }
-}
 </style>

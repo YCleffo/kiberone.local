@@ -181,7 +181,6 @@ defineEmits([
                     :key="monthName"
                     class="month-cell"
                     data-btn-anim-skip="true"
-                    :hint-u="'Выбрать ' + monthName"
                     :class="{
                         active: currentDate.getMonth() === index,
                         current:
@@ -224,14 +223,6 @@ defineEmits([
     border-radius: var(--border-radius-30);
     cursor: pointer;
     transition: all var(--app-transition-speed);
-}
-
-.date__picker__wraper .prev__btn:hover {
-    transform: translateX(-3px);
-}
-
-.date__picker__wraper .next__btn:hover {
-    transform: translateX(3px);
 }
 
 .date-picker-dropdown .dropdown__button.h-80 {
@@ -483,18 +474,20 @@ defineEmits([
 
 .date-picker-dropdown .calendar-grid .day.selected .day__cell::after {
     transition: all var(--app-transition-speed);
-    background-image: var(--checkmark-icon);
-    width: 24px;
-    height: 24px;
+    width: 8px;
+    height: 14px;
     display: block;
     content: '';
+    background-color: currentColor;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    color: var(--white);
 }
 
 .date-picker-dropdown .calendar-grid .weekday {
     cursor: default;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .date-picker-dropdown .month-cell::after,
     .date-picker-dropdown .year-cell::after,
     .date-picker-dropdown .calendar-grid .day__cell::after {
@@ -558,7 +551,7 @@ defineEmits([
     top: 80px;
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         text-transform: capitalize;
@@ -568,7 +561,7 @@ defineEmits([
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         font-size: 16px;

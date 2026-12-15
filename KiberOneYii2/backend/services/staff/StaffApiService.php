@@ -1309,13 +1309,37 @@ final class StaffApiService
             return $this->fail('Доступ запрещён.');
         }
 
+        $adminGroups = $query->all();
+        $groupIds = array_values(array_unique(array_map(
+            static fn ($adminGroup): int => (int)$adminGroup->group_id,
+            $adminGroups
+        )));
+        $groupsById = $groupIds === []
+            ? []
+            : Groups::find()->select(['id', 'name'])->where(['id' => $groupIds])->indexBy('id')->all();
+        $studentCounts = [];
+        if ($groupIds !== []) {
+            $rows = StudentGroupMembership::find()
+                ->select('group_id, COUNT(*) AS student_count')
+                ->where(['group_id' => $groupIds, 'status' => 'active'])
+                ->andWhere(['left_at' => null])
+                ->groupBy('group_id')
+                ->asArray()
+                ->all();
+            foreach ($rows as $row) {
+                $studentCounts[(int)$row['group_id']] = (int)$row['student_count'];
+            }
+        }
+
         $result = [];
-        foreach ($query->all() as $adminGroup) {
-            $group = Groups::findOne($adminGroup->group_id);
+        foreach ($adminGroups as $adminGroup) {
+            $groupId = (int)$adminGroup->group_id;
+            $group = $groupsById[$groupId] ?? null;
             $result[] = [
                 'admin_id' => (int)$adminGroup->admin_id,
-                'group_id' => (int)$adminGroup->group_id,
+                'group_id' => $groupId,
                 'group_name' => $group ? $group->name : 'Группа не найдена',
+                'student_count' => $studentCounts[$groupId] ?? 0,
             ];
         }
 

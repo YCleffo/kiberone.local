@@ -215,23 +215,20 @@ defineExpose({
 .app-search-bar {
     cursor: text;
     min-width: 200px;
-    padding: 0 var(--padding-12) 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--transparent__gray);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-    transition:
-        box-shadow var(--motion-duration-standard) var(--motion-ease-standard),
-        background-color var(--motion-duration-standard) var(--motion-ease-standard);
+    padding: 0 4px;
+    border-radius: 0;
+    background-color: var(--transparent);
+    box-shadow: none;
 }
 
 .app-search-bar input::placeholder {
-    color: var(--blue__white);
-    opacity: 0.7;
+    color: var(--text-muted);
+    opacity: 0.85;
 }
 
 .app-search-bar:focus-within {
-    box-shadow: 0 0 0 1px var(--blue__white) inset;
-    background-color: var(--surface-primary);
+    box-shadow: none;
+    background-color: var(--transparent);
 }
 
 .app-search-bar--disabled {
@@ -253,7 +250,7 @@ defineExpose({
     box-shadow: none !important;
     outline: none !important;
     padding: 0 !important;
-    color: var(--white);
+    color: var(--text-primary);
     font-size: 14px;
 }
 

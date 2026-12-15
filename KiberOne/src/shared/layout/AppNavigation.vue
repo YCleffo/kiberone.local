@@ -4,10 +4,9 @@ import { useRouter } from 'vue-router'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useNavigationShadow } from '@/shared/lib/composables/useNavigationShadow.js'
-import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
+import NavRoundet from '@/shared/ui/system/NavRoundet.vue'
 
 const props = defineProps({
     type: {
@@ -23,7 +22,6 @@ const props = defineProps({
 const attendanceStore = useAttendanceStore()
 const modalStore = useModalStore()
 const chatStore = useChatStore()
-const userStore = useUserStore()
 const router = useRouter()
 const unreadChatsCount = computed(() => chatStore.unreadChatsCount)
 
@@ -70,27 +68,8 @@ const navItems = computed(() => {
                 to: '/restorative',
                 icon: 'restorative',
                 onMouseEnter: () => attendanceStore.refreshNavigationStats()
-            },
-            {
-                text: 'Чат',
-                to: '/chat',
-                icon: 'chat'
-            },
-            {
-                text: 'Домашние задания',
-                to: '/homework-tutor',
-                icon: 'homework',
-                iconMobile: 'homework'
             }
         ]
-
-        if (isAdminRole(userStore.user?.role)) {
-            items.push({
-                text: 'Администрирование',
-                to: '/administration',
-                icon: 'admin-panel'
-            })
-        }
 
         return items
     } else {
@@ -118,6 +97,11 @@ const navItems = computed(() => {
                 text: 'Кибероны',
                 to: '/cyberon',
                 icon: 'cyberon'
+            })
+            items.push({
+                text: 'Тренажёр печати',
+                to: '/typing',
+                icon: 'keyboard'
             })
             items.push({
                 text: 'Настройки',
@@ -148,6 +132,8 @@ defineEmits(['open-top-menu'])
         class="nav__links f relative u__s"
         @mouseleave="resetShadow"
     >
+        <NavRoundet variant="links-left" class="nav__roundet--links-left" />
+        <NavRoundet variant="links-right" class="nav__roundet--links-right" />
         <AppTooltip
             v-for="item in navItems"
             :key="item.to"
@@ -155,7 +141,6 @@ defineEmits(['open-top-menu'])
             class="nav__link nav__link__a__pc f faic fjcc"
             @mouseup="clickShadowUp"
             @mousedown="clickShadow"
-            @mouseleave="resetShadow"
             @mouseenter="
                 (e) => {
                     updateShadow(e)
@@ -198,7 +183,6 @@ defineEmits(['open-top-menu'])
                 :text="item.text"
                 placement="right"
                 class="nav__link nav__link__a__mob f faic fjcc"
-                @mouseleave="resetShadow"
                 @mouseenter="
                     (e) => {
                         updateShadowMobile(e)

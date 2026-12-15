@@ -6,7 +6,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const items = ref(['Дни рождения', 'Задачи', 'Заметки'])
 const checkedItems = reactive({})
-const itemColors = ref(['hb-c', 'task-c', 'note-c'])
+const itemIcons = ['birthday', 'task', 'note']
 
 const emit = defineEmits(['updateFilter'])
 
@@ -50,27 +50,9 @@ onMounted(() => {
                         stroke-color="var(--white)"
                         @update:modelValue="toggleCheckbox"
                     />
-                    <div
-                        :class="[
-                            'dropdown__item__btn f faic fjcc g12 f-g-1 h-35',
-                            itemColors[index % itemColors.length]
-                        ]"
-                    >
+                    <div class="dropdown__item__btn f faic fjcc g12 f-g-1 h-35">
                         <AppIcon
-                            v-if="itemColors[index % itemColors.length] === 'task-c'"
-                            name="task"
-                            :size="25"
-                            color="var(--interactive-color)"
-                        />
-                        <AppIcon
-                            v-if="itemColors[index % itemColors.length] === 'hb-c'"
-                            name="birthday"
-                            :size="25"
-                            color="var(--interactive-color)"
-                        />
-                        <AppIcon
-                            v-if="itemColors[index % itemColors.length] === 'note-c'"
-                            name="note"
+                            :name="itemIcons[index % itemIcons.length]"
                             :size="25"
                             color="var(--interactive-color)"
                         />
@@ -89,28 +71,14 @@ onMounted(() => {
 .dropdown__item__btn {
     border-radius: var(--border-radius-30);
     padding: 0 var(--padding-24);
+    background-color: var(--surface-control);
     font-size: 14px;
     font-weight: 600;
     text-transform: uppercase;
     color: var(--interactive-color);
 }
 
-.dropdown__item__btn.hb-c {
-    background-color: var(--hb-c);
-    color: var(--interactive-color);
-}
-
-.dropdown__item__btn.task-c {
-    background-color: var(--task-c);
-    color: var(--interactive-color);
-}
-
-.dropdown__item__btn.note-c {
-    background-color: var(--note-c);
-    color: var(--interactive-color);
-}
-
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .dropdown__item {
         min-height: 34px;
     }

@@ -52,7 +52,7 @@ export function useNavigationShadow() {
         isPreview.value = false
         isPressed.value = false
         await nextTick()
-        const isMobile = window.innerWidth <= 1122
+        const isMobile = window.innerWidth <= 1240
         const selector = isMobile ? '.nav__link__a__mob' : '.nav__link__a__pc'
         const links = document.querySelectorAll(selector)
 

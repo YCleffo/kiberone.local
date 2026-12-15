@@ -24,7 +24,5 @@ class AppAsset extends AssetBundle
     ];
     public $depends = [
         'yii\web\JqueryAsset',
-        // 'yii\web\YiiAsset',
-        // 'yii\bootstrap5\BootstrapAsset',
     ];
 }

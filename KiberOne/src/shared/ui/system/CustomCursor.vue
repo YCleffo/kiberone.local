@@ -300,8 +300,7 @@ const handleVisibilityChange = () => {
     }
 }
 const checkPointerSupport = () => {
-    const hasFinePointer =
-        window.matchMedia?.('(min-width: 1041px) and (pointer: fine)').matches ?? true
+    const hasFinePointer = window.matchMedia?.('(any-pointer: fine)').matches ?? true
     const shouldBeActive = hasFinePointer
     if (shouldBeActive !== pc__active.value) {
         pc__active.value = shouldBeActive
@@ -346,7 +345,7 @@ const renderCursors = (timestamp) => {
     }
     if (currentAdaptiveColor !== lastAppliedAdaptiveColor) {
         if (cursor.value) {
-            cursor.value.style.boxShadow = `0 0 0 2px ${currentAdaptiveColor}, 0 2px 8px rgba(0,0,0,0.25)`
+            cursor.value.style.boxShadow = `0 0 0 2px ${currentAdaptiveColor}, 0 2px 8px var(--black-solid-mutted-25)`
         }
         if (cursor_2.value) {
             cursor_2.value.style.backgroundColor = currentAdaptiveColor
@@ -529,8 +528,8 @@ onUnmounted(() => {
     color: var(--blue__white);
     box-shadow:
         0 6px 14px var(--black-mutted-1),
-        inset 0 0 0 1px var(--blue__white-mutted-2);
-    font-size: 13px;
+        var(--shadow-outline-surface);
+    font-size: var(--font-size-13);
     font-weight: 600;
     line-height: 1.25;
     white-space: nowrap;

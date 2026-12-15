@@ -1,5 +1,0 @@
-<svg style="--svg-color-white:#FFFFFF;--svg-color-black:#000000;--svg-color-main:#2260FF;--svg-color-dark:#0C0507;--svg-color-dark-surface:#32344C;" width="32" height="130" viewBox="0 0 32 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M0 88H32V130H30V120C30 103.431 16.5685 90 0 90V88Z" fill="var(--svg-color-white)"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M0 0H32V42H30V32C30 15.4315 16.5685 2 0 2V0Z" fill="var(--svg-color-white)"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M32 42L32 86L-3.8147e-06 86L8.74228e-08 84C16.5685 84 30 70.5685 30 54L30 42L32 42Z" fill="var(--svg-color-white)"/>
-</svg>

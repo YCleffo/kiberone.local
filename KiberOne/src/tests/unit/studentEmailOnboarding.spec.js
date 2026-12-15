@@ -296,6 +296,7 @@ describe('ForcePasswordChange student onboarding', () => {
     })
 
     it('allows changing email and resending code', async () => {
+        vi.useFakeTimers()
         postMock.mockResolvedValueOnce({ data: { success: true } })
         postMock.mockResolvedValueOnce({ data: { success: true } })
 
@@ -305,8 +306,15 @@ describe('ForcePasswordChange student onboarding', () => {
         await wrapper.find('form.restore-card').trigger('submit')
         await flushPromises()
 
+        expect(wrapper.find('#onboarding-email-resend').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Прислать код повторно можно через')
+
+        vi.advanceTimersByTime(60000)
+        await wrapper.vm.$nextTick()
+        expect(wrapper.find('#onboarding-email-resend').exists()).toBe(true)
         await wrapper.find('#onboarding-email-resend').trigger('click')
         await flushPromises()
+        vi.useRealTimers()
         expect(postMock).toHaveBeenNthCalledWith(
             2,
             expect.stringContaining('/students/me/email-confirmation'),

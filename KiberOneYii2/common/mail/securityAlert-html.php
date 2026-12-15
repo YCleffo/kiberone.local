@@ -7,6 +7,10 @@
 /** @var string|null $buttonUrl */
 
 $this->title = 'Уведомление безопасности';
+$ip = $ip ?? null;
+$time = $time ?? null;
+$buttonUrl = $buttonUrl ?? null;
+
 $details = [];
 
 if (!empty($time)) {

@@ -130,7 +130,8 @@ const formatDate = (dateString) => {
             <div class="module-actions f faic g8 fw-w">
                 <AppButton
                     variant="outline"
-                    class="h-36 px-12 f-s-11 action-btn"
+                    size="sm"
+                    class="action-btn"
                     @click.stop="emit('toggle-lessons')"
                 >
                     <AppIcon name="arrow-down" size="14" :class="{ 'rotate-180': expanded }" />
@@ -139,7 +140,8 @@ const formatDate = (dateString) => {
                 <AppButton
                     v-if="groupModule.status === 'planned'"
                     variant="primary"
-                    class="h-36 px-12 f-s-11 action-btn"
+                    size="sm"
+                    class="action-btn"
                     @click.stop="emit('activate')"
                 >
                     Сделать активным
@@ -147,7 +149,8 @@ const formatDate = (dateString) => {
                 <AppButton
                     v-if="groupModule.status === 'active'"
                     variant="outline"
-                    class="h-36 px-12 f-s-11 action-btn"
+                    size="sm"
+                    class="action-btn"
                     @click.stop="emit('complete')"
                 >
                     Завершить модуль
@@ -167,7 +170,7 @@ const formatDate = (dateString) => {
     min-width: 0;
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
     overflow: hidden;
     transition:
@@ -183,14 +186,10 @@ const formatDate = (dateString) => {
     box-shadow: inset 0 0 0 2px var(--blue__white);
 }
 
-.module-card.is-expanded {
-    background-color: var(--surface-primary);
-}
-
 .module-card-head {
     border: none;
     background: var(--transparent);
-    padding: 12px 16px;
+    padding: var(--padding-12) var(--padding-16);
     text-align: left;
     font: inherit;
     color: var(--blue__white);
@@ -204,7 +203,7 @@ const formatDate = (dateString) => {
     border-radius: 999px;
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
 }
 
@@ -219,7 +218,7 @@ const formatDate = (dateString) => {
 
 .module-title {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 700;
     line-height: 1.25;
     color: var(--blue__white);
@@ -227,7 +226,7 @@ const formatDate = (dateString) => {
 }
 
 .module-badge {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     min-height: 20px;
     padding: 0 8px;
     flex: 0 0 auto;
@@ -235,7 +234,7 @@ const formatDate = (dateString) => {
 
 .module-desc {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.35;
     color: var(--blue__white-mutted-7);
     display: -webkit-box;
@@ -249,7 +248,7 @@ const formatDate = (dateString) => {
 }
 
 .module-progress-value {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
     color: var(--blue__white);
 }
@@ -259,17 +258,9 @@ const formatDate = (dateString) => {
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.rotate-180 {
-    transform: rotate(180deg);
-}
-
 .module-card-body {
-    padding: 0 16px 12px;
+    padding: 0 var(--padding-16) var(--padding-12);
     gap: 8px;
-}
-
-.module-stats {
-    gap: 6px;
 }
 
 .module-stat {
@@ -279,7 +270,7 @@ const formatDate = (dateString) => {
     border-radius: 999px;
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white-mutted-7);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -298,30 +289,13 @@ const formatDate = (dateString) => {
     transition: width var(--motion-duration-standard);
 }
 
-.module-dates {
-    gap: 8px;
-}
-
 .module-date {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     color: var(--blue__white-mutted-6);
-}
-
-.module-actions {
-    gap: 8px;
 }
 
 .module-actions .action-btn {
     flex: 0 0 auto;
-    width: max-content;
-    min-width: max-content;
-    min-height: 36px !important;
-    height: auto !important;
-    padding: 0 12px !important;
-    border-radius: 20px !important;
-    font-size: 10.5px !important;
-    white-space: nowrap;
-    line-height: 1.15;
 }
 
 .module-lessons-dropdown {
@@ -329,13 +303,13 @@ const formatDate = (dateString) => {
     padding-top: 4px;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .module-card {
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .module-card-head {
-        padding: 10px 12px;
+        padding: 10px var(--padding-12);
         gap: 10px;
     }
 
@@ -343,37 +317,32 @@ const formatDate = (dateString) => {
         width: 28px;
         height: 28px;
         flex-basis: 28px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .module-title {
-        font-size: 13px;
+        font-size: var(--font-size-13);
     }
 
     .module-desc {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .module-progress-value {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .module-card-body {
-        padding: 0 12px 12px;
+        padding: 0 var(--padding-12) var(--padding-12);
     }
 
     .module-stat {
-        font-size: 10px;
+        font-size: var(--font-size-10);
         padding: 3px 7px;
     }
 
     .module-actions .action-btn {
         flex: 1 1 140px;
-        width: auto;
-        min-width: 0;
-        min-height: 36px !important;
-        font-size: 10px !important;
-        padding: 0 8px !important;
         white-space: normal;
     }
 }

@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { applyPaletteToRoot } from '@/app/theme/palette.js'
 
-export const AVAILABLE_THEMES = Object.freeze(['light', 'dark', 'darkPurple'])
+export const AVAILABLE_THEMES = Object.freeze(['light', 'dark', 'darkPurple', 'mt9009', 'hanok'])
 
 const normalizeTheme = (theme) => {
     if (!AVAILABLE_THEMES.includes(theme)) return 'light'
@@ -23,7 +24,9 @@ export const useThemeStore = defineStore('theme', () => {
 
     const applyThemeToDocument = (theme) => {
         currentTheme.value = theme
-        document.documentElement.setAttribute('data-theme', theme)
+        const root = document.documentElement
+        root.setAttribute('data-theme', theme)
+        applyPaletteToRoot(root, { themeId: theme })
         updateThemeColor()
     }
 

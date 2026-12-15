@@ -17,6 +17,7 @@ export default {
     authSessionsV1: apiV1Url('/auth/sessions'),
     authRevokeOtherSessionsV1: apiV1Url('/auth/sessions/revoke-others'),
     privacySettings: apiV1Url('/me/settings'),
+    studentTypingResults: apiV1Url('/students/me/typing-results'),
     login: apiV1Url('/auth/login'),
     parentLogin: apiV1Url('/auth/login'),
     restorePassword: apiV1Url('/auth/restore-password'),

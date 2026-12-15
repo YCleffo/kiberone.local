@@ -7,6 +7,8 @@ import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 import PasswordConfirmFields from '@/features/auth/components/PasswordConfirmFields.vue'
+import AppEmailCodeInput from '@/shared/ui/forms/fields/AppEmailCodeInput.vue'
+import { useEmailCodeResend } from '@/shared/lib/composables/useEmailCodeResend.js'
 import {
     EMAIL_ONBOARDING_STAGE,
     isStudentEmailOnboardingEligible,
@@ -39,7 +41,6 @@ const emailSkipNote = ref(false)
 
 const isSending = ref(false)
 const isConfirming = ref(false)
-const isResending = ref(false)
 
 const accountType = computed(() => authStore.account?.actor_type || null)
 const displayName = computed(() => {
@@ -121,6 +122,45 @@ const skipEmailSetup = () => {
     stage.value = EMAIL_ONBOARDING_STAGE.PASSWORD
 }
 
+async function performResendEmailCode() {
+    if (isConfirming.value) return false
+    if (!confirmedEmail.value) {
+        stage.value = EMAIL_ONBOARDING_STAGE.EMAIL
+        return false
+    }
+    try {
+        await api.post(
+            apiConfig.sendConfirmCodeUser,
+            { newEmail: confirmedEmail.value },
+            { suppressErrorModal: true, skipUnauthorizedLogout: true }
+        )
+        success.value = `Код подтверждения повторно отправлен на ${confirmedEmail.value}.`
+        return true
+    } catch (err) {
+        error.value = resolveEmailApiErrorMessage(
+            err,
+            'Не удалось отправить код. Попробуйте ещё раз.'
+        )
+        return false
+    }
+}
+
+const {
+    remainingSeconds: resendRemainingSeconds,
+    isResending,
+    formattedRemaining: resendFormattedRemaining,
+    startCooldown: startEmailCodeCooldown,
+    resetCooldown: resetEmailCodeCooldown,
+    resend: resendEmailCodeRequest
+} = useEmailCodeResend({ onResend: performResendEmailCode })
+
+const resendEmailCode = async () => {
+    if (isConfirming.value || isResending.value) return
+    clearMessages()
+    codeFieldError.value = ''
+    await resendEmailCodeRequest()
+}
+
 const sendEmailCode = async () => {
     if (isSending.value) return
     clearMessages()
@@ -144,6 +184,7 @@ const sendEmailCode = async () => {
         codeInput.value = ''
         codeFieldError.value = ''
         stage.value = EMAIL_ONBOARDING_STAGE.CODE
+        startEmailCodeCooldown()
         success.value = `Код подтверждения отправлен на ${validation.email}.`
     } catch (err) {
         error.value = resolveEmailApiErrorMessage(
@@ -222,39 +263,12 @@ const confirmEmailCode = async () => {
     }
 }
 
-const resendEmailCode = async () => {
-    if (isResending.value || isConfirming.value) return
-    clearMessages()
-    codeFieldError.value = ''
-
-    if (!confirmedEmail.value) {
-        stage.value = EMAIL_ONBOARDING_STAGE.EMAIL
-        return
-    }
-
-    isResending.value = true
-    try {
-        await api.post(
-            apiConfig.sendConfirmCodeUser,
-            { newEmail: confirmedEmail.value },
-            { suppressErrorModal: true, skipUnauthorizedLogout: true }
-        )
-        success.value = `Код подтверждения повторно отправлен на ${confirmedEmail.value}.`
-    } catch (err) {
-        error.value = resolveEmailApiErrorMessage(
-            err,
-            'Не удалось отправить код. Попробуйте ещё раз.'
-        )
-    } finally {
-        isResending.value = false
-    }
-}
-
 const changeEmail = () => {
     if (isResending.value || isConfirming.value) return
     clearMessages()
     codeFieldError.value = ''
     codeInput.value = ''
+    resetEmailCodeCooldown()
     emailInput.value = confirmedEmail.value || emailInput.value
     stage.value = EMAIL_ONBOARDING_STAGE.EMAIL
 }
@@ -362,21 +376,31 @@ const logout = () => {
             <p class="onboarding-target">
                 Почта: <strong>{{ confirmedEmail }}</strong>
             </p>
-            <AppInput
+            <AppEmailCodeInput
                 id="onboarding-email-code"
                 v-model="codeInput"
-                type="text"
                 name="confirmCode"
-                inputmode="numeric"
-                maxlength="6"
-                autocomplete="one-time-code"
                 label="Код из письма"
-                placeholder="000000"
-                required
+                autocomplete="one-time-code"
                 :disabled="isConfirming || isResending"
                 :error="codeFieldError"
                 class="restore-field"
             />
+            <div class="email-code-resend">
+                <p v-if="resendRemainingSeconds > 0" class="email-code-resend__timer">
+                    Прислать код повторно можно через {{ resendFormattedRemaining }}
+                </p>
+                <button
+                    v-else
+                    id="onboarding-email-resend"
+                    type="button"
+                    class="email-code-resend__button"
+                    :disabled="isResending || isConfirming"
+                    @click="resendEmailCode"
+                >
+                    {{ isResending ? 'Отправляем...' : 'Прислать код повторно' }}
+                </button>
+            </div>
         </template>
 
         <template v-else>
@@ -475,17 +499,6 @@ const logout = () => {
                     Подтвердить email
                 </AppButton>
                 <AppButton
-                    id="onboarding-email-resend"
-                    type="button"
-                    variant="secondary"
-                    class="f-s-14 w-100 h-55"
-                    :loading="isResending"
-                    :disabled="isResending || isConfirming"
-                    @click="resendEmailCode"
-                >
-                    Отправить код ещё раз
-                </AppButton>
-                <AppButton
                     id="onboarding-email-change"
                     type="button"
                     variant="ghost"
@@ -530,5 +543,38 @@ const logout = () => {
 
 .onboarding-target {
     color: var(--text-secondary);
+}
+
+.email-code-resend {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 24px;
+    text-align: center;
+}
+
+.email-code-resend__timer {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.email-code-resend__button {
+    border: none;
+    padding: 0;
+    background: var(--transparent);
+    color: var(--interactive-color);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.email-code-resend__button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 </style>

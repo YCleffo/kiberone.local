@@ -56,14 +56,18 @@ const { selectResult, quickAction } = useSearchNavigation({
                 @quick-action="({ item: targetItem, action }) => quickAction(targetItem, action)"
             />
 
-            <div
+            <AppButton
                 v-if="hasMore"
-                class="search-spotlight-item search-spotlight-show-all f faic fjcc pointer mt-12"
+                variant="ghost"
+                block
+                class="search-spotlight-show-all mt-12"
                 @click="emit('show-all')"
             >
-                <AppIcon name="search" size="18" />
+                <template #icon-left>
+                    <AppIcon name="search" size="18" />
+                </template>
                 <span>Показать все результаты</span>
-            </div>
+            </AppButton>
         </template>
     </div>
 </template>
@@ -74,25 +78,7 @@ const { selectResult, quickAction } = useSearchNavigation({
     overflow-y: auto;
 }
 
-.search-spotlight-item {
-    padding: var(--padding-12) var(--padding-24);
-    box-shadow: 0 1px 0 var(--border__line);
-    transition: background-color var(--motion-duration-standard);
-}
-
-.search-spotlight-item:last-child {
-    box-shadow: none;
-}
-
 .p-24 {
     padding: var(--padding-24);
-}
-
-.search-spotlight-show-all {
-    padding-top: var(--padding-12);
-    color: var(--interactive-color);
-    font-weight: 600;
-    box-shadow: inset 0 1px 0 var(--border__line);
-    gap: var(--gap-12);
 }
 </style>

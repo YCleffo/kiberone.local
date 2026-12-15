@@ -994,22 +994,22 @@ onBeforeUnmount(() => {
 
 .bulk-toolbar,
 .bulk-card {
-    padding: 16px;
+    padding: var(--padding-16);
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .bulk-card-title {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: 700;
     color: var(--blue__white);
 }
 
 .bulk-subtitle {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
     color: var(--blue__white);
 }
@@ -1017,7 +1017,7 @@ onBeforeUnmount(() => {
 .bulk-text,
 .bulk-muted {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--blue__white-mutted-7);
     line-height: 1.4;
 }
@@ -1027,7 +1027,7 @@ onBeforeUnmount(() => {
     border-radius: var(--border-radius-12);
     background: var(--surface-raised);
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .bulk-alert--success {
@@ -1059,29 +1059,29 @@ onBeforeUnmount(() => {
     padding: 10px;
     border-radius: var(--border-radius-12);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .bulk-file-label {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
     color: var(--blue__white);
 }
 
 .bulk-file-input {
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .bulk-result {
     padding: 10px;
     border-radius: var(--border-radius-12);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .bulk-counts {
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .bulk-errors {
@@ -1107,7 +1107,7 @@ onBeforeUnmount(() => {
     min-width: 520px;
     border-collapse: collapse;
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .bulk-table th,
@@ -1118,7 +1118,7 @@ onBeforeUnmount(() => {
 }
 
 .bulk-table th {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -1162,7 +1162,7 @@ onBeforeUnmount(() => {
     padding: 10px;
     border-radius: var(--border-radius-12);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .bulk-students-list {
@@ -1174,20 +1174,20 @@ onBeforeUnmount(() => {
 
 .bulk-student-row {
     padding: 8px 10px;
-    border-radius: 12px;
+    border-radius: var(--border-radius-12);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .bulk-student-name {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--blue__white);
     overflow-wrap: anywhere;
 }
 
 .bulk-password {
     font-family: monospace;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--blue__white);
     background: var(--surface-control);
     padding: 4px 8px;
@@ -1198,26 +1198,26 @@ onBeforeUnmount(() => {
     max-width: 140px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
     .bulk-export-grid {
         grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .bulk-page {
-        gap: 12px;
+        gap: var(--gap-12);
     }
 
     .bulk-scroll {
-        gap: 12px;
+        gap: var(--gap-12);
         padding-bottom: 84px;
     }
 
     .bulk-toolbar,
     .bulk-card {
-        padding: 12px;
-        border-radius: 24px;
+        padding: var(--padding-12);
+        border-radius: var(--border-radius-24);
     }
 
     .bulk-card {
@@ -1229,78 +1229,64 @@ onBeforeUnmount(() => {
     }
 
     .bulk-subtitle {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .bulk-text,
     .bulk-muted {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .bulk-toolbar :deep(.app-tabs__item) {
         min-height: 34px;
         padding: 0 10px;
-        font-size: 10px;
+        font-size: var(--font-size-10);
         white-space: normal;
         text-align: center;
     }
 
     .bulk-card :deep(.app-select-label),
     .bulk-card :deep(.app-input-label) {
-        font-size: 10px;
+        font-size: var(--font-size-10);
     }
 
     .bulk-card :deep(.app-select-trigger) {
         min-height: 40px;
         height: 40px;
         padding: 0 10px;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .bulk-card :deep(.app-select-placeholder) {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .bulk-export-actions {
         width: 100%;
-        gap: 6px;
+        gap: var(--gap-6);
     }
 
     .bulk-export-actions .btn {
         flex: 1 1 100%;
         width: 100%;
-        height: 38px !important;
-        min-height: 38px;
-        padding: 0 10px;
-        font-size: 10.5px;
-        white-space: normal;
-        line-height: 1.15;
     }
 
     .bulk-radio-row {
         width: 100%;
-        gap: 6px;
+        gap: var(--gap-6);
     }
 
     .bulk-radio-row .btn {
         flex: 1 1 120px;
-        height: 36px !important;
-        min-height: 36px;
-        padding: 0 8px;
-        font-size: 10.5px;
     }
 
     .bulk-actions-row {
         width: 100%;
-        gap: 6px;
+        gap: var(--gap-6);
     }
 
     .bulk-actions-row .btn {
         flex: 1 1 140px;
-        height: 38px !important;
-        min-height: 38px;
-        padding: 0 10px;
-        font-size: 10.5px;
         white-space: normal;
         line-height: 1.15;
     }
@@ -1312,13 +1298,13 @@ onBeforeUnmount(() => {
     }
 
     .bulk-file-input {
-        font-size: 11px;
+        font-size: var(--font-size-11);
         max-width: 100%;
     }
 
     .bulk-file-input::file-selector-button {
         margin-right: 8px;
-        padding: 6px 10px;
+        padding: var(--padding-6) 10px;
         border: none;
         border-radius: 999px;
         background-color: var(--interactive-color);
@@ -1340,12 +1326,12 @@ onBeforeUnmount(() => {
 
     .bulk-table {
         min-width: 480px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .bulk-table th,
     .bulk-table td {
-        padding: 6px 8px;
+        padding: var(--padding-6) 8px;
     }
 }
 
@@ -1370,7 +1356,7 @@ onBeforeUnmount(() => {
     .bulk-credentials-card {
         box-shadow: none !important;
         padding: 0 !important;
-        background: var(--white) !important;
+        background: var(--surface-primary) !important;
     }
 
     .bulk-table-wrap {

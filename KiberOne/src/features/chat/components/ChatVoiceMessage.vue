@@ -49,16 +49,25 @@ const drawWaveform = () => {
         ? Math.max(1, (width - (values.length - 1) * barGap) / values.length)
         : 0
     const playedWidth = width * progress.value
-    ctx.fillStyle = 'rgba(171, 30, 79, 0.18)'
+    const styles = getComputedStyle(canvas)
+    const waveColor =
+        styles.getPropertyValue('--interactive-color').trim() ||
+        styles.getPropertyValue('--main-color').trim() ||
+        'currentColor'
+    ctx.save()
+    ctx.fillStyle = waveColor
+    ctx.globalAlpha = 0.18
     ctx.fillRect(0, 0, playedWidth, height)
 
     values.forEach((value, index) => {
         const x = index * (barWidth + barGap)
         const amplitude = Math.max(3, value * (height - 6))
         const y = (height - amplitude) / 2
-        ctx.fillStyle = x + barWidth / 2 <= playedWidth ? '#ab1e4f' : 'rgba(171, 30, 79, 0.38)'
+        ctx.globalAlpha = x + barWidth / 2 <= playedWidth ? 1 : 0.38
+        ctx.fillStyle = waveColor
         ctx.fillRect(x, y, barWidth, amplitude)
     })
+    ctx.restore()
 }
 
 const loadPeaks = async () => {

@@ -167,7 +167,7 @@ const getRowKey = (row, index) => {
     box-shadow: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .report-table-wrap {
         overflow: visible;
     }

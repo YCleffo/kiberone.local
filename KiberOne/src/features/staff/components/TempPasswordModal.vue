@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
 .temp-password-modal__qr-frame {
     padding: var(--padding-12);
     border-radius: var(--border-radius-12);
-    background: var(--white);
+    background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--border-control);
 }
 

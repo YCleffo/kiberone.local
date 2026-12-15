@@ -193,8 +193,8 @@ onMounted(loadRoster)
                     v-for="day in localizedDaysOfWeek"
                     :key="day"
                     type="button"
-                    class="group-day-btn f faic fjcc"
-                    :class="{ selected: selectedDay === day }"
+                    :variant="selectedDay === day ? 'primary' : 'secondary'"
+                    class="group-day-btn"
                     @click="selectDay(day)"
                 >
                     {{ day }}
@@ -211,7 +211,8 @@ onMounted(loadRoster)
             <span class="group-students-title">Ученики ({{ selectedStudents.length }})</span>
             <AppButton
                 v-if="selectedStudents.length > 0"
-                class="group-clear-btn f faic fjcc"
+                variant="danger"
+                icon-only
                 aria-label="Сбросить выбранных учеников"
                 hint-u="Сбросить выбранных учеников"
                 @click="clearStudents"
@@ -267,7 +268,7 @@ onMounted(loadRoster)
             <AppButton
                 type="submit"
                 variant="primary"
-                class="group-form-submit f faic fjcc"
+                icon-only
                 :loading="isSubmitting"
                 :disabled="!canSubmit"
                 :aria-label="editingGroupId ? 'Сохранить' : 'Добавить'"
@@ -287,23 +288,15 @@ onMounted(loadRoster)
     gap: var(--gap-6);
 }
 
-.group-day-btn {
+.group-day-grid .group-day-btn {
     width: 38px;
     height: 38px;
     min-width: 38px;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
-    font-size: 12px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: var(--border-radius-50);
+    font-size: var(--font-size-12);
     font-weight: 600;
-    background-color: var(--surface-control);
-    color: var(--interactive-color) !important;
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.group-day-btn.selected {
-    background-color: var(--interactive-color);
-    color: var(--white) !important;
-    box-shadow: none;
 }
 
 .group-students-head {
@@ -312,21 +305,8 @@ onMounted(loadRoster)
 
 .group-students-title {
     color: var(--text-primary);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 600;
-}
-
-.group-clear-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
-    background-color: var(--red) !important;
-    color: var(--white) !important;
 }
 
 .group-students-grid {
@@ -351,8 +331,8 @@ onMounted(loadRoster)
     border-radius: var(--border-radius-12) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
-    font-size: 13px;
+    box-shadow: var(--shadow-outline-surface);
+    font-size: var(--font-size-13);
     text-align: left;
 }
 
@@ -380,9 +360,9 @@ onMounted(loadRoster)
 .group-students-empty {
     grid-column: 1 / -1;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     text-align: center;
-    padding: 12px;
+    padding: var(--padding-12);
 }
 
 .group-form-actions {
@@ -390,29 +370,17 @@ onMounted(loadRoster)
     align-items: center;
 }
 
-.group-form-submit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
-    background-color: var(--interactive-color) !important;
-    color: var(--white) !important;
-}
-
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .group-day-grid {
         gap: 4px;
     }
 
-    .group-day-btn {
+    .group-day-grid .group-day-btn {
         width: 34px;
         height: 34px;
         min-width: 34px;
-        font-size: 11px;
+        min-height: 34px;
+        font-size: var(--font-size-11);
         font-weight: 600;
     }
 
@@ -426,15 +394,15 @@ onMounted(loadRoster)
         height: 36px;
         min-height: 36px;
         padding: var(--padding-4) var(--padding-6) !important;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .group-students-title {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 }
 
-@media all and (max-width: 420px) {
+@media (max-width: 420px) {
     .group-students-grid {
         grid-template-columns: 1fr;
     }

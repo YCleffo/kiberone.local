@@ -280,7 +280,8 @@ onMounted(() => {
 
                     <AppButton
                         variant="outline"
-                        class="h-40 px-12 f-s-10 activity-refresh-btn"
+                        size="sm"
+                        class="activity-refresh-btn"
                         title="Обновить журнал"
                         :loading="auditStore.isLoading"
                         @click="auditStore.fetchLogs()"
@@ -430,7 +431,6 @@ onMounted(() => {
                                 <AppButton
                                     variant="outline"
                                     size="sm"
-                                    class="activity-details-btn h-32 px-10 f-s-10"
                                     :aria-expanded="expandedEventId === event.id"
                                     @click.stop="toggleExpand(event.id)"
                                 >
@@ -607,10 +607,10 @@ onMounted(() => {
 
 .activity-toolbar {
     flex-shrink: 0;
-    padding: 10px 12px;
+    padding: 10px var(--padding-12);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .activity-toolbar__row {
@@ -637,12 +637,12 @@ onMounted(() => {
 .activity-filter-select :deep(.app-select-trigger) {
     height: 40px !important;
     min-height: 40px !important;
-    padding: 0 12px !important;
-    border-radius: 20px !important;
+    padding: 0 var(--padding-12) !important;
+    border-radius: var(--border-radius-20) !important;
     background: var(--surface-control) !important;
     color: var(--blue__white) !important;
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
-    font-size: 12px !important;
+    box-shadow: var(--shadow-outline-surface) !important;
+    font-size: var(--font-size-12) !important;
     font-weight: 500 !important;
 }
 
@@ -653,16 +653,7 @@ onMounted(() => {
 }
 
 .activity-filter-select :deep(.app-select-placeholder) {
-    font-size: 12px !important;
-}
-
-.activity-refresh-btn {
-    height: 40px !important;
-    min-height: 40px !important;
-    padding: 0 12px !important;
-    border-radius: 20px !important;
-    font-size: 10px !important;
-    white-space: nowrap;
+    font-size: var(--font-size-12) !important;
 }
 
 .activity-date-row {
@@ -670,11 +661,11 @@ onMounted(() => {
 }
 
 .activity-date-pills {
-    gap: 6px;
+    gap: var(--gap-6);
 }
 
 .activity-date-label {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -687,10 +678,10 @@ onMounted(() => {
     border: none;
     border-radius: 999px;
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
     font-family: var(--kiberone-font-family);
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     letter-spacing: 0.2px;
     text-transform: uppercase;
@@ -730,7 +721,7 @@ onMounted(() => {
     padding: 10px 10px 0;
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     overflow: hidden;
 }
 
@@ -739,28 +730,28 @@ onMounted(() => {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 0 6px 4px;
+    padding: 0 var(--padding-6) 4px;
     gap: 0;
     overscroll-behavior: contain;
 }
 
 .activity-state {
     min-height: 220px;
-    padding: 16px;
+    padding: var(--padding-16);
     text-align: center;
     color: var(--blue__white-mutted-6);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .activity-state strong {
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
 }
 
 .activity-state p {
     margin: 0;
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .activity-table-header,
@@ -838,7 +829,7 @@ onMounted(() => {
 .activity-row {
     margin: 0;
     padding: 0;
-    border-radius: 0 !important;
+    border-radius: var(--border-radius-0) !important;
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-2);
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
 }
@@ -853,7 +844,7 @@ onMounted(() => {
 }
 
 .activity-row-main {
-    padding: 6px 8px;
+    padding: var(--padding-6) 8px;
     box-shadow: none;
 }
 
@@ -864,7 +855,7 @@ onMounted(() => {
 
 .time-main {
     color: var(--blue__white);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 600;
     line-height: 1.25;
 }
@@ -887,7 +878,7 @@ onMounted(() => {
 
 .actor-name {
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -895,7 +886,7 @@ onMounted(() => {
 
 .actor-role {
     color: var(--blue__white-mutted-6);
-    font-size: 10px;
+    font-size: var(--font-size-10);
     line-height: 1.2;
     overflow-wrap: anywhere;
 }
@@ -919,7 +910,7 @@ onMounted(() => {
 
 .summary-text {
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 500;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -941,10 +932,10 @@ onMounted(() => {
     display: inline-flex;
     max-width: 100%;
     padding: 3px 8px;
-    border-radius: 10px;
+    border-radius: var(--border-radius-10);
     background-color: var(--main-color-mutted-1);
     color: var(--blue__white);
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 600;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -958,18 +949,8 @@ onMounted(() => {
     justify-self: end;
 }
 
-.activity-details-btn {
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 8px !important;
-    border-radius: 999px !important;
-    font-size: 9.5px !important;
-    gap: 4px;
-    white-space: nowrap;
-}
-
 .activity-row-details {
-    padding: 6px 8px 10px;
+    padding: var(--padding-6) 8px 10px;
 }
 
 .details-grid {
@@ -980,10 +961,10 @@ onMounted(() => {
 
 .detail-card {
     min-width: 0;
-    padding: 10px 12px;
-    border-radius: 16px;
+    padding: 10px var(--padding-12);
+    border-radius: var(--border-radius-16);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .detail-card--wide {
@@ -991,12 +972,12 @@ onMounted(() => {
 }
 
 .detail-card :deep(.app-card__header) {
-    padding: 0 0 6px;
+    padding: 0 0 var(--padding-6);
 }
 
 .detail-section-title {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -1014,7 +995,7 @@ onMounted(() => {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--gap-12);
     padding: 5px 0;
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
@@ -1026,7 +1007,7 @@ onMounted(() => {
 .detail-kv-label {
     flex: 0 0 auto;
     color: var(--blue__white-mutted-6);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1.4;
 }
 
@@ -1056,23 +1037,23 @@ onMounted(() => {
 
 .activity-changes-table {
     min-width: 0;
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .activity-pagination {
     flex-shrink: 0;
-    padding: 8px 12px;
+    padding: 8px var(--padding-12);
     box-shadow: inset 0 1px 0 var(--blue__white-mutted-2);
 }
 
-@media all and (min-width: 1041px) {
+@media (min-width: 1041px) {
     .activity-table-header {
         padding: 8px 10px;
         font-size: 10.5px;
     }
 
     .activity-row-main {
-        padding: 6px 10px;
+        padding: var(--padding-6) 10px;
     }
 
     .time-main {
@@ -1080,7 +1061,7 @@ onMounted(() => {
     }
 
     .channel-badge {
-        font-size: 10px;
+        font-size: var(--font-size-10);
     }
 
     .actor-name {
@@ -1088,14 +1069,14 @@ onMounted(() => {
     }
 
     .actor-role {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .activity-cell-action :deep(.app-badge),
     .activity-cell-result :deep(.app-badge) {
         min-height: 24px;
         padding: 3px 10px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .action-raw {
@@ -1112,24 +1093,16 @@ onMounted(() => {
 
     .subject-tag {
         padding: 4px 9px;
-        font-size: 11px;
-    }
-
-    .activity-details-btn {
-        height: 34px !important;
-        min-height: 34px !important;
-        padding: 0 12px !important;
-        font-size: 10.5px !important;
-        gap: 6px;
+        font-size: var(--font-size-11);
     }
 
     .activity-date-label {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .activity-date-pill {
         min-height: 32px;
-        padding: 0 12px;
+        padding: 0 var(--padding-12);
         font-size: 10.5px;
     }
 
@@ -1139,35 +1112,27 @@ onMounted(() => {
 
     .activity-filter-select :deep(.app-select-trigger),
     .activity-filter-select :deep(.app-select-placeholder) {
-        font-size: 13px !important;
-    }
-
-    .activity-refresh-btn {
-        font-size: 10.5px !important;
+        font-size: var(--font-size-13) !important;
     }
 
     .detail-section-title {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .detail-kv-list {
-        font-size: 12px;
-    }
-
-    .detail-json-pre {
-        font-size: 11px;
+        font-size: var(--font-size-12);
     }
 
     .activity-state {
-        font-size: 13px;
+        font-size: var(--font-size-13);
     }
 
     .activity-state strong {
-        font-size: 15px;
+        font-size: var(--font-size-15);
     }
 }
 
-@media all and (max-width: 1280px) {
+@media (max-width: 1240px) {
     .activity-table-header,
     .activity-row-main {
         grid-template-columns: 92px 150px 150px minmax(160px, 1fr) 118px 84px 88px;
@@ -1175,14 +1140,14 @@ onMounted(() => {
     }
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .activity-log-view {
         gap: 8px;
     }
 
     .activity-toolbar {
         padding: 10px;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .activity-search {
@@ -1202,7 +1167,7 @@ onMounted(() => {
 
     .activity-panel {
         padding: 8px 8px 0;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .activity-table-header {
@@ -1210,25 +1175,18 @@ onMounted(() => {
     }
 
     .activity-panel__scroll {
-        padding: 0 2px 6px;
+        padding: 0 2px var(--padding-6);
     }
 
     .activity-row {
         padding: 10px 8px;
-        margin: 0;
-        border-radius: 0 !important;
-        box-shadow: inset 0 -1px 0 var(--blue__white-mutted-2);
-    }
-
-    .activity-row:last-child {
-        box-shadow: none;
     }
 
     .activity-row-main {
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        gap: 6px;
+        gap: var(--gap-6);
         padding: 0;
         box-shadow: none;
     }
@@ -1254,7 +1212,7 @@ onMounted(() => {
     }
 
     .activity-row-details {
-        padding: 6px 0 0;
+        padding: var(--padding-6) 0 0;
     }
 
     .details-grid {
@@ -1262,7 +1220,7 @@ onMounted(() => {
     }
 }
 
-@media all and (max-width: 640px) {
+@media (max-width: 768px) {
     .activity-toolbar__row {
         align-items: stretch;
     }

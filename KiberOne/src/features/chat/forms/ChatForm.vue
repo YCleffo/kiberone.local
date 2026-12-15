@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
     cursor: not-allowed;
 }
 
-@media all and (max-width: 860px) {
+@media (max-width: 1040px) {
     .chat-wizard .user-email {
         max-width: 200px;
     }

@@ -57,7 +57,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                         <div class="f faic g6">
                             <AppButton
                                 variant="secondary"
-                                class="p-0 w-44 h-44"
+                                icon-only
                                 hint-u="Проверить ответы"
                                 aria-label="Проверить ответы"
                                 @click="openSubmissions(hw)"
@@ -66,7 +66,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                             </AppButton>
                             <AppButton
                                 variant="danger"
-                                class="f faic fjcc p-0 w-44 h-44"
+                                icon-only
                                 hint-u="Удалить задание"
                                 aria-label="Удалить задание"
                                 @click="confirmDeleteHomework(hw)"
@@ -81,7 +81,8 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                             <h3>Вы пока не выдавали домашних заданий</h3>
                             <AppButton
                                 variant="primary"
-                                class="h-44 px-24 f-s-12"
+                                size="md"
+                                class="f-s-12"
                                 @click="modalStore.openModal('Новое задание', HomeworkForm)"
                             >
                                 Добавить задание
@@ -92,7 +93,8 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                 <AppButton
                     v-if="homeworks.length > 0"
                     variant="primary"
-                    class="homework-add-btn h-44 px-24 f-s-12"
+                    size="md"
+                    class="homework-add-btn f-s-12"
                     @click="modalStore.openModal('Новое задание', HomeworkForm)"
                 >
                     + Добавить задание
@@ -120,12 +122,12 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     padding: 24px 16px;
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .homework-empty h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
     line-height: 1.3;
     color: var(--blue__white);
@@ -135,14 +137,9 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
 .homework-add-btn {
     align-self: flex-end;
     min-width: 200px;
-    min-height: 44px !important;
-    height: 44px !important;
-    padding: 0 20px !important;
-    font-size: 11px !important;
-    border-radius: 999px !important;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .homework-tutor-page {
         gap: 8px;
     }
@@ -154,7 +151,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     .homework-empty {
         min-height: 180px;
         padding: 18px 12px;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .homework-empty h3 {
@@ -165,9 +162,6 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
         align-self: stretch;
         width: 100%;
         min-width: 0;
-        min-height: 40px !important;
-        height: 40px !important;
-        font-size: 10.5px !important;
     }
 }
 </style>

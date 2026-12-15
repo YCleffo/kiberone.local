@@ -169,7 +169,7 @@ watch(
     text-align: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
     .parent-page-head--homework {
         align-items: stretch;
         flex-direction: column;

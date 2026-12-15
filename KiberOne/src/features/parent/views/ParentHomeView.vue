@@ -80,8 +80,10 @@ onMounted(async () => {
                         <AppBadge
                             v-if="parentStore.selectedChild?.id === child.id"
                             variant="success"
+                            size="lg"
+                            pill
                             dot
-                            class="parent-child-badge f faic g6"
+                            class="parent-child-badge"
                         >
                             <template #dot>
                                 <span class="parent-pulse-dot" />
@@ -89,7 +91,7 @@ onMounted(async () => {
                             Активен
                         </AppBadge>
 
-                        <div class="parent-child-card__header f faic g12">
+                        <div class="parent-child-card__header f faic g12 min-w-0">
                             <div class="parent-avatar-box f faic fjcc">
                                 <AppAvatar
                                     :src="child.avatar"
@@ -100,26 +102,31 @@ onMounted(async () => {
                                     class="parent-child-avatar"
                                 />
                             </div>
-                            <div class="parent-child-info f fdc g4">
+                            <div class="parent-child-info f fdc g4 min-w-0">
                                 <h3 class="parent-child-name">
                                     {{ child.first_name }} {{ child.last_name }}
                                 </h3>
-                                <AppBadge variant="secondary" class="parent-relation-badge">
+                                <AppBadge
+                                    variant="secondary"
+                                    size="sm"
+                                    pill
+                                    class="parent-relation-badge"
+                                >
                                     {{ child.relation || 'Ребенок' }}
                                 </AppBadge>
                             </div>
                         </div>
 
                         <div class="parent-child-card__body f fdc g12">
-                            <div class="parent-info-row f fjcsb faic g12">
+                            <div class="parent-info-row f fjcsb faic g12 min-w-0">
                                 <span class="parent-info-label">Группа:</span>
-                                <span class="parent-info-value">{{
+                                <span class="parent-info-value min-w-0">{{
                                     child.group?.name || '—'
                                 }}</span>
                             </div>
-                            <div class="parent-info-row f fjcsb faic g12">
+                            <div class="parent-info-row f fjcsb faic g12 min-w-0">
                                 <span class="parent-info-label">Кибероны:</span>
-                                <span class="parent-info-value parent-cyberons-value">
+                                <span class="parent-info-value parent-cyberons-value min-w-0">
                                     {{ child.balance !== undefined ? child.balance : 0 }}
                                 </span>
                             </div>
@@ -128,6 +135,8 @@ onMounted(async () => {
                         <div class="parent-child-card__actions">
                             <AppButton
                                 v-if="parentStore.selectedChild?.id !== child.id"
+                                variant="primary"
+                                block
                                 @click="parentStore.setSelectedChild(child)"
                                 class="parent-select-btn"
                             >
@@ -136,14 +145,16 @@ onMounted(async () => {
                             <div v-else class="parent-active-actions f fdc g12">
                                 <AppButton
                                     to="/progress"
-                                    class="parent-action-btn parent-action-btn--progress f faic fjcc g12"
+                                    variant="primary"
+                                    class="parent-action-btn parent-action-btn--progress g12"
                                 >
                                     <AppIcon name="module" />
                                     <span>Успеваемость</span>
                                 </AppButton>
                                 <AppButton
                                     to="/homework-parent"
-                                    class="parent-action-btn parent-action-btn--homework f faic fjcc g12"
+                                    variant="primary"
+                                    class="parent-action-btn parent-action-btn--homework g12"
                                 >
                                     <AppIcon name="homework" />
                                     <span>Домашние задания</span>
@@ -157,22 +168,6 @@ onMounted(async () => {
     </div>
 </template>
 <style scoped>
-.student-item {
-    padding: var(--padding-12);
-    background: var(--bg, var(--surface-primary));
-    border-radius: 8px;
-    box-shadow: 0 0 2px 0 var(--main-color);
-    transition: all var(--motion-duration-standard);
-}
-
-.student-item:hover {
-    background: var(--bg-hover, var(--surface-hover));
-}
-
-.student-item.active {
-    background: var(--main-color-mutted-1);
-}
-
 .parent-scope {
     --parent-surface: var(--white__gray);
     --parent-surface-soft: var(--white-mutted-1);
@@ -193,7 +188,7 @@ onMounted(async () => {
     max-width: 720px;
     margin: 0;
     color: var(--parent-text-muted);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     line-height: 1.35;
 }
 
@@ -212,7 +207,7 @@ onMounted(async () => {
 .parent-spinner {
     width: 40px;
     height: 40px;
-    border-radius: var(--border-radius-50, 50%);
+    border-radius: var(--border-radius-50);
     box-shadow:
         inset 0 4px 0 var(--parent-on-accent),
         0 0 0 4px var(--parent-surface-soft) inset;
@@ -235,7 +230,7 @@ onMounted(async () => {
     min-height: 220px;
     padding: var(--padding-24);
     margin-top: 30px;
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--border-radius-20);
     text-align: center;
 }
 
@@ -285,20 +280,12 @@ onMounted(async () => {
     position: absolute;
     top: 20px;
     right: 20px;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20, 20px);
-    background: var(--main-color-mutted-1);
-    color: var(--parent-danger);
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 .parent-pulse-dot {
     width: 6px;
     height: 6px;
-    border-radius: var(--border-radius-50, 50%);
+    border-radius: var(--border-radius-50);
     background-color: var(--parent-danger);
     animation: parent-pulse var(--motion-duration-linger) var(--motion-ease-in-out) infinite;
 }
@@ -316,7 +303,6 @@ onMounted(async () => {
 }
 
 .parent-child-card__header {
-    min-width: 0;
     margin-bottom: 20px;
     padding-right: 96px;
 }
@@ -326,7 +312,7 @@ onMounted(async () => {
     height: 64px;
     flex: 0 0 64px;
     overflow: hidden;
-    border-radius: var(--border-radius-50, 50%);
+    border-radius: var(--border-radius-50);
     background-color: var(--parent-surface-muted);
     box-shadow: 0 0 0 2px var(--parent-surface-soft) inset;
 }
@@ -337,27 +323,16 @@ onMounted(async () => {
     object-fit: cover;
 }
 
-.parent-child-info {
-    min-width: 0;
-}
-
 .parent-child-name {
     margin: 0;
     color: var(--parent-text);
-    font-size: 20px;
+    font-size: var(--font-size-20);
     font-weight: 700;
     line-height: 1.15;
 }
 
 .parent-relation-badge {
     align-self: flex-start;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20, 20px);
-    background: var(--surface-raised);
-    color: var(--parent-text);
-    box-shadow: 0 2px 6px var(--black-mutted-1);
-    font-size: 12px;
-    font-weight: 600;
 }
 
 .parent-child-card__body {
@@ -365,20 +340,15 @@ onMounted(async () => {
     margin-bottom: 20px;
 }
 
-.parent-info-row {
-    min-width: 0;
-}
-
 .parent-info-label {
     color: var(--parent-text-muted);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 500;
 }
 
 .parent-info-value {
-    min-width: 0;
     color: var(--parent-text);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 600;
     text-align: right;
 }
@@ -389,121 +359,6 @@ onMounted(async () => {
 
 .parent-child-card__actions {
     margin-top: auto;
-}
-
-.parent-select-btn {
-    text-decoration: none;
-    width: 100%;
-    min-height: 48px;
-    border-radius: var(--border-radius-30);
-    background: var(--parent-accent);
-    color: var(--parent-on-accent);
-}
-
-.parent-action-btn {
-    text-decoration: none;
-    min-height: 48px;
-    border-radius: var(--border-radius-30);
-    background: var(--parent-accent);
-    color: var(--parent-on-accent);
-}
-
-.parent-back-btn {
-    text-decoration: none;
-    min-height: 48px;
-    padding: 0 var(--padding-24);
-    border-radius: var(--border-radius-30);
-    background: var(--parent-surface);
-    color: var(--parent-text);
-    box-shadow: 0 0 0 1px var(--parent-surface-soft) inset;
-    font-weight: 600;
-    transition: background var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.parent-back-btn:hover {
-    background: var(--parent-surface-soft);
-}
-
-.parent-icon-rotate-90 {
-    transform: rotate(90deg);
-}
-
-.parent-homework-wrap {
-    min-width: 0;
-}
-
-.parent-hw-card {
-    color: var(--parent-text);
-}
-
-.parent-status-badge {
-    flex: 0 0 auto;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.parent-status-badge.badge-secondary {
-    background: var(--parent-surface-muted);
-    color: var(--parent-text);
-}
-
-.parent-status-badge.badge-warning {
-    background: var(--main-color-mutted-2);
-    color: var(--parent-text);
-}
-
-.parent-status-badge.badge-success {
-    background: var(--parent-accent);
-    color: var(--parent-on-accent);
-}
-
-.parent-status-badge.badge-danger {
-    background: var(--parent-danger);
-    color: var(--parent-on-accent);
-}
-
-.parent-hw-divider {
-    width: 100%;
-}
-
-.parent-submission-feedback {
-    border-radius: var(--border-radius-12, 12px);
-    background: var(--main-color-mutted-1);
-    color: var(--parent-text);
-    font-size: 14px;
-    box-shadow: inset 4px 0 0 var(--parent-accent);
-}
-
-.parent-submission-content {
-    border-radius: var(--border-radius-12, 12px);
-    background: var(--parent-surface-soft);
-    color: var(--parent-text);
-    font-size: 14px;
-}
-
-.parent-solution-text {
-    color: var(--parent-text);
-    word-break: break-word;
-}
-
-.parent-empty-inline {
-    color: var(--parent-text-muted);
-    font-size: 16px;
-    text-align: center;
-}
-
-@media (max-width: 900px) {
-    .parent-page-head--homework {
-        align-items: stretch;
-        flex-direction: column;
-        gap: var(--gap-12);
-    }
-
-    .parent-back-btn {
-        width: 100%;
-    }
 }
 
 @media (max-width: 768px) {

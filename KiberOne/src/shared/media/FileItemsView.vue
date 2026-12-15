@@ -100,7 +100,7 @@ watch(
         >
             <span
                 v-if="selectable"
-                class="file-item-select relative"
+                class="file-item-select relative f-sh"
                 @click.stop="emit('toggle-select', file)"
             >
                 <AppIcon name="checkbox-frame" size="22" />
@@ -132,7 +132,7 @@ watch(
                 </span>
             </span>
 
-            <span class="file-item-info">
+            <span class="file-item-info min-w-0">
                 <span v-if="editingId === file.id" class="file-item-edit f faic g4" @click.stop>
                     <input
                         :id="`file-item-name-${file.id}`"
@@ -154,18 +154,23 @@ watch(
                         file.extension ? `.${file.extension}` : ''
                     }}</span>
                 </span>
-                <span v-else class="file-item-name" :title="file.name">{{ file.name }}</span>
+                <span v-else class="file-item-name text-truncate" :title="file.name">{{
+                    file.name
+                }}</span>
                 <span class="file-item-meta">
                     {{ file.extension ? file.extension.toUpperCase() : 'FILE' }}
                     <template v-if="file.size"> · {{ getSizeLabel(file) }}</template>
                 </span>
             </span>
 
-            <span v-if="showActions" class="file-item-actions f faic g6" @click.stop>
+            <span v-if="showActions" class="file-item-actions f faic g6 f-sh" @click.stop>
                 <AppButton
                     v-if="retryable && file.status === 'error'"
                     type="button"
-                    class="file-item-action-btn f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn"
                     aria-label="Повторить"
                     title="Повторить"
                     @click="emit('retry', file)"
@@ -175,7 +180,10 @@ watch(
                 <AppButton
                     v-if="previewable && file.url"
                     type="button"
-                    class="file-item-action-btn f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn"
                     aria-label="Открыть"
                     title="Открыть"
                     @click="emit('open', file)"
@@ -185,7 +193,10 @@ watch(
                 <AppButton
                     v-if="downloadable && file.url"
                     type="button"
-                    class="file-item-action-btn f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn"
                     aria-label="Скачать"
                     title="Скачать"
                     @click="emit('download', file)"
@@ -195,7 +206,10 @@ watch(
                 <AppButton
                     v-if="imageEditable && file.isImage && file.status !== 'error'"
                     type="button"
-                    class="file-item-action-btn f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn"
                     aria-label="Редактировать изображение"
                     title="Редактировать изображение"
                     @click="emit('edit-image', file)"
@@ -205,7 +219,10 @@ watch(
                 <AppButton
                     v-if="editable"
                     type="button"
-                    class="file-item-action-btn f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn"
                     aria-label="Переименовать"
                     title="Переименовать"
                     @click="emit('start-edit', file)"
@@ -215,7 +232,10 @@ watch(
                 <AppButton
                     v-if="deletable"
                     type="button"
-                    class="file-item-action-btn is-danger f faic fjcc"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    class="file-item-action-btn is-danger"
                     aria-label="Удалить"
                     title="Удалить"
                     @click="emit('remove', file)"
@@ -256,7 +276,6 @@ watch(
     text-align: left;
     cursor: pointer;
     transition:
-        border-color var(--motion-duration-quick) var(--motion-ease-standard),
         box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
         transform var(--motion-duration-quick) var(--motion-ease-standard);
@@ -305,7 +324,6 @@ watch(
     width: 22px;
     height: 22px;
     color: var(--blue__white);
-    flex-shrink: 0;
 }
 
 .file-item-check-active {
@@ -363,12 +381,11 @@ watch(
     z-index: 1;
     background: var(--black-mutted-6);
     color: var(--white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
 }
 
 .file-item-info {
-    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--gap-6);
@@ -376,18 +393,15 @@ watch(
 
 .file-item-name {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: var(--text-primary);
     font-weight: 700;
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .file-item-meta,
 .file-item-ext {
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .file-item-edit {
@@ -403,32 +417,6 @@ watch(
     font-weight: 700;
     outline: none;
     box-shadow: inset 0 -1px 0 var(--main-color);
-}
-
-.file-item-actions {
-    flex-shrink: 0;
-}
-
-.file-item-action-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--surface-raised);
-    color: var(--blue__white);
-    cursor: pointer;
-    transition:
-        border-color var(--motion-duration-quick) var(--motion-ease-standard),
-        color var(--motion-duration-quick) var(--motion-ease-standard),
-        background-color var(--motion-duration-quick) var(--motion-ease-standard);
-    box-shadow: inset 0 0 0 1px var(--black-mutted-1);
-}
-
-.file-item-action-btn:hover,
-.file-item-action-btn:focus-visible {
-    background: var(--main-color-mutted-1);
-    color: var(--interactive-color);
-    outline: none;
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4);
 }
 
 .file-item-action-btn.is-danger:hover,
@@ -452,7 +440,7 @@ watch(
     min-height: 120px;
     border-radius: 8px;
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     box-shadow: inset 0 0 0 1px var(--black-mutted-2);
 }
 
@@ -495,7 +483,6 @@ watch(
 
 .file-items-view--attached .file-item-action-btn {
     border-radius: var(--border-radius-50);
-    background: var(--transparent);
     color: var(--white-mutted);
 }
 
@@ -505,7 +492,7 @@ watch(
     color: var(--white);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
     .file-item-card {
         grid-template-columns: auto 44px minmax(0, 1fr);
     }

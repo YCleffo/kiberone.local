@@ -1686,6 +1686,47 @@ onMounted(() => {
                             isMounted &&
                             isFloatingActionsReady &&
                             !isAttendanceLoading &&
+                            selectedGroupId &&
+                            selectedDate &&
+                            filteredStudents.length > 0
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
+                            :class="{
+                                'floating-action-btn--success':
+                                    attendanceSelection.isAllSelected.value
+                            }"
+                            :aria-label="
+                                attendanceSelection.isAllSelected.value
+                                    ? 'Снять выделение'
+                                    : 'Выбрать всех'
+                            "
+                            :hint-u="
+                                attendanceSelection.isAllSelected.value
+                                    ? 'Снять выделение'
+                                    : 'Выбрать всех'
+                            "
+                            @click="toggleAllAttendanceStudents"
+                        >
+                            <AppIcon
+                                :name="
+                                    attendanceSelection.isAllSelected.value
+                                        ? 'reset-icon'
+                                        : 'check-double'
+                                "
+                                size="24"
+                                color="var(--white)"
+                            />
+                        </AppButton>
+                    </teleport>
+
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
                             selectedAttendanceCount > 0
                         "
                         :to="floatingActionsTarget"
@@ -1909,22 +1950,6 @@ onMounted(() => {
     justify-content: center;
 }
 
-.full__screen__on {
-    padding: var(--padding-24);
-}
-
-.full__screen__on.btn {
-    height: 55px !important;
-}
-
-.full__screen__on .dropdown__button {
-    height: 55px !important;
-}
-
-.full__screen__on .dropdown__menu {
-    top: 55px !important;
-}
-
 .mobile__group__dropdown .dropdown__open {
     border-radius: var(--border-radius-30) !important;
     box-shadow: none !important;
@@ -1939,6 +1964,7 @@ onMounted(() => {
     margin-left: auto;
     flex-shrink: 0;
     text-align: right;
+    color: var(--interactive-color);
 }
 
 .attendance-quick-actions {
@@ -1958,7 +1984,7 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: bold;
     cursor: pointer;
     transition: all var(--motion-duration-standard) var(--motion-ease-standard);
@@ -1986,59 +2012,6 @@ onMounted(() => {
     color: var(--white) !important;
 }
 
-.mobile-selected-info-bar {
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
-    border-radius: var(--border-radius-30);
-    padding: 0 var(--padding-12) !important;
-    margin: 0 !important;
-    width: auto !important;
-    gap: var(--gap-12) !important;
-    flex-shrink: 0 !important;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-material),
-        box-shadow var(--app-transition-speed) var(--motion-ease-material),
-        border-radius var(--app-transition-speed) var(--motion-ease-material),
-        opacity var(--app-transition-speed) var(--motion-ease-material),
-        transform var(--app-transition-speed) var(--motion-ease-material);
-}
-
-.mobile-selected-info-bar > .f {
-    min-width: 0;
-}
-
-.info-group-badge {
-    background-color: var(--main-color-mutted-1);
-    color: var(--interactive-color) !important;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-12);
-    font-size: 14px;
-    font-weight: 600;
-    max-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.info-date-badge {
-    color: var(--blue__white) !important;
-    font-size: 14px;
-    font-weight: 600;
-    max-width: 170px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.btn-edit-dropdowns {
-    background: var(--transparent);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--padding-6);
-}
-
 .module-control-card {
     background-color: var(--surface-primary);
     border-radius: var(--border-radius-30);
@@ -2061,7 +2034,7 @@ onMounted(() => {
 .section-label {
     color: var(--blue__white) !important;
     font-weight: 600;
-    font-size: 16px;
+    font-size: var(--font-size-16);
     white-space: nowrap;
 }
 
@@ -2080,7 +2053,7 @@ onMounted(() => {
     justify-content: space-between;
     background-color: var(--surface-primary);
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
     box-shadow: 0 0 0 2px var(--blue__white) inset;
     cursor: pointer;
@@ -2100,7 +2073,7 @@ onMounted(() => {
     height: 44px;
     padding: 0 var(--padding-12);
     color: var(--blue__white) !important;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     background-color: var(--surface-raised);
     transition: all var(--motion-duration-standard) var(--motion-ease-standard);
     border-radius: var(--border-radius-30);
@@ -2125,7 +2098,7 @@ onMounted(() => {
 }
 
 .lesson-count-badge {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color) !important;
     padding: var(--padding-6) var(--padding-6);
@@ -2140,22 +2113,6 @@ onMounted(() => {
     gap: var(--gap-12);
     flex-grow: 1;
     width: 100%;
-}
-
-.count-input-wrapper {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-6);
-}
-
-.lessons-label {
-    color: var(--blue__white) !important;
-    font-size: 14px;
-    white-space: nowrap;
-}
-
-.lessons-count-input {
-    width: 70px;
 }
 
 .form-actions {
@@ -2173,49 +2130,6 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: var(--gap-6);
-}
-
-.lesson-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--border-radius-50);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--blue__white);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
-    background-color: var(--surface-primary);
-    cursor: pointer;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.lesson-btn:hover:not(:disabled) {
-    background-color: var(--interactive-color);
-    color: var(--white) !important;
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.lesson-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.lesson-input {
-    width: 60px;
-    height: 32px;
-    border-radius: 16px;
-    background: var(--surface-primary);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
-    font-size: 14px;
-}
-
-.total-lessons-label {
-    color: var(--blue__white) !important;
-    font-size: 14px;
-    white-space: nowrap;
 }
 
 .absolute-module-control {
@@ -2262,7 +2176,7 @@ onMounted(() => {
 
 .student-card-section {
     box-shadow: 0 0 0 1px var(--main-color);
-    border-radius: 16px;
+    border-radius: var(--border-radius-16);
     overflow: hidden;
     padding: 0 var(--padding-6);
 }
@@ -2288,13 +2202,13 @@ onMounted(() => {
 
 .student-card-label {
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     flex-shrink: 0;
 }
 
 .student-card-value {
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     text-align: right;
     word-break: break-word;
 }
@@ -2322,63 +2236,21 @@ onMounted(() => {
     font-weight: 600;
 }
 
-.student-btn-info {
-    height: 46px;
-    width: 100%;
-    border-radius: var(--border-radius-30) !important;
-    font-size: 14px;
-    font-weight: 600;
-    background-color: var(--surface-raised) !important;
-    color: var(--interactive-color) !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    letter-spacing: 0.5px;
-    transition:
-        background-color var(--motion-duration-standard),
-        color var(--motion-duration-standard);
-    flex-shrink: 0;
-    box-shadow: inset 0 0 0 1.5px var(--main-color) !important;
-}
-
-.student-btn-info:hover {
-    background-color: var(--interactive-color) !important;
-    color: var(--white) !important;
-}
-
-.student-btn-edit {
-    height: 46px;
-    border-radius: var(--border-radius-30) !important;
-    font-size: 14px;
-    font-weight: 600;
-    background-color: var(--interactive-color) !important;
-    color: var(--white) !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.student-btn-edit:hover {
-    opacity: 0.85;
-}
-
+.student-btn-info,
+.student-btn-edit,
 .student-btn-delete {
     height: 46px;
-    border-radius: var(--border-radius-30) !important;
-    font-size: 14px;
-    font-weight: 600;
-    background-color: var(--red) !important;
-    color: var(--white) !important;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+    letter-spacing: 0.5px !important;
+    text-transform: none !important;
     transition: opacity var(--motion-duration-standard);
 }
 
+.student-btn-info {
+    flex-shrink: 0;
+}
+
+.student-btn-info:hover,
+.student-btn-edit:hover,
 .student-btn-delete:hover {
     opacity: 0.85;
 }
@@ -2388,7 +2260,7 @@ onMounted(() => {
     width: 100%;
     order: 2;
     color: var(--blue__white);
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 600;
 }
 
@@ -2422,7 +2294,7 @@ onMounted(() => {
     align-items: center;
     justify-items: stretch;
     column-gap: var(--gap-12);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: 600;
     overflow: hidden;
 }
@@ -2498,7 +2370,7 @@ onMounted(() => {
 
 .attendance-top-dropdown__meta {
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     white-space: nowrap;
 }
 
@@ -2532,7 +2404,7 @@ onMounted(() => {
 .attendance-floating-popover__head {
     min-height: 32px;
     color: var(--white);
-    font-size: 17px;
+    font-size: var(--font-size-17);
     font-weight: 700;
 }
 
@@ -2579,7 +2451,7 @@ onMounted(() => {
 
 .attendance-floating-group-option span:last-child {
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     opacity: 0.86;
     white-space: nowrap;
 }
@@ -2593,7 +2465,7 @@ onMounted(() => {
 .attendance-selected-date {
     margin-bottom: 8px;
     color: var(--white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
 }
 
@@ -2608,28 +2480,15 @@ onMounted(() => {
     width: 100%;
 }
 
-.calendar-panel-nav {
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--border-radius-100);
-    background: var(--surface-raised);
-    cursor: pointer;
-}
-
 .floating-action-btn.active:not(.module-opener-btn) {
     background: var(--red) !important;
 }
 
-.attendance__page,
-.attendance-page-header {
+.attendance__page {
     --attendance-main-color: var(--interactive-color);
 }
 
-:root[data-theme='dark'] .attendance__page,
-:root[data-theme='dark'] .attendance-page-header {
+:root[data-theme='dark'] .attendance__page {
     --attendance-main-color: color-mix(in srgb, var(--main-color) 16%, var(--interactive-color));
 }
 
@@ -2844,13 +2703,13 @@ onMounted(() => {
     overflow: hidden;
     padding: 0 0 var(--padding-6);
     color: var(--attendance-main-color);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     text-overflow: ellipsis;
 }
 
 .attendance-selection-check {
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     line-height: 1;
     width: 30px;
     height: 30px;
@@ -2896,12 +2755,8 @@ onMounted(() => {
 
 .attendance__modile .mobile-field-label {
     color: var(--interactive-color) !important;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
-}
-
-.attendance__modile .record {
-    color: var(--interactive-color);
 }
 
 .attendance__page .table__grid__row .table__grid__cell:nth-child(2) {
@@ -2923,12 +2778,6 @@ onMounted(() => {
 
 .width__auto {
     width: auto;
-}
-
-hr {
-    outline: none;
-    height: 0.2px;
-    background-color: var(--surface-raised);
 }
 
 .btn.selected {
@@ -2978,13 +2827,13 @@ hr {
     color: var(--interactive-color);
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .scrollbar {
         border-radius: var(--border-radius-30);
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .attendance-top-selection__row {
         flex-direction: column;
         gap: var(--gap-6);
@@ -3025,7 +2874,7 @@ hr {
     border-radius: var(--control-radius);
     background-color: var(--surface-control);
     color: var(--attendance-main-color);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     cursor: pointer;
 }
@@ -3061,13 +2910,6 @@ hr {
 
 .attendance__modile {
     max-height: 100% !important;
-}
-
-@media all and (max-width: 1440px) {
-    .module-opener-container {
-        left: 68px;
-        bottom: 24px;
-    }
 }
 
 @media (max-width: 1040px) {
@@ -3110,13 +2952,6 @@ hr {
 
     .table__grid {
         display: none;
-    }
-
-    .attendance__modile .dropdown__menu__cont {
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
-        color: var(--blue__white);
-        padding: var(--padding-6);
     }
 
     .attendance__modile .dropdown__menu__iteam {
@@ -3162,7 +2997,7 @@ hr {
         border-radius: var(--border-radius-30);
         color: var(--blue__white);
         box-shadow: 0 0 0 2px var(--main-color) inset;
-        font-size: 15px;
+        font-size: var(--font-size-15);
         padding: var(--padding-12);
         transition: all var(--app-transition-speed);
     }
@@ -3192,11 +3027,6 @@ hr {
         max-width: none;
     }
 
-    .module-opener-container {
-        bottom: 90px !important;
-        left: 22px !important;
-    }
-
     .module-control-card {
         flex-direction: column !important;
         align-items: stretch !important;
@@ -3215,14 +3045,6 @@ hr {
     .new-module-form {
         flex-direction: column !important;
         align-items: stretch !important;
-    }
-
-    .count-input-wrapper {
-        justify-content: space-between !important;
-    }
-
-    .lessons-count-input {
-        width: 100px !important;
     }
 
     .form-actions {

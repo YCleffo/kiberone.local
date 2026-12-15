@@ -1,0 +1,173 @@
+<?php
+
+namespace backend\services\typing;
+
+use app\models\StudentTypingResult;
+use app\models\Users;
+use Yii;
+
+class StudentTypingResultService
+{
+    private const ALLOWED_MODES = ['time', 'words', 'quote', 'zen', 'keys', 'python', 'js', 'custom'];
+    private const ALLOWED_LANGUAGES = ['en', 'ru'];
+
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    public function save(Users $student, array $payload): array
+    {
+        $wpm = $this->clampFloat($payload['wpm'] ?? 0, 0, 400);
+        $rawWpm = $this->clampFloat($payload['raw_wpm'] ?? $payload['rawWpm'] ?? $wpm, 0, 500);
+        $accuracy = $this->clampFloat($payload['accuracy'] ?? 0, 0, 100);
+        $consistency = $this->clampFloat($payload['consistency'] ?? 0, 0, 100);
+        $errors = max(0, (int)($payload['errors'] ?? 0));
+        $corrections = max(0, (int)($payload['corrections'] ?? 0));
+        $elapsedMs = max(0, (int)($payload['elapsed_ms'] ?? $payload['elapsedMs'] ?? 0));
+        $chars = max(0, (int)($payload['chars'] ?? $payload['totalTypedChars'] ?? 0));
+        $words = max(0, (int)($payload['words'] ?? 0));
+
+        if ($wpm <= 0 && $chars <= 0) {
+            return ['success' => false, 'message' => 'Пустой результат печати.'];
+        }
+
+        $mode = (string)($payload['mode'] ?? $payload['submode'] ?? 'time');
+        if (!in_array($mode, self::ALLOWED_MODES, true)) {
+            $mode = 'time';
+        }
+        $language = (string)($payload['language'] ?? 'en');
+        if (!in_array($language, self::ALLOWED_LANGUAGES, true)) {
+            $language = 'en';
+        }
+
+        $samples = $payload['wpm_samples'] ?? $payload['wpmSamples'] ?? [];
+        if (!is_array($samples)) {
+            $samples = [];
+        }
+        $samples = array_slice(array_values($samples), -300);
+
+        $timezone = new \DateTimeZone(Yii::$app->timeZone ?: 'Asia/Yekaterinburg');
+        $now = new \DateTimeImmutable('now', $timezone);
+
+        $model = new StudentTypingResult();
+        $model->student_id = (int)$student->id;
+        $model->practice_date = $now->format('Y-m-d');
+        $model->wpm = $wpm;
+        $model->raw_wpm = $rawWpm;
+        $model->accuracy = $accuracy;
+        $model->consistency = $consistency;
+        $model->errors = $errors;
+        $model->corrections = $corrections;
+        $model->elapsed_ms = $elapsedMs;
+        $model->mode = $mode;
+        $model->language = $language;
+        $model->words = $words;
+        $model->chars = $chars;
+        $model->wpm_samples = json_encode($samples, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $model->created_at = $now->format('Y-m-d H:i:s');
+
+        if (!$model->save(false)) {
+            return ['success' => false, 'message' => 'Не удалось сохранить результат.'];
+        }
+
+        return [
+            'success' => true,
+            'record' => $this->serialize($model),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function history(Users $student, int $limit = 60): array
+    {
+        $limit = max(1, min(200, $limit));
+        $rows = StudentTypingResult::find()
+            ->where(['student_id' => (int)$student->id])
+            ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
+            ->limit($limit)
+            ->all();
+
+        $records = array_map(fn (StudentTypingResult $row): array => $this->serialize($row), $rows);
+        $chartRows = array_reverse($records);
+
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone(Yii::$app->timeZone ?: 'Asia/Yekaterinburg')))->format('Y-m-d');
+        $todayRecords = array_values(array_filter($records, static fn (array $row): bool => $row['date'] === $today));
+        $bestWpm = $records === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['wpm'], $records));
+        $bestAccuracy = $records === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['accuracy'], $records));
+
+        $byDate = [];
+        foreach ($chartRows as $row) {
+            $date = $row['date'];
+            if (!isset($byDate[$date])) {
+                $byDate[$date] = ['date' => $date, 'wpm' => 0.0, 'accuracy' => 0.0, 'sessions' => 0];
+            }
+            $byDate[$date]['wpm'] = max($byDate[$date]['wpm'], (float)$row['wpm']);
+            $byDate[$date]['accuracy'] = max($byDate[$date]['accuracy'], (float)$row['accuracy']);
+            $byDate[$date]['sessions'] += 1;
+        }
+
+        return [
+            'success' => true,
+            'records' => $records,
+            'chart' => array_values($byDate),
+            'today' => $today,
+            'today_count' => count($todayRecords),
+            'today_best_wpm' => $todayRecords === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['wpm'], $todayRecords)),
+            'best_wpm' => $bestWpm,
+            'best_accuracy' => $bestAccuracy,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function clear(Users $student): array
+    {
+        $deleted = StudentTypingResult::deleteAll(['student_id' => (int)$student->id]);
+
+        return [
+            'success' => true,
+            'deleted' => (int)$deleted,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serialize(StudentTypingResult $row): array
+    {
+        $samples = [];
+        if (is_string($row->wpm_samples) && $row->wpm_samples !== '') {
+            $decoded = json_decode($row->wpm_samples, true);
+            if (is_array($decoded)) {
+                $samples = $decoded;
+            }
+        }
+
+        return [
+            'id' => (int)$row->id,
+            'date' => (string)$row->practice_date,
+            'created_at' => (string)$row->created_at,
+            'wpm' => (float)$row->wpm,
+            'raw_wpm' => (float)$row->raw_wpm,
+            'accuracy' => (float)$row->accuracy,
+            'consistency' => (float)$row->consistency,
+            'errors' => (int)$row->errors,
+            'corrections' => (int)$row->corrections,
+            'elapsed_ms' => (int)$row->elapsed_ms,
+            'mode' => (string)$row->mode,
+            'language' => (string)$row->language,
+            'words' => (int)$row->words,
+            'chars' => (int)$row->chars,
+            'wpm_samples' => $samples,
+        ];
+    }
+
+    private function clampFloat(mixed $value, float $min, float $max): float
+    {
+        $number = is_numeric($value) ? (float)$value : 0.0;
+
+        return max($min, min($max, round($number, 2)));
+    }
+}

@@ -1312,7 +1312,7 @@ onBeforeUnmount(() => {
     z-index: 2147483300;
 }
 
-@media all and (max-width: 900px) {
+@media (max-width: 1040px) {
     .chat-video-player {
         width: 96vw;
         height: 82dvh;

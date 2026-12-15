@@ -520,9 +520,9 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $this->assertStringContainsString("'day' => \$group['day'] ?? \$group->day ?? null", $serializer);
         $this->assertStringContainsString("'time' => \$group['time'] ?? \$group->time ?? null", $serializer);
         $this->assertStringContainsString('api.patch(apiConfig.updateGroup(id), groupData)', $frontendStore);
-        $this->assertStringContainsString('class="group-row-card"', $frontendPage);
-        $this->assertStringContainsString('openEditGroupForm(group)', $frontendPage);
-        $this->assertStringContainsString('removeGroup(group)', $frontendPage);
+        $this->assertStringContainsString('class="group-picker-item', $frontendPage);
+        $this->assertStringContainsString('openEditGroupForm(selectedGroup)', $frontendPage);
+        $this->assertStringContainsString('removeGroup(selectedGroup)', $frontendPage);
     }
 
     public function testMeProfileControllersForceActorId(): void

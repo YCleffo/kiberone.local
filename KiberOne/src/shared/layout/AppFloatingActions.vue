@@ -94,35 +94,74 @@ const handleFloatingTooltipOut = (event) => {
 }
 
 const showScrollTop = ref(false)
+const SCROLLABLE_SELECTOR =
+    '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll, .scrollbar'
+let lastScrolledContainer = null
+let scrollFrame = null
+let pendingScrollTarget = null
 
-const checkScroll = (e) => {
+const getScrolledContainer = (target) => {
+    if (!(target instanceof Element)) return null
+    if (target === document.documentElement || target === document.body) return null
+    return target.closest(SCROLLABLE_SELECTOR)
+}
+
+const updateScrollState = (scrollTarget) => {
     let scrolled = window.scrollY > 300
-    if (!scrolled && e && e.target && e.target.scrollTop > 300) {
-        if (e.target instanceof Element && !e.target.closest('.dropdown__menu, .app-dropdown')) {
-            scrolled = true
-        }
-    }
+    let activeContainer = null
 
     if (!scrolled) {
-        const containers = document.querySelectorAll(
-            '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll'
-        )
-        for (let el of containers) {
-            if (el.scrollTop > 300) {
+        const candidates = []
+        const targetContainer = getScrolledContainer(scrollTarget)
+        if (targetContainer) candidates.push(targetContainer)
+        if (lastScrolledContainer?.isConnected) candidates.push(lastScrolledContainer)
+        if (scrollTarget === undefined) {
+            for (const element of document.querySelectorAll(SCROLLABLE_SELECTOR)) {
+                candidates.push(element)
+            }
+        }
+        for (const element of candidates) {
+            if (element.scrollTop > 300 && !element.closest('.dropdown__menu, .app-dropdown')) {
                 scrolled = true
+                activeContainer = element
                 break
             }
         }
     }
+
+    lastScrolledContainer = scrolled ? activeContainer : null
     showScrollTop.value = scrolled
+}
+
+const checkScroll = (event) => {
+    pendingScrollTarget = event?.target ?? null
+    if (scrollFrame !== null) return
+    if (typeof requestAnimationFrame !== 'function') {
+        updateScrollState(pendingScrollTarget ?? undefined)
+        return
+    }
+    scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = null
+        const target = pendingScrollTarget
+        pendingScrollTarget = null
+        updateScrollState(target ?? undefined)
+    })
 }
 
 const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
-    const containers = document.querySelectorAll(
-        '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll'
-    )
-    containers.forEach((el) => {
+    const targets = new Set()
+    if (lastScrolledContainer?.isConnected && lastScrolledContainer.scrollTop > 0) {
+        targets.add(lastScrolledContainer)
+    }
+    document
+        .querySelectorAll(
+            '.scroll__dropdown, .table__stock, .attendance__page, .max__height__scroll, .settings-tab-content, .settings-master-scroll, .settings-content-wrapper'
+        )
+        .forEach((el) => {
+            if (el.scrollTop > 0) targets.add(el)
+        })
+    targets.forEach((el) => {
         el.scrollTo({ top: 0, behavior: 'smooth' })
     })
 }
@@ -146,11 +185,15 @@ watch(
 
 onMounted(() => {
     window.addEventListener('scroll', checkScroll, true)
-    checkScroll()
+    updateScrollState()
 })
 
 onUnmounted(() => {
     window.removeEventListener('scroll', checkScroll, true)
+    if (scrollFrame !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(scrollFrame)
+        scrollFrame = null
+    }
 })
 </script>
 
@@ -301,11 +344,6 @@ onUnmounted(() => {
     background: var(--red);
 }
 
-.app-floating-actions .floating-action-btn--success:hover,
-.app-floating-actions .floating-action-btn--danger:hover {
-    filter: brightness(0.94);
-}
-
 .app-floating-actions .menu-toggle-btn {
     display: none;
     order: 9999;
@@ -373,20 +411,20 @@ onUnmounted(() => {
     }
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .app-floating-actions {
         bottom: 24px;
         right: 24px;
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .app-floating-actions .menu-toggle-btn {
         display: flex !important;
     }
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .app-floating-actions .fullscreen-btn {
         display: none !important;
     }
@@ -414,6 +452,104 @@ onUnmounted(() => {
     .app-floating-actions .module-opener-floating {
         display: flex;
         flex: 0 0 auto;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1240px) {
+    .app-floating-actions {
+        left: calc(12px + var(--nav-link-mobile-width, 44px));
+    }
+}
+
+.app-floating-actions .floating-bulk-controls {
+    pointer-events: auto;
+    flex-wrap: nowrap;
+    max-width: min(620px, calc(100vw - 160px));
+}
+
+.app-floating-actions .floating-bulk-select {
+    width: 220px;
+    min-width: 180px;
+}
+
+.app-floating-actions .floating-bulk-select .select-header {
+    background: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    color: var(--text-primary);
+    height: 44px;
+    min-height: 44px;
+    padding: 0 16px;
+}
+
+.app-floating-actions .floating-bulk-apply {
+    width: auto !important;
+    min-width: 112px;
+    height: 44px !important;
+    padding: 0 16px !important;
+    border-radius: var(--border-radius-30) !important;
+    pointer-events: auto;
+}
+
+@media (min-width: 1041px) {
+    .app-floating-actions .floating-select-all--mobile {
+        display: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-floating-actions .floating-bulk-controls {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 74px;
+        max-width: none;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        pointer-events: none;
+    }
+
+    .app-floating-actions .floating-bulk-controls > * {
+        pointer-events: auto;
+    }
+
+    .app-floating-actions .floating-bulk-select {
+        flex: 1 1 160px;
+        width: auto;
+        min-width: 0;
+    }
+
+    .app-floating-actions .floating-bulk-select .select-header {
+        height: 40px;
+        min-height: 40px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    .app-floating-actions .floating-bulk-apply {
+        min-width: 0;
+        height: 40px !important;
+        font-size: 13px;
+    }
+}
+
+.app-floating-actions .scroll-top-btn {
+    position: fixed !important;
+    left: 32px !important;
+    right: auto !important;
+    bottom: 32px !important;
+    z-index: 30;
+}
+
+@media (min-width: 769px) and (max-width: 1240px) {
+    .app-floating-actions .scroll-top-btn {
+        left: calc(var(--nav-link-mobile-width, 44px) + 24px) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-floating-actions .scroll-top-btn {
+        left: 16px !important;
+        bottom: 20px !important;
     }
 }
 </style>

@@ -74,7 +74,7 @@ defineProps({
     justify-content: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 10px;

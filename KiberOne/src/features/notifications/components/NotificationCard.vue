@@ -63,7 +63,7 @@ const handleLinkClick = () => {
         @keydown.space.prevent="handleClick"
     >
         <div class="history-item__main f faic g12">
-            <div class="history-item__icon f faic fjcc">
+            <div class="history-item__icon f faic fjcc f-sh">
                 <AppIcon name="notification" size="22" />
             </div>
             <div class="history-item__text f fdc g4">
@@ -71,7 +71,7 @@ const handleLinkClick = () => {
                 <span class="history-item__message">{{ formatNotificationPayload(item) }}</span>
             </div>
         </div>
-        <div class="history-item__meta f fdc faie g4">
+        <div class="history-item__meta f fdc faie g4 f-sh">
             <span class="history-item__time">{{ formatNotificationTime(item.created_at) }}</span>
             <RouterLink
                 v-if="linkTarget"
@@ -85,7 +85,8 @@ const handleLinkClick = () => {
                 v-if="isNotificationUnread(item)"
                 variant="primary"
                 size="sm"
-                class="history-item__badge if-center"
+                pill
+                class="history-item__badge"
             >
                 Новое
             </AppBadge>
@@ -140,7 +141,7 @@ const handleLinkClick = () => {
 }
 
 .notification-type {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     text-transform: uppercase;
     color: var(--blue__white);
@@ -149,14 +150,14 @@ const handleLinkClick = () => {
 }
 
 .notification-text {
-    font-size: 14px;
+    font-size: var(--font-size-14);
     color: var(--blue__white);
     line-height: 1.4;
     margin-bottom: 6px;
 }
 
 .notification-time {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     color: var(--text-secondary);
 }
 
@@ -164,13 +165,13 @@ const handleLinkClick = () => {
     margin-top: var(--padding-6);
     align-self: flex-start;
     color: var(--interactive-color);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
     text-decoration: underline;
 }
 
 .history-item__link {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     color: var(--interactive-color);
     text-decoration: underline;
@@ -186,7 +187,7 @@ const handleLinkClick = () => {
     padding: 10px 12px;
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
     cursor: pointer;
     text-align: left;
@@ -224,10 +225,9 @@ const handleLinkClick = () => {
     width: 36px;
     height: 36px;
     border-radius: var(--border-radius-50);
-    flex-shrink: 0;
     background: var(--main-color-mutted-1);
     color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .history-item.unread .history-item__icon {
@@ -241,7 +241,7 @@ const handleLinkClick = () => {
 }
 
 .history-item__type {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -249,7 +249,7 @@ const handleLinkClick = () => {
 }
 
 .history-item__message {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     line-height: 1.35;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -257,7 +257,6 @@ const handleLinkClick = () => {
 }
 
 .history-item__meta {
-    flex-shrink: 0;
     min-width: 0;
     align-items: flex-end;
     gap: 4px;
@@ -271,24 +270,12 @@ const handleLinkClick = () => {
     white-space: nowrap;
 }
 
-.history-item__badge {
-    height: 20px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--interactive-color);
-    color: var(--white);
-    font-size: 10px;
-    font-weight: 700;
-    align-items: center;
-    justify-content: center;
-}
-
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .history-item {
         padding: 10px 12px;
         gap: 8px;
         align-items: center;
-        border-radius: 24px;
+        border-radius: var(--border-radius-24);
     }
 
     .history-item__main {
@@ -301,7 +288,7 @@ const handleLinkClick = () => {
     }
 
     .history-item__message {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .history-item__meta {

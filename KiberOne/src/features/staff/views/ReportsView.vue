@@ -484,10 +484,10 @@ onMounted(async () => {
 .reports-filters,
 .report-section,
 .reports-state {
-    padding: 16px;
+    padding: var(--padding-16);
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .reports-filters-grid {
@@ -498,7 +498,7 @@ onMounted(async () => {
 
 .reports-filters-grid :deep(.app-input-label),
 .reports-filters-grid :deep(.app-select-label) {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 600;
     color: var(--blue__white);
 }
@@ -510,12 +510,12 @@ onMounted(async () => {
 .reports-filters :deep(.date-only-trigger) {
     height: 44px !important;
     min-height: 44px !important;
-    padding: 0 12px !important;
-    border-radius: 24px !important;
+    padding: 0 var(--padding-12) !important;
+    border-radius: var(--border-radius-24) !important;
     background: var(--surface-control) !important;
     color: var(--blue__white) !important;
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
-    font-size: 13px !important;
+    box-shadow: var(--shadow-outline-surface) !important;
+    font-size: var(--font-size-13) !important;
     font-weight: 500 !important;
     line-height: 1.2;
     gap: 8px;
@@ -543,8 +543,8 @@ onMounted(async () => {
     right: auto;
     top: calc(100% + 6px) !important;
     z-index: 1200;
-    padding: 12px !important;
-    border-radius: 24px !important;
+    padding: var(--padding-12) !important;
+    border-radius: var(--border-radius-24) !important;
     background: var(--interactive-color) !important;
     color: var(--white) !important;
 }
@@ -558,68 +558,30 @@ onMounted(async () => {
     border-radius: var(--border-radius-12);
     background: var(--surface-selected);
     color: var(--status-danger-text);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .report-section-title {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 700;
     color: var(--blue__white);
 }
 
 .report-muted {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--blue__white-mutted-7);
-}
-
-.report-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-}
-
-.report-table {
-    width: 100%;
-    min-width: 520px;
-    border-collapse: collapse;
-    color: var(--blue__white);
-    font-size: 12.5px;
-}
-
-.report-table th,
-.report-table td {
-    padding: 8px 10px;
-    text-align: left;
-    vertical-align: middle;
-}
-
-.report-table th {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--blue__white-mutted-6);
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-}
-
-.report-table td {
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-}
-
-.report-table tbody tr:last-child td {
-    box-shadow: none;
 }
 
 .reports-state {
     min-height: 220px;
-    padding: 16px;
     text-align: center;
 }
 
 .reports-state h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
     color: var(--blue__white);
 }
@@ -630,20 +592,20 @@ onMounted(async () => {
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .reports-page {
-        gap: 12px;
+        gap: var(--gap-12);
     }
 
     .reports-scroll {
-        gap: 12px;
+        gap: var(--gap-12);
     }
 
     .reports-filters,
     .report-section,
     .reports-state {
-        padding: 12px;
-        border-radius: 24px;
+        padding: var(--padding-12);
+        border-radius: var(--border-radius-24);
     }
 
     .reports-filters {
@@ -663,34 +625,34 @@ onMounted(async () => {
 
     .reports-filters-grid :deep(.app-input-label),
     .reports-filters-grid :deep(.app-select-label) {
-        font-size: 10px;
+        font-size: var(--font-size-10);
         margin-bottom: 2px;
     }
 
     .reports-filters-grid :deep(.input) {
         height: 40px;
         min-height: 40px;
-        padding: 0 10px;
-        font-size: 12px;
+        padding: 0 var(--padding-10);
+        font-size: var(--font-size-12);
     }
 
     .reports-filters-grid :deep(.app-select-trigger) {
         height: 40px;
         min-height: 40px;
-        padding: 0 10px;
-        font-size: 12px;
+        padding: 0 var(--padding-10);
+        font-size: var(--font-size-12);
     }
 
     .reports-filters-grid :deep(.app-input-floating-placeholder) {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .reports-filters :deep(.date-only-trigger) {
         height: 40px !important;
         min-height: 40px !important;
-        padding: 0 10px !important;
-        border-radius: 20px !important;
-        font-size: 12px !important;
+        padding: 0 var(--padding-10) !important;
+        border-radius: var(--border-radius-20) !important;
+        font-size: var(--font-size-12) !important;
     }
 
     .reports-filters :deep(.date-only-trigger svg) {
@@ -711,79 +673,16 @@ onMounted(async () => {
 
     .reports-actions .btn {
         flex: 1 1 140px;
-        height: 40px !important;
-        min-height: 40px;
-        padding: 0 10px;
-        font-size: 10.5px;
         white-space: normal;
         line-height: 1.15;
     }
 
     .report-section-title {
-        font-size: 13px;
-    }
-
-    .report-table-wrap {
-        overflow: visible;
-    }
-
-    .report-table {
-        min-width: 0;
-        font-size: 12px;
-    }
-
-    .report-table thead {
-        display: none;
-    }
-
-    .report-table,
-    .report-table tbody,
-    .report-table tr,
-    .report-table td {
-        display: block;
-        width: 100%;
-    }
-
-    .report-table tr {
-        padding: 6px 0;
-        box-shadow: inset 0 -1px 0 var(--divider-color);
-    }
-
-    .report-table tbody tr:last-child {
-        box-shadow: none;
-    }
-
-    .report-table td {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 3px 0;
-        box-shadow: none;
-        text-align: right;
-        overflow-wrap: anywhere;
-    }
-
-    .report-table td::before {
-        content: attr(data-label);
-        flex: 0 0 auto;
-        max-width: 45%;
-        text-align: left;
-        font-size: 9.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: var(--blue__white-mutted-6);
-    }
-
-    .report-table td:first-child {
-        padding-top: 4px;
-        font-weight: 700;
-        color: var(--blue__white);
+        font-size: var(--font-size-13);
     }
 
     .report-muted {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 }
 

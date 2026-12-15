@@ -906,32 +906,10 @@ onMounted(async () => {
     padding-bottom: var(--padding-12);
 }
 
-.tab-link {
-    background: none;
-    padding: var(--padding-12) var(--padding-12);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--blue__white);
-    cursor: pointer;
-    border-radius: 8px;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.tab-link:hover {
-    background: var(--student-chart-accent-soft);
-}
-
-.tab-link.active {
-    background: var(--main-color);
-    color: var(--white);
-}
-
 .charts-tab,
 .records-tab {
     background: var(--surface-primary);
-    border-radius: 16px;
+    border-radius: var(--border-radius-16);
     padding: var(--padding-24);
     text-align: left;
 }
@@ -942,7 +920,7 @@ onMounted(async () => {
 }
 
 .control-label {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     color: var(--blue__white);
     font-weight: 500;
 }
@@ -957,7 +935,7 @@ onMounted(async () => {
     padding: var(--padding-6) var(--padding-12);
     border-radius: 8px;
     text-align: left;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     cursor: pointer;
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -1008,7 +986,7 @@ onMounted(async () => {
     color: var(--white);
     padding: var(--padding-6) var(--padding-12);
     border-radius: 8px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     pointer-events: none;
     z-index: 100;
     transform: translateX(-50%);
@@ -1034,7 +1012,7 @@ onMounted(async () => {
 
 .no-data-msg {
     color: var(--blue__white);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: 500;
 }
 
@@ -1057,7 +1035,7 @@ onMounted(async () => {
 }
 
 .card-title {
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 700;
     color: var(--blue__white);
     margin: 0;
@@ -1065,7 +1043,7 @@ onMounted(async () => {
 }
 
 .metric-row {
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .metric-label {
@@ -1081,49 +1059,6 @@ onMounted(async () => {
     color: var(--student-chart-line);
 }
 
-.table__stock {
-    max-height: 100%;
-    min-height: 0;
-    width: 100%;
-    display: grid;
-}
-
-.table__stock__row {
-    display: grid;
-    grid-template-columns: var(--grid-columns-view, minmax(0, 1fr));
-    min-width: max-content;
-}
-
-.table__stock__row.summary .table__stock__cell {
-    font-weight: 600;
-}
-
-.table__stock__row.summary {
-    position: sticky;
-    background-color: var(--surface-primary);
-    bottom: 0;
-}
-
-.table__stock__row:nth-child(1) .table__stock__cell:nth-last-child(1) span,
-.table__stock__row:nth-child(1) .table__stock__cell:nth-last-child(2) span,
-.table__stock__row:nth-child(1) .table__stock__cell:nth-last-child(3) span,
-.table__stock__row:nth-child(1) .table__stock__cell:nth-child(1) span {
-    display: inline;
-}
-
-.table__stock__row .table__stock__cell:nth-last-child(1) {
-    text-align: center;
-}
-
-.table__stock__row .table__stock__cell:nth-last-child(2) {
-    text-align: center;
-}
-
-@media all and (max-width: 768px) {
-    .table__stock__row .table__stock__cell:nth-child(2) {
-        position: static;
-    }
-}
 .view-history-table {
     display: flex;
     flex-direction: column;

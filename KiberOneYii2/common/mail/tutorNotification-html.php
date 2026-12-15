@@ -10,6 +10,12 @@
 /** @var string|null $buttonText */
 
 $this->title = $title;
+$tutor = $tutor ?? null;
+$student = $student ?? null;
+$group = $group ?? null;
+$buttonUrl = $buttonUrl ?? null;
+$buttonText = $buttonText ?? null;
+
 $details = [];
 
 if (!empty($tutor)) {

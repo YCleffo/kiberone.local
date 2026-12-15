@@ -502,7 +502,7 @@ const handleRegister = async () => {
 .parent-register-icon {
     width: 88px;
     height: 88px;
-    border-radius: var(--border-radius-100, 100px);
+    border-radius: var(--border-radius-100);
     background: var(--parent-surface-soft);
     color: var(--parent-text);
 }
@@ -521,43 +521,9 @@ const handleRegister = async () => {
     min-width: 0;
 }
 
-.parent-field input {
-    width: 100%;
-    min-height: 55px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
-    outline: none;
-    background: var(--surface-raised);
-    color: var(--interactive-color);
-    font: inherit;
-    box-shadow: 0 0 0 2px var(--parent-surface-soft) inset;
-    transition:
-        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
-        background var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.parent-field input:focus {
-    box-shadow: 0 0 0 2px var(--parent-accent) inset;
-}
-
-.parent-password-field input {
-    padding-right: 58px;
-}
-
-.parent-eye-btn {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    width: 42px;
-    height: 42px;
-    border-radius: var(--border-radius-100, 100px);
-    background: var(--parent-surface-soft);
-    transform: translateY(-50%);
-}
-
 .parent-link-section {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--border-radius-20);
     background: var(--parent-surface-soft);
 }
 
@@ -565,12 +531,12 @@ const handleRegister = async () => {
 .parent-captcha-header h3 {
     margin: 0;
     color: var(--parent-text);
-    font-size: 18px;
+    font-size: var(--font-size-18);
 }
 
 .parent-captcha-section {
     padding: var(--padding-12);
-    border-radius: var(--border-radius-20, 20px);
+    border-radius: var(--border-radius-20);
     background: var(--parent-surface-soft);
 }
 
@@ -597,7 +563,7 @@ const handleRegister = async () => {
 
 .parent-search-btn {
     min-width: 112px;
-    min-height: 55px;
+    min-height: var(--control-height-large);
 }
 
 .parent-search-results {
@@ -608,7 +574,7 @@ const handleRegister = async () => {
 
 .parent-student-item {
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-16, 16px);
+    border-radius: var(--border-radius-16);
     background: var(--parent-surface);
     color: var(--parent-text);
     transition:
@@ -625,9 +591,9 @@ const handleRegister = async () => {
 .parent-selected-student {
     color: var(--parent-text-muted);
     padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--border-radius-16, 16px);
+    border-radius: var(--border-radius-16);
     background: var(--parent-surface);
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 @media (max-width: 768px) {
@@ -637,7 +603,7 @@ const handleRegister = async () => {
 
     .parent-register-page .parent-register-card {
         padding: var(--padding-24);
-        border-radius: var(--border-radius-20, 20px);
+        border-radius: var(--border-radius-20);
     }
 }
 </style>

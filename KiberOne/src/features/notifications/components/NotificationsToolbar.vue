@@ -15,7 +15,7 @@ const emit = defineEmits(['mark-all'])
 
 <template>
     <div class="notifications-toolbar f fjcsb faic g12 fw-w">
-        <div class="notifications-summary f faic g6 fw-w">
+        <div class="notifications-summary f faic g6 fw-w min-w-0">
             <div class="summary-chip if faic fjcsb g12">
                 <span>Всего</span>
                 <strong>{{ total }}</strong>
@@ -28,7 +28,8 @@ const emit = defineEmits(['mark-all'])
 
         <AppButton
             variant="primary"
-            class="h-40 px-16 f-s-11 notifications-read-all"
+            size="sm"
+            class="notifications-read-all"
             :disabled="unread === 0"
             @click="emit('mark-all')"
         >
@@ -43,13 +44,7 @@ const emit = defineEmits(['mark-all'])
     padding: 10px 12px;
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
-    align-items: center;
-}
-
-.notifications-summary {
-    min-width: 0;
-    gap: 6px;
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .summary-chip {
@@ -58,21 +53,19 @@ const emit = defineEmits(['mark-all'])
     padding: 0 12px;
     border-radius: 999px;
     background: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
-    align-items: center;
-    justify-content: space-between;
     gap: 10px;
 }
 
 .summary-chip span {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 600;
     opacity: 0.8;
 }
 
 .summary-chip strong {
-    font-size: 16px;
+    font-size: var(--font-size-16);
     line-height: 1;
     font-weight: 700;
 }
@@ -83,18 +76,11 @@ const emit = defineEmits(['mark-all'])
     color: var(--white);
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .notifications-toolbar {
         padding: 8px 10px;
         gap: 8px;
-        border-radius: 24px;
-    }
-
-    .notifications-read-all {
-        height: 36px !important;
-        min-height: 36px;
-        padding: 0 12px;
-        font-size: 10px;
+        border-radius: var(--border-radius-24);
     }
 
     .summary-chip {
@@ -104,11 +90,11 @@ const emit = defineEmits(['mark-all'])
     }
 
     .summary-chip span {
-        font-size: 10px;
+        font-size: var(--font-size-10);
     }
 
     .summary-chip strong {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 }
 </style>

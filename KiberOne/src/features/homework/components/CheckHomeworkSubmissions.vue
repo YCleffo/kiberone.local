@@ -31,13 +31,6 @@ const gradeSub = async (subId, status) => {
     }
 }
 
-const getStatusClass = (status) => {
-    if (status === 'pending') return 'badge-warning'
-    if (status === 'accepted') return 'badge-success'
-    if (status === 'rejected') return 'badge-danger'
-    return 'badge-secondary'
-}
-
 const getStatusVariant = (status) => {
     if (status === 'pending') return 'warning'
     if (status === 'accepted') return 'success'
@@ -71,11 +64,7 @@ const getStatusText = (status) => {
                 <div v-for="sub in submissions" :key="sub.id" class="submission__item f fdc g12">
                     <div class="f fjcsb faic w-100">
                         <strong>{{ sub.student?.first_name }} {{ sub.student?.last_name }}</strong>
-                        <AppBadge
-                            :variant="getStatusVariant(sub.status)"
-                            class="badge"
-                            :class="getStatusClass(sub.status)"
-                        >
+                        <AppBadge :variant="getStatusVariant(sub.status)">
                             {{ getStatusText(sub.status) }}
                         </AppBadge>
                     </div>
@@ -140,53 +129,4 @@ const getStatusText = (status) => {
     text-align: left;
 }
 
-.submission__download-link {
-    color: var(--blue__white);
-    font-weight: 500;
-}
-
-.submission__comment-input {
-    width: 100%;
-    background-color: var(--surface-raised);
-    box-shadow: 0 0 0 2px var(--blue__white-mutted-2) inset;
-    outline: none;
-    color: var(--blue__white);
-    border-radius: var(--border-radius-10);
-    padding: var(--padding-12);
-    resize: vertical;
-    font-size: 15px;
-    transition: box-shadow var(--app-transition-speed);
-}
-
-.submission__comment-input:focus {
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
-}
-
-.badge {
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    display: inline-block;
-}
-
-.badge-secondary {
-    background: var(--surface-neutral-disabled);
-    color: var(--text-secondary);
-}
-
-.badge-warning {
-    background: var(--accent-orange);
-    color: var(--text-on-accent);
-}
-
-.badge-success {
-    background: var(--status-success-bright);
-    color: var(--text-on-accent);
-}
-
-.badge-danger {
-    background: var(--status-danger-bright);
-    color: var(--text-on-accent);
-}
 </style>

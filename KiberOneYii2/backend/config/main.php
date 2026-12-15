@@ -199,6 +199,9 @@ $config = [
 
                 'POST api/v1/students/me/update' => 'api/v1/student/profile/update',
                 'POST api/v1/students/me/attendance' => 'api/v1/student/profile/attendance',
+                'GET api/v1/students/me/typing-results' => 'api/v1/student/typing-results/index',
+                'POST api/v1/students/me/typing-results' => 'api/v1/student/typing-results/save',
+                'DELETE api/v1/students/me/typing-results' => 'api/v1/student/typing-results/clear',
                 'POST api/v1/students/me/avatar' => 'api/v1/student/profile/avatar',
                 'POST api/v1/students/me/password' => 'api/v1/student/profile/password',
                 'POST api/v1/students/me/email-confirmation' => 'api/v1/auth/request-email-change',

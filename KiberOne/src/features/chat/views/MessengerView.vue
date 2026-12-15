@@ -93,7 +93,7 @@ watch(() => [route.params.chatId, chatStore.chats], syncChatFromRoute)
     background: var(--surface-primary);
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .messenger-layout {
         height: auto;
         max-height: 100%;
@@ -102,7 +102,7 @@ watch(() => [route.params.chatId, chatStore.chats], syncChatFromRoute)
     }
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .chat__view.open.has-current-chat {
         grid-template-columns: minmax(0, 1fr);
     }

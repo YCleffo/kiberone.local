@@ -35,7 +35,13 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
     >
         <div class="header-title f fjcsb faic">
             <h4>Уведомления</h4>
-            <AppButton v-if="unreadCount > 0" class="mark-all-btn" @click="emit('mark-all')">
+            <AppButton
+                v-if="unreadCount > 0"
+                variant="ghost"
+                size="sm"
+                class="mark-all-btn"
+                @click="emit('mark-all')"
+            >
                 Прочитать все
             </AppButton>
         </div>
@@ -58,7 +64,8 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
         <div v-if="notifications.length > 0" class="notifications-footer">
             <AppButton
                 variant="primary"
-                class="notifications-view-all w-100"
+                block
+                class="notifications-view-all"
                 @click="emit('view-all')"
             >
                 Смотреть всё
@@ -90,23 +97,6 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 .header-title {
     padding: var(--padding-12) var(--padding-24);
     background: var(--transparent__gray);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.mark-all-btn {
-    background: var(--transparent);
-    color: var(--blue__white);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.mark-all-btn:hover {
-    opacity: 0.8;
 }
 
 .notifications-list {
@@ -119,11 +109,8 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
     padding: var(--padding-24) var(--padding-24);
     text-align: center;
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .notifications-empty svg {
@@ -133,12 +120,5 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 .notifications-footer {
     padding: var(--padding-12);
     background: var(--transparent__gray);
-}
-
-.notifications-view-all {
-    height: 42px;
-    border-radius: var(--border-radius-30);
-    font-size: 13px;
-    font-weight: 700;
 }
 </style>

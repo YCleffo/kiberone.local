@@ -37,6 +37,7 @@ const ChatProfileView = () => import('@/features/chat/views/ChatProfileView.vue'
 const SearchView = () => import('@/app/search/SearchView.vue')
 const StaffProfileView = () => import('@/features/profile/views/StaffProfileView.vue')
 const LegalDocumentsView = () => import('@/features/legal/views/LegalDocumentsView.vue')
+const TypingTrainerView = () => import('@/features/typing/TypingTrainerView.vue')
 // const VibrationTestView = () => import('@/features/settings/views/VibrationTestView.vue')
 
 import { hasUnsavedChanges, confirmDiscardUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
@@ -146,6 +147,13 @@ const routes = [
         component: ProgressView,
         beforeEnter: authGuard,
         meta: { title: 'Успеваемость', shellHeader: false }
+    },
+    {
+        path: '/typing',
+        name: 'typing',
+        component: TypingTrainerView,
+        beforeEnter: authGuard,
+        meta: { title: 'Тренажёр печати', shellHeader: false }
     },
     {
         path: '/',

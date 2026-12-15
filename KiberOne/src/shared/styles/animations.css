@@ -526,7 +526,7 @@
     opacity: 0;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 768px) {
     .slide-in-overlay-enter-active,
     .slide-in-overlay-leave-active {
         transition:

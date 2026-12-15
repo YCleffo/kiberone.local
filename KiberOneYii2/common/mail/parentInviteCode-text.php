@@ -7,6 +7,10 @@
 /** @var string|null $buttonUrl */
 
 $details = [];
+$student = $student ?? null;
+$group = $group ?? null;
+$buttonUrl = $buttonUrl ?? null;
+
 
 if (!empty($student)) {
     $details[] = ['label' => 'Ученик', 'value' => $student];

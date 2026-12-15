@@ -165,7 +165,7 @@ const shouldHideChatPreviewControls = computed(
     () => isChatVisualPreview.value && !previewControlsVisible.value
 )
 const previewControlIconColor = computed(() =>
-    isChatPreview.value ? '#fff' : 'var(--blue__white)'
+    isChatPreview.value ? 'var(--white)' : 'var(--blue__white)'
 )
 
 const handleDownloadPreviewNode = () => {
@@ -266,7 +266,7 @@ const closeRightMenu = () => {
 }
 
 const mediaQuery = window.matchMedia('(max-width: 768px)')
-const customCursorMediaQuery = window.matchMedia('(min-width: 1041px) and (pointer: fine)')
+const customCursorMediaQuery = window.matchMedia('(any-pointer: fine)')
 const isCustomCursorAllowed = ref(customCursorMediaQuery.matches)
 
 const handleCustomCursorMediaChange = (e) => {
@@ -1099,7 +1099,7 @@ onMounted(async () => {
     border-radius: var(--border-radius-30);
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .modal {
         padding: var(--padding-12);
     }
@@ -1127,7 +1127,7 @@ onMounted(async () => {
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .modal {
         padding: var(--padding-6);
     }
@@ -1143,6 +1143,12 @@ onMounted(async () => {
         right: 12px;
         width: auto;
     }
+}
+
+.modal-content.profile-modal {
+    width: min(920px, 100%);
+    max-width: 920px;
+    max-height: min(820px, 100%);
 }
 
 .preview-modal {
@@ -1590,7 +1596,7 @@ onMounted(async () => {
     display: block;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .preview-modal--chat-visual .preview-modal-header {
         padding: var(--padding-12) var(--padding-12);
     }

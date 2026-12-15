@@ -12,6 +12,7 @@ import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirecto
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import AppNavigation from '@/shared/layout/AppNavigation.vue'
+import NavRoundet from '@/shared/ui/system/NavRoundet.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
@@ -266,17 +267,6 @@ const toggleDropdown = () => {
     if (isOpen.value) return
     isOpen.value = true
     isOpenTwo.value = false
-}
-
-const openTopMenu = () => {
-    modalStore.toggleSetting('isMobileHeadMenuOpen')
-    if (modalStore.isMobileHeadMenuOpen && !isOpen.value && !isOpenTwo.value) {
-        isOpen.value = true
-    }
-    modalStore.closeSetting('isMenuOpenRight')
-    modalStore.closeSetting('isMenuOpenLeft')
-    modalStore.closeSetting('isDatepickerOpen')
-    modalStore.closeSetting('iscloseDatepicker')
 }
 
 const mediaQuery = window.matchMedia('(max-width: 768px)')
@@ -769,6 +759,7 @@ onUnmounted(() => {
                                 />
                             </Transition>
                         </div>
+                        <NavRoundet variant="left-box" class="nav__roundet--left-box" />
                     </div>
                 </template>
 
@@ -783,6 +774,7 @@ onUnmounted(() => {
                     >
                         <span class="logo"> {{ isParent ? 'KiberParent' : 'KiberStudent' }} </span>
                         <AppIcon v-if="hasSettings" name="settings" size="20" />
+                        <NavRoundet variant="left-box" class="nav__roundet--left-box" />
                     </div>
                 </template>
 
@@ -855,6 +847,7 @@ onUnmounted(() => {
                         <div class="pointer">
                             <AppIcon name="arrow-down" />
                         </div>
+                        <NavRoundet variant="right-box" class="nav__roundet--right-box" />
                     </div>
                 </div>
             </nav>
@@ -882,6 +875,7 @@ onUnmounted(() => {
                         <template #default>
                             <main
                                 v-if="usesShellHeader"
+                                @click="isMenuOpenRight && closeRightMenu()"
                                 :class="[
                                     'main app-page-shell f fdc g24',
                                     { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
@@ -909,6 +903,7 @@ onUnmounted(() => {
                             <component
                                 v-else
                                 :is="Component"
+                                @click="isMenuOpenRight && closeRightMenu()"
                                 :class="[
                                     'main',
                                     { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
@@ -1009,6 +1004,33 @@ onUnmounted(() => {
                             Модули
                             <AppIcon name="module" />
                         </AppButton>
+                        <AppButton
+                            to="/chat"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
+                            Чаты
+                            <AppIcon name="chat" />
+                        </AppButton>
+                        <AppButton
+                            to="/homework-tutor"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
+                            Домашние задания
+                            <AppIcon name="homework" />
+                        </AppButton>
+                        <AppButton
+                            to="/typing"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
+                            Тренажёр печати
+                            <AppIcon name="keyboard" />
+                        </AppButton>
 
                         <AppButton
                             to="/settings"
@@ -1018,6 +1040,16 @@ onUnmounted(() => {
                         >
                             Настройки
                             <AppIcon name="settings" />
+                        </AppButton>
+                        <AppButton
+                            v-if="isStaffAdmin"
+                            to="/administration"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
+                            Администрирование
+                            <AppIcon name="admin-panel" />
                         </AppButton>
                         <AppButton
                             v-if="isStaffAdmin"
@@ -1173,7 +1205,7 @@ onUnmounted(() => {
     background: var(--transparent);
 }
 
-.nav__right__box.open::after {
+.nav__right__box.open .nav__roundet--right-box {
     opacity: 0;
     transform: translateX(50px);
 }
@@ -1182,7 +1214,7 @@ onUnmounted(() => {
     transform: rotate(-180deg);
 }
 
-.nav__left__box.open__left::after {
+.nav__left__box.open__left .nav__roundet--left-box {
     opacity: 0;
     transform: translateX(-50px);
 }
@@ -1206,6 +1238,7 @@ onUnmounted(() => {
 
 .main.open {
     border-radius: var(--border-up-right-bottom-radius-30);
+    transition: border-radius var(--app-transition-speed) var(--motion-ease-standard);
 }
 
 .left__menu {
@@ -1243,6 +1276,7 @@ onUnmounted(() => {
     width: 292px;
     display: flex;
     flex-shrink: 0;
+    overflow-y: auto;
     pointer-events: auto;
 }
 
@@ -1300,7 +1334,7 @@ onUnmounted(() => {
     display: none;
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     body {
         padding: var(--padding-12);
     }
@@ -1345,7 +1379,7 @@ onUnmounted(() => {
     }
 }
 
-@media all and (max-width: 1122px) {
+@media (max-width: 1240px) {
     .nav__links {
         display: none;
     }
@@ -1373,7 +1407,7 @@ onUnmounted(() => {
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .nav__mobile,
     .right__menu,
     .left__menu,
@@ -1529,44 +1563,6 @@ onUnmounted(() => {
         white-space: nowrap;
     }
 
-    .mobile__btn__head::after {
-        pointer-events: none;
-        top: 0;
-        right: -52px;
-        display: block;
-        position: absolute;
-        content: '';
-        width: 84px;
-        height: 54px;
-        background-color: var(--surface-primary);
-        -webkit-mask-image: var(--nav-roundet-left-box);
-        mask-image: var(--nav-roundet-left-box);
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-size: 100% 100%;
-        mask-size: 100% 100%;
-        transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
-    }
-
-    .mobile__btn__head::before {
-        pointer-events: none;
-        top: 0;
-        left: -52px;
-        display: block;
-        position: absolute;
-        content: '';
-        width: 84px;
-        height: 54px;
-        background-color: var(--surface-primary);
-        -webkit-mask-image: var(--nav-roundet-right-box);
-        mask-image: var(--nav-roundet-right-box);
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-size: 100% 100%;
-        mask-size: 100% 100%;
-        transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
-    }
-
     .mobile__btn__head a {
         color: var(--blue__white);
         font-weight: 300;
@@ -1627,7 +1623,7 @@ onUnmounted(() => {
     }
 }
 
-@media all and (max-width: 420px) {
+@media (max-width: 420px) {
     .mobile__btn__head {
         width: auto;
         margin-inline: 6px;
@@ -1635,14 +1631,6 @@ onUnmounted(() => {
 
     .main {
         border-radius: var(--border-bottom-radius-30);
-    }
-
-    .mobile__btn__head::after {
-        display: none;
-    }
-
-    .mobile__btn__head::before {
-        display: none;
     }
 }
 

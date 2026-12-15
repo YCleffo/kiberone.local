@@ -1,6 +1,0 @@
-<svg style="--svg-color-white:#FFFFFF;--svg-color-black:#000000;--svg-color-main:#2260FF;--svg-color-dark:#0C0507;--svg-color-dark-surface:#32344C;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M33 16.485V7.00501C33 5.20501 31.53 3.87001 29.745 4.02001H29.655C26.505 4.29001 21.72 5.89501 19.05 7.57501L18.795 7.74001C18.36 8.01001 17.64 8.01001 17.205 7.74001L16.83 7.51501C14.16 5.85001 9.39 4.26001 6.24 4.00501C4.455 3.85501 3 5.20501 3 6.99001V25.11C3 26.55 4.17 27.9 5.61 28.08L6.045 28.14C9.3 28.575 14.325 30.225 17.205 31.8L17.265 31.83C17.67 32.055 18.315 32.055 18.705 31.83C21.585 30.24 26.625 28.575 29.895 28.14L30.39 28.08C31.83 27.9 33 26.55 33 25.11V22.53" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M18 8.23499V30.735" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M11.625 12.735H8.25" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M12.75 17.235H8.25" stroke="var(--svg-color-main)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

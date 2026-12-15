@@ -40,7 +40,10 @@
         <div class="search-result-quick-actions f faic g6">
             <AppButton
                 v-if="hasChatAction"
-                class="quick-action-btn pointer f faic fjcc"
+                variant="ghost"
+                size="sm"
+                icon-only
+                class="quick-action-btn"
                 title="Написать в чат"
                 aria-label="Написать в чат"
                 @click.stop="handleQuickAction('chat')"
@@ -49,7 +52,10 @@
             </AppButton>
             <AppButton
                 v-if="item.phone"
-                class="quick-action-btn pointer f faic fjcc"
+                variant="ghost"
+                size="sm"
+                icon-only
+                class="quick-action-btn"
                 title="Позвонить"
                 aria-label="Позвонить"
                 @click.stop="handleQuickAction('call')"
@@ -58,10 +64,21 @@
             </AppButton>
         </div>
 
-        <AppBadge v-if="variant === 'spotlight'" class="search-result-type-badge">
+        <AppBadge
+            v-if="variant === 'spotlight'"
+            variant="primary"
+            size="lg"
+            pill
+            class="search-result-type-badge"
+        >
             {{ item.roleLabel || typeLabel }}
         </AppBadge>
-        <AppIcon v-else name="back-arrow" size="20" class="icon-border-line search-result-arrow" />
+        <AppIcon
+            v-else
+            name="back-arrow"
+            size="20"
+            class="icon-border-line search-result-arrow rotate-180"
+        />
     </div>
 </template>
 
@@ -128,7 +145,7 @@ const handleQuickAction = (action) => {
 
 .search-result-item--spotlight {
     padding: var(--padding-12) var(--padding-12);
-    border-radius: 12px;
+    border-radius: var(--border-radius-12);
 }
 
 .search-result-item:hover,
@@ -137,13 +154,13 @@ const handleQuickAction = (action) => {
 }
 
 .search-result-title {
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: 500;
     color: var(--blue__white);
 }
 
 .search-result-subtitle {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     color: var(--text__gray);
 }
 
@@ -160,32 +177,13 @@ const handleQuickAction = (action) => {
     visibility: visible;
 }
 
-.quick-action-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: var(--bg-body);
-    color: var(--interactive-color);
-    transition:
-        background var(--motion-duration-standard),
-        color var(--motion-duration-standard);
-}
-
-.quick-action-btn:hover {
-    background: var(--main-color);
-    color: var(--white);
-}
-
 .search-result-avatar-box {
     width: 40px;
     height: 40px;
     min-width: 40px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-50);
     overflow: hidden;
     background: var(--bg-body);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     position: relative;
 }
 
@@ -208,29 +206,16 @@ const handleQuickAction = (action) => {
     right: 0;
     width: 10px;
     height: 10px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-50);
     background-color: var(--interactive-color);
     box-shadow: inset 0 0 0 2px var(--bg-body);
 }
 
 .search-result-role-label {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--text__gray);
     font-weight: normal;
     margin-left: 8px;
-}
-
-.search-result-arrow {
-    transform: rotate(180deg);
-}
-
-.search-result-type-badge {
-    font-size: 12px;
-    background-color: var(--interactive-color);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: 12px;
-    white-space: nowrap;
 }
 
 .search-result-item .text-gray {

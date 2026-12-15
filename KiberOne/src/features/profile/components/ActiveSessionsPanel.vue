@@ -181,13 +181,13 @@ onMounted(loadSessions)
                     <AppIcon name="refresh" color="var(--white)" />
                 </AppButton>
                 <AppButton
-                    variant="primary"
-                    class="session-bulk-btn f faic fjcc g6 pointer"
+                    variant="danger"
+                    icon="logout"
+                    icon-position="right"
                     :disabled="!hasOtherSessions || isRevokingOthers"
                     @click="confirmRevokeOtherSessions"
                 >
-                    <span>{{ isRevokingOthers ? 'Завершаем...' : 'Завершить остальные' }}</span>
-                    <AppIcon name="logout" color="var(--white)" />
+                    {{ isRevokingOthers ? 'Завершаем...' : 'Завершить остальные' }}
                 </AppButton>
             </div>
         </div>
@@ -216,7 +216,9 @@ onMounted(loadSessions)
                     <div class="session-main f1 f fdc g6">
                         <div class="session-title f faic g6">
                             <strong>{{ deviceTitle(currentSession) }}</strong>
-                            <AppBadge variant="primary" class="session-badge">Текущая</AppBadge>
+                            <AppBadge variant="danger" size="sm" pill class="session-badge"
+                                >Текущая</AppBadge
+                            >
                         </div>
                         <div class="session-meta f fw g12">
                             <span>{{ deviceCaption(currentSession) }}</span>
@@ -255,15 +257,15 @@ onMounted(loadSessions)
                     </div>
 
                     <AppButton
-                        class="session-kill-btn f faic fjcc pointer"
+                        variant="danger"
+                        size="sm"
+                        icon="logout"
+                        icon-position="right"
                         :disabled="busySessionId === session.id"
                         title="Завершить сессию"
                         @click="confirmRevokeSession(session)"
                     >
-                        <span>{{
-                            busySessionId === session.id ? 'Завершаем...' : 'Завершить'
-                        }}</span>
-                        <AppIcon name="logout" color="var(--white)" />
+                        {{ busySessionId === session.id ? 'Завершаем...' : 'Завершить' }}
                     </AppButton>
                 </article>
             </div>
@@ -293,8 +295,13 @@ onMounted(loadSessions)
 
 .active-sessions-heading h4 {
     color: var(--blue__white);
-    font-size: 20px;
+    font-size: var(--font-size-20);
     font-weight: 700;
+}
+
+.active-sessions-heading span {
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-11);
 }
 
 .active-sessions-actions {
@@ -302,27 +309,11 @@ onMounted(loadSessions)
 }
 
 .session-icon-btn {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
+    width: var(--control-height-small);
+    height: var(--control-height-small);
+    flex: 0 0 var(--control-height-small);
     border-radius: var(--border-radius-100);
     background: var(--main-color);
-}
-
-.session-bulk-btn {
-    min-height: 40px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--red);
-    color: var(--white);
-    white-space: nowrap;
-}
-
-.session-icon-btn:disabled,
-.session-kill-btn:disabled,
-.session-bulk-btn:disabled {
-    cursor: default;
-    opacity: 0.45;
 }
 
 .sessions-empty {
@@ -342,7 +333,7 @@ onMounted(loadSessions)
 
 .session-section-title {
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
 }
 
@@ -393,31 +384,15 @@ onMounted(loadSessions)
 
 .session-badge {
     flex: 0 0 auto;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--red);
-    color: var(--white);
-    font-size: 10px;
 }
 
 .session-meta {
     color: var(--blue__white-mutted-7);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     line-height: 1.4;
 }
 
-.session-kill-btn {
-    min-height: 36px;
-    flex: 0 0 auto;
-    padding: 0 var(--padding-12);
-    gap: var(--gap-6);
-    border-radius: var(--border-radius-20);
-    background: var(--red);
-    color: var(--white);
-    font-size: 10px;
-}
-
-@media (max-width: 700px) {
+@media (max-width: 768px) {
     .active-sessions-header,
     .active-sessions-actions,
     .session-row {
@@ -426,9 +401,7 @@ onMounted(loadSessions)
     }
 
     .active-sessions-actions,
-    .session-icon-btn,
-    .session-kill-btn,
-    .session-bulk-btn {
+    .session-icon-btn {
         width: 100%;
     }
 

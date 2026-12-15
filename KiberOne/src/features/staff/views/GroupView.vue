@@ -3,6 +3,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
+import AppCard from '@/shared/ui/display/AppCard.vue'
 import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
@@ -43,10 +44,11 @@ const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 
 const initialQueryGroupId = Number(route.query.group)
+const isGroupPickerOpen = ref(false)
 const groupSearchQuery = ref('')
-const studentSearchQuery = ref('')
 const groupSortKey = ref('')
 const groupSortDirection = ref('asc')
+const studentSearchQuery = ref('')
 const studentSortKey = ref('')
 const studentSortDirection = ref('asc')
 const sortCollator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
@@ -119,7 +121,7 @@ const filteredGroups = computed(() => {
             case 'time':
                 return group.time || ''
             case 'students':
-                return Number(studentDirectoryStore.groupStudentCounts[group.id] || 0)
+                return groupStudentCount(group)
             case 'modules':
                 return Number(group.module_count ?? 0)
             default:
@@ -135,12 +137,40 @@ const filteredGroups = computed(() => {
     )
 })
 
-const selectedGroup = computed(() => {
-    return (
+const selectedGroup = computed(
+    () =>
         groupsStore.groups.find((group) => Number(group.id) === Number(selectedGroupId.value)) ||
         null
-    )
+)
+
+const selectedGroupMeta = computed(() => {
+    const group = selectedGroup.value
+    if (!group) return ''
+    const name = String(group.name || '')
+    const day = String(group.day || '')
+    const time = String(group.time || '')
+    const schedule = [day, time].filter(Boolean).join(' · ')
+    const count = selectedGroupStudents.value.length
+    const countLabel = `${count} учеников`
+    if (schedule && !name.includes(day) && !name.includes(time)) {
+        return `${schedule} · ${countLabel}`
+    }
+    return countLabel
 })
+
+function groupStudentCount(group) {
+    return Number(group.student_count ?? studentDirectoryStore.groupStudentCounts?.[group.id] ?? 0)
+}
+
+const selectGroupFromPicker = (group) => {
+    isGroupPickerOpen.value = false
+    selectGroup(group)
+}
+
+const openAddGroupFromPicker = () => {
+    isGroupPickerOpen.value = false
+    openAddGroupForm()
+}
 
 const selectedGroupStudents = computed(() => {
     if (!selectedGroup.value) return []
@@ -257,7 +287,6 @@ const {
     shouldShowBulkGroupPicker,
     canApplyBulkAction,
     resetBulkControls,
-    clearSelectedStudents,
     applyBulkAction
 } = useStudentBulkActions({
     selection: studentSelection,
@@ -428,26 +457,91 @@ onMounted(async () => {
         class="group groups-page"
         :class="{ full__screen: modalStore.isFullScreen === true }"
     >
-        <Teleport
-            v-if="isFloatingActionsReady && canManageGroups && !selectedGroupId"
-            :to="floatingActionsTarget"
-        >
-            <AppButton
-                class="floating-action-btn add-group-btn"
-                @click="openAddGroupForm"
-                aria-label="Добавить группу"
-                hint-u="Добавить группу"
-            >
-                <AppIcon name="user-add" size="24" color="var(--white)" />
-            </AppButton>
+        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <div class="group-picker-floating relative" :class="{ open: isGroupPickerOpen }">
+                <AppButton
+                    class="floating-action-btn group-picker-btn f faic fjcc pointer"
+                    :class="{ 'floating-action-btn--success': isGroupPickerOpen }"
+                    aria-label="Выбрать группу"
+                    hint-u="Выбрать группу"
+                    @click="isGroupPickerOpen = !isGroupPickerOpen"
+                >
+                    <AppIcon name="group" size="24" color="var(--white)" />
+                </AppButton>
+                <div v-if="isGroupPickerOpen" class="group-picker-dropdown f fdc g6 scrollbar">
+                    <div class="group-picker-dropdown__head f faic fjcsb g8">
+                        <strong>Группы</strong>
+                        <AppButton
+                            v-if="canManageGroups"
+                            variant="primary"
+                            size="sm"
+                            icon="user-add"
+                            icon-only
+                            class="group-picker-add"
+                            aria-label="Добавить группу"
+                            title="Добавить группу"
+                            @click="openAddGroupFromPicker"
+                        />
+                    </div>
+                    <button
+                        v-for="group in sortedGroups"
+                        :key="group.id"
+                        type="button"
+                        class="group-picker-item f faic fjcsb g8"
+                        :class="{ active: Number(selectedGroupId) === Number(group.id) }"
+                        @click="selectGroupFromPicker(group)"
+                    >
+                        <span class="group-picker-item-main f fdc g2 min-w-0">
+                            <strong class="text-truncate">{{ group.name }}</strong>
+                            <small class="text-truncate"
+                                >{{ groupStudentCount(group) }} учеников</small
+                            >
+                        </span>
+                        <AppIcon
+                            v-if="Number(selectedGroupId) === Number(group.id)"
+                            name="check"
+                            size="18"
+                            color="var(--interactive-color)"
+                        />
+                    </button>
+                    <span v-if="!sortedGroups.length" class="group-picker-empty"
+                        >Групп пока нет</span
+                    >
+                </div>
+            </div>
         </Teleport>
 
         <Teleport
             v-if="isFloatingActionsReady && selectedGroupId && paginatedStudents.length > 0"
             :to="floatingActionsTarget"
         >
+            <div v-if="selectedStudentCount > 0" class="floating-bulk-controls f faic g6">
+                <AppActionSelect
+                    v-model="bulkAction"
+                    :options="bulkActionOptions"
+                    user-id="group-bulk-action"
+                    label="Сначала выберите действие"
+                    class="floating-bulk-select"
+                />
+                <AppActionSelect
+                    v-if="shouldShowBulkGroupPicker"
+                    v-model="bulkTargetGroupId"
+                    :options="bulkGroupOptions"
+                    user-id="group-bulk-group"
+                    label="Выберите группу"
+                    class="floating-bulk-select"
+                />
+                <AppButton
+                    variant="primary"
+                    class="floating-bulk-apply h-44 px-16"
+                    :disabled="!canApplyBulkAction"
+                    @click="applyBulkAction"
+                >
+                    Применить
+                </AppButton>
+            </div>
             <AppButton
-                class="floating-action-btn d__none__up__1040 f faic fjcc pointer"
+                class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
                 :class="{
                     'floating-action-btn--success':
                         selectedStudentCount > 0 && studentSelection.isAllSelected.value
@@ -597,35 +691,30 @@ onMounted(async () => {
                             <span class="group-row-meta f faic g12">
                                 <span>{{ group.day || '-' }}</span>
                                 <span>{{ group.time || '-' }}</span>
-                                <span>{{
-                                    studentDirectoryStore.groupStudentCounts[group.id] || 0
-                                }}</span>
+                                <span>{{ groupStudentCount(group) }}</span>
                                 <span>{{ group.module_count ?? 0 }}</span>
                             </span>
                             <span class="group-row-actions f faic fjcc g6">
                                 <AppButton
-                                    class="action-btn open-btn f faic fjcc"
-                                    title="Открыть"
-                                    @click.stop="selectGroup(group)"
-                                >
-                                    <AppIcon name="eye" size="18" color="var(--white)" />
-                                </AppButton>
-                                <AppButton
                                     v-if="canManageGroups"
-                                    class="action-btn edit-btn f faic fjcc"
+                                    variant="primary"
+                                    size="sm"
+                                    icon="edit"
+                                    icon-only
                                     title="Редактировать"
+                                    aria-label="Редактировать группу"
                                     @click.stop="openEditGroupForm(group)"
-                                >
-                                    <AppIcon name="edit" size="18" color="var(--white)" />
-                                </AppButton>
+                                />
                                 <AppButton
                                     v-if="canManageGroups"
-                                    class="action-btn reset-btn f faic fjcc"
+                                    variant="danger"
+                                    size="sm"
+                                    icon="trash"
+                                    icon-only
                                     title="Удалить"
+                                    aria-label="Удалить группу"
                                     @click.stop="removeGroup(group)"
-                                >
-                                    <AppIcon name="trash" size="18" color="var(--white)" />
-                                </AppButton>
+                                />
                             </span>
                         </div>
                     </AppCard>
@@ -635,43 +724,41 @@ onMounted(async () => {
                     <div class="selected-group-heading f fjcsb faic g12">
                         <div class="selected-group-title f faic g12 min-w-0">
                             <AppButton
-                                class="btn-back-group f faic fjcc pointer"
+                                variant="secondary"
+                                icon="arrow-down"
+                                icon-only
+                                class="btn-back-group"
                                 title="Назад к группам"
                                 @click="closeGroup"
-                            >
-                                <AppIcon name="arrow-down" size="22" color="currentColor" />
-                            </AppButton>
+                            />
                             <div class="f fdc g4 min-w-0">
                                 <strong class="text-truncate">{{ selectedGroup.name }}</strong>
-                                <span class="selected-group-schedule"
-                                    >{{ selectedGroup.day || '-' }} ·
-                                    {{ selectedGroup.time || '-' }}</span
-                                >
-                                <span class="selected-group-count"
-                                    >{{ selectedGroupStudents.length }} учеников</span
-                                >
+                                <span class="selected-group-schedule text-truncate">{{
+                                    selectedGroupMeta
+                                }}</span>
                             </div>
                         </div>
                         <div class="selected-group-actions f faic g6">
-                            <AppBadge variant="default" class="group-badge"
-                                >{{ selectedGroupStudents.length }} учеников
-                            </AppBadge>
                             <AppButton
                                 v-if="canManageGroups"
-                                class="action-btn edit-btn f faic fjcc"
+                                variant="primary"
+                                size="sm"
+                                icon="edit"
+                                icon-only
                                 title="Редактировать группу"
+                                aria-label="Редактировать группу"
                                 @click="openEditGroupForm(selectedGroup)"
-                            >
-                                <AppIcon name="edit" size="18" color="var(--white)" />
-                            </AppButton>
+                            />
                             <AppButton
                                 v-if="canManageGroups"
-                                class="action-btn reset-btn f faic fjcc"
+                                variant="danger"
+                                size="sm"
+                                icon="trash"
+                                icon-only
                                 title="Удалить группу"
+                                aria-label="Удалить группу"
                                 @click="removeGroup(selectedGroup)"
-                            >
-                                <AppIcon name="trash" size="18" color="var(--white)" />
-                            </AppButton>
+                            />
                         </div>
                     </div>
 
@@ -683,60 +770,22 @@ onMounted(async () => {
                         class="admin-toolbar"
                     />
 
-                    <div
-                        class="group-bulk-toolbar f faic fjcsb g12"
-                        :class="{ 'is-mobile-active': selectedStudentCount > 0 }"
-                    >
-                        <label class="bulk-check f faic g6 pointer" @click.stop>
-                            <AppCheckbox
-                                :model-value="studentSelection.isAllSelected.value"
-                                id="group-students-select-all"
-                                :disabled="paginatedStudents.length === 0"
-                                aria-label="Выбрать всех учеников группы"
-                                stroke-color="var(--main-color)"
-                                @update:model-value="toggleAllVisibleStudents"
-                            />
-                            <strong>{{
-                                selectedStudentCount
-                                    ? `Выбрано: ${selectedStudentCount}`
-                                    : 'Выбрать всех'
-                            }}</strong>
-                        </label>
-
-                        <div class="group-bulk-actions f faic g6">
-                            <AppActionSelect
-                                v-model="bulkAction"
-                                :options="bulkActionOptions"
-                                user-id="group-bulk-action"
-                                label="Сначала выберите действие"
-                                class="group-bulk-select"
-                            />
-                            <AppActionSelect
-                                v-if="shouldShowBulkGroupPicker"
-                                v-model="bulkTargetGroupId"
-                                :options="bulkGroupOptions"
-                                user-id="group-bulk-group"
-                                label="Выберите группу"
-                                class="group-bulk-select"
-                            />
-                            <AppButton
-                                variant="primary"
-                                class="h-44 px-24"
-                                :disabled="!canApplyBulkAction"
-                                @click="applyBulkAction"
-                            >
-                                Применить
-                            </AppButton>
-                        </div>
-                    </div>
-
                     <div class="students-list-panel max__height__scroll scrollbar">
                         <div
                             v-if="paginatedStudents.length > 0"
                             class="group-students-list f fdc g12"
                         >
                             <div class="group-students-header">
-                                <span />
+                                <span class="group-students-header__select f faic fjcc">
+                                    <AppCheckbox
+                                        :model-value="studentSelection.isAllSelected.value"
+                                        id="group-students-header-select-all"
+                                        :disabled="paginatedStudents.length === 0"
+                                        aria-label="Выбрать всех учеников группы"
+                                        stroke-color="var(--interactive-color)"
+                                        @update:model-value="toggleAllVisibleStudents"
+                                    />
+                                </span>
                                 <span
                                     class="sort-th"
                                     :class="{ 'is-active': studentSortKey === 'name' }"
@@ -857,12 +906,14 @@ onMounted(async () => {
                                 </span>
                                 <span class="student-row-actions f faic fjcc">
                                     <AppButton
-                                        class="action-btn edit-btn f faic fjcc"
+                                        variant="primary"
+                                        size="sm"
+                                        icon="edit"
+                                        icon-only
                                         title="Редактировать"
+                                        aria-label="Редактировать"
                                         @click="openChangeStudent(student)"
-                                    >
-                                        <AppIcon name="edit" size="18" color="var(--white)" />
-                                    </AppButton>
+                                    />
                                 </span>
                             </div>
                         </div>
@@ -941,7 +992,7 @@ onMounted(async () => {
 .students-list-panel {
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .admin-toolbar {
@@ -949,8 +1000,9 @@ onMounted(async () => {
 }
 
 .selected-group-heading {
-    min-height: 68px;
-    padding: var(--padding-12) var(--padding-12);
+    min-height: 78px;
+    padding: 16px 20px;
+    border-radius: var(--border-radius-24);
 }
 
 .selected-group-title {
@@ -958,20 +1010,7 @@ onMounted(async () => {
 }
 
 .selected-group-heading strong {
-    font-size: 18px;
-}
-
-.selected-group-heading span:not(.group-badge) {
-    font-size: 13px;
-    opacity: 0.7;
-}
-
-.search-input-container {
-    min-width: 0;
-}
-
-.search-input-container svg {
-    margin-right: 6px;
+    font-size: var(--font-size-18);
 }
 
 .groups-list-panel,
@@ -1013,7 +1052,7 @@ onMounted(async () => {
     border-radius: var(--border-radius-30);
     background-color: var(--transparent__gray);
     color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
+    box-shadow: var(--shadow-outline-surface);
     text-align: left;
     transition:
         background-color var(--motion-duration-standard) var(--motion-ease-standard),
@@ -1028,7 +1067,7 @@ onMounted(async () => {
 .group-row-card.active {
     background-color: var(--interactive-color);
     color: var(--white);
-    box-shadow: 0 0 0 1px var(--main-color) inset;
+    box-shadow: var(--shadow-outline-main);
 }
 
 .student-row-card.selected {
@@ -1036,60 +1075,11 @@ onMounted(async () => {
     box-shadow: 0 0 0 2px var(--main-color-mutted-3) inset;
 }
 
-.group-bulk-toolbar {
-    flex-shrink: 0;
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
 .bulk-check {
     flex: 0 0 auto;
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     line-height: 1;
-}
-
-.bulk-check input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.bulk-check span {
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.bulk-check input:checked + span {
-    background-color: var(--interactive-color);
-}
-
-.bulk-check input:checked + span::after {
-    width: 10px;
-    height: 6px;
-    display: block;
-    content: '';
-    transform: rotate(-45deg) translateY(-1px);
-    box-shadow:
-        inset 2px 0 0 var(--white),
-        inset 0 -2px 0 var(--white);
-}
-
-.bulk-check input:disabled + span {
-    opacity: 0.45;
-}
-
-.group-bulk-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
 }
 
 .group-students-header > span:nth-child(4),
@@ -1105,27 +1095,8 @@ onMounted(async () => {
     width: 100%;
 }
 
-.btn-back-group {
-    flex: 0 0 auto;
-    width: 42px;
-    height: 42px;
-    border-radius: var(--border-radius-30);
-    background-color: var(--transparent__gray);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-    transition:
-        background-color var(--motion-duration-standard) var(--motion-ease-standard),
-        color var(--motion-duration-standard) var(--motion-ease-standard),
-        transform var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
 .btn-back-group svg {
     transform: rotate(90deg);
-}
-
-.btn-back-group:hover {
-    background-color: var(--interactive-color);
-    color: var(--white);
 }
 
 .selected-group-actions {
@@ -1149,21 +1120,6 @@ onMounted(async () => {
     opacity: 0.62;
 }
 
-.group-badge {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-20);
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.group-row-card.active .group-badge {
-    background-color: var(--surface-raised);
-    color: var(--interactive-color);
-}
-
 .admin-state {
     min-height: 220px;
     height: 100%;
@@ -1176,7 +1132,7 @@ onMounted(async () => {
     flex-shrink: 0;
 }
 
-@media all and (max-width: 1240px) {
+@media (max-width: 1240px) {
     .groups-workspace {
         overflow-y: auto;
         padding-bottom: var(--padding-24);
@@ -1189,17 +1145,7 @@ onMounted(async () => {
     }
 }
 
-@media all and (max-width: 768px) {
-    .groups-content {
-        height: 100%;
-        min-height: 0;
-    }
-
-    .groups-content.height__on__time {
-        height: 100%;
-        min-height: 0;
-    }
-
+@media (max-width: 768px) {
     .admin-summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1211,10 +1157,6 @@ onMounted(async () => {
     .admin-toolbar {
         flex-direction: column;
         align-items: stretch;
-    }
-
-    .groups-add-inline {
-        width: 100%;
     }
 
     .groups-list-header,
@@ -1233,8 +1175,7 @@ onMounted(async () => {
     .admin-toolbar,
     .groups-list-panel,
     .students-list-panel,
-    .selected-group-heading,
-    .group-bulk-toolbar {
+    .selected-group-heading {
         border-radius: 0;
         padding: 0;
         background-color: var(--transparent);
@@ -1245,18 +1186,8 @@ onMounted(async () => {
         gap: var(--gap-6);
     }
 
-    .groups-add-inline {
-        height: 40px !important;
-        font-size: 14px;
-        border-radius: var(--border-radius-12) !important;
-    }
-
     .selected-group-heading {
         min-height: 0;
-        padding: 0;
-        background-color: var(--transparent);
-        border-radius: 0;
-        box-shadow: none;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -1270,18 +1201,11 @@ onMounted(async () => {
     }
 
     .selected-group-heading strong {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
-    .selected-group-schedule,
-    .selected-group-actions .group-badge {
+    .selected-group-schedule {
         display: none;
-    }
-
-    .selected-group-count {
-        display: block;
-        font-size: 11px;
-        opacity: 0.8;
     }
 
     .selected-group-actions {
@@ -1292,30 +1216,24 @@ onMounted(async () => {
     .student-row-card {
         display: flex;
         align-items: center;
-        gap: 8px;
         width: 100%;
         min-height: 0;
         margin-bottom: 4px;
-        padding: 5px 4px;
-        border-radius: 0;
-        background-color: var(--transparent);
-        box-shadow: none;
-        font-size: 14px;
+        padding: 5px 8px;
+        border-radius: var(--border-radius-12);
+        background-color: var(--surface-primary);
+        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
+        font-size: var(--font-size-14);
         line-height: 1.15;
     }
 
-    .group-row-card.active {
-        background-color: var(--interactive-color);
-        color: var(--white);
-        border-radius: var(--border-radius-12);
+    .group-row-card {
+        gap: 8px;
     }
 
-    .group-row-card {
-        padding: 5px 8px;
-        margin-bottom: 4px;
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-12);
-        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
+    .student-row-card {
+        gap: var(--gap-6);
+        justify-content: space-between;
     }
 
     .group-row-card.active {
@@ -1328,22 +1246,6 @@ onMounted(async () => {
         color: var(--white);
     }
 
-    .student-row-card {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 8px;
-        margin-bottom: 4px;
-        background-color: var(--surface-primary);
-        border-radius: var(--border-radius-12);
-        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
-    }
-
-    .student-row-card.selected {
-        background-color: var(--main-color-mutted-1);
-        box-shadow: inset 0 0 0 2px var(--main-color-mutted-3);
-    }
-
     .student-row-main {
         max-width: none;
         flex: 1 1 auto;
@@ -1351,10 +1253,6 @@ onMounted(async () => {
 
     .student-row-meta {
         display: none !important;
-    }
-
-    .student-row-card {
-        justify-content: space-between;
     }
 
     .student-row-actions {
@@ -1373,7 +1271,7 @@ onMounted(async () => {
 
     .group-row-main strong,
     .student-row-main strong {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .group-row-main small,
@@ -1389,8 +1287,8 @@ onMounted(async () => {
         flex-wrap: nowrap;
         overflow: hidden;
         white-space: nowrap;
-        gap: 6px;
-        font-size: 12px;
+        gap: var(--gap-6);
+        font-size: var(--font-size-12);
         opacity: 0.85;
     }
 
@@ -1415,7 +1313,7 @@ onMounted(async () => {
         white-space: normal;
         overflow: visible;
         gap: 2px 8px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .student-row-meta > span:nth-child(2)::before {
@@ -1471,58 +1369,12 @@ onMounted(async () => {
         height: 16px;
     }
 
-    .group-row-actions .action-btn,
-    .student-row-actions .action-btn,
-    .selected-group-actions .action-btn,
     .btn-back-group {
         width: 34px !important;
         height: 34px !important;
         min-width: 34px !important;
         padding: 0 !important;
         border-radius: var(--border-radius-50) !important;
-    }
-
-    .group-row-actions .action-btn svg,
-    .student-row-actions .action-btn svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    .group-bulk-toolbar {
-        display: none;
-        align-items: stretch;
-        flex-direction: column;
-        gap: var(--gap-6);
-    }
-
-    .group-bulk-toolbar.is-mobile-active {
-        display: flex;
-    }
-
-    .group-bulk-toolbar .bulk-check {
-        display: none;
-    }
-
-    .group-bulk-actions {
-        align-items: center;
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        gap: var(--gap-6);
-    }
-
-    .group-bulk-select {
-        flex: 1 1 160px;
-        width: auto;
-        min-width: 0;
-    }
-
-    .group-bulk-actions .btn {
-        flex: 0 0 auto;
-        width: auto;
-        height: 36px !important;
-        padding: 0 var(--padding-10) !important;
-        font-size: 12px;
     }
 
     .selected-group-heading,
@@ -1532,6 +1384,108 @@ onMounted(async () => {
 
     .selected-group-actions {
         justify-content: flex-end;
+    }
+}
+
+.selected-group-title strong,
+.selected-group-schedule {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.selected-group-schedule {
+    font-size: var(--font-size-13);
+    opacity: 0.7;
+}
+
+.group-students-header {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    min-height: 48px;
+    padding: var(--padding-12);
+    margin-bottom: 4px;
+    border-radius: var(--border-radius-16);
+    background: var(--surface-control);
+    box-shadow: var(--shadow-outline-surface);
+    color: var(--interactive-color);
+    font-weight: 700;
+    font-size: var(--font-size-13);
+}
+
+.group-picker-floating {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.group-picker-dropdown {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    width: 280px;
+    max-height: min(52vh, 420px);
+    overflow-y: auto;
+    padding: var(--padding-12);
+    border-radius: var(--border-radius-20);
+    background: var(--surface-primary);
+    box-shadow:
+        0 18px 40px var(--shadow-black-46),
+        var(--shadow-outline-surface);
+    z-index: 120;
+}
+
+.group-picker-dropdown__head {
+    padding: 2px 4px var(--padding-6);
+    color: var(--blue__white);
+}
+
+.group-picker-item {
+    width: 100%;
+    padding: 10px var(--padding-12);
+    border: 0;
+    border-radius: var(--border-radius-16);
+    background: var(--surface-control);
+    color: var(--blue__white);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.group-picker-item:hover {
+    background: var(--surface-hover);
+}
+
+.group-picker-item.active {
+    background: var(--surface-selected);
+}
+
+.group-picker-item-main {
+    flex: 1 1 auto;
+}
+
+.group-picker-item-main strong {
+    font-size: var(--font-size-14);
+}
+
+.group-picker-item-main small {
+    font-size: var(--font-size-11);
+    opacity: 0.7;
+}
+
+.group-picker-empty {
+    padding: 14px 8px;
+    text-align: center;
+    color: var(--blue__white-mutted-7);
+    font-size: var(--font-size-13);
+}
+
+@media (max-width: 1040px) {
+    .group-picker-dropdown {
+        left: 0;
+        right: auto;
     }
 }
 </style>

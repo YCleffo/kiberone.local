@@ -782,7 +782,6 @@ input[type="checkbox"]:checked + label.btn {
 .btn:hover {
   transform: none !important;
   border: none;
-  filter: brightness(1.08) !important;
 }
 
 .btn:active {
@@ -807,7 +806,6 @@ input[type="checkbox"]:checked + label.btn {
 
 .btn__red:hover {
   border: none;
-  filter: brightness(1.1) !important;
 }
 
 .btn__blue {

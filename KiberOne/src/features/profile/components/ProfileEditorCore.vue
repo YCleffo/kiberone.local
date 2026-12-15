@@ -3,7 +3,9 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppEmailCodeInput from '@/shared/ui/forms/fields/AppEmailCodeInput.vue'
 import AppActionSelect from '@/shared/ui/forms/choices/AppActionSelect.vue'
+import { useEmailCodeResend } from '@/shared/lib/composables/useEmailCodeResend.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
@@ -57,7 +59,6 @@ const confirmPasswordError = ref('')
 const avatarValidationError = ref('')
 const emailCodeStatus = ref('')
 const emailCodeError = ref('')
-const emailCodeCooldown = ref(0)
 const isEmailCodeSending = ref(false)
 const isBlobGenerating = ref(false)
 const isSubmitting = ref(false)
@@ -71,7 +72,6 @@ const imageUrl = ref(null)
 const croppedImage = ref(null)
 const imageRef = ref(null)
 let cropper = null
-let emailCodeCooldownTimer = null
 
 const brightness = ref(100)
 const contrast = ref(100)
@@ -400,23 +400,48 @@ const isDirty = computed(() => {
 // Setup form safety
 useFormSafety(isDirty)
 
-const clearEmailCodeCooldown = () => {
-    if (emailCodeCooldownTimer) {
-        clearInterval(emailCodeCooldownTimer)
-        emailCodeCooldownTimer = null
+async function sendEmailCodeRequest(email, successMessage) {
+    emailCodeError.value = ''
+    emailCodeStatus.value = ''
+    try {
+        if (props.sendCodeRequest) {
+            await props.sendCodeRequest(email)
+        } else {
+            emit('send-code', email)
+        }
+        emailCodeStatus.value = successMessage
+        return true
+    } catch (error) {
+        emailCodeError.value =
+            error?._normalizedMessage ||
+            error?.response?.data?.error?.message ||
+            error?.response?.data?.message ||
+            error?.message ||
+            'Не удалось отправить код'
+        return false
     }
 }
 
-const startEmailCodeCooldown = (seconds = 60) => {
-    clearEmailCodeCooldown()
-    emailCodeCooldown.value = seconds
-    emailCodeCooldownTimer = setInterval(() => {
-        emailCodeCooldown.value = Math.max(0, emailCodeCooldown.value - 1)
-        if (emailCodeCooldown.value <= 0) {
-            clearEmailCodeCooldown()
-        }
-    }, 1000)
+async function performEmailCodeResend() {
+    if (isEmailCodeSending.value) return false
+    const email = String(newEmail.value || '').trim()
+    if (!email) {
+        emailCodeError.value = 'Введите новый адрес эл. почты'
+        emailCodeStatus.value = ''
+        return false
+    }
+    return sendEmailCodeRequest(email, 'Код отправлен повторно. Проверьте новую почту.')
 }
+
+const {
+    remainingSeconds: emailCodeCooldown,
+    canResend: canResendEmailCode,
+    formattedRemaining: emailCodeFormattedRemaining,
+    isResending: isEmailCodeResending,
+    startCooldown: startEmailCodeCooldown,
+    resetCooldown: clearEmailCodeCooldown,
+    resend: resendEmailCode
+} = useEmailCodeResend({ onResend: performEmailCodeResend })
 
 const validatePasswords = () => {
     let isValid = true
@@ -460,7 +485,6 @@ const resetFields = () => {
     clearEmailCodeCooldown()
     emailCodeStatus.value = ''
     emailCodeError.value = ''
-    emailCodeCooldown.value = 0
     isEmailCodeSending.value = false
     isBlobGenerating.value = false
     isSubmitting.value = false
@@ -640,7 +664,6 @@ const destroyCropper = () => {
 }
 
 onBeforeUnmount(() => {
-    clearEmailCodeCooldown()
     destroyCropper()
     // Final cleanup of any remaining blob URLs
     if (imageUrl.value && imageUrl.value.startsWith('blob:')) {
@@ -653,7 +676,7 @@ onBeforeUnmount(() => {
 
 const triggerSendCode = async () => {
     const email = String(newEmail.value || '').trim()
-    if (isEmailCodeSending.value || emailCodeCooldown.value > 0) {
+    if (isEmailCodeSending.value || isEmailCodeResending.value || emailCodeCooldown.value > 0) {
         return
     }
     if (!email) {
@@ -662,25 +685,10 @@ const triggerSendCode = async () => {
         return
     }
 
-    emailCodeError.value = ''
-    emailCodeStatus.value = ''
     isEmailCodeSending.value = true
-
     try {
-        if (props.sendCodeRequest) {
-            await props.sendCodeRequest(email)
-        } else {
-            emit('send-code', email)
-        }
-        emailCodeStatus.value = 'Код отправлен. Проверьте новую почту.'
-        startEmailCodeCooldown(60)
-    } catch (error) {
-        emailCodeError.value =
-            error?._normalizedMessage ||
-            error?.response?.data?.error?.message ||
-            error?.response?.data?.message ||
-            error?.message ||
-            'Не удалось отправить код'
+        const sent = await sendEmailCodeRequest(email, 'Код отправлен. Проверьте новую почту.')
+        if (sent) startEmailCodeCooldown()
     } finally {
         isEmailCodeSending.value = false
     }
@@ -891,31 +899,45 @@ defineExpose({
                 <AppButton
                     variant="secondary"
                     class="h-55 w-100"
-                    :disabled="emailCodeCooldown > 0"
+                    :disabled="!canResendEmailCode"
                     :loading="isEmailCodeSending"
                     @click="triggerSendCode"
                 >
                     {{
-                        emailCodeCooldown > 0
-                            ? `Повтор через ${emailCodeCooldown}с`
+                        !canResendEmailCode
+                            ? `Повтор через ${emailCodeFormattedRemaining}`
                             : 'Отправить код'
                     }}
                 </AppButton>
                 <span v-if="emailCodeStatus" class="field-success">{{ emailCodeStatus }}</span>
                 <span v-if="emailCodeError" class="field-error">{{ emailCodeError }}</span>
             </div>
-            <div v-if="step === 2" class="f fdc g6 w-100 falis">
-                <AppInput
+            <div v-if="step === 2" class="f fdc g10 w-100">
+                <AppEmailCodeInput
                     id="confirmCode"
                     v-model="confirmCode"
-                    type="text"
                     name="confirm_code"
                     label="Код подтверждения"
-                    placeholder="Код подтверждения"
-                    autocomplete="off"
-                    aria-label="Код подтверждения"
-                    required
+                    autocomplete="one-time-code"
+                    :disabled="isSubmitting || isEmailCodeSending || isEmailCodeResending"
+                    :error="emailCodeError"
                 />
+                <div class="email-code-resend">
+                    <p v-if="emailCodeCooldown > 0" class="email-code-resend__timer">
+                        Прислать код повторно можно через {{ emailCodeFormattedRemaining }}
+                    </p>
+                    <button
+                        v-else
+                        id="profile-email-resend"
+                        type="button"
+                        class="email-code-resend__button"
+                        :disabled="isEmailCodeSending || isEmailCodeResending || isSubmitting"
+                        @click="resendEmailCode"
+                    >
+                        {{ isEmailCodeResending ? 'Отправляем...' : 'Прислать код повторно' }}
+                    </button>
+                </div>
+                <span v-if="emailCodeStatus" class="field-success">{{ emailCodeStatus }}</span>
             </div>
         </template>
 
@@ -935,12 +957,7 @@ defineExpose({
                             />
                         </template>
                         <div v-else class="avatar-placeholder f fdc faic fjcc g6">
-                            <AppIcon
-                                name="lk"
-                                size="76"
-                                color="var(--white)"
-                                stroke-width="1.5"
-                            />
+                            <AppIcon name="lk" size="76" color="var(--white)" stroke-width="1.5" />
                             <span>Фото не загружено</span>
                         </div>
                     </div>
@@ -1402,6 +1419,8 @@ defineExpose({
 }
 
 .groups__lk__height {
+    height: 100%;
+    min-height: 0;
     max-height: 250px;
 }
 
@@ -1499,7 +1518,7 @@ defineExpose({
     gap: var(--gap-6);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1040px) {
     .avatar-editor-grid {
         grid-template-columns: 1fr;
     }
@@ -1533,6 +1552,39 @@ defineExpose({
     font-size: 12px;
     margin-top: -2px;
     margin-bottom: 4px;
+}
+
+.email-code-resend {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 22px;
+    text-align: center;
+}
+
+.email-code-resend__timer {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.email-code-resend__button {
+    border: none;
+    padding: 0;
+    background: var(--transparent);
+    color: var(--interactive-color);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.email-code-resend__button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .field-success {

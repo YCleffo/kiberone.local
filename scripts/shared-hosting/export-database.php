@@ -178,6 +178,7 @@ function exportMigrationRows(PDO $source, bool $hasHistory, string $snapshot): a
         'm261214_190000_cleanup_legacy_tables_and_indexes',
         'm261214_200000_remove_removed_feature_remnants',
         'm261214_210000_remove_device_display_settings',
+        'm261215_120000_create_student_typing_results',
     ] as $version) {
         if (!isset($recorded[$version])) {
             $history[] = ['version' => $version, 'apply_time' => strtotime($snapshot . ' UTC')];

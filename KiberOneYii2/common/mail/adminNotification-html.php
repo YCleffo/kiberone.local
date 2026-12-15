@@ -9,6 +9,11 @@
 /** @var array<int, array{label:string,value:string}>|null $details */
 
 $this->title = $title;
+$author = $author ?? null;
+$buttonUrl = $buttonUrl ?? null;
+$buttonText = $buttonText ?? null;
+$details = $details ?? [];
+
 ?>
 <?= $this->renderFile(__DIR__ . '/kiberone/template.php', [
     'eyebrow' => 'Сообщение администратора',

@@ -1,3 +1,14 @@
+/* Unified breakpoints: 1580 / 1440 / 1240 / 1040 / 768 / 540 / 420.
+   Complementary min-width pairs: 769 / 1041 / 1241. */
+
+.g2 {
+    gap: var(--gap-2);
+}
+
+.g4 {
+    gap: var(--gap-4);
+}
+
 .g24 {
     gap: var(--gap-24);
 }
@@ -30,12 +41,40 @@
     margin-top: var(--gap-12);
 }
 
+.f-s-10 {
+    font-size: var(--font-size-10) !important;
+}
+
+.f-s-11 {
+    font-size: var(--font-size-11) !important;
+}
+
+.f-s-12 {
+    font-size: var(--font-size-12) !important;
+}
+
+.f-s-13 {
+    font-size: var(--font-size-13) !important;
+}
+
 .f-s-14 {
     font-size: var(--font-size-14) !important;
 }
 
 .f-s-16 {
     font-size: var(--font-size-16) !important;
+}
+
+.f-s-18 {
+    font-size: var(--font-size-18) !important;
+}
+
+.f-s-20 {
+    font-size: var(--font-size-20) !important;
+}
+
+.text-muted {
+    color: var(--text-muted) !important;
 }
 
 .fw-400,
@@ -155,6 +194,10 @@
     grid-column: span 4;
 }
 
+.c__span__1 {
+    grid-column: span 1;
+}
+
 .c__span__2 {
     grid-column: span 2;
 }
@@ -206,7 +249,8 @@
 }
 
 .fw,
-.fw-w {
+.fw-w,
+.fwrap {
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;
 }
@@ -327,7 +371,7 @@
     animation: spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .g24 {
         gap: var(--gap-12);
     }
@@ -359,7 +403,7 @@
     }
 }
 
-@media (min-width: 1040px) {
+@media (min-width: 1041px) {
     .d__none__up__1040 {
         display: none !important;
     }

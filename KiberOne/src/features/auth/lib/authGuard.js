@@ -57,6 +57,7 @@ export const authGuard = async (to) => {
             'chat',
             'lk-student',
             'homework-student',
+            'typing',
             'progress',
             'notifications',
             'settings',

@@ -246,8 +246,9 @@ const getContrastColor = (hexColor) => {
     width: 32px;
     height: 32px;
     border-radius: var(--border-radius-50);
-    box-shadow: 0 0 0 2px var(--outline-color, var(--focus-ring-color)) inset;
-    box-shadow: 0 2px 8px var(--black-solid-mutted-15);
+    box-shadow:
+        0 0 0 2px var(--outline-color, var(--focus-ring-color)) inset,
+        0 2px 8px var(--black-solid-mutted-15);
     transition:
         transform var(--motion-duration-standard),
         box-shadow var(--motion-duration-standard);

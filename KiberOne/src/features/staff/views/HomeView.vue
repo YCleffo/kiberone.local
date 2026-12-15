@@ -107,10 +107,6 @@ function handleResetDates() {
     display: none !important;
 }
 
-.left__side.hidden:not(.open) {
-    display: none !important;
-}
-
 .calendar-date-picker {
     grid-area: Dp;
 }
@@ -156,14 +152,14 @@ function handleResetDates() {
     display: none;
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .main {
         gap: var(--gap-12);
     }
 
     .left__side__cont {
-        bottom: 24px;
-        left: 24px;
+        bottom: var(--padding-24);
+        left: var(--padding-24);
     }
 
     .scrollbar {
@@ -176,7 +172,7 @@ function handleResetDates() {
     }
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .hidden__pc {
         display: flex;
     }
@@ -221,7 +217,7 @@ function handleResetDates() {
         display: flex !important;
         position: fixed;
         z-index: 10000002;
-        inset: 6px;
+        inset: var(--padding-6);
         border-radius: var(--border-radius-30);
         padding: var(--padding-6);
         width: auto !important;
@@ -252,7 +248,7 @@ function handleResetDates() {
     }
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .main {
         width: 100%;
         min-width: 0;
@@ -265,29 +261,8 @@ function handleResetDates() {
         top: 0;
         z-index: 9;
         height: 40px !important;
-        font-size: 13px;
+        font-size: var(--font-size-13);
         box-shadow: none;
-    }
-
-    .left__side {
-        display: none;
-        gap: var(--gap-6);
-    }
-
-    .left__side.open {
-        background-color: var(--surface-primary);
-        overflow: auto;
-        display: flex !important;
-        position: fixed;
-        z-index: 10000002;
-        inset: 6px;
-        border-radius: var(--border-radius-30);
-        padding: var(--padding-6);
-        width: auto !important;
-        max-width: none !important;
-        height: auto !important;
-        min-height: 0;
-        flex: none;
     }
 
     .left__side.open :deep(.date__picker__wraper),
@@ -296,7 +271,7 @@ function handleResetDates() {
     }
 }
 
-@media all and (max-width: 420px) {
+@media (max-width: 420px) {
     .main {
         border-radius: var(--border-bottom-radius-30);
         width: 100%;

@@ -953,19 +953,6 @@ const shouldShowPlaceholder = (date, hour) => {
     return !isCurrentlyInOriginalSlot
 }
 
-const getClassForTask = (direction) => {
-    switch ((direction || '').toLowerCase()) {
-        case 'happy':
-            return 'hb-c'
-        case 'task':
-            return 'task-c'
-        case 'note':
-            return 'note-c'
-        default:
-            return ''
-    }
-}
-
 const getScheduleTaskIcon = (task) => {
     const direction = task?.direction || (isBirthday(task) ? 'happy' : 'note')
     if (direction === 'happy') return 'birthday'
@@ -1469,14 +1456,7 @@ onUnmounted(() => {
                                             @mousedown.stop="startDragTimer($event, task)"
                                             @touchstart.stop="startDragTimer($event, task)"
                                         >
-                                            <div
-                                                :class="[
-                                                    'content__header',
-                                                    'f',
-                                                    'g12',
-                                                    getClassForTask(task.direction)
-                                                ]"
-                                            >
+                                            <div :class="['content__header', 'f', 'g12']">
                                                 <p>{{ translateTaskType(task.title) }}</p>
                                                 <AppIcon
                                                     v-if="task.direction === 'task'"
@@ -1545,10 +1525,7 @@ onUnmounted(() => {
                         top: 0
                     }"
                 >
-                    <div
-                        class="content__header f g12"
-                        :class="getClassForTask(draggedTask.direction)"
-                    >
+                    <div class="content__header f g12">
                         <p>{{ translateTaskType(draggedTask.title) }}</p>
                         <AppIcon
                             v-if="draggedTask.direction === 'task'"
@@ -1633,7 +1610,6 @@ onUnmounted(() => {
                             v-for="task in day.tasks"
                             :key="task.id ?? `${task.date}-${task.time}-${task.description}`"
                             class="schedule-task f fdc g6 pointer"
-                            :class="getClassForTask(task.direction)"
                             @click="openViewTaskModal(task)"
                         >
                             <div class="schedule-task__head f faic fjcsb g8">
@@ -1926,24 +1902,6 @@ onUnmounted(() => {
     box-shadow:
         inset 0 0 0 1px var(--blue__white-mutted-4),
         inset 3px 0 0 0 var(--schedule-accent);
-}
-
-.schedule-task.hb-c {
-    --schedule-accent: var(--hb-c);
-    background-color: var(--surface-primary);
-    color: var(--blue__white);
-}
-
-.schedule-task.task-c {
-    --schedule-accent: var(--task-c);
-    background-color: var(--surface-primary);
-    color: var(--blue__white);
-}
-
-.schedule-task.note-c {
-    --schedule-accent: var(--note-c);
-    background-color: var(--surface-primary);
-    color: var(--blue__white);
 }
 
 .schedule-task__type svg path {
@@ -2377,31 +2335,6 @@ onUnmounted(() => {
     transition: transform var(--motion-duration-moderate) var(--motion-ease-standard);
 }
 
-.hb-c {
-    background-color: var(--hb-c);
-}
-
-.hb-c path {
-    stroke: var(--white) !important;
-}
-
-.task-c {
-    background-color: var(--task-c);
-    color: var(--interactive-color) !important;
-}
-
-.task-c path {
-    stroke: var(--interactive-color) !important;
-}
-
-.note-c {
-    background-color: var(--note-c);
-}
-
-.note-c path {
-    stroke: var(--white) !important;
-}
-
 .content__header {
     color: var(--white);
     display: flex;
@@ -2466,7 +2399,7 @@ onUnmounted(() => {
     display: none;
 }
 
-@media all and (max-width: 1440px) {
+@media (max-width: 1440px) {
     .cornered__calendar__task__mobile__up,
     .cornered__calendar__task__mobile__up__right,
     .cornered__calendar__task__mobile__down {

@@ -274,7 +274,8 @@ onMounted(async () => {
                 <AppButton
                     v-if="canEditGroups && selectedGroups.length > 0"
                     type="button"
-                    class="group-clear-btn f faic fjcc"
+                    variant="danger"
+                    icon-only
                     aria-label="Сбросить выбранные группы"
                     hint-u="Сбросить выбранные группы"
                     @click="clearSelectedGroups"
@@ -314,7 +315,7 @@ onMounted(async () => {
             v-if="canResetPassword"
             type="button"
             variant="secondary"
-            class="staff-reset-password-btn w-100 h-44 f faic fjcc g8"
+            class="w-100 h-44 f faic fjcc g8"
             :loading="isResettingPassword"
             @click="confirmResetPassword"
         >
@@ -338,21 +339,8 @@ onMounted(async () => {
 
 .staff-groups-title {
     color: var(--text-primary);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 600;
-}
-
-.group-clear-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    padding: 0 !important;
-    border-radius: var(--border-radius-50) !important;
-    background-color: var(--red) !important;
-    color: var(--white) !important;
 }
 
 .group-students-grid {
@@ -377,8 +365,8 @@ onMounted(async () => {
     border-radius: var(--border-radius-12) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
-    font-size: 13px;
+    box-shadow: var(--shadow-outline-surface);
+    font-size: var(--font-size-13);
     text-align: left;
 }
 
@@ -411,16 +399,12 @@ onMounted(async () => {
 .group-students-empty {
     grid-column: 1 / -1;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     text-align: center;
-    padding: 12px;
+    padding: var(--padding-12);
 }
 
-.staff-reset-password-btn {
-    gap: 8px;
-}
-
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: 38dvh;
@@ -431,15 +415,15 @@ onMounted(async () => {
         height: 36px;
         min-height: 36px;
         padding: var(--padding-4) var(--padding-6) !important;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .staff-groups-title {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 }
 
-@media all and (max-width: 420px) {
+@media (max-width: 420px) {
     .group-students-grid {
         grid-template-columns: 1fr;
     }

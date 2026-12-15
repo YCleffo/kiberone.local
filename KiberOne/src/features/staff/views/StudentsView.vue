@@ -498,7 +498,6 @@ const {
     bulkMenuValue,
     canApplyBulkAction,
     resetBulkControls,
-    clearSelectedStudents,
     applyBulkAction
 } = useStudentBulkActions({
     selection: studentSelection
@@ -586,46 +585,6 @@ onBeforeUnmount(() => {
                                 sortColumn === opt.key && sortDirections[opt.key] === 'asc'
                         }"
                     />
-                </AppButton>
-            </div>
-        </div>
-        <div
-            v-if="filteredAndSortedData.length > 0"
-            class="students-bulk-toolbar f faic fjcsb g12"
-            :class="{ 'is-mobile-active': selectedStudentCount > 0 }"
-        >
-            <div class="student-selection-check f faic g6 pointer" @click.stop>
-                <AppCheckbox
-                    :model-value="studentSelection.isAllSelected.value"
-                    id="students-bulk-select-all"
-                    :disabled="paginatedData.length === 0"
-                    aria-label="Выбрать всех учеников на странице"
-                    stroke-color="var(--main-color)"
-                    @update:model-value="toggleAllVisibleStudents"
-                />
-                <strong>{{
-                    selectedStudentCount ? `Выбрано: ${selectedStudentCount}` : 'Выбрать всех'
-                }}</strong>
-            </div>
-
-            <div class="students-bulk-actions f faic g6">
-                <AppActionSelect
-                    v-model="bulkMenuValue"
-                    :options="bulkMenuOptions"
-                    user-id="students-bulk-action"
-                    :label="bulkMenuLabel"
-                    :show-back="isBulkTargetSelection"
-                    back-label="Назад"
-                    class="students-bulk-select"
-                    @back="resetBulkControls"
-                />
-                <AppButton
-                    variant="primary"
-                    class="h-44 px-24"
-                    :disabled="!canApplyBulkAction"
-                    @click="applyBulkAction"
-                >
-                    Применить
                 </AppButton>
             </div>
         </div>
@@ -809,8 +768,31 @@ onBeforeUnmount(() => {
                         v-if="isFloatingActionsReady && filteredAndSortedData.length > 0"
                         :to="floatingActionsTarget"
                     >
+                        <div
+                            v-if="selectedStudentCount > 0"
+                            class="floating-bulk-controls f faic g6"
+                        >
+                            <AppActionSelect
+                                v-model="bulkMenuValue"
+                                :options="bulkMenuOptions"
+                                user-id="students-bulk-action"
+                                :label="bulkMenuLabel"
+                                :show-back="isBulkTargetSelection"
+                                back-label="Назад"
+                                class="floating-bulk-select"
+                                @back="resetBulkControls"
+                            />
+                            <AppButton
+                                variant="primary"
+                                class="floating-bulk-apply h-44 px-16"
+                                :disabled="!canApplyBulkAction"
+                                @click="applyBulkAction"
+                            >
+                                Применить
+                            </AppButton>
+                        </div>
                         <AppButton
-                            class="floating-action-btn d__none__up__1040 f faic fjcc pointer"
+                            class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
                             :class="{
                                 'floating-action-btn--success':
                                     selectedStudentCount > 0 && studentSelection.isAllSelected.value
@@ -1072,11 +1054,17 @@ onBeforeUnmount(() => {
                                 </div>
                             </div>
 
-                            <AppButton class="student-btn-info" @click="openViewStudent(student)">
+                            <AppButton
+                                variant="secondary"
+                                block
+                                class="student-btn-info"
+                                @click="openViewStudent(student)"
+                            >
                                 Информация
                             </AppButton>
                             <div class="f g6 w-100">
                                 <AppButton
+                                    variant="primary"
                                     class="student-btn-edit f-g-1"
                                     @click="openChangeStudent(student)"
                                 >
@@ -1084,12 +1072,14 @@ onBeforeUnmount(() => {
                                 </AppButton>
                                 <AppButton
                                     v-if="canIssueTemporaryPassword"
+                                    variant="primary"
                                     class="student-btn-edit f-g-1"
                                     @click="confirmResetStudentPassword(student)"
                                 >
                                     Выдать временный пароль
                                 </AppButton>
                                 <AppButton
+                                    variant="danger"
                                     class="student-btn-delete f-g-1"
                                     @click="deleteStudent(student)"
                                 >
@@ -1111,7 +1101,7 @@ onBeforeUnmount(() => {
     max-height: 100%;
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .students-table {
         display: none !important;
     }
@@ -1169,7 +1159,7 @@ onBeforeUnmount(() => {
 .student-row-actions {
     flex-wrap: wrap;
     white-space: normal;
-    row-gap: 6px;
+    row-gap: var(--gap-6);
 }
 
 .student-sort-mark {
@@ -1189,29 +1179,6 @@ onBeforeUnmount(() => {
     box-shadow: none;
 }
 
-.group .table__stock__row:hover .table__stock__cell:nth-last-child(1) {
-    opacity: 1;
-}
-
-.group .table__stock__row:nth-child(1) .table__stock__cell:nth-last-child(1) {
-    display: none;
-}
-
-.group .table__stock__row .table__stock__cell:nth-last-child(1) {
-    text-align: left;
-    position: sticky;
-    right: 0;
-    background: var(--main-color);
-    color: var(--white);
-    opacity: 0;
-    box-shadow: 0 -1px 0 0 var(--main-color);
-}
-
-.group .table__stock__row .table__stock__cell:nth-last-child(2),
-.group .table__stock__row .table__stock__cell:nth-last-child(3) {
-    text-align: left;
-}
-
 .group .scroll__dropdown {
     overflow-y: auto;
     border-radius: var(--border-radius-30);
@@ -1225,20 +1192,16 @@ onBeforeUnmount(() => {
     display: none;
 }
 
-.group .text-red {
-    color: var(--red);
-}
-
 .students-filter-panel {
     flex-shrink: 0;
-    padding: 10px 12px;
+    padding: 10px var(--padding-12);
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .students-filter-panel__title {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -1246,16 +1209,16 @@ onBeforeUnmount(() => {
 }
 
 .students-filter-panel__grid {
-    gap: 6px;
+    gap: var(--gap-6);
 }
 
 .students-sort-btn {
     flex: 1 1 140px;
     min-height: 38px !important;
     height: auto !important;
-    padding: 6px 10px !important;
-    border-radius: 20px !important;
-    font-size: 10px !important;
+    padding: var(--padding-6) 10px !important;
+    border-radius: var(--border-radius-20) !important;
+    font-size: var(--font-size-10) !important;
     line-height: 1.15;
     white-space: normal;
     gap: 5px;
@@ -1271,70 +1234,10 @@ onBeforeUnmount(() => {
     opacity: 1;
 }
 
-@media all and (max-width: 1040px) {
+@media (max-width: 1040px) {
     .students-filter-panel {
         display: none !important;
     }
-}
-
-.students-bulk-toolbar {
-    flex-shrink: 0;
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background-color: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
-.students-bulk-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
-
-.students-bulk-select,
-.group-bulk-select {
-    min-width: 220px;
-    flex: 0 1 260px;
-}
-
-.students-bulk-select .select-header,
-.group-bulk-select :deep(.select-header),
-.group-bulk-select .select-header {
-    background-color: var(--transparent__gray);
-    box-shadow: 0 0 0 1px var(--blue__white-mutted-2) inset;
-}
-
-.action-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: var(--border-radius-30);
-    cursor: pointer;
-    transition:
-        filter var(--motion-duration-standard) var(--motion-ease-standard),
-        background-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.action-btn:hover {
-    filter: brightness(1.05);
-}
-
-.edit-btn {
-    background-color: var(--interactive-color);
-}
-
-.edit-btn:hover {
-    background-color: var(--blue__white);
-}
-
-.open-btn {
-    background-color: var(--main-color-site);
-}
-
-.reset-btn {
-    background-color: var(--red);
-}
-
-.reset-btn:hover {
-    filter: brightness(1.08);
 }
 
 .admin-list-header,
@@ -1346,7 +1249,7 @@ onBeforeUnmount(() => {
     padding: var(--padding-12) var(--padding-12);
     background-color: var(--surface-primary);
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -1358,10 +1261,6 @@ onBeforeUnmount(() => {
     box-shadow: 0 0 0 2px var(--main-color) inset;
 }
 
-.student-selection-cell {
-    padding: 0 !important;
-}
-
 .student-selection-check {
     width: 30px;
     height: 30px;
@@ -1369,16 +1268,8 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     color: var(--blue__white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     line-height: 1;
-}
-
-.student-selection-cell .student-selection-check {
-    margin: 0 auto;
-}
-
-.students-bulk-toolbar .student-selection-check {
-    width: auto;
 }
 
 .student-selection-check .checkbox-container {
@@ -1391,103 +1282,7 @@ onBeforeUnmount(() => {
     height: 18px;
 }
 
-.students-page .table__stock__row .table__stock__cell:nth-child(2) {
-    left: 36px;
-    justify-content: center;
-    text-align: center;
-    font-weight: 600;
-    color: var(--interactive-color);
-}
-
-.students-page .table__stock__row .table__stock__cell:nth-child(3) {
-    position: sticky;
-    left: 84px;
-    z-index: 3;
-    text-align: left;
-    background-color: var(--surface-primary);
-    box-shadow: -1px -1px 0 0 var(--main-color) inset;
-    font-weight: bold;
-}
-
-.students-page .table__stock__row:hover:not(:first-of-type) .table__stock__cell:nth-child(3) {
-    background-color: color-mix(
-        in srgb,
-        var(--interactive-color) 16%,
-        var(--surface-primary)
-    ) !important;
-    color: var(--interactive-color);
-}
-
-.students-page .table__stock__row.row-selected {
-    background-color: var(--main-color-mutted-1);
-}
-
-.students-page .table__stock__row.row-selected .table__stock__cell {
-    background-color: var(--main-color-mutted-1);
-    box-shadow: -1px -1px 0 0 var(--main-color-mutted-3) inset;
-}
-
-@media all and (max-width: 1040px) {
-    .students-bulk-toolbar {
-        display: none;
-    }
-
-    .students-bulk-toolbar.is-mobile-active {
-        display: flex;
-        padding: 0;
-        background: var(--transparent);
-        box-shadow: none;
-        border-radius: 0;
-    }
-
-    .students-bulk-toolbar .student-selection-check {
-        display: none;
-    }
-}
-
-@media all and (max-width: 768px) {
-    .students-bulk-toolbar {
-        align-items: stretch;
-        flex-direction: column;
-        gap: var(--gap-6);
-        padding: var(--padding-6) var(--padding-12);
-    }
-
-    .students-bulk-actions {
-        align-items: center;
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        gap: var(--gap-6);
-    }
-
-    .students-bulk-select,
-    .group-bulk-select {
-        flex: 1 1 180px;
-        min-width: 0;
-        width: auto;
-    }
-
-    .students-bulk-select .select-header,
-    .group-bulk-select .select-header {
-        height: 40px !important;
-        min-height: 40px !important;
-        padding: 0 var(--padding-12) !important;
-        font-size: 13px;
-    }
-
-    .students-bulk-actions .btn {
-        flex: 0 0 auto;
-        width: auto;
-        height: 40px !important;
-        padding: 0 var(--padding-12) !important;
-        font-size: 13px;
-    }
-
-    .students-bulk-toolbar .student-selection-check {
-        height: 24px;
-    }
-
+@media (max-width: 768px) {
     .students-page .dropdown__button {
         justify-content: flex-start;
     }
@@ -1528,11 +1323,11 @@ onBeforeUnmount(() => {
     align-items: center;
     color: var(--green);
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .student-last-visit-text {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1541,7 +1336,7 @@ onBeforeUnmount(() => {
 .online-indicator-dot {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-50);
     background-color: var(--green);
     box-shadow: 0 0 8px var(--green);
     flex-shrink: 0;

@@ -95,7 +95,7 @@ const handleClick = (event) => {
     line-height: 1;
 }
 
-@media screen and (max-width: 768px) {
+@media (max-width: 768px) {
     .admin-summary-card {
         min-height: 72px;
         padding: 10px 12px;

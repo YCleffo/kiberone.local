@@ -46,7 +46,7 @@ onBeforeUnmount(() => {
     line-height: 1;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .not-found__code {
         font-size: 96px;
     }

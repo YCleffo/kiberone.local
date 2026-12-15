@@ -1470,10 +1470,6 @@ html.table-density-compact .admin-grid-filter-row td:empty::before {
     filter var(--app-transition-speed) var(--app-transition-ease);
 }
 
-.custom-select-trigger:hover {
-  filter: brightness(1.08);
-}
-
 .custom-select-options {
   position: absolute;
   top: calc(100% + 8px);

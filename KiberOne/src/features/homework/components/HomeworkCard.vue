@@ -41,7 +41,7 @@ const props = defineProps({
     },
     statusClass: {
         type: [String, Array, Object],
-        default: 'grid__item__status badge'
+        default: 'grid__item__status'
     },
     dividerClass: {
         type: [String, Array, Object],
@@ -72,12 +72,12 @@ const formatDeadline = (dateStr) => {
     })
 }
 
-const getStatusClass = (status) => {
-    if (!status) return 'badge-secondary'
-    if (status === 'pending') return 'badge-warning'
-    if (status === 'accepted') return 'badge-success'
-    if (status === 'rejected') return 'badge-danger'
-    return 'badge-secondary'
+const getStatusVariant = (status) => {
+    if (!status) return 'secondary'
+    if (status === 'pending') return 'warning'
+    if (status === 'accepted') return 'success'
+    if (status === 'rejected') return 'danger'
+    return 'secondary'
 }
 
 const getStatusText = (status) => {
@@ -118,16 +118,15 @@ const feedbackModifier = computed(() =>
                 <h3 class="grid__item__title homework-card__title">{{ homework.title }}</h3>
                 <div v-if="showStatus || $slots.actions" class="homework-card__head-side">
                     <slot name="actions" :homework="homework" />
-                    <span
+                    <AppBadge
                         v-if="showStatus"
-                        :class="[
-                            'homework-card__status',
-                            statusClass,
-                            getStatusClass(submissionStatus)
-                        ]"
+                        :variant="getStatusVariant(submissionStatus)"
+                        size="sm"
+                        pill
+                        :class="['homework-card__status', statusClass]"
                     >
                         {{ getStatusText(submissionStatus) }}
-                    </span>
+                    </AppBadge>
                 </div>
             </div>
 
@@ -217,7 +216,7 @@ const feedbackModifier = computed(() =>
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
     color: var(--blue__white);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
@@ -253,7 +252,7 @@ const feedbackModifier = computed(() =>
     min-width: 0;
     margin: 0;
     color: var(--blue__white);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: 0;
@@ -267,51 +266,6 @@ const feedbackModifier = computed(() =>
     gap: 6px;
     flex: 0 0 auto;
     max-width: 100%;
-}
-
-.homework-card__head-side :deep(.btn) {
-    height: 36px !important;
-    min-height: 36px !important;
-    width: 36px !important;
-    padding: 0 !important;
-    flex: 0 0 36px;
-}
-
-.homework-card__status {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 24px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: 0.2px;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.homework-card__status.badge-secondary {
-    background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
-}
-
-.homework-card__status.badge-warning {
-    background-color: var(--status-warning-soft);
-    color: var(--status-warning-text);
-}
-
-.homework-card__status.badge-success {
-    background-color: var(--status-success-soft);
-    color: var(--status-success-text);
-}
-
-.homework-card__status.badge-danger {
-    background-color: var(--status-danger-soft-12);
-    color: var(--status-danger-text);
 }
 
 .homework-card__body {
@@ -338,7 +292,7 @@ const feedbackModifier = computed(() =>
     padding: 6px 10px;
     border-radius: var(--border-radius-16);
     background-color: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
 }
 
 .homework-card__meta-label {
@@ -353,7 +307,7 @@ const feedbackModifier = computed(() =>
 .homework-card__meta-value {
     margin: 0;
     color: var(--blue__white);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -396,7 +350,7 @@ const feedbackModifier = computed(() =>
     padding: 10px 12px;
     border-radius: var(--border-radius-16);
     background-color: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: var(--shadow-outline-surface);
     color: var(--blue__white);
 }
 
@@ -404,19 +358,19 @@ const feedbackModifier = computed(() =>
     padding: 10px 12px !important;
     box-shadow:
         inset 3px 0 0 var(--blue__white-mutted-4),
-        inset 0 0 0 1px var(--blue__white-mutted-2);
+        var(--shadow-outline-surface);
 }
 
 .homework-card__feedback--accepted {
     box-shadow:
         inset 3px 0 0 var(--status-success-text),
-        inset 0 0 0 1px var(--blue__white-mutted-2);
+        var(--shadow-outline-surface);
 }
 
 .homework-card__feedback--rejected {
     box-shadow:
         inset 3px 0 0 var(--status-danger-text),
-        inset 0 0 0 1px var(--blue__white-mutted-2);
+        var(--shadow-outline-surface);
 }
 
 .homework-card__submission-content {
@@ -426,7 +380,7 @@ const feedbackModifier = computed(() =>
 .homework-card__panel-title {
     margin: 0;
     color: var(--blue__white);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: 0.3px;
@@ -436,7 +390,7 @@ const feedbackModifier = computed(() =>
 .homework-card__panel-text {
     margin: 4px 0 0;
     color: var(--blue__white-mutted-7);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.45;
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -457,7 +411,7 @@ const feedbackModifier = computed(() =>
     height: 36px;
     padding: 0 12px !important;
     border-radius: 999px !important;
-    font-size: 11px !important;
+    font-size: var(--font-size-11) !important;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
@@ -487,11 +441,11 @@ const feedbackModifier = computed(() =>
     opacity: 0.8;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .homework-card,
     .grid__item {
         padding: 12px;
-        border-radius: 20px;
+        border-radius: var(--border-radius-20);
     }
 
     .homework-card__inner {
@@ -500,7 +454,7 @@ const feedbackModifier = computed(() =>
 
     .homework-card__title,
     .grid__item__title {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .homework-card__meta-item {
@@ -512,7 +466,7 @@ const feedbackModifier = computed(() =>
     }
 
     .homework-card__meta-value {
-        font-size: 11px;
+        font-size: var(--font-size-11);
     }
 
     .homework-card__description,

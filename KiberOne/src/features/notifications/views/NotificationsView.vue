@@ -90,7 +90,7 @@ onMounted(() => {
     padding: 0 4px 84px 0;
 }
 
-@media all and (max-width: 768px) {
+@media (max-width: 768px) {
     .notifications-page {
         gap: var(--gap-12);
     }

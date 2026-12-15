@@ -599,6 +599,29 @@ CREATE TABLE `student_group_memberships` (
   CONSTRAINT `fk_sgm_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
+CREATE TABLE `student_typing_results` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `student_id` int NOT NULL,
+  `practice_date` date NOT NULL,
+  `wpm` decimal(6,2) NOT NULL DEFAULT '0.00',
+  `raw_wpm` decimal(6,2) NOT NULL DEFAULT '0.00',
+  `accuracy` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `consistency` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `errors` int NOT NULL DEFAULT '0',
+  `corrections` int NOT NULL DEFAULT '0',
+  `elapsed_ms` int NOT NULL DEFAULT '0',
+  `mode` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'time',
+  `language` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en',
+  `words` int NOT NULL DEFAULT '0',
+  `chars` int NOT NULL DEFAULT '0',
+  `wpm_samples` json DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_student_typing_results_student_date` (`student_id`,`practice_date`),
+  KEY `idx_student_typing_results_created` (`student_id`,`created_at`),
+  CONSTRAINT `fk_student_typing_results_student` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+
 CREATE TABLE `tasks` (
   `id` int NOT NULL AUTO_INCREMENT,
   `date` date DEFAULT NULL,
