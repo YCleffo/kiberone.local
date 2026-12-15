@@ -34,7 +34,7 @@ return [
         'mailer' => [
             'class' => \yii\symfonymailer\Mailer::class,
             'viewPath' => '@common/mail',
-            'transport' => ['dsn' => getenv('SMTP_DSN') ?: 'smtp://localhost'],
+            'transport' => ['dsn' => getenv('SMTP_DSN') ?: 'native://default'],
         ],
     ],
 ];
