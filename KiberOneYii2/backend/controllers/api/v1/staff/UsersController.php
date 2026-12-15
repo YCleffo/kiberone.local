@@ -127,7 +127,7 @@ class UsersController extends BaseStaffApiController
                 'role' => $admin->role,
                 'isSuperAdmin' => $admin->isSuperAdmin(),
                 'birthdate' => $admin->birthdate,
-                'avatar' => $admin->avatar,
+                'avatar' => AvatarService::getThumbnailPath($admin->avatar, 150),
                 'last_visit' => $admin->last_visit,
                 'online' => $admin->online,
                 'groups' => $groups,

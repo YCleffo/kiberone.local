@@ -37,9 +37,7 @@ export const useChatParticipantsStore = defineStore('chatParticipantsStore', () 
 
             students.value = Array.isArray(response.data?.data) ? response.data.data : []
             if (response.data?.me_id) {
-                connectivityStore.applyChatIdentityUserId(response.data.me_id, {
-                    reconnectIfConnected: true
-                })
+                connectivityStore.applyChatIdentityUserId(response.data.me_id)
             }
         } catch (error) {
             void error

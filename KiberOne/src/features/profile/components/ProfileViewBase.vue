@@ -1,8 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import ClockDate from '@/shared/ui/system/ClockDate.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import AppPageHeader from '@/shared/layout/AppPageHeader.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 
 const props = defineProps({
@@ -191,35 +189,42 @@ const startOrSaveInlineEdit = (field, value) => {
 
 <template>
     <div class="lk f fdc g24 relative">
-        <AppPageHeader
-            v-if="!isHeadersControls"
-            :title="`${headingPrefix}, ${fullName}${roleLabel ? ', ' + roleLabel : ''}`"
+        <div
+            :class="[
+                'profile-dashboard user__info relative g12 scrollbar',
+                { 'profile-dashboard--without-logout': !showLogout },
+                userInfoClass,
+                { height__on__time: isHeadersControls },
+                { open__left: isMenuOpenRight }
+            ]"
         >
-            <template #right>
-                <ClockDate :class="[{ d__none__important: isMenuOpenRight }]" />
-            </template>
-        </AppPageHeader>
-
-        <div :class="[
-            'profile-dashboard user__info relative g12 scroll',
-            { 'profile-dashboard--without-logout': !showLogout },
-            userInfoClass,
-            { height__on__time: isHeadersControls },
-            { open__left: isMenuOpenRight }
-        ]">
             <aside class="profile-identity-panel f fdc faic avatar__container avatar-tile">
-                <div class="f fjcc faic avatar__hover relative"
-                    :class="[avatarHoverClass, { no__avatar: !avatar || hasAvatarError }]">
-                    <AppButton v-if="canEdit" class="avatar__change f faic fjcc pointer"
-                        :class="{ 'selected-field': selectedField === 'avatar' }" @click="editField('avatar', avatar)">
+                <div
+                    class="f fjcc faic avatar__hover relative"
+                    :class="[avatarHoverClass, { no__avatar: !avatar || hasAvatarError }]"
+                >
+                    <AppButton
+                        v-if="canEdit"
+                        class="avatar__change f faic fjcc pointer"
+                        :class="{ 'selected-field': selectedField === 'avatar' }"
+                        @click="editField('avatar', avatar)"
+                    >
                         <AppIcon name="edit" color="var(--white)" />
                     </AppButton>
                     <div class="profile-avatar-media">
                         <template v-if="hasAvatar">
-                            <img :src="getAvatarUrl(avatar)" alt="Аватар профиля" class="avatar"
-                                @error="hasAvatarError = true" />
-                            <img :src="getAvatarUrl(avatar)" alt="Аватар профиля" class="avatar__blur"
-                                @error="hasAvatarError = true" />
+                            <img
+                                :src="getAvatarUrl(avatar)"
+                                alt="Аватар профиля"
+                                class="avatar"
+                                @error="hasAvatarError = true"
+                            />
+                            <img
+                                :src="getAvatarUrl(avatar)"
+                                alt="Аватар профиля"
+                                class="avatar__blur"
+                                @error="hasAvatarError = true"
+                            />
                         </template>
                         <template v-else>
                             <span class="profile-avatar-initials f faic fjcc">{{ initials }}</span>
@@ -243,112 +248,208 @@ const startOrSaveInlineEdit = (field, value) => {
 
             <section class="profile-main f fdc g12">
                 <div class="profile-fields-grid f fwrap g12 h-100">
-                    <div v-if="showNameFields" class="user__info__item f fdc firstname-tile"
-                        :class="{ 'selected-field': inlineEditField === 'first_name' }">
-                        <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
-                            @click="startOrSaveInlineEdit('first_name', firstName)">
+                    <div
+                        v-if="showNameFields"
+                        class="user__info__item f fdc firstname-tile"
+                        :class="{ 'selected-field': inlineEditField === 'first_name' }"
+                    >
+                        <div
+                            class="f fjcsb w-100 u__title"
+                            :class="{ pointer: canEdit }"
+                            @click="startOrSaveInlineEdit('first_name', firstName)"
+                        >
                             <strong>Имя</strong>
-                            <AppIcon v-if="canEdit" :name="inlineEditField === 'first_name' ? 'check' : 'edit'"
-                                class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                v-if="canEdit"
+                                :name="inlineEditField === 'first_name' ? 'check' : 'edit'"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
-                        <div class="u__cont w-100 h-100 f faic" @click="
-                            canEdit &&
-                            inlineEditField !== 'first_name' &&
-                            $emit('start-inline-edit', 'first_name', firstName)
-                            ">
-                            <input v-if="inlineEditField === 'first_name'" id="inline-input-first_name"
-                                :value="inlineEditValue" name="inline_first_name" type="text" autocomplete="given-name"
-                                placeholder="Введите имя" aria-label="Имя" class="inline-edit-input"
+                        <div
+                            class="u__cont w-100 h-100 f faic"
+                            @click="
+                                canEdit &&
+                                inlineEditField !== 'first_name' &&
+                                $emit('start-inline-edit', 'first_name', firstName)
+                            "
+                        >
+                            <input
+                                v-if="inlineEditField === 'first_name'"
+                                id="inline-input-first_name"
+                                :value="inlineEditValue"
+                                name="inline_first_name"
+                                type="text"
+                                autocomplete="given-name"
+                                placeholder="Введите имя"
+                                aria-label="Имя"
+                                class="inline-edit-input"
                                 @input="$emit('update:inlineEditValue', $event.target.value)"
-                                @keydown.enter="saveInlineEdit('first_name')" @keydown.esc="$emit('cancel-inline-edit')"
-                                @blur="saveInlineEdit('first_name')" />
+                                @keydown.enter="saveInlineEdit('first_name')"
+                                @keydown.esc="$emit('cancel-inline-edit')"
+                                @blur="saveInlineEdit('first_name')"
+                            />
                             <span v-else class="pointer">{{ firstName }}</span>
                         </div>
                     </div>
 
-                    <div v-if="showNameFields" class="user__info__item f fdc lastname-tile"
-                        :class="{ 'selected-field': inlineEditField === 'last_name' }">
-                        <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
-                            @click="startOrSaveInlineEdit('last_name', lastName)">
+                    <div
+                        v-if="showNameFields"
+                        class="user__info__item f fdc lastname-tile"
+                        :class="{ 'selected-field': inlineEditField === 'last_name' }"
+                    >
+                        <div
+                            class="f fjcsb w-100 u__title"
+                            :class="{ pointer: canEdit }"
+                            @click="startOrSaveInlineEdit('last_name', lastName)"
+                        >
                             <strong>Фамилия</strong>
-                            <AppIcon v-if="canEdit" :name="inlineEditField === 'last_name' ? 'check' : 'edit'"
-                                class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                v-if="canEdit"
+                                :name="inlineEditField === 'last_name' ? 'check' : 'edit'"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
-                        <div class="u__cont w-100 h-100 f faic" @click="
-                            canEdit &&
-                            inlineEditField !== 'last_name' &&
-                            $emit('start-inline-edit', 'last_name', lastName)
-                            ">
-                            <input v-if="inlineEditField === 'last_name'" id="inline-input-last_name"
-                                :value="inlineEditValue" name="inline_last_name" type="text" autocomplete="family-name"
-                                placeholder="Введите фамилию" aria-label="Фамилия" class="inline-edit-input"
+                        <div
+                            class="u__cont w-100 h-100 f faic"
+                            @click="
+                                canEdit &&
+                                inlineEditField !== 'last_name' &&
+                                $emit('start-inline-edit', 'last_name', lastName)
+                            "
+                        >
+                            <input
+                                v-if="inlineEditField === 'last_name'"
+                                id="inline-input-last_name"
+                                :value="inlineEditValue"
+                                name="inline_last_name"
+                                type="text"
+                                autocomplete="family-name"
+                                placeholder="Введите фамилию"
+                                aria-label="Фамилия"
+                                class="inline-edit-input"
                                 @input="$emit('update:inlineEditValue', $event.target.value)"
-                                @keydown.enter="saveInlineEdit('last_name')" @keydown.esc="$emit('cancel-inline-edit')"
-                                @blur="saveInlineEdit('last_name')" />
+                                @keydown.enter="saveInlineEdit('last_name')"
+                                @keydown.esc="$emit('cancel-inline-edit')"
+                                @blur="saveInlineEdit('last_name')"
+                            />
                             <span v-else class="pointer">{{ lastName }}</span>
                         </div>
                     </div>
 
-                    <div class="user__info__item f fdc email-tile"
-                        :class="{ 'selected-field': selectedField === 'email' }">
-                        <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
-                            @click="editField('email', email)">
+                    <div
+                        class="user__info__item f fdc email-tile"
+                        :class="{ 'selected-field': selectedField === 'email' }"
+                    >
+                        <div
+                            class="f fjcsb w-100 u__title"
+                            :class="{ pointer: canEdit }"
+                            @click="editField('email', email)"
+                        >
                             <strong>Эл. почта</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                v-if="canEdit"
+                                name="edit"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
                         <span class="u__cont w-100 h-100 f faic">{{ email || 'Не указана' }}</span>
                     </div>
 
-                    <div v-if="showPassword" class="user__info__item f fdc password-tile"
-                        :class="{ 'selected-field': selectedField === 'password' }">
-                        <div class="f fjcsb w-100 u__title pointer" @click="editField('password', '')">
+                    <div
+                        v-if="showPassword"
+                        class="user__info__item f fdc password-tile"
+                        :class="{ 'selected-field': selectedField === 'password' }"
+                    >
+                        <div
+                            class="f fjcsb w-100 u__title pointer"
+                            @click="editField('password', '')"
+                        >
                             <strong>Пароль</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                v-if="canEdit"
+                                name="edit"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
                         <span class="u__cont w-100 h-100 f faic">••••••••••••</span>
                     </div>
 
-                    <div v-if="showBirthdate" class="user__info__item f fdc birthdate birthdate-tile"
-                        :class="{ 'selected-field': selectedField === 'birthdate' }">
-                        <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
-                            @click="editField('birthdate', formattedBirthdate)">
+                    <div
+                        v-if="showBirthdate"
+                        class="user__info__item f fdc birthdate birthdate-tile"
+                        :class="{ 'selected-field': selectedField === 'birthdate' }"
+                    >
+                        <div
+                            class="f fjcsb w-100 u__title"
+                            :class="{ pointer: canEdit }"
+                            @click="editField('birthdate', formattedBirthdate)"
+                        >
                             <strong>Дата рождения</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                v-if="canEdit"
+                                name="edit"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
                         <span class="u__cont w-100 h-100 f faic">{{
                             formattedBirthdate || 'Выберите дату'
                         }}</span>
                     </div>
 
-                    <div v-if="showSessions" class="user__info__item profile-sessions-tile f fdc sessions-tile">
+                    <div
+                        v-if="showSessions"
+                        class="user__info__item profile-sessions-tile f fdc sessions-tile"
+                    >
                         <div class="f fjcsb w-100 u__title pointer" @click="$emit('open-sessions')">
                             <strong>Активные сессии</strong>
-                            <AppIcon name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon
+                                name="edit"
+                                class="edit-action-icon"
+                                color="var(--blue__white)"
+                            />
                         </div>
-                        <AppButton class="u__cont profile-session-summary w-100 h-100 f faic fjcsb pointer"
-                            @click="$emit('open-sessions')">
+                        <AppButton
+                            class="u__cont profile-session-summary w-100 h-100 f faic fjcsb pointer"
+                            @click="$emit('open-sessions')"
+                        >
                             <strong>{{ activeSessionsCount }}</strong>
                             <span>Управлять</span>
                         </AppButton>
                     </div>
                 </div>
 
-                <section v-if="showGroups" class="profile-groups-panel f-sh f fdc g12 groups groups-tile"
-                    :class="{ 'selected-field': selectedField === 'groups' }">
+                <section
+                    v-if="showGroups"
+                    class="profile-groups-panel f-sh f fdc g12 groups groups-tile"
+                    :class="{ 'selected-field': selectedField === 'groups' }"
+                >
                     <header class="profile-groups-header f fjcsb faic g12">
                         <div class="f fdc g4">
                             <strong>Группы</strong>
                             <span>Нажмите на группу, чтобы открыть список учеников</span>
                         </div>
-                        <AppButton v-if="canEditGroups" class="profile-groups-edit f faic fjcc pointer"
-                            title="Изменить группы" @click="editField('groups', userGroups)">
+                        <AppButton
+                            v-if="canEditGroups"
+                            class="profile-groups-edit f faic fjcc pointer"
+                            title="Изменить группы"
+                            @click="editField('groups', userGroups)"
+                        >
                             <AppIcon name="edit" color="var(--blue__white)" />
                         </AppButton>
                     </header>
 
                     <div v-if="userGroups.length" class="profile-groups-grid">
-                        <AppButton v-for="group in visibleGroups" :key="groupKey(group)"
-                            class="profile-group-card f faic g12 pointer" @click="$emit('open-group', group)">
+                        <AppButton
+                            v-for="group in visibleGroups"
+                            :key="groupKey(group)"
+                            class="profile-group-card f faic g12 pointer"
+                            @click="$emit('open-group', group)"
+                        >
                             <span class="profile-group-initials f faic fjcc">{{
                                 groupLabel(group).slice(0, 2).toUpperCase()
                             }}</span>
@@ -358,13 +459,18 @@ const startOrSaveInlineEdit = (field, value) => {
                                     group.student_count ??
                                     group.students_count ??
                                     'Открыть учеников'
-                                    }}</small>
+                                }}</small>
                             </span>
-                            <AppIcon name="arrow-down" class="profile-group-arrow profile-logout-button"
-                                color="var(--blue__white)" />
+                            <AppIcon
+                                name="arrow-down"
+                                class="profile-group-arrow profile-logout-button"
+                                color="var(--blue__white)"
+                            />
                         </AppButton>
-                        <AppButton class="profile-group-card profile-group-card--all f faic fjcc pointer"
-                            @click="$emit('open-group', null)">
+                        <AppButton
+                            class="profile-group-card profile-group-card--all f faic fjcc pointer"
+                            @click="$emit('open-group', null)"
+                        >
                             {{
                                 userGroups.length > visibleGroups.length
                                     ? `+ Ещё ${userGroups.length - visibleGroups.length}`
@@ -376,20 +482,31 @@ const startOrSaveInlineEdit = (field, value) => {
                 </section>
             </section>
 
-            <aside v-if="showLogout" :class="[
-                'profile-logout-panel f fdc g12 fjcsb log__out log__out__area',
-                logoutClass
-            ]">
+            <aside
+                v-if="showLogout"
+                :class="[
+                    'profile-logout-panel f fdc g12 fjcsb log__out log__out__area',
+                    logoutClass
+                ]"
+            >
                 <div class="f fdc g6">
                     <h3>Выход</h3>
                     <p>Завершить текущую сессию на этом устройстве.</p>
                 </div>
                 <div class="f fjcc faic g12">
-                    <AppButton variant="secondary" class="profile-logout-button g6 w-100 f faic fjcc"
-                        @click="$emit('logout')">
+                    <AppButton
+                        variant="secondary"
+                        class="profile-logout-button g6 w-100 f faic fjcc"
+                        @click="$emit('logout')"
+                    >
                         Выйти из аккаунта
                     </AppButton>
-                    <AppIcon name="logout" class="profile-logout-icon" size="28" color="var(--white)" />
+                    <AppIcon
+                        name="logout"
+                        class="profile-logout-icon"
+                        size="28"
+                        color="var(--white)"
+                    />
                 </div>
             </aside>
         </div>
@@ -403,7 +520,7 @@ const startOrSaveInlineEdit = (field, value) => {
 .lk.open .user__info.student {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 188px 188px 124px;
-    grid-template-areas: 'img .''img .''sessions log__out';
+    grid-template-areas: 'img .' 'img .' 'sessions log__out';
 }
 
 .lk.open .user__info {
@@ -444,7 +561,7 @@ const startOrSaveInlineEdit = (field, value) => {
     height: 100%;
     grid-template-columns: 1fr 1fr 1fr;
     grid-template-rows: 188px 188px;
-    grid-template-areas: 'img . .''img sessions log__out';
+    grid-template-areas: 'img . .' 'img sessions log__out';
 }
 
 .user__info {
@@ -452,7 +569,7 @@ const startOrSaveInlineEdit = (field, value) => {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr 1fr;
     grid-template-rows: 144px 144px 144px;
-    grid-template-areas: 'img . . .''img . birthdate role''groups groups sessions log__out';
+    grid-template-areas: 'img . . .' 'img . birthdate role' 'groups groups sessions log__out';
     overflow: auto;
     border-radius: var(--border-radius-30);
 }
@@ -1290,4 +1407,3 @@ const startOrSaveInlineEdit = (field, value) => {
     }
 }
 </style>
-

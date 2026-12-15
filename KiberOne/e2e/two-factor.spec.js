@@ -73,7 +73,9 @@ async function dismissSuccessMessage(page) {
     if (await success.isVisible().catch(() => false)) {
         await success.click({ timeout: 1500 }).catch(() => {})
     }
-    await expect(success).toBeHidden({ timeout: 5000 }).catch(() => {})
+    await expect(success)
+        .toBeHidden({ timeout: 5000 })
+        .catch(() => {})
 }
 
 async function login(page, role, email, password) {
@@ -91,7 +93,9 @@ async function openTwoFactorSettings(page) {
     await securityTab.click()
     const panel = page.locator('.two-factor-panel')
     await expect(panel).toBeVisible({ timeout: 20000 })
-    await expect(panel.locator('.two-factor-status')).not.toContainText('Загрузка', { timeout: 20000 })
+    await expect(panel.locator('.two-factor-status')).not.toContainText('Загрузка', {
+        timeout: 20000
+    })
     return panel
 }
 
@@ -102,7 +106,9 @@ async function logoutViaProfile(page) {
     await logoutButton.click()
     await page.waitForURL((url) => url.pathname.startsWith('/login'), { timeout: 20000 })
     const success = page.locator('.success__message')
-    await expect(success).toContainText('Выход успешно выполнен', { timeout: 15000 }).catch(() => {})
+    await expect(success)
+        .toContainText('Выход успешно выполнен', { timeout: 15000 })
+        .catch(() => {})
     await dismissSuccessMessage(page)
 }
 
@@ -124,7 +130,9 @@ test.describe('KiberOne staff 2FA browser flow', () => {
             await expect(panel.locator('.two-factor-status')).toContainText('Отключена')
 
             await panel.getByRole('button', { name: 'Подключить 2FA' }).click()
-            const secretLocator = panel.locator('.two-factor-code:not(.two-factor-code--wrap)').first()
+            const secretLocator = panel
+                .locator('.two-factor-code:not(.two-factor-code--wrap)')
+                .first()
             await expect(secretLocator).toBeVisible({ timeout: 20000 })
             const secret = (await secretLocator.innerText()).trim()
             expect(secret).toMatch(/^[A-Z2-7]{8,}$/)
@@ -132,8 +140,12 @@ test.describe('KiberOne staff 2FA browser flow', () => {
             await panel.locator('#two-factor-confirm-code').fill(generateTotp(secret))
             await panel.getByRole('button', { name: 'Подтвердить и включить' }).click()
 
-            await expect(panel.locator('.two-factor-status')).toContainText('Включена', { timeout: 20000 })
-            await expect(panel.locator('.two-factor-recovery-code').first()).toBeVisible({ timeout: 20000 })
+            await expect(panel.locator('.two-factor-status')).toContainText('Включена', {
+                timeout: 20000
+            })
+            await expect(panel.locator('.two-factor-recovery-code').first()).toBeVisible({
+                timeout: 20000
+            })
             expect(await panel.locator('.two-factor-recovery-code').count()).toBeGreaterThan(0)
             await expect(panel).toContainText('Двухфакторная аутентификация включена.')
 

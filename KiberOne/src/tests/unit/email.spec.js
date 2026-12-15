@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-    PLACEHOLDER_EMAIL_SUFFIX,
-    isPlaceholderEmail
-} from '../../shared/lib/email.js'
+import { PLACEHOLDER_EMAIL_SUFFIX, isPlaceholderEmail } from '../../shared/lib/email.js'
 
 describe('email helpers', () => {
     it('detects placeholder @kiberone.local addresses', () => {

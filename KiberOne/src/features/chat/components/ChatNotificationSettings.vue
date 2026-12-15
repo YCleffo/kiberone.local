@@ -136,13 +136,21 @@ function closeModal() {
         <div class="f fdc g12 w-100">
             <SettingsRow type="custom" label="Уведомления" :description="notificationDescription">
                 <template #right>
-                    <BubbleTabs :model-value="notificationMode" :options="notificationModeOptions"
-                        @update:model-value="setNotificationMode" />
+                    <BubbleTabs
+                        :model-value="notificationMode"
+                        :options="notificationModeOptions"
+                        @update:model-value="setNotificationMode"
+                    />
                 </template>
             </SettingsRow>
 
-            <SettingsRow type="switch" label="Звук уведомлений" :description="soundDescription"
-                :checked="settings.soundEnabled" @update:checked="setSoundEnabled" />
+            <SettingsRow
+                type="switch"
+                label="Звук уведомлений"
+                :description="soundDescription"
+                :checked="settings.soundEnabled"
+                @update:checked="setSoundEnabled"
+            />
         </div>
 
         <div class="f fdc g12 w-100">
@@ -154,8 +162,13 @@ function closeModal() {
             </div>
 
             <div class="f g6 fw-w w-100">
-                <AppButton v-for="duration in muteDurations" :key="duration.value" variant="primary" class="f-g-1"
-                    @click="muteFor(duration.value)">
+                <AppButton
+                    v-for="duration in muteDurations"
+                    :key="duration.value"
+                    variant="primary"
+                    class="f-g-1"
+                    @click="muteFor(duration.value)"
+                >
                     {{ duration.label }}
                 </AppButton>
             </div>
@@ -163,8 +176,13 @@ function closeModal() {
             <p v-if="isMutedTemporarily">Временное отключение активно до {{ mutedUntilLabel }}.</p>
         </div>
 
-        <AppFormActions cancel-text="Сбросить" submit-text="Готово" submit-type="button" @cancel="resetSettings"
-            @submit="closeModal" />
+        <AppFormActions
+            cancel-text="Сбросить"
+            submit-text="Готово"
+            submit-type="button"
+            @cancel="resetSettings"
+            @submit="closeModal"
+        />
     </form>
 </template>
 <style scoped>

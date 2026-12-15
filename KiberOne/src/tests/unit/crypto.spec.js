@@ -19,7 +19,10 @@ describe('chat crypto transport', () => {
     })
 
     it('does not ship legacy CryptoJS AES or VITE chat encryption keys', () => {
-        const cryptoSource = readFileSync(resolve(rootPath, 'src/features/chat/lib/crypto.js'), 'utf-8')
+        const cryptoSource = readFileSync(
+            resolve(rootPath, 'src/features/chat/lib/crypto.js'),
+            'utf-8'
+        )
         const envExample = readFileSync(resolve(rootPath, '.env.example'), 'utf-8')
         const packageJson = readFileSync(resolve(rootPath, 'package.json'), 'utf-8')
 

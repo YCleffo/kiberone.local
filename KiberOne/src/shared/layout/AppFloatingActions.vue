@@ -1,13 +1,11 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useFullscreen } from '@/shared/lib/composables/useFullscreen.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const route = useRoute()
 const modalStore = useModalStore()
-const { toggleFullscreen } = useFullscreen()
 
 const props = defineProps({
     loading: {
@@ -23,26 +21,77 @@ const hiddenPages = [
     '/parent/register',
     '/parent/pending'
 ]
-const isOnLoginPage = computed(
-    () =>
-        hiddenPages.includes(route.path) ||
-        route.path === '/chat' ||
-        route.path.startsWith('/chat/')
-)
+const isOnLoginPage = computed(() => hiddenPages.includes(route.path))
 const isCalendarPage = computed(() => route.path === '/home')
 const shouldMount = computed(() => !isOnLoginPage.value && !props.loading)
-const isAnyMenuOpen = computed(
-    () => modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft || modalStore.isMobileHeadMenuOpen
-)
-const shouldShow = computed(() => shouldMount.value && !isAnyMenuOpen.value)
+const toggleMobileMenu = () => {
+    modalStore.toggleSetting('isMobileHeadMenuOpen')
+    modalStore.closeSetting('isMenuOpenRight')
+    modalStore.closeSetting('isMenuOpenLeft')
+    modalStore.closeSetting('isDatepickerOpen')
+    modalStore.closeSetting('iscloseDatepicker')
+}
+const shouldShow = computed(() => shouldMount.value)
 
-const toggleVideoFullscreen = () => {
-    toggleFullscreen(document.documentElement)
+const floatingTooltipRef = ref(null)
+const floatingTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
+let activeTooltipTarget = null
+
+const hideFloatingTooltip = () => {
+    activeTooltipTarget = null
+    floatingTooltip.value.visible = false
 }
 
-const fullscreenLabel = computed(() =>
-    modalStore.isFullScreen ? 'Выйти из полного экрана' : 'На полный экран'
-)
+const showFloatingTooltipFor = async (target) => {
+    const el = target instanceof Element ? target.closest('[hint-u], [aria-label], [title]') : null
+    if (
+        !el ||
+        !el.closest('#app-floating-actions') ||
+        el.matches(':disabled, [aria-disabled="true"], .disabled, .is-disabled')
+    ) {
+        hideFloatingTooltip()
+        return
+    }
+    const text = String(
+        el.getAttribute('hint-u') || el.getAttribute('aria-label') || el.getAttribute('title') || ''
+    ).trim()
+    if (!text) {
+        hideFloatingTooltip()
+        return
+    }
+    if (
+        activeTooltipTarget === el &&
+        floatingTooltip.value.visible &&
+        floatingTooltip.value.text === text
+    ) {
+        return
+    }
+    activeTooltipTarget = el
+    floatingTooltip.value = { visible: true, text, x: 0, y: 0 }
+    await nextTick()
+    if (activeTooltipTarget !== el) return
+    const rect = el.getBoundingClientRect()
+    const tipWidth = floatingTooltipRef.value?.offsetWidth || 0
+    const tipHeight = floatingTooltipRef.value?.offsetHeight || 0
+    const margin = 8
+    let x = rect.left + rect.width / 2
+    x = Math.min(Math.max(x, margin + tipWidth / 2), window.innerWidth - margin - tipWidth / 2)
+    let y = rect.top - 8
+    if (y - tipHeight < margin) {
+        y = margin + tipHeight
+    }
+    floatingTooltip.value = { visible: true, text, x, y }
+}
+
+const handleFloatingTooltipOver = (event) => {
+    void showFloatingTooltipFor(event.target)
+}
+
+const handleFloatingTooltipOut = (event) => {
+    if (!activeTooltipTarget) return
+    if (event.relatedTarget && activeTooltipTarget.contains(event.relatedTarget)) return
+    hideFloatingTooltip()
+}
 
 const showScrollTop = ref(false)
 
@@ -78,14 +127,7 @@ const scrollToTop = () => {
     })
 }
 
-const isVisible = ref(true)
-let hideTimeout = null
-let isHovered = false
-let isPinned = false
-
-const FLOATING_ACTIONS_ACTIVITY_EVENT = 'app-floating-actions:activity'
 const FLOATING_ACTIONS_VISIBILITY_EVENT = 'app-floating-actions:visibility'
-const DEFAULT_HIDE_DELAY = 10000
 
 const emitFloatingActionsVisibility = (visible) => {
     if (typeof window === 'undefined') return
@@ -96,75 +138,18 @@ const emitFloatingActionsVisibility = (visible) => {
     )
 }
 
-const resetHideTimeout = (hideDelay = DEFAULT_HIDE_DELAY) => {
-    if (hideTimeout) clearTimeout(hideTimeout)
-
-    if (!isVisible.value) {
-        isVisible.value = true
-    }
-
-    if (isHovered || isPinned) return
-
-    hideTimeout = setTimeout(() => {
-        isVisible.value = false
-    }, hideDelay)
-}
-
-const handleMouseEnter = () => {
-    isHovered = true
-    if (!isVisible.value) isVisible.value = true
-    if (hideTimeout) clearTimeout(hideTimeout)
-}
-
-const handleMouseLeave = () => {
-    isHovered = false
-    if (!isPinned) resetHideTimeout()
-}
-
-const onGlobalActivity = () => {
-    if (!isPinned) resetHideTimeout()
-}
-
-const onFloatingActionsPin = (event) => {
-    isPinned = !!event?.detail?.pinned
-    if (isPinned) {
-        if (hideTimeout) clearTimeout(hideTimeout)
-        isVisible.value = true
-    } else {
-        resetHideTimeout()
-    }
-}
-
-const onFloatingActionsActivity = (event) => {
-    const hideDelay = Number(event?.detail?.hideDelay || DEFAULT_HIDE_DELAY)
-    if (!isPinned) resetHideTimeout(Number.isFinite(hideDelay) ? hideDelay : DEFAULT_HIDE_DELAY)
-}
-
 watch(
-    () => shouldShow.value && isVisible.value,
-    (visible) => emitFloatingActionsVisibility(visible)
+    () => shouldShow.value,
+    (visible) => emitFloatingActionsVisibility(visible),
+    { immediate: true }
 )
 
 onMounted(() => {
-    resetHideTimeout()
-    window.addEventListener('mousemove', onGlobalActivity)
-    window.addEventListener('touchstart', onGlobalActivity)
-    window.addEventListener('pointerdown', onGlobalActivity)
-    window.addEventListener('keydown', onGlobalActivity)
-    window.addEventListener('app-floating-actions:pin', onFloatingActionsPin)
-    window.addEventListener(FLOATING_ACTIONS_ACTIVITY_EVENT, onFloatingActionsActivity)
     window.addEventListener('scroll', checkScroll, true)
     checkScroll()
 })
 
 onUnmounted(() => {
-    if (hideTimeout) clearTimeout(hideTimeout)
-    window.removeEventListener('mousemove', onGlobalActivity)
-    window.removeEventListener('touchstart', onGlobalActivity)
-    window.removeEventListener('pointerdown', onGlobalActivity)
-    window.removeEventListener('keydown', onGlobalActivity)
-    window.removeEventListener('app-floating-actions:pin', onFloatingActionsPin)
-    window.removeEventListener(FLOATING_ACTIONS_ACTIVITY_EVENT, onFloatingActionsActivity)
     window.removeEventListener('scroll', checkScroll, true)
 })
 </script>
@@ -172,25 +157,53 @@ onUnmounted(() => {
 <template>
     <Teleport to="body">
         <transition name="floating-fade">
-            <div id="app-floating-actions" v-if="shouldMount" v-show="shouldShow && isVisible"
-                class="app-floating-actions" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-                <AppButton class="floating-action-btn fullscreen-btn" @click="toggleVideoFullscreen"
-                    :aria-label="fullscreenLabel" :hint-u="fullscreenLabel">
-                    <AppIcon name="fullscreen-frame" size="24" color="var(--white)" />
-                    <div class="fullscreen-cursors">
-                        <AppIcon v-if="modalStore.isFullScreen === false" name="fullscreen-cursors-on" size="24"
-                            color="var(--white)" />
-                        <AppIcon v-if="modalStore.isFullScreen === true" name="fullscreen-cursors-off" size="24"
-                            color="var(--white)" />
-                    </div>
-                </AppButton>
-
+            <div
+                id="app-floating-actions"
+                v-if="shouldMount"
+                v-show="shouldShow"
+                class="app-floating-actions"
+                @mouseover="handleFloatingTooltipOver"
+                @mouseout="handleFloatingTooltipOut"
+                @focusin="handleFloatingTooltipOver"
+                @focusout="handleFloatingTooltipOut"
+            >
                 <transition name="scroll-btn-pop">
-                    <AppButton v-if="showScrollTop && !isCalendarPage" class="floating-action-btn scroll-top-btn"
-                        @click="scrollToTop" aria-label="Наверх" hint-u="Наверх">
-                        <AppIcon name="arrow-down" size="24" color="var(--white)" style="transform: rotate(180deg)" />
+                    <AppButton
+                        v-if="showScrollTop && !isCalendarPage"
+                        class="floating-action-btn scroll-top-btn"
+                        @click="scrollToTop"
+                        aria-label="Наверх"
+                        hint-u="Наверх"
+                    >
+                        <AppIcon
+                            name="arrow-down"
+                            size="24"
+                            color="var(--white)"
+                            style="transform: rotate(180deg)"
+                        />
                     </AppButton>
                 </transition>
+                <AppButton
+                    class="floating-action-btn menu-toggle-btn f faic fjcc pointer"
+                    :aria-label="modalStore.isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
+                    :hint-u="modalStore.isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
+                    @click="toggleMobileMenu"
+                >
+                    <AppIcon
+                        :name="modalStore.isMobileHeadMenuOpen ? 'menu-close' : 'menu-dots'"
+                        size="24"
+                        color="var(--white)"
+                    />
+                </AppButton>
+                <div
+                    v-show="floatingTooltip.visible"
+                    ref="floatingTooltipRef"
+                    class="app-floating-tooltip"
+                    :style="{ left: `${floatingTooltip.x}px`, top: `${floatingTooltip.y}px` }"
+                    role="tooltip"
+                >
+                    {{ floatingTooltip.text }}
+                </div>
             </div>
         </transition>
     </Teleport>
@@ -204,11 +217,11 @@ onUnmounted(() => {
     pointer-events: none;
     display: flex;
     flex-direction: row-reverse;
-    flex-wrap: wrap-reverse;
+    flex-wrap: nowrap;
     gap: var(--gap-12);
     align-items: center;
     justify-content: flex-end;
-    max-width: min(520px, 90vw);
+    max-width: calc(100vw - 64px);
 }
 
 .app-floating-actions .floating-action-btn {
@@ -248,11 +261,11 @@ onUnmounted(() => {
     box-shadow: 0 0 8px 0 var(--black-mutted-4);
 }
 
-.app-floating-actions .btn__pin__right>span {
+.app-floating-actions .btn__pin__right > span {
     display: none;
 }
 
-.app-floating-actions .btn__pin__right>svg {
+.app-floating-actions .btn__pin__right > svg {
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
@@ -261,6 +274,41 @@ onUnmounted(() => {
 .app-floating-actions .module-opener-floating,
 .app-floating-actions .absolute-module-control {
     pointer-events: auto;
+}
+
+.app-floating-tooltip {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    z-index: 100000;
+    padding: var(--padding-4) var(--padding-10);
+    border-radius: var(--border-radius-12);
+    background: var(--surface-primary);
+    color: var(--blue__white);
+    box-shadow:
+        0 0 0 1px var(--main-color),
+        0 2px 8px 0 var(--black-mutted-4);
+    font-size: var(--font-size-12);
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.app-floating-actions .floating-action-btn--success {
+    background: var(--green);
+}
+
+.app-floating-actions .floating-action-btn--danger {
+    background: var(--red);
+}
+
+.app-floating-actions .floating-action-btn--success:hover,
+.app-floating-actions .floating-action-btn--danger:hover {
+    filter: brightness(0.94);
+}
+
+.app-floating-actions .menu-toggle-btn {
+    display: none;
+    order: 9999;
 }
 
 .app-floating-actions .floating-action-btn:nth-last-child(1) {
@@ -297,7 +345,8 @@ onUnmounted(() => {
 }
 
 .scroll-btn-pop-leave-active {
-    animation: scrollBtnPopOut var(--motion-duration-standard) var(--motion-ease-accelerate) forwards;
+    animation: scrollBtnPopOut var(--motion-duration-standard) var(--motion-ease-accelerate)
+        forwards;
 }
 
 @keyframes scrollBtnPopIn {
@@ -331,12 +380,23 @@ onUnmounted(() => {
     }
 }
 
+@media all and (max-width: 768px) {
+    .app-floating-actions .menu-toggle-btn {
+        display: flex !important;
+    }
+}
+
 @media all and (max-width: 1040px) {
+    .app-floating-actions .fullscreen-btn {
+        display: none !important;
+    }
+
     .app-floating-actions {
-        bottom: var(--safe-area-inset-bottom);
+        bottom: calc(var(--safe-area-inset-bottom) + 12px);
         left: 12px;
         right: 12px;
         max-width: 94vw;
+        flex-wrap: wrap-reverse;
         justify-content: flex-end;
         align-content: flex-end;
         gap: var(--gap-6);

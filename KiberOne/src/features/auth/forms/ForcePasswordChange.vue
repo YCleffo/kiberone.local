@@ -54,9 +54,7 @@ const passwordsMismatch = computed(
         newPassword.value !== confirmPassword.value
 )
 const currentPasswordError = computed(() =>
-    error.value && !passwordsMismatch.value && /парол/i.test(error.value)
-        ? error.value
-        : ''
+    error.value && !passwordsMismatch.value && /парол/i.test(error.value) ? error.value : ''
 )
 
 const cardTitle = computed(() => {
@@ -329,27 +327,56 @@ const logout = () => {
 </script>
 
 <template>
-    <AuthCardShell :title="cardTitle" :description="cardDescription" :error="error" :success="success"
-        :mismatch="stage === 'password' && passwordsMismatch" @submit="handleSubmit">
+    <AuthCardShell
+        :title="cardTitle"
+        :description="cardDescription"
+        :error="error"
+        :success="success"
+        :mismatch="stage === 'password' && passwordsMismatch"
+        @submit="handleSubmit"
+    >
         <template v-if="stage === 'ask'">
             <p class="restore-message onboarding-note" role="status">
-                Если у вас есть электронная почта, укажите её — мы отправим код подтверждения. Шаг можно пропустить и
-                добавить почту позже в профиле.
+                Если у вас есть электронная почта, укажите её — мы отправим код подтверждения. Шаг
+                можно пропустить и добавить почту позже в профиле.
             </p>
         </template>
 
         <template v-else-if="stage === 'email'">
-            <AppInput id="onboarding-email-input" v-model="emailInput" type="email" name="newEmail"
-                label="Электронная почта" placeholder="student@example.com" autocomplete="email" required
-                :disabled="isSending" :error="emailFieldError" class="restore-field" />
+            <AppInput
+                id="onboarding-email-input"
+                v-model="emailInput"
+                type="email"
+                name="newEmail"
+                label="Электронная почта"
+                placeholder="student@example.com"
+                autocomplete="email"
+                required
+                :disabled="isSending"
+                :error="emailFieldError"
+                class="restore-field"
+            />
         </template>
 
         <template v-else-if="stage === 'code'">
-            <p class="onboarding-target">Почта: <strong>{{ confirmedEmail }}</strong></p>
-            <AppInput id="onboarding-email-code" v-model="codeInput" type="text" name="confirmCode"
-                inputmode="numeric" maxlength="6" autocomplete="one-time-code" label="Код из письма"
-                placeholder="000000" required :disabled="isConfirming || isResending" :error="codeFieldError"
-                class="restore-field" />
+            <p class="onboarding-target">
+                Почта: <strong>{{ confirmedEmail }}</strong>
+            </p>
+            <AppInput
+                id="onboarding-email-code"
+                v-model="codeInput"
+                type="text"
+                name="confirmCode"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                label="Код из письма"
+                placeholder="000000"
+                required
+                :disabled="isConfirming || isResending"
+                :error="codeFieldError"
+                class="restore-field"
+            />
         </template>
 
         <template v-else>
@@ -357,65 +384,135 @@ const logout = () => {
                 Вы пропустили добавление почты. Её можно указать позже в профиле.
             </p>
 
-            <AppInput id="force-current-password" v-model="oldPassword" type="password" name="oldPassword"
-                label="Текущий временный пароль" placeholder="***" autocomplete="current-password" required
-                :error="currentPasswordError" class="restore-field" />
+            <AppInput
+                id="force-current-password"
+                v-model="oldPassword"
+                type="password"
+                name="oldPassword"
+                label="Текущий временный пароль"
+                placeholder="***"
+                autocomplete="current-password"
+                required
+                :error="currentPasswordError"
+                class="restore-field"
+            />
 
-            <PasswordConfirmFields v-model:new-password="newPassword" v-model:confirm-password="confirmPassword"
-                new-password-id="force-new-password" confirm-password-id="force-confirm-password"
-                new-password-name="newPassword" confirm-password-name="confirmPassword"
-                :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''" />
+            <PasswordConfirmFields
+                v-model:new-password="newPassword"
+                v-model:confirm-password="confirmPassword"
+                new-password-id="force-new-password"
+                confirm-password-id="force-confirm-password"
+                new-password-name="newPassword"
+                confirm-password-name="confirmPassword"
+                :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''"
+            />
         </template>
 
         <template #actions>
             <template v-if="stage === 'ask'">
-                <AppButton id="onboarding-email-yes" type="button" variant="primary" class="w-100 h-55"
-                    @click="startEmailStage">
+                <AppButton
+                    id="onboarding-email-yes"
+                    type="button"
+                    variant="primary"
+                    class="w-100 h-55"
+                    @click="startEmailStage"
+                >
                     Да, указать почту
                 </AppButton>
-                <AppButton id="onboarding-email-skip" type="button" variant="secondary" class="f-s-14 w-100 h-55"
-                    @click="skipEmailSetup">
+                <AppButton
+                    id="onboarding-email-skip"
+                    type="button"
+                    variant="secondary"
+                    class="f-s-14 w-100 h-55"
+                    @click="skipEmailSetup"
+                >
                     Нет, пропустить
                 </AppButton>
             </template>
 
             <template v-else-if="stage === 'email'">
-                <AppButton id="onboarding-email-send" type="submit" variant="primary" class="w-100 h-55"
-                    :loading="isSending" :disabled="isSending">
+                <AppButton
+                    id="onboarding-email-send"
+                    type="submit"
+                    variant="primary"
+                    class="w-100 h-55"
+                    :loading="isSending"
+                    :disabled="isSending"
+                >
                     Отправить код
                 </AppButton>
-                <AppButton id="onboarding-email-back" type="button" variant="secondary" class="f-s-14 w-100 h-55"
-                    :disabled="isSending" @click="goToAskStage">
+                <AppButton
+                    id="onboarding-email-back"
+                    type="button"
+                    variant="secondary"
+                    class="f-s-14 w-100 h-55"
+                    :disabled="isSending"
+                    @click="goToAskStage"
+                >
                     Назад
                 </AppButton>
-                <AppButton id="onboarding-email-skip-email" type="button" variant="ghost"
-                    class="f-s-14 w-100 h-55" :disabled="isSending" @click="skipEmailSetup">
+                <AppButton
+                    id="onboarding-email-skip-email"
+                    type="button"
+                    variant="ghost"
+                    class="f-s-14 w-100 h-55"
+                    :disabled="isSending"
+                    @click="skipEmailSetup"
+                >
                     Пропустить
                 </AppButton>
             </template>
 
             <template v-else-if="stage === 'code'">
-                <AppButton id="onboarding-email-confirm" type="submit" variant="primary" class="w-100 h-55"
-                    :loading="isConfirming" :disabled="isConfirming || isResending">
+                <AppButton
+                    id="onboarding-email-confirm"
+                    type="submit"
+                    variant="primary"
+                    class="w-100 h-55"
+                    :loading="isConfirming"
+                    :disabled="isConfirming || isResending"
+                >
                     Подтвердить email
                 </AppButton>
-                <AppButton id="onboarding-email-resend" type="button" variant="secondary"
-                    class="f-s-14 w-100 h-55" :loading="isResending" :disabled="isResending || isConfirming"
-                    @click="resendEmailCode">
+                <AppButton
+                    id="onboarding-email-resend"
+                    type="button"
+                    variant="secondary"
+                    class="f-s-14 w-100 h-55"
+                    :loading="isResending"
+                    :disabled="isResending || isConfirming"
+                    @click="resendEmailCode"
+                >
                     Отправить код ещё раз
                 </AppButton>
-                <AppButton id="onboarding-email-change" type="button" variant="ghost" class="f-s-14 w-100 h-55"
-                    :disabled="isResending || isConfirming" @click="changeEmail">
+                <AppButton
+                    id="onboarding-email-change"
+                    type="button"
+                    variant="ghost"
+                    class="f-s-14 w-100 h-55"
+                    :disabled="isResending || isConfirming"
+                    @click="changeEmail"
+                >
                     Изменить почту
                 </AppButton>
             </template>
 
             <template v-else>
-                <AppButton type="submit" variant="primary" class="w-100 h-55"
-                    :disabled="passwordsMismatch" :loading="isSubmitting">
+                <AppButton
+                    type="submit"
+                    variant="primary"
+                    class="w-100 h-55"
+                    :disabled="passwordsMismatch"
+                    :loading="isSubmitting"
+                >
                     Сменить пароль
                 </AppButton>
-                <AppButton variant="danger" class="f-s-14 w-100 h-55" :disabled="isSubmitting" @click="logout">
+                <AppButton
+                    variant="danger"
+                    class="f-s-14 w-100 h-55"
+                    :disabled="isSubmitting"
+                    @click="logout"
+                >
                     Выйти
                 </AppButton>
             </template>

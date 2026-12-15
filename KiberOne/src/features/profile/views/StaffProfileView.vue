@@ -82,13 +82,30 @@ watch(staffId, loadProfile)
         <strong>Профиль сотрудника недоступен</strong>
     </div>
 
-    <ProfileViewBase v-else :first-name="profile.first_name" :last-name="profile.last_name" :avatar="profile.avatar"
-        :email="profile.email" :formatted-birthdate="formattedBirthdate"
-        :role-label="getRoleLabel(profile.role, 'Сотрудник')" :user-groups="profile.groups || []"
-        :last-visit="profile.last_visit" :is-online="Boolean(profile.online)" :can-edit="Boolean(permissions.can_edit)"
-        :can-edit-groups="Boolean(permissions.can_manage_groups)" :show-password="false" :show-sessions="false"
-        :show-logout="false" heading-prefix="Профиль сотрудника" show-name-fields show-birthdate show-groups
-        @edit-field="openEdit" @start-inline-edit="openEdit" @open-group="openGroup" />
+    <ProfileViewBase
+        v-else
+        :first-name="profile.first_name"
+        :last-name="profile.last_name"
+        :avatar="profile.avatar"
+        :email="profile.email"
+        :formatted-birthdate="formattedBirthdate"
+        :role-label="getRoleLabel(profile.role, 'Сотрудник')"
+        :user-groups="profile.groups || []"
+        :last-visit="profile.last_visit"
+        :is-online="Boolean(profile.online)"
+        :can-edit="Boolean(permissions.can_edit)"
+        :can-edit-groups="Boolean(permissions.can_manage_groups)"
+        :show-password="false"
+        :show-sessions="false"
+        :show-logout="false"
+        heading-prefix="Профиль сотрудника"
+        show-name-fields
+        show-birthdate
+        show-groups
+        @edit-field="openEdit"
+        @start-inline-edit="openEdit"
+        @open-group="openGroup"
+    />
 </template>
 <style scoped>
 .profile-page-state {

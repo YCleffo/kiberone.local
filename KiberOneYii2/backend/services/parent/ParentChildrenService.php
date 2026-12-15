@@ -64,7 +64,7 @@ final class ParentChildrenService
             'last_name' => $parent->last_name,
             'email' => $parent->email,
             'phone' => $parent->phone,
-            'avatar' => $parent->avatar,
+            'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($parent->avatar, 150),
             'status' => $parent->status,
         ];
     }
@@ -77,7 +77,7 @@ final class ParentChildrenService
             'first_name' => $student->first_name,
             'last_name' => $student->last_name,
             'email' => $student->email,
-            'avatar' => $student->getAttribute('avatar'),
+            'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($student->getAttribute('avatar'), 150),
             'group_id' => $student->activeMembership ? (int) $student->activeMembership->group_id : null,
             'group' => $student->activeMembership && $student->activeMembership->group ? $student->activeMembership->group : null,
         ];

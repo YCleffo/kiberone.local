@@ -112,7 +112,7 @@ const { isLoading: isSubmitting, execute: executeLogin } = useAsyncAction(
         }
     },
     {
-        onError: () => { }
+        onError: () => {}
     }
 )
 
@@ -139,26 +139,55 @@ const cancelTotp = () => {
 <template>
     <AuthCardShell
         :title="totpStep ? 'Подтверждение входа' : 'Вход в дневник'"
-        :description="totpStep
-            ? (totpInfo || 'Введите 6-значный код из приложения-аутентификатора или резервный код.')
-            : ''"
+        :description="
+            totpStep
+                ? totpInfo ||
+                  'Введите 6-значный код из приложения-аутентификатора или резервный код.'
+                : ''
+        "
         :error="error || ''"
         @submit="handleLogin"
     >
         <template v-if="!totpStep">
-            <AppRadioGroup v-model="loginRole" :options="roleOptions" name="login-role" class="login-role-group"
-                aria-label="Тип аккаунта" :disabled="isSubmitting" />
+            <AppRadioGroup
+                v-model="loginRole"
+                :options="roleOptions"
+                name="login-role"
+                class="login-role-group"
+                aria-label="Тип аккаунта"
+                :disabled="isSubmitting"
+            />
 
             <div class="f fdc g12">
-                <AppInput id="login-email" v-model="email" type="email" name="email" autocomplete="username"
-                    label="Эл. почта" placeholder="mail@example.com" required :disabled="isSubmitting" />
-                <AppInput id="login-password" v-model="password" type="password" name="password" autocomplete="current-password"
-                    label="Пароль" placeholder="***" required :disabled="isSubmitting" />
+                <AppInput
+                    id="login-email"
+                    v-model="email"
+                    type="email"
+                    name="email"
+                    autocomplete="username"
+                    label="Эл. почта"
+                    placeholder="mail@example.com"
+                    required
+                    :disabled="isSubmitting"
+                />
+                <AppInput
+                    id="login-password"
+                    v-model="password"
+                    type="password"
+                    name="password"
+                    autocomplete="current-password"
+                    label="Пароль"
+                    placeholder="***"
+                    required
+                    :disabled="isSubmitting"
+                />
             </div>
         </template>
 
         <template v-else>
-            <p class="login-totp-account">Аккаунт: <strong>{{ email }}</strong></p>
+            <p class="login-totp-account">
+                Аккаунт: <strong>{{ email }}</strong>
+            </p>
             <div class="f fdc g12">
                 <AppInput
                     id="login-totp-code"
@@ -173,23 +202,42 @@ const cancelTotp = () => {
                     required
                     :disabled="isSubmitting"
                 />
-                <AppButton type="button" variant="ghost" size="sm" :disabled="isSubmitting"
-                    @click="toggleRecoveryMode">
-                    {{ recoveryMode ? 'Использовать код из приложения' : 'Использовать резервный код' }}
+                <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="isSubmitting"
+                    @click="toggleRecoveryMode"
+                >
+                    {{
+                        recoveryMode
+                            ? 'Использовать код из приложения'
+                            : 'Использовать резервный код'
+                    }}
                 </AppButton>
             </div>
         </template>
 
         <template #actions>
             <template v-if="!totpStep">
-                <AppButton type="submit" variant="primary" size="lg" block :loading="isSubmitting">Войти</AppButton>
-                <AppButton :to="{ name: 'restore-password' }" variant="ghost" size="sm">Забыли пароль?</AppButton>
+                <AppButton type="submit" variant="primary" size="lg" block :loading="isSubmitting"
+                    >Войти</AppButton
+                >
+                <AppButton :to="{ name: 'restore-password' }" variant="ghost" size="sm"
+                    >Забыли пароль?</AppButton
+                >
             </template>
             <template v-else>
                 <AppButton type="submit" variant="primary" size="lg" block :loading="isSubmitting">
                     Подтвердить вход
                 </AppButton>
-                <AppButton type="button" variant="ghost" size="sm" :disabled="isSubmitting" @click="cancelTotp">
+                <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="isSubmitting"
+                    @click="cancelTotp"
+                >
                     Назад
                 </AppButton>
             </template>

@@ -58,12 +58,19 @@ const computedType = computed(() => {
     if (props.to || props.href) return undefined
     return props.type
 })
-
 </script>
 
 <template>
-    <component :is="isComponent" :to="to" :href="href" :type="computedType" :disabled="disabled || loading"
-        :aria-disabled="disabled || loading ? 'true' : undefined" v-vibrate class="btn" :class="[
+    <component
+        :is="isComponent"
+        :to="to"
+        :href="href"
+        :type="computedType"
+        :disabled="disabled || loading"
+        :aria-disabled="disabled || loading ? 'true' : undefined"
+        v-vibrate
+        class="btn"
+        :class="[
             `btn--${variant}`,
             `btn--${size}`,
             {
@@ -73,19 +80,28 @@ const computedType = computed(() => {
                 'btn--icon-only': iconOnly,
                 pointer: !disabled && !loading
             }
-        ]">
+        ]"
+    >
         <AppSpinner v-if="loading" class="btn__spinner" aria-hidden="true" />
         <template v-else>
             <slot name="icon-left">
-                <AppIcon v-if="icon && iconPosition === 'left'" :name="icon" class="btn__icon btn__icon--left"
-                    aria-hidden="true" />
+                <AppIcon
+                    v-if="icon && iconPosition === 'left'"
+                    :name="icon"
+                    class="btn__icon btn__icon--left"
+                    aria-hidden="true"
+                />
             </slot>
 
             <slot v-if="$slots.default" />
 
             <slot name="icon-right">
-                <AppIcon v-if="icon && iconPosition === 'right'" :name="icon" class="btn__icon btn__icon--right"
-                    aria-hidden="true" />
+                <AppIcon
+                    v-if="icon && iconPosition === 'right'"
+                    :name="icon"
+                    class="btn__icon btn__icon--right"
+                    aria-hidden="true"
+                />
             </slot>
         </template>
     </component>
@@ -95,7 +111,6 @@ const computedType = computed(() => {
 .btn {
     min-width: 0;
     letter-spacing: 0;
-    color: inherit;
     cursor: pointer;
     user-select: none;
 }
@@ -191,6 +206,12 @@ const computedType = computed(() => {
 
 .btn.btn--secondary {
     box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.btn.btn--outline {
+    background-color: var(--surface-primary);
+    --button-text: var(--interactive-color);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
 .btn:focus-visible {

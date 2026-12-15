@@ -124,7 +124,11 @@ const applyUploadError = (target) => {
     target.progress = Number(target.progress || 0)
 }
 
-const uploadAttachmentToServer = async (attachment, progressTargets = [], explicitChatId = null) => {
+const uploadAttachmentToServer = async (
+    attachment,
+    progressTargets = [],
+    explicitChatId = null
+) => {
     const chatId = explicitChatId || currentChat.value?.id
     if (!chatId) {
         throw new Error('Чат не выбран')
@@ -219,8 +223,8 @@ const enrichAttachmentMeta = async (attachment) => {
         attachment.type === 'image'
             ? await readImageMeta(attachment.preview)
             : attachment.type === 'video'
-                ? await readVideoMeta(attachment.preview)
-                : null
+              ? await readVideoMeta(attachment.preview)
+              : null
 
     if (meta) {
         attachment.width = meta.width
@@ -379,7 +383,10 @@ const retryUpload = async (id) => {
         await uploadAttachmentToServer(target)
     } catch (error) {
         errorModalStore.openErrorModal(
-            getApiErrorMessage(error, 'Не удалось загрузить файл на сервер. Пожалуйста, попробуйте позже.')
+            getApiErrorMessage(
+                error,
+                'Не удалось загрузить файл на сервер. Пожалуйста, попробуйте позже.'
+            )
         )
     }
 }
@@ -487,9 +494,11 @@ const sendMessage = async () => {
                     const optimisticAttachment = item.optimisticAttachments[index]
 
                     if (!sourceAttachment.mediaId) {
-                        const payload = await uploadAttachmentToServer(sourceAttachment, [
-                            optimisticAttachment
-                        ], chatId)
+                        const payload = await uploadAttachmentToServer(
+                            sourceAttachment,
+                            [optimisticAttachment],
+                            chatId
+                        )
                         sourceAttachment.mediaId =
                             payload.media_id || payload.asset_id || sourceAttachment.mediaId
                         sourceAttachment.mediaUrl =
@@ -776,9 +785,17 @@ watch(
 
 <template>
     <div class="message__input__box f fdc g6 f-sh">
-        <AttachedFilesList :attachments="attachments" @remove="removeAttachment" @retry="retryUpload"
-            @edit-image="openCropper" />
-        <FileUploadStatus :progress="uploadProgress" :is-uploading="isUploading" :file-name="uploadingFileName" />
+        <AttachedFilesList
+            :attachments="attachments"
+            @remove="removeAttachment"
+            @retry="retryUpload"
+            @edit-image="openCropper"
+        />
+        <FileUploadStatus
+            :progress="uploadProgress"
+            :is-uploading="isUploading"
+            :file-name="uploadingFileName"
+        />
 
         <div v-if="chatStore.editingMessage" class="editing-indicator f fjcsb faic g6">
             <div class="truncate f fdc">
@@ -796,23 +813,43 @@ watch(
                 </div>
                 <div class="reply-text">{{ replyTo.text }}</div>
             </div>
-            <AppButton type="button" @click="chatStore.clearReplyToMessage()" class="pointer reply-btn">
+            <AppButton
+                type="button"
+                @click="chatStore.clearReplyToMessage()"
+                class="pointer reply-btn"
+            >
                 <AppIcon name="back-arrow" />
             </AppButton>
         </div>
         <div class="f falie g6 relative">
-            <AttachmentMenu :show-attachment-menu="showAttachmentMenu" @change="handleFileChange"
-                @mouse-move="handleMouseMoveAttachment" @mouse-leave="handleMouseLeaveAttachment"
-                @mouse-move-menu="handleMouseMoveAttachmentMenu" @mouse-leave-menu="handleMouseLeaveAttachmentMenu"
-                @click="toggleAttachment" />
+            <AttachmentMenu
+                :show-attachment-menu="showAttachmentMenu"
+                @change="handleFileChange"
+                @mouse-move="handleMouseMoveAttachment"
+                @mouse-leave="handleMouseLeaveAttachment"
+                @mouse-move-menu="handleMouseMoveAttachmentMenu"
+                @mouse-leave-menu="handleMouseLeaveAttachmentMenu"
+                @click="toggleAttachment"
+            />
 
-            <EmojiPickerWrapper ref="emojiPickerRef" :show-picker="showPicker" :is-mobile-true="isMobileTrue"
-                @select="insertEmoji" @toggle="toggleEmojiPicker" @mouse-move="handleMouseMoveEmoji"
-                @mouse-leave="handleMouseLeaveEmoji" @mouse-move-picker="handleMouseMoveEmojiPicker"
-                @mouse-leave-picker="handleMouseLeaveEmojiPicker" />
+            <EmojiPickerWrapper
+                ref="emojiPickerRef"
+                :show-picker="showPicker"
+                :is-mobile-true="isMobileTrue"
+                @select="insertEmoji"
+                @toggle="toggleEmojiPicker"
+                @mouse-move="handleMouseMoveEmoji"
+                @mouse-leave="handleMouseLeaveEmoji"
+                @mouse-move-picker="handleMouseMoveEmojiPicker"
+                @mouse-leave-picker="handleMouseLeaveEmojiPicker"
+            />
 
-            <MessageEditor ref="editorRef" v-model="message" :editing-message="editingMessage"
-                @keydown-enter="sendMessage" />
+            <MessageEditor
+                ref="editorRef"
+                v-model="message"
+                :editing-message="editingMessage"
+                @keydown-enter="sendMessage"
+            />
 
             <VoiceMessageRecorder
                 ref="voiceRecorderRef"
@@ -820,13 +857,22 @@ watch(
                 @recorded="handleVoiceRecorded"
             />
 
-            <AppButton type="button" @click="handleSendButtonClick" class="pointer f faic fjcc p-0 send__btn"
-                :aria-label="isRecordingVoice ? 'Отправить голосовое сообщение' : 'Отправить сообщение'">
+            <AppButton
+                type="button"
+                @click="handleSendButtonClick"
+                class="pointer f faic fjcc p-0 send__btn"
+                :aria-label="
+                    isRecordingVoice ? 'Отправить голосовое сообщение' : 'Отправить сообщение'
+                "
+            >
                 <AppIcon name="send" />
             </AppButton>
         </div>
-        <CropImageModal v-if="editingFileObj" :file-obj="editingFileObj" @save="saveCroppedImage"
-            @close="editingFileObj = null" />
+        <CropImageModal
+            v-if="editingFileObj"
+            :file-obj="editingFileObj"
+            @save="saveCroppedImage"
+            @close="editingFileObj = null"
+        />
     </div>
 </template>
-

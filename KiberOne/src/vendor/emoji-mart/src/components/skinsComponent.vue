@@ -1,9 +1,18 @@
 <template>
-    <div class="emoji-mart-skin-swatches" :class="{ 'emoji-mart-skin-swatches-opened': opened }"
-        @mouseenter="opened = true" @mouseleave="opened = false">
-        <span v-for="tone in skinTones" :key="tone.id" class="emoji-mart-skin-swatch"
-            :class="{ 'emoji-mart-skin-swatch-selected': skin === tone.id }" :title="tone.label"
-            @click.stop="selectSkin(tone.id)">
+    <div
+        class="emoji-mart-skin-swatches"
+        :class="{ 'emoji-mart-skin-swatches-opened': opened }"
+        @mouseenter="opened = true"
+        @mouseleave="opened = false"
+    >
+        <span
+            v-for="tone in skinTones"
+            :key="tone.id"
+            class="emoji-mart-skin-swatch"
+            :class="{ 'emoji-mart-skin-swatch-selected': skin === tone.id }"
+            :title="tone.label"
+            @click.stop="selectSkin(tone.id)"
+        >
             <span class="emoji-mart-skin" :style="{ backgroundColor: tone.color }"></span>
         </span>
     </div>
@@ -56,7 +65,9 @@ const selectSkin = (toneId) => {
     cursor: pointer;
     user-select: none;
     z-index: 10;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .emoji-mart-skin-swatches:hover {
@@ -71,7 +82,10 @@ const selectSkin = (toneId) => {
     padding: 0;
     opacity: 0;
     pointer-events: none;
-    transition: width 0.15s ease, padding 0.15s ease, opacity 0.15s ease;
+    transition:
+        width 0.15s ease,
+        padding 0.15s ease,
+        opacity 0.15s ease;
 }
 
 .emoji-mart-skin-swatch-selected {
@@ -103,6 +117,8 @@ const selectSkin = (toneId) => {
 }
 
 .emoji-mart-skin-swatch-selected .emoji-mart-skin {
-    box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--blue, #3b82f6);
+    box-shadow:
+        0 0 0 2px #fff,
+        0 0 0 3px var(--blue, #3b82f6);
 }
 </style>

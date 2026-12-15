@@ -24,7 +24,10 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
+const route = useRoute()
+const router = useRouter()
 const errorModalStore = useErrorModalStore()
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -39,9 +42,33 @@ const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 
+const initialQueryGroupId = Number(route.query.group)
 const groupSearchQuery = ref('')
 const studentSearchQuery = ref('')
-const selectedGroupId = ref(null)
+const groupSortKey = ref('')
+const groupSortDirection = ref('asc')
+const studentSortKey = ref('')
+const studentSortDirection = ref('asc')
+const sortCollator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
+
+const toggleSortState = (keyRef, directionRef, key) => {
+    if (keyRef.value === key) {
+        directionRef.value = directionRef.value === 'asc' ? 'desc' : 'asc'
+        return
+    }
+    keyRef.value = key
+    directionRef.value = 'asc'
+}
+const toggleGroupSort = (key) => toggleSortState(groupSortKey, groupSortDirection, key)
+const toggleStudentSort = (key) => toggleSortState(studentSortKey, studentSortDirection, key)
+const compareSortValues = (left, right, direction) => {
+    const factor = direction === 'desc' ? -1 : 1
+    if (typeof left === 'number' && typeof right === 'number') return (left - right) * factor
+    return sortCollator.compare(String(left ?? ''), String(right ?? '')) * factor
+}
+const selectedGroupId = ref(
+    Number.isFinite(initialQueryGroupId) && initialQueryGroupId > 0 ? initialQueryGroupId : null
+)
 const currentPage = ref(1)
 const itemsPerPage = computed(() => modalStore.itemsPerPage || 100)
 
@@ -58,6 +85,7 @@ const dayPriority = {
 const normalizeQuery = (value) =>
     String(value || '')
         .toLowerCase()
+        .replace(/ё/g, 'е')
         .trim()
 
 const sortedGroups = computed(() => {
@@ -71,12 +99,37 @@ const sortedGroups = computed(() => {
 
 const filteredGroups = computed(() => {
     const query = normalizeQuery(groupSearchQuery.value)
-    if (!query) return sortedGroups.value
-
-    return sortedGroups.value.filter((group) => {
-        const text = `${group.name || ''} ${group.day || ''} ${group.time || ''}`.toLowerCase()
-        return text.includes(query)
-    })
+    const base = query
+        ? sortedGroups.value.filter((group) => {
+              const text =
+                  `${group.name || ''} ${group.day || ''} ${group.time || ''}`.toLowerCase()
+              return text.includes(query)
+          })
+        : [...sortedGroups.value]
+    if (!groupSortKey.value) return base
+    const getGroupSortValue = (group, key) => {
+        switch (key) {
+            case 'name':
+                return group.name || ''
+            case 'day':
+                return dayPriority[normalizeQuery(group.day)] || 99
+            case 'time':
+                return group.time || ''
+            case 'students':
+                return Number(studentDirectoryStore.groupStudentCounts[group.id] || 0)
+            case 'modules':
+                return Number(group.module_count ?? 0)
+            default:
+                return ''
+        }
+    }
+    return base.sort((a, b) =>
+        compareSortValues(
+            getGroupSortValue(a, groupSortKey.value),
+            getGroupSortValue(b, groupSortKey.value),
+            groupSortDirection.value
+        )
+    )
 })
 
 const selectedGroup = computed(() => {
@@ -124,7 +177,7 @@ const attendanceSummaryByStudent = computed(() => {
 const visibleStudents = computed(() => {
     const query = normalizeQuery(studentSearchQuery.value)
 
-    return selectedGroupStudents.value
+    const list = selectedGroupStudents.value
         .map((student) => ({
             ...student,
             ...(attendanceSummaryByStudent.value[Number(student.id)] || {
@@ -149,6 +202,36 @@ const visibleStudents = computed(() => {
                 .toLowerCase()
             return text.includes(query)
         })
+
+    if (!studentSortKey.value) return list
+    const getStudentSortValue = (student, key) => {
+        switch (key) {
+            case 'name':
+                return getStudentName(student)
+            case 'birthdate': {
+                if (!student.birthdate) return 0
+                const time = new Date(student.birthdate).getTime()
+                return Number.isNaN(time) ? 0 : time
+            }
+            case 'present':
+                return Number(student.present || 0)
+            case 'absent':
+                return Number(student.absent || 0)
+            case 'cyberon':
+                return Number(student.cyberon || 0)
+            case 'status':
+                return student.status || ''
+            default:
+                return ''
+        }
+    }
+    return list.sort((a, b) =>
+        compareSortValues(
+            getStudentSortValue(a, studentSortKey.value),
+            getStudentSortValue(b, studentSortKey.value),
+            studentSortDirection.value
+        )
+    )
 })
 
 const totalPages = computed(() =>
@@ -172,7 +255,7 @@ const {
     canApplyBulkAction,
     resetBulkControls,
     clearSelectedStudents,
-    applyBulkAction,
+    applyBulkAction
 } = useStudentBulkActions({
     selection: studentSelection,
     excludeGroupId: selectedGroupId,
@@ -180,9 +263,7 @@ const {
 })
 
 const groupStats = computed(() => {
-    const selectedModules = selectedGroup.value
-        ? selectedGroup.value.module_count ?? 0
-        : 0
+    const selectedModules = selectedGroup.value ? (selectedGroup.value.module_count ?? 0) : 0
     return [
         { label: 'Группы', value: groupsStore.groups.length },
         { label: 'Ученики', value: studentDirectoryStore.groupAllStudentCounts },
@@ -214,19 +295,57 @@ const getStudentName = (student) => {
     )
 }
 
-const selectGroup = (group) => {
-    selectedGroupId.value = group?.id || null
+const applyGroupSelection = (groupId) => {
+    selectedGroupId.value = groupId || null
     studentSearchQuery.value = ''
     resetBulkControls()
     studentSelection.clearSelection({ notify: false })
 }
 
-const closeGroup = () => {
-    selectedGroupId.value = null
-    studentSearchQuery.value = ''
-    resetBulkControls()
-    studentSelection.clearSelection({ notify: false })
+const removeGroupQuery = () => {
+    if (!route.query.group) return
+    const query = { ...route.query }
+    delete query.group
+    router.replace({ name: 'group', query })
 }
+
+const selectGroup = (group) => {
+    const groupId = group?.id || null
+    applyGroupSelection(groupId)
+    if (String(route.query.group || '') === String(groupId || '')) return
+    const query = { ...route.query }
+    if (groupId) {
+        query.group = String(groupId)
+    } else {
+        delete query.group
+    }
+    router.push({ name: 'group', query })
+}
+
+const closeGroup = () => {
+    const back = typeof window !== 'undefined' ? window.history.state?.back : null
+    if (route.query.group && typeof back === 'string' && back.includes('/group')) {
+        router.back()
+        return
+    }
+    const query = { ...route.query }
+    delete query.group
+    router.replace({ name: 'group', query })
+    applyGroupSelection(null)
+}
+
+watch(
+    () => route.query.group,
+    (value) => {
+        const groupId = Number(value)
+        if (Number.isFinite(groupId) && groupId > 0) {
+            if (Number(selectedGroupId.value) !== groupId) applyGroupSelection(groupId)
+        } else if (!value && selectedGroupId.value) {
+            applyGroupSelection(null)
+        }
+    },
+    { immediate: true }
+)
 
 const openAddGroupForm = () => {
     modalStore.openModal('Добавление группы', GroupForm)
@@ -239,11 +358,10 @@ const openEditGroupForm = (group) => {
 const openChangeStudent = (student) => {
     studentDirectoryStore.setCurrentStudent(student)
     if (student) {
-        modalStore.openModal(
-            `${getStudentName(student)} | Редактирование`,
-            StudentForm,
-            { mode: 'edit', student }
-        )
+        modalStore.openModal(`${getStudentName(student)} | Редактирование`, StudentForm, {
+            mode: 'edit',
+            student
+        })
     } else {
         errorModalStore.openErrorModal('Невозможно отредактировать ученика. Ученик не найден.')
     }
@@ -251,12 +369,14 @@ const openChangeStudent = (student) => {
 
 const { confirmAndDelete: removeGroup } = useEntityDelete({
     deleteAction: (id) => groupsStore.removeGroup(id),
-    message: (group) => `Удалить группу «${group?.name || group?.id}»? Можно удалить только группу без учеников и учебной истории.`,
+    message: (group) =>
+        `Удалить группу «${group?.name || group?.id}»? Можно удалить только группу без учеников и учебной истории.`,
     errorMessage: 'Ошибка удаления группы.',
     closeModalOnSuccess: false,
     onSuccess: (_result, group) => {
         if (Number(selectedGroupId.value) === Number(group?.id)) {
-            selectedGroupId.value = null
+            applyGroupSelection(null)
+            removeGroupQuery()
         }
     }
 })
@@ -269,7 +389,6 @@ const toggleAllVisibleStudents = () => {
     studentSelection.toggleSelectAll(paginatedStudents.value)
 }
 
-
 watch([studentSearchQuery, selectedGroupId], () => {
     currentPage.value = 1
     studentSelection.clearSelection({ notify: false })
@@ -279,15 +398,13 @@ watch([studentSearchQuery, selectedGroupId], () => {
 watch(
     sortedGroups,
     (groups) => {
-        if (!groups.length) {
-            selectedGroupId.value = null
-            return
-        }
+        if (!groups.length) return
         if (
             selectedGroupId.value &&
             !groups.some((group) => Number(group.id) === Number(selectedGroupId.value))
         ) {
-            selectedGroupId.value = null
+            applyGroupSelection(null)
+            removeGroupQuery()
         }
     },
     { immediate: true }
@@ -304,119 +421,278 @@ onMounted(async () => {
 </script>
 
 <template>
-    <StaffDirectoryShell class="group groups-page" :class="{ full__screen: modalStore.isFullScreen === true }">
-        <Teleport v-if="isFloatingActionsReady && canManageGroups" :to="floatingActionsTarget">
-            <AppButton class="floating-action-btn add-group-btn" @click="openAddGroupForm" aria-label="Добавить группу"
-                hint-u="Добавить группу">
+    <StaffDirectoryShell
+        class="group groups-page"
+        :class="{ full__screen: modalStore.isFullScreen === true }"
+    >
+        <Teleport
+            v-if="isFloatingActionsReady && canManageGroups && !selectedGroupId"
+            :to="floatingActionsTarget"
+        >
+            <AppButton
+                class="floating-action-btn add-group-btn"
+                @click="openAddGroupForm"
+                aria-label="Добавить группу"
+                hint-u="Добавить группу"
+            >
                 <AppIcon name="user-add" size="24" color="var(--white)" />
             </AppButton>
         </Teleport>
 
-        <div class="groups-content f fdc g24 h-100" :class="[
-            { width__auto: isMenuOpenRight },
-            { width__auto: isMenuOpenLeft },
-            { height__on__time: isHeadersControls },
-            { full__screen: modalStore.isFullScreen }
-        ]">
-            <AppStatSummaryGrid :items="groupStats" />
+        <Teleport
+            v-if="isFloatingActionsReady && selectedGroupId && paginatedStudents.length > 0"
+            :to="floatingActionsTarget"
+        >
+            <AppButton
+                class="floating-action-btn d__none__up__1040 f faic fjcc pointer"
+                :class="{
+                    'floating-action-btn--success':
+                        selectedStudentCount > 0 && studentSelection.isAllSelected.value
+                }"
+                :aria-label="
+                    studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех'
+                "
+                :hint-u="studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех'"
+                @click="toggleAllVisibleStudents"
+            >
+                <AppIcon
+                    :name="studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double'"
+                    size="24"
+                    color="var(--white)"
+                />
+            </AppButton>
+        </Teleport>
+
+        <div
+            class="groups-content f fdc g24 h-100"
+            :class="[
+                { width__auto: isMenuOpenRight },
+                { width__auto: isMenuOpenLeft },
+                { height__on__time: isHeadersControls },
+                { full__screen: modalStore.isFullScreen }
+            ]"
+        >
+            <AppStatSummaryGrid :items="groupStats" class="groups-stats" />
 
             <div class="groups-workspace" :class="{ 'is-detail-open': selectedGroup }">
                 <section v-if="!selectedGroup" class="groups-directory-panel f fdc g12">
-                    <StaffDirectoryToolbar v-model="groupSearchQuery" input-id="groups-search" aria-label="Поиск групп"
-                        placeholder="Поиск группы..." class="admin-toolbar">
-                        <template #actions>
-                            <AppButton v-if="canManageGroups" variant="primary" class="h-44 px-24 groups-add-inline"
-                                @click="openAddGroupForm">
-                                Добавить
-                            </AppButton>
-                        </template>
-                    </StaffDirectoryToolbar>
+                    <StaffDirectoryToolbar
+                        v-model="groupSearchQuery"
+                        input-id="groups-search"
+                        aria-label="Поиск групп"
+                        placeholder="Поиск группы..."
+                        class="admin-toolbar"
+                    />
 
-                    <AppCard variant="panel" padding="sm" scrollable class="groups-list-panel max__height__scroll scroll"
-                        :empty="filteredGroups.length === 0" empty-icon="search"
-                        :empty-title="groupSearchQuery ? 'Группы не найдены' : 'Список групп пока пуст'"
-                        :empty-description="groupSearchQuery ? 'Попробуйте изменить поисковый запрос' : (canManageGroups ? 'Создайте первую группу для распределения учеников' : 'За вами пока не закреплено групп')">
+                    <AppCard
+                        variant="panel"
+                        padding="sm"
+                        scrollable
+                        class="groups-list-panel max__height__scroll scrollbar"
+                        :empty="filteredGroups.length === 0"
+                        empty-icon="search"
+                        :empty-title="
+                            groupSearchQuery ? 'Группы не найдены' : 'Список групп пока пуст'
+                        "
+                        :empty-description="
+                            groupSearchQuery
+                                ? 'Попробуйте изменить поисковый запрос'
+                                : canManageGroups
+                                  ? 'Создайте первую группу для распределения учеников'
+                                  : 'За вами пока не закреплено групп'
+                        "
+                    >
                         <div class="groups-list-header">
-                            <span>Группа</span>
-                            <span>День</span>
-                            <span>Время</span>
-                            <span>Ученики</span>
-                            <span>Модули</span>
+                            <span
+                                class="sort-th"
+                                :class="{ 'is-active': groupSortKey === 'name' }"
+                                @click="toggleGroupSort('name')"
+                            >
+                                Группа
+                                <small class="sort-mark">{{
+                                    groupSortKey === 'name'
+                                        ? groupSortDirection === 'asc'
+                                            ? '▲'
+                                            : '▼'
+                                        : '↕'
+                                }}</small>
+                            </span>
+                            <span
+                                class="sort-th"
+                                :class="{ 'is-active': groupSortKey === 'day' }"
+                                @click="toggleGroupSort('day')"
+                            >
+                                День
+                                <small class="sort-mark">{{
+                                    groupSortKey === 'day'
+                                        ? groupSortDirection === 'asc'
+                                            ? '▲'
+                                            : '▼'
+                                        : '↕'
+                                }}</small>
+                            </span>
+                            <span
+                                class="sort-th"
+                                :class="{ 'is-active': groupSortKey === 'time' }"
+                                @click="toggleGroupSort('time')"
+                            >
+                                Время
+                                <small class="sort-mark">{{
+                                    groupSortKey === 'time'
+                                        ? groupSortDirection === 'asc'
+                                            ? '▲'
+                                            : '▼'
+                                        : '↕'
+                                }}</small>
+                            </span>
+                            <span
+                                class="sort-th"
+                                :class="{ 'is-active': groupSortKey === 'students' }"
+                                @click="toggleGroupSort('students')"
+                            >
+                                Ученики
+                                <small class="sort-mark">{{
+                                    groupSortKey === 'students'
+                                        ? groupSortDirection === 'asc'
+                                            ? '▲'
+                                            : '▼'
+                                        : '↕'
+                                }}</small>
+                            </span>
+                            <span
+                                class="sort-th"
+                                :class="{ 'is-active': groupSortKey === 'modules' }"
+                                @click="toggleGroupSort('modules')"
+                            >
+                                Модули
+                                <small class="sort-mark">{{
+                                    groupSortKey === 'modules'
+                                        ? groupSortDirection === 'asc'
+                                            ? '▲'
+                                            : '▼'
+                                        : '↕'
+                                }}</small>
+                            </span>
                             <span>Действия</span>
                         </div>
 
-                        <div v-for="group in filteredGroups" :key="group.id" class="group-row-card"
-                            :class="{ active: Number(selectedGroupId) === Number(group.id) }" role="button" tabindex="0"
-                            @click="selectGroup(group)" @keydown.enter.self="selectGroup(group)"
-                            @keydown.space.self.prevent="selectGroup(group)">
+                        <div
+                            v-for="group in filteredGroups"
+                            :key="group.id"
+                            class="group-row-card"
+                            :class="{ active: Number(selectedGroupId) === Number(group.id) }"
+                            role="button"
+                            tabindex="0"
+                            @click="selectGroup(group)"
+                            @keydown.enter.self="selectGroup(group)"
+                            @keydown.space.self.prevent="selectGroup(group)"
+                        >
                             <span class="group-row-main f fdc g4">
                                 <strong>{{ group.name }}</strong>
                                 <small>ID: {{ group.id }}</small>
                             </span>
-                            <span>{{ group.day || '-' }}</span>
-                            <span>{{ group.time || '-' }}</span>
-                            <span>{{ studentDirectoryStore.groupStudentCounts[group.id] || 0 }}</span>
-                            <span>{{ group.module_count ?? 0 }}</span>
+                            <span class="group-row-meta f faic g12">
+                                <span>{{ group.day || '-' }}</span>
+                                <span>{{ group.time || '-' }}</span>
+                                <span>{{
+                                    studentDirectoryStore.groupStudentCounts[group.id] || 0
+                                }}</span>
+                                <span>{{ group.module_count ?? 0 }}</span>
+                            </span>
                             <span class="group-row-actions f faic fjcc g6">
-                                <AppButton class="action-btn open-btn f faic fjcc" title="Открыть"
-                                    @click.stop="selectGroup(group)">
+                                <AppButton
+                                    class="action-btn open-btn f faic fjcc"
+                                    title="Открыть"
+                                    @click.stop="selectGroup(group)"
+                                >
                                     <AppIcon name="eye" size="18" color="var(--white)" />
                                 </AppButton>
-                                <AppButton v-if="canManageGroups" class="action-btn edit-btn f faic fjcc" title="Редактировать"
-                                    @click.stop="openEditGroupForm(group)">
+                                <AppButton
+                                    v-if="canManageGroups"
+                                    class="action-btn edit-btn f faic fjcc"
+                                    title="Редактировать"
+                                    @click.stop="openEditGroupForm(group)"
+                                >
                                     <AppIcon name="edit" size="18" color="var(--white)" />
                                 </AppButton>
-                                <AppButton v-if="canManageGroups" class="action-btn reset-btn f faic fjcc" title="Удалить"
-                                    @click.stop="removeGroup(group)">
+                                <AppButton
+                                    v-if="canManageGroups"
+                                    class="action-btn reset-btn f faic fjcc"
+                                    title="Удалить"
+                                    @click.stop="removeGroup(group)"
+                                >
                                     <AppIcon name="trash" size="18" color="var(--white)" />
                                 </AppButton>
                             </span>
                         </div>
-
-                        <template #empty-actions>
-                            <AppButton v-if="canManageGroups" variant="primary" class="h-44 px-24" @click="openAddGroupForm">
-                                Добавить группу
-                            </AppButton>
-                        </template>
                     </AppCard>
                 </section>
 
                 <section v-else class="groups-students-panel f fdc g12">
                     <div class="selected-group-heading f fjcsb faic g12">
                         <div class="selected-group-title f faic g12 min-w-0">
-                            <AppButton class="btn-back-group f faic fjcc pointer" title="Назад к группам"
-                                @click="closeGroup">
+                            <AppButton
+                                class="btn-back-group f faic fjcc pointer"
+                                title="Назад к группам"
+                                @click="closeGroup"
+                            >
                                 <AppIcon name="arrow-down" size="22" color="currentColor" />
                             </AppButton>
                             <div class="f fdc g4 min-w-0">
                                 <strong class="text-truncate">{{ selectedGroup.name }}</strong>
-                                <span>{{ selectedGroup.day || '-' }} ·
-                                    {{ selectedGroup.time || '-' }}</span>
+                                <span class="selected-group-schedule"
+                                    >{{ selectedGroup.day || '-' }} ·
+                                    {{ selectedGroup.time || '-' }}</span
+                                >
+                                <span class="selected-group-count"
+                                    >{{ selectedGroupStudents.length }} учеников</span
+                                >
                             </div>
                         </div>
                         <div class="selected-group-actions f faic g6">
-                            <AppBadge variant="default" class="group-badge">{{ selectedGroupStudents.length }} учеников
+                            <AppBadge variant="default" class="group-badge"
+                                >{{ selectedGroupStudents.length }} учеников
                             </AppBadge>
-                            <AppButton v-if="canManageGroups" class="action-btn edit-btn f faic fjcc" title="Редактировать группу"
-                                @click="openEditGroupForm(selectedGroup)">
+                            <AppButton
+                                v-if="canManageGroups"
+                                class="action-btn edit-btn f faic fjcc"
+                                title="Редактировать группу"
+                                @click="openEditGroupForm(selectedGroup)"
+                            >
                                 <AppIcon name="edit" size="18" color="var(--white)" />
                             </AppButton>
-                            <AppButton v-if="canManageGroups" class="action-btn reset-btn f faic fjcc" title="Удалить группу"
-                                @click="removeGroup(selectedGroup)">
+                            <AppButton
+                                v-if="canManageGroups"
+                                class="action-btn reset-btn f faic fjcc"
+                                title="Удалить группу"
+                                @click="removeGroup(selectedGroup)"
+                            >
                                 <AppIcon name="trash" size="18" color="var(--white)" />
                             </AppButton>
                         </div>
                     </div>
 
-                    <StaffDirectoryToolbar v-model="studentSearchQuery" input-id="group-students-search"
-                        aria-label="Поиск учеников группы" placeholder="Поиск ученика..." class="admin-toolbar" />
+                    <StaffDirectoryToolbar
+                        v-model="studentSearchQuery"
+                        input-id="group-students-search"
+                        aria-label="Поиск учеников группы"
+                        placeholder="Поиск ученика..."
+                        class="admin-toolbar"
+                    />
 
-                    <div class="group-bulk-toolbar f faic fjcsb g12">
+                    <div
+                        class="group-bulk-toolbar f faic fjcsb g12"
+                        :class="{ 'is-mobile-active': selectedStudentCount > 0 }"
+                    >
                         <label class="bulk-check f faic g6 pointer" @click.stop>
-                            <AppCheckbox :model-value="studentSelection.isAllSelected.value"
-                                id="group-students-select-all" :disabled="paginatedStudents.length === 0"
-                                aria-label="Выбрать всех учеников группы" stroke-color="var(--main-color)"
-                                @update:model-value="toggleAllVisibleStudents" />
+                            <AppCheckbox
+                                :model-value="studentSelection.isAllSelected.value"
+                                id="group-students-select-all"
+                                :disabled="paginatedStudents.length === 0"
+                                aria-label="Выбрать всех учеников группы"
+                                stroke-color="var(--main-color)"
+                                @update:model-value="toggleAllVisibleStudents"
+                            />
                             <strong>{{
                                 selectedStudentCount
                                     ? `Выбрано: ${selectedStudentCount}`
@@ -425,67 +701,176 @@ onMounted(async () => {
                         </label>
 
                         <div class="group-bulk-actions f faic g6">
-                            <AppActionSelect v-model="bulkAction" :options="bulkActionOptions"
-                                user-id="group-bulk-action" label="Сначала выберите действие"
-                                class="group-bulk-select" />
-                            <AppActionSelect v-if="shouldShowBulkGroupPicker" v-model="bulkTargetGroupId"
-                                :options="bulkGroupOptions" user-id="group-bulk-group" label="Выберите группу"
-                                class="group-bulk-select" />
-                            <AppButton variant="primary" class="h-44 px-24" :disabled="!canApplyBulkAction"
-                                @click="applyBulkAction">
+                            <AppActionSelect
+                                v-model="bulkAction"
+                                :options="bulkActionOptions"
+                                user-id="group-bulk-action"
+                                label="Сначала выберите действие"
+                                class="group-bulk-select"
+                            />
+                            <AppActionSelect
+                                v-if="shouldShowBulkGroupPicker"
+                                v-model="bulkTargetGroupId"
+                                :options="bulkGroupOptions"
+                                user-id="group-bulk-group"
+                                label="Выберите группу"
+                                class="group-bulk-select"
+                            />
+                            <AppButton
+                                variant="primary"
+                                class="h-44 px-24"
+                                :disabled="!canApplyBulkAction"
+                                @click="applyBulkAction"
+                            >
                                 Применить
-                            </AppButton>
-                            <AppButton v-if="selectedStudentCount > 0" variant="secondary"
-                                class="h-44 px-24" @click="clearSelectedStudents">
-                                Снять
                             </AppButton>
                         </div>
                     </div>
 
-                    <div class="students-list-panel max__height__scroll scroll">
-                        <div v-if="paginatedStudents.length > 0" class="group-students-list f fdc g12">
+                    <div class="students-list-panel max__height__scroll scrollbar">
+                        <div
+                            v-if="paginatedStudents.length > 0"
+                            class="group-students-list f fdc g12"
+                        >
                             <div class="group-students-header">
                                 <span />
-                                <span>Ученик</span>
-                                <span>ДР</span>
-                                <span>Был</span>
-                                <span>Не был</span>
-                                <span>Кибероны</span>
-                                <span>Статус</span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'name' }"
+                                    @click="toggleStudentSort('name')"
+                                >
+                                    Ученик
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'name'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'birthdate' }"
+                                    @click="toggleStudentSort('birthdate')"
+                                >
+                                    ДР
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'birthdate'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'present' }"
+                                    @click="toggleStudentSort('present')"
+                                >
+                                    Был
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'present'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'absent' }"
+                                    @click="toggleStudentSort('absent')"
+                                >
+                                    Не был
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'absent'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'cyberon' }"
+                                    @click="toggleStudentSort('cyberon')"
+                                >
+                                    Кибероны
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'cyberon'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
+                                <span
+                                    class="sort-th"
+                                    :class="{ 'is-active': studentSortKey === 'status' }"
+                                    @click="toggleStudentSort('status')"
+                                >
+                                    Статус
+                                    <small class="sort-mark">{{
+                                        studentSortKey === 'status'
+                                            ? studentSortDirection === 'asc'
+                                                ? '▲'
+                                                : '▼'
+                                            : '↕'
+                                    }}</small>
+                                </span>
                                 <span>Действия</span>
                             </div>
 
-                            <div v-for="student in paginatedStudents" :key="student.id" class="student-row-card"
-                                :class="{ selected: studentSelection.isSelected(student) }">
-                                <label class="student-select-cell bulk-check f faic fjcc pointer" @click.stop>
-                                    <AppCheckbox :model-value="studentSelection.isSelected(student)"
+                            <div
+                                v-for="student in paginatedStudents"
+                                :key="student.id"
+                                class="student-row-card"
+                                :class="{ selected: studentSelection.isSelected(student) }"
+                            >
+                                <label
+                                    class="student-select-cell bulk-check f faic fjcc pointer"
+                                    @click.stop
+                                >
+                                    <AppCheckbox
+                                        :model-value="studentSelection.isSelected(student)"
                                         :id="`group-student-${student.id}`"
                                         :aria-label="`Выбрать ученика ${getStudentName(student)}`"
                                         stroke-color="var(--main-color)"
-                                        @update:model-value="toggleStudentSelection(student)" />
+                                        @update:model-value="toggleStudentSelection(student)"
+                                    />
                                 </label>
-                                <span class="f fdc min-w-0">
+                                <span class="student-row-main f fdc min-w-0">
                                     <strong class="text-truncate">{{
                                         getStudentName(student)
-                                        }}</strong>
+                                    }}</strong>
                                     <small>ID: {{ student.id }}</small>
                                 </span>
-                                <span>{{ formattedDate(student.birthdate) }}</span>
-                                <span>{{ student.present }}</span>
-                                <span>{{ student.absent }}</span>
-                                <span>{{ student.cyberon }}</span>
-                                <span>{{ student.status || 'Нет' }}</span>
-                                <span class="f faic fjcc">
-                                    <AppButton class="action-btn edit-btn f faic fjcc" title="Редактировать"
-                                        @click="openChangeStudent(student)">
+                                <span class="student-row-meta f faic g12">
+                                    <span>{{ formattedDate(student.birthdate) }}</span>
+                                    <span>{{ student.present }}</span>
+                                    <span>{{ student.absent }}</span>
+                                    <span>{{ student.cyberon }}</span>
+                                    <span>{{ student.status || 'Нет' }}</span>
+                                </span>
+                                <span class="student-row-actions f faic fjcc">
+                                    <AppButton
+                                        class="action-btn edit-btn f faic fjcc"
+                                        title="Редактировать"
+                                        @click="openChangeStudent(student)"
+                                    >
                                         <AppIcon name="edit" size="18" color="var(--white)" />
                                     </AppButton>
                                 </span>
                             </div>
                         </div>
 
-                        <AppEmptyState v-else icon="group" title="В этой группе пока нет учеников"
-                            description="Добавьте учеников или отредактируйте состав группы" class="admin-state" />
+                        <AppEmptyState
+                            v-else
+                            icon="group"
+                            title="В этой группе пока нет учеников"
+                            description="Добавьте учеников или отредактируйте состав группы"
+                            class="admin-state"
+                        />
                     </div>
 
                     <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
@@ -519,6 +904,32 @@ onMounted(async () => {
 .groups-students-panel {
     min-height: 0;
     height: 100%;
+}
+
+.sort-th {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.sort-th:hover,
+.sort-th.is-active {
+    color: var(--blue__white);
+}
+
+.sort-mark {
+    flex: 0 0 auto;
+    font-size: 8px;
+    line-height: 1;
+    opacity: 0.45;
+}
+
+.sort-th.is-active .sort-mark {
+    opacity: 1;
 }
 
 .admin-toolbar,
@@ -578,10 +989,16 @@ onMounted(async () => {
 .group-students-header,
 .student-row-card {
     display: grid;
-    grid-template-columns: 40px minmax(180px, 1.4fr) minmax(150px, 1fr) 64px 74px 84px minmax(90px,
-            0.7fr) 62px;
+    grid-template-columns:
+        40px minmax(180px, 1.4fr) minmax(150px, 1fr) 64px 74px 84px minmax(90px, 0.7fr)
+        62px;
     gap: var(--gap-12);
     align-items: center;
+}
+
+.group-row-meta,
+.student-row-meta {
+    display: contents;
 }
 
 .group-row-card,
@@ -648,20 +1065,22 @@ onMounted(async () => {
     box-shadow: 0 0 0 2px var(--main-color) inset;
 }
 
-.bulk-check input:checked+span {
+.bulk-check input:checked + span {
     background-color: var(--interactive-color);
 }
 
-.bulk-check input:checked+span::after {
+.bulk-check input:checked + span::after {
     width: 10px;
     height: 6px;
     display: block;
     content: '';
     transform: rotate(-45deg) translateY(-1px);
-    box-shadow: inset 2px 0 0 var(--white), inset 0 -2px 0 var(--white);
+    box-shadow:
+        inset 2px 0 0 var(--white),
+        inset 0 -2px 0 var(--white);
 }
 
-.bulk-check input:disabled+span {
+.bulk-check input:disabled + span {
     opacity: 0.45;
 }
 
@@ -670,12 +1089,12 @@ onMounted(async () => {
     justify-content: flex-end;
 }
 
-.group-students-header>span:nth-child(4),
-.group-students-header>span:nth-child(5),
-.group-students-header>span:nth-child(6),
-.student-row-card>span:nth-child(4),
-.student-row-card>span:nth-child(5),
-.student-row-card>span:nth-child(6) {
+.group-students-header > span:nth-child(4),
+.group-students-header > span:nth-child(5),
+.group-students-header > span:nth-child(6),
+.student-row-card > span:nth-child(4),
+.student-row-card > span:nth-child(5),
+.student-row-card > span:nth-child(6) {
     text-align: right;
 }
 
@@ -711,7 +1130,7 @@ onMounted(async () => {
 }
 
 .group-row-main,
-.student-row-card>span:first-child {
+.student-row-card > span:first-child {
     min-width: 0;
 }
 
@@ -782,6 +1201,10 @@ onMounted(async () => {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .groups-stats {
+        display: none !important;
+    }
+
     .admin-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -796,29 +1219,307 @@ onMounted(async () => {
         display: none;
     }
 
+    .groups-content {
+        gap: var(--gap-6) !important;
+    }
+
+    .groups-workspace {
+        padding-bottom: 84px;
+    }
+
+    .admin-toolbar,
+    .groups-list-panel,
+    .students-list-panel,
+    .selected-group-heading,
+    .group-bulk-toolbar {
+        border-radius: 0;
+        padding: 0;
+        background-color: var(--transparent);
+        box-shadow: none;
+    }
+
+    .admin-toolbar {
+        gap: var(--gap-6);
+    }
+
+    .groups-add-inline {
+        height: 40px !important;
+        font-size: 14px;
+        border-radius: var(--border-radius-12) !important;
+    }
+
+    .selected-group-heading {
+        min-height: 0;
+        padding: 0;
+        background-color: var(--transparent);
+        border-radius: 0;
+        box-shadow: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--gap-6);
+    }
+
+    .selected-group-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: var(--gap-6);
+    }
+
+    .selected-group-heading strong {
+        font-size: 14px;
+    }
+
+    .selected-group-schedule,
+    .selected-group-actions .group-badge {
+        display: none;
+    }
+
+    .selected-group-count {
+        display: block;
+        font-size: 11px;
+        opacity: 0.8;
+    }
+
+    .selected-group-actions {
+        gap: 4px;
+    }
+
     .group-row-card,
     .student-row-card {
-        grid-template-columns: 1fr auto;
-        gap: var(--gap-6) var(--gap-12);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 0;
+        margin-bottom: 4px;
+        padding: 5px 4px;
+        border-radius: 0;
+        background-color: var(--transparent);
+        box-shadow: none;
+        font-size: 14px;
+        line-height: 1.15;
+    }
+
+    .group-row-card.active {
+        background-color: var(--interactive-color);
+        color: var(--white);
+        border-radius: var(--border-radius-12);
+    }
+
+    .group-row-card {
+        padding: 5px 8px;
+        margin-bottom: 4px;
+        background-color: var(--surface-primary);
+        border-radius: var(--border-radius-12);
+        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
+    }
+
+    .group-row-card.active {
+        background-color: var(--interactive-color);
+        color: var(--white);
+        box-shadow: inset 0 0 0 2px var(--main-color);
+    }
+
+    .group-row-card.active .group-row-meta {
+        color: var(--white);
+    }
+
+    .student-row-card {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        margin-bottom: 4px;
+        background-color: var(--surface-primary);
+        border-radius: var(--border-radius-12);
+        box-shadow: inset 0 0 0 2px var(--blue__white-mutted-2);
+    }
+
+    .student-row-card.selected {
+        background-color: var(--main-color-mutted-1);
+        box-shadow: inset 0 0 0 2px var(--main-color-mutted-3);
+    }
+
+    .student-row-main {
+        max-width: none;
+        flex: 1 1 auto;
+    }
+
+    .student-row-meta {
+        display: none !important;
+    }
+
+    .student-row-card {
+        justify-content: space-between;
+    }
+
+    .student-row-actions {
+        margin-left: auto;
+    }
+
+    .group-row-main,
+    .student-row-main {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 45%;
+        flex-direction: row !important;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .group-row-main strong,
+    .student-row-main strong {
+        font-size: 14px;
+    }
+
+    .group-row-main small,
+    .student-row-main small {
+        display: none;
+    }
+
+    .group-row-meta,
+    .student-row-meta {
+        display: flex;
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+        overflow: hidden;
+        white-space: nowrap;
+        gap: 6px;
+        font-size: 12px;
+        opacity: 0.85;
+    }
+
+    .group-row-meta > span:nth-child(1),
+    .group-row-meta > span:nth-child(2),
+    .student-row-meta > span:nth-child(1) {
+        display: none;
+    }
+
+    .group-row-meta > span:nth-child(3)::after {
+        content: ' уч.';
+    }
+
+    .group-row-meta > span:nth-child(4)::after {
+        content: ' мод.';
+    }
+
+    .student-row-meta {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        white-space: normal;
+        overflow: visible;
+        gap: 2px 8px;
+        font-size: 11px;
+    }
+
+    .student-row-meta > span:nth-child(2)::before {
+        content: 'Был: ';
+    }
+
+    .student-row-meta > span:nth-child(3)::before {
+        content: 'Не был: ';
+    }
+
+    .student-row-meta > span:nth-child(4)::before {
+        content: 'Кибероны: ';
+    }
+
+    .student-row-meta > span:nth-child(5)::before {
+        content: 'Статус: ';
+    }
+
+    .group-row-actions,
+    .student-row-actions {
+        flex: 0 0 auto;
+        gap: 4px;
+        grid-area: auto;
+        justify-self: auto;
+    }
+
+    .group-students-list {
+        gap: 0;
     }
 
     .student-select-cell {
-        justify-content: flex-start;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        grid-area: auto;
+        justify-content: center;
+        display: inline-flex;
+        align-items: center;
     }
 
-    .group-bulk-toolbar,
-    .group-bulk-actions {
+    .student-select-cell :deep(.checkbox-wrapper) {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+    }
+
+    .student-select-cell :deep(.checkbox-container),
+    .student-select-cell :deep(.checkbox-container svg) {
+        width: 16px;
+        height: 16px;
+    }
+
+    .group-row-actions .action-btn,
+    .student-row-actions .action-btn,
+    .selected-group-actions .action-btn,
+    .btn-back-group {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        padding: 0 !important;
+        border-radius: var(--border-radius-50) !important;
+    }
+
+    .group-row-actions .action-btn svg,
+    .student-row-actions .action-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .group-bulk-toolbar {
+        display: none;
         align-items: stretch;
         flex-direction: column;
+        gap: var(--gap-6);
     }
 
-    .group-bulk-select,
+    .group-bulk-toolbar.is-mobile-active {
+        display: flex;
+    }
+
+    .group-bulk-toolbar .bulk-check {
+        display: none;
+    }
+
+    .group-bulk-actions {
+        align-items: center;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: var(--gap-6);
+    }
+
+    .group-bulk-select {
+        flex: 1 1 160px;
+        width: auto;
+        min-width: 0;
+    }
+
     .group-bulk-actions .btn {
-        width: 100%;
-    }
-
-    .group-row-actions {
-        grid-row: span 4;
+        flex: 0 0 auto;
+        width: auto;
+        height: 36px !important;
+        padding: 0 var(--padding-10) !important;
+        font-size: 12px;
     }
 
     .selected-group-heading,

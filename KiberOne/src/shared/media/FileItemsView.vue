@@ -77,42 +77,79 @@ watch(
 </script>
 
 <template>
-    <div v-if="files.length" :class="[
-        viewMode === 'grid' ? 'file-items-view-grid' : 'file-items-view-list',
-        `file-items-view--${tone}`,
-        'w-100'
-    ]">
-        <article v-for="file in files" :key="file.id" class="file-item-card" role="button" tabindex="0"
-            :class="getItemClass(file)" @click="emit('toggle-select', file)" @dblclick.stop="emit('open', file)"
-            @keydown.enter.prevent="emit('open', file)" @keydown.space.prevent="emit('toggle-select', file)"
-            @contextmenu.prevent="emit('contextmenu', { event: $event, file })">
-            <span v-if="selectable" class="file-item-select relative" @click.stop="emit('toggle-select', file)">
+    <div
+        v-if="files.length"
+        :class="[
+            viewMode === 'grid' ? 'file-items-view-grid' : 'file-items-view-list',
+            `file-items-view--${tone}`,
+            'w-100'
+        ]"
+    >
+        <article
+            v-for="file in files"
+            :key="file.id"
+            class="file-item-card"
+            role="button"
+            tabindex="0"
+            :class="getItemClass(file)"
+            @click="emit('toggle-select', file)"
+            @dblclick.stop="emit('open', file)"
+            @keydown.enter.prevent="emit('open', file)"
+            @keydown.space.prevent="emit('toggle-select', file)"
+            @contextmenu.prevent="emit('contextmenu', { event: $event, file })"
+        >
+            <span
+                v-if="selectable"
+                class="file-item-select relative"
+                @click.stop="emit('toggle-select', file)"
+            >
                 <AppIcon name="checkbox-frame" size="22" />
-                <AppIcon name="checkbox-check" size="22" class="file-item-check-active"
-                    :class="{ active: isSelected(file) }" />
+                <AppIcon
+                    name="checkbox-check"
+                    size="22"
+                    class="file-item-check-active"
+                    :class="{ active: isSelected(file) }"
+                />
             </span>
 
             <span class="file-item-preview f faic fjcc">
-                <img v-if="file.isImage && getPreviewUrl(file)" :src="getPreviewUrl(file)" :alt="file.name"
-                    class="file-item-thumb" />
+                <img
+                    v-if="file.isImage && getPreviewUrl(file)"
+                    :src="getPreviewUrl(file)"
+                    :alt="file.name"
+                    class="file-item-thumb"
+                />
                 <span v-else class="file-item-icon-wrap f faic fjcc">
                     <AppIcon :name="file.icon" size="38" viewBox="0 0 20 24" />
                     <span class="file-item-icon-ext">{{ getExtensionLabel(file) }}</span>
                 </span>
 
-                <span v-if="file.status === 'uploading'" class="file-item-upload-overlay f faic fjcc">
+                <span
+                    v-if="file.status === 'uploading'"
+                    class="file-item-upload-overlay f faic fjcc"
+                >
                     {{ file.progress }}%
                 </span>
             </span>
 
             <span class="file-item-info">
                 <span v-if="editingId === file.id" class="file-item-edit f faic g4" @click.stop>
-                    <input :id="`file-item-name-${file.id}`" ref="editInputRef" :value="editName"
-                        :name="`file_item_name_${file.id}`" type="text" class="file-item-input" autocomplete="off"
-                        placeholder="Название файла" aria-label="Название файла"
+                    <input
+                        :id="`file-item-name-${file.id}`"
+                        ref="editInputRef"
+                        :value="editName"
+                        :name="`file_item_name_${file.id}`"
+                        type="text"
+                        class="file-item-input"
+                        autocomplete="off"
+                        placeholder="Название файла"
+                        aria-label="Название файла"
                         @input="emit('update:editName', $event.target.value)"
-                        @keydown.enter.stop="emit('save-edit', file)" @keydown.esc.stop="emit('cancel-edit')"
-                        @keydown.space.stop @blur="emit('save-edit', file)" />
+                        @keydown.enter.stop="emit('save-edit', file)"
+                        @keydown.esc.stop="emit('cancel-edit')"
+                        @keydown.space.stop
+                        @blur="emit('save-edit', file)"
+                    />
                     <span class="file-item-ext">{{
                         file.extension ? `.${file.extension}` : ''
                     }}</span>
@@ -125,30 +162,64 @@ watch(
             </span>
 
             <span v-if="showActions" class="file-item-actions f faic g6" @click.stop>
-                <AppButton v-if="retryable && file.status === 'error'" type="button"
-                    class="file-item-action-btn f faic fjcc" aria-label="Повторить" title="Повторить"
-                    @click="emit('retry', file)">
+                <AppButton
+                    v-if="retryable && file.status === 'error'"
+                    type="button"
+                    class="file-item-action-btn f faic fjcc"
+                    aria-label="Повторить"
+                    title="Повторить"
+                    @click="emit('retry', file)"
+                >
                     <AppIcon name="refresh" size="18" />
                 </AppButton>
-                <AppButton v-if="previewable && file.url" type="button" class="file-item-action-btn f faic fjcc"
-                    aria-label="Открыть" title="Открыть" @click="emit('open', file)">
+                <AppButton
+                    v-if="previewable && file.url"
+                    type="button"
+                    class="file-item-action-btn f faic fjcc"
+                    aria-label="Открыть"
+                    title="Открыть"
+                    @click="emit('open', file)"
+                >
                     <AppIcon name="eye" size="18" />
                 </AppButton>
-                <AppButton v-if="downloadable && file.url" type="button" class="file-item-action-btn f faic fjcc"
-                    aria-label="Скачать" title="Скачать" @click="emit('download', file)">
+                <AppButton
+                    v-if="downloadable && file.url"
+                    type="button"
+                    class="file-item-action-btn f faic fjcc"
+                    aria-label="Скачать"
+                    title="Скачать"
+                    @click="emit('download', file)"
+                >
                     <AppIcon name="download" size="18" />
                 </AppButton>
-                <AppButton v-if="imageEditable && file.isImage && file.status !== 'error'" type="button"
-                    class="file-item-action-btn f faic fjcc" aria-label="Редактировать изображение"
-                    title="Редактировать изображение" @click="emit('edit-image', file)">
+                <AppButton
+                    v-if="imageEditable && file.isImage && file.status !== 'error'"
+                    type="button"
+                    class="file-item-action-btn f faic fjcc"
+                    aria-label="Редактировать изображение"
+                    title="Редактировать изображение"
+                    @click="emit('edit-image', file)"
+                >
                     <AppIcon name="edit" size="18" />
                 </AppButton>
-                <AppButton v-if="editable" type="button" class="file-item-action-btn f faic fjcc"
-                    aria-label="Переименовать" title="Переименовать" @click="emit('start-edit', file)">
+                <AppButton
+                    v-if="editable"
+                    type="button"
+                    class="file-item-action-btn f faic fjcc"
+                    aria-label="Переименовать"
+                    title="Переименовать"
+                    @click="emit('start-edit', file)"
+                >
                     <AppIcon name="edit" size="18" />
                 </AppButton>
-                <AppButton v-if="deletable" type="button" class="file-item-action-btn is-danger f faic fjcc"
-                    aria-label="Удалить" title="Удалить" @click="emit('remove', file)">
+                <AppButton
+                    v-if="deletable"
+                    type="button"
+                    class="file-item-action-btn is-danger f faic fjcc"
+                    aria-label="Удалить"
+                    title="Удалить"
+                    @click="emit('remove', file)"
+                >
                     <AppIcon name="trash" size="18" />
                 </AppButton>
             </span>
@@ -194,13 +265,17 @@ watch(
 
 .file-item-card:hover,
 .file-item-card:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4), 0 8px 20px var(--main-color-mutted-1);
+    box-shadow:
+        inset 0 0 0 1px var(--main-color-mutted-4),
+        0 8px 20px var(--main-color-mutted-1);
     outline: none;
 }
 
 .file-item-card.selected {
     background: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-3), 0 6px 18px var(--main-color-mutted-1);
+    box-shadow:
+        inset 0 0 0 1px var(--main-color-mutted-3),
+        0 6px 18px var(--main-color-mutted-1);
 }
 
 .file-item-card.is-grid {
@@ -368,7 +443,9 @@ watch(
 }
 
 .file-item-card.has-error {
-    box-shadow: inset 0 0 0 1px var(--status-danger-file-outline), 0 6px 18px var(--status-danger-file-faint);
+    box-shadow:
+        inset 0 0 0 1px var(--status-danger-file-outline),
+        0 6px 18px var(--status-danger-file-faint);
 }
 
 .file-items-empty {
@@ -383,12 +460,16 @@ watch(
     min-height: 76px;
     background: var(--surface-primary);
     color: var(--white);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-1), 0 0 0 1px var(--white-mutted-1) inset;
+    box-shadow:
+        inset 0 0 0 1px var(--white-mutted-1),
+        0 0 0 1px var(--white-mutted-1) inset;
 }
 
 .file-items-view--attached .file-item-card:hover,
 .file-items-view--attached .file-item-card:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-3), 0 8px 20px var(--main-color-mutted-1);
+    box-shadow:
+        inset 0 0 0 1px var(--main-color-mutted-3),
+        0 8px 20px var(--main-color-mutted-1);
 }
 
 .file-items-view--attached .file-item-name,

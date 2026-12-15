@@ -21,8 +21,8 @@ const buildSearch = (emoji) => {
             return
         }
 
-        ; (Array.isArray(strings) ? strings : [strings]).forEach((string) => {
-            ; (split ? string.split(/[-|_|\s]+/) : [string]).forEach((s) => {
+        ;(Array.isArray(strings) ? strings : [strings]).forEach((string) => {
+            ;(split ? string.split(/[-|_|\s]+/) : [string]).forEach((s) => {
                 s = s.toLowerCase()
 
                 if (search.indexOf(s) == -1) {

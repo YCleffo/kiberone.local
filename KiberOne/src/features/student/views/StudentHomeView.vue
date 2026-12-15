@@ -7,11 +7,13 @@ import { toValidDate } from '@/shared/lib/dateHelpers.js'
 const modalStore = useModalStore()
 const attendanceStore = useAttendanceStore()
 
-const entries = computed(() => attendanceStore.attendance.flatMap((item) => {
-    const date = toValidDate(item.date)
-    if (!date) return []
-    return [{ ...item, date, absent: item.status === 'absent' || item.status === 'excused' }]
-}))
+const entries = computed(() =>
+    attendanceStore.attendance.flatMap((item) => {
+        const date = toValidDate(item.date)
+        if (!date) return []
+        return [{ ...item, date, absent: item.status === 'absent' || item.status === 'excused' }]
+    })
+)
 
 const monthShortNames = [
     'янв',
@@ -41,7 +43,7 @@ onMounted(attendanceStore.loadStudentAttendance)
             title="Нет записей в дневнике!"
             class="empty__message w-100 h-100 u__s"
         />
-        <div class="scroll f fdc g24 user__calendar w-100" v-else>
+        <div class="scrollbar f fdc g24 user__calendar w-100" v-else>
             <div class="f faic g12 fw-w student-home-actions">
                 <AppButton to="/progress" variant="primary" class="h-44 px-24">
                     Успеваемость
@@ -50,15 +52,21 @@ onMounted(attendanceStore.loadStudentAttendance)
                     Уведомления
                 </AppButton>
             </div>
-            <div v-for="entry in entries" :key="entry.id"
+            <div
+                v-for="entry in entries"
+                :key="entry.id"
                 class="user__calendar__day__row w-100 f faic f-sh"
-                :class="{ none: entry.absent }">
+                :class="{ none: entry.absent }"
+            >
                 <div class="user__calendar__day f fdc faic fjcc f-sh">
                     <div>{{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}</div>
                     <div>{{ getDay(entry.date) }}</div>
                     <div>{{ getMonth(entry.date) }}</div>
                 </div>
-                <div class="user__calendar__day__data scroll" :class="{ scroll__red: entry.absent }">
+                <div
+                    class="user__calendar__day__data scrollbar"
+                    :class="{ 'scrollbar--danger': entry.absent }"
+                >
                     <div class="f g24 faic">
                         <div class="user__calendar__day__data__item">
                             Кибероны: {{ entry.cyberon ?? 0 }}

@@ -62,8 +62,8 @@ const executeIssueTemporaryPassword = async () => {
                 ''
             const placeholderEmail = Boolean(
                 payload.placeholderEmail ??
-                    responseData.placeholderEmail ??
-                    isPlaceholderEmail(login)
+                responseData.placeholderEmail ??
+                isPlaceholderEmail(login)
             )
             modalStore.openModal('Временный пароль', TempPasswordModal, {
                 studentName: currentStudentName.value,
@@ -79,9 +79,7 @@ const executeIssueTemporaryPassword = async () => {
             return
         }
         errorModalStore.openErrorModal(
-            responseData?.error?.message ||
-                responseData?.message ||
-                'Не удалось сбросить пароль.'
+            responseData?.error?.message || responseData?.message || 'Не удалось сбросить пароль.'
         )
     } catch (error) {
         errorModalStore.openErrorModal(
@@ -135,6 +133,31 @@ const getTrainerLabel = (value) => {
 
 const isSameTrainer = (left, right) => String(left ?? '').trim() === String(right ?? '').trim()
 
+const parseMetricValue = (value) => {
+    if (value === null || value === undefined) return null
+    const text = String(value).trim().replace(',', '.')
+    if (!text) return null
+    const parsed = Number(text)
+    return Number.isFinite(parsed) ? parsed : null
+}
+
+const parseTimeMetricValue = (value) => {
+    if (value === null || value === undefined) return null
+    const text = String(value).trim().replace(',', '.')
+    if (!text) return null
+    if (text.includes(':')) {
+        const parts = text.split(':')
+        if (parts.length !== 2) return null
+        const minutes = Number(parts[0])
+        const seconds = Number(parts[1])
+        if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return null
+        const total = minutes * 60 + seconds
+        return total > 0 ? total : null
+    }
+    const parsed = Number(text)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
 const typingRecordFields = [
     'typing_time',
     'typing_typed',
@@ -160,7 +183,11 @@ const normalizeTypingRecord = (record = {}) => ({
 })
 
 const getAttendanceDayKey = (attendance) =>
-    [attendance.student_id || attendance.user_id, attendance.lesson_id ?? '', attendance.starts_at ?? attendance.date ?? ''].join(':')
+    [
+        attendance.student_id || attendance.user_id,
+        attendance.lesson_id ?? '',
+        attendance.starts_at ?? attendance.date ?? ''
+    ].join(':')
 
 const getTypingRowsForAttendance = (attendance) => {
     const typingRecords = Array.isArray(attendance.typingRecords)
@@ -209,7 +236,11 @@ const studentAttendanceDays = computed(() => {
 
     const byDay = new Map()
     attendanceStore.attendance
-        .filter((att) => Number(att.student_id ?? att.user_id) === Number(studentDirectoryStore.currentStudent.id))
+        .filter(
+            (att) =>
+                Number(att.student_id ?? att.user_id) ===
+                Number(studentDirectoryStore.currentStudent.id)
+        )
         .forEach((attendance) => {
             const key = getAttendanceDayKey(attendance)
             if (!byDay.has(key)) {
@@ -252,22 +283,25 @@ const filteredAttendance = computed(() => {
                     valB = b.present ? 1 : 0
                     break
                 case 'cyberon':
-                case 'typing_time':
                 case 'typing_typed':
-                    valA = Number(a[attendanceSortColumn.value]) || 0
-                    valB = Number(b[attendanceSortColumn.value]) || 0
+                    valA = parseMetricValue(a[attendanceSortColumn.value]) ?? 0
+                    valB = parseMetricValue(b[attendanceSortColumn.value]) ?? 0
+                    break
+                case 'typing_time':
+                    valA = parseTimeMetricValue(a.typing_time) ?? 0
+                    valB = parseTimeMetricValue(b.typing_time) ?? 0
                     break
                 case 'typed_word':
-                    valA = Number(a.typed_word) || 0
-                    valB = Number(b.typed_word) || 0
+                    valA = parseMetricValue(a.typed_word) ?? 0
+                    valB = parseMetricValue(b.typed_word) ?? 0
                     break
                 case 'speed':
-                    valA = Number(a.typing_speed) || 0
-                    valB = Number(b.typing_speed) || 0
+                    valA = parseMetricValue(a.typing_speed) ?? 0
+                    valB = parseMetricValue(b.typing_speed) ?? 0
                     break
                 case 'accuracy':
-                    valA = Number(a.typing_accuracy) || 0
-                    valB = Number(b.typing_accuracy) || 0
+                    valA = parseMetricValue(a.typing_accuracy) ?? 0
+                    valB = parseMetricValue(b.typing_accuracy) ?? 0
                     break
                 case 'trainerName':
                     valA = getTrainerLabel(a.selected_trainer)
@@ -327,18 +361,15 @@ const totalCyberon = computed(() =>
     studentAttendanceDays.value.reduce((sum, a) => sum + (Number(a.cyberon) || 0), 0)
 )
 
-const bestRecords = ref({})
 const activeTab = ref('history')
 const studentTabs = [
     { value: 'history', label: 'История посещений' },
     { value: 'charts', label: 'График динамики' },
-    { value: 'records', label: 'Рекорды по времени' }
+    { value: 'records', label: 'Рекорды' }
 ]
 const selectedChartTrainer = ref('')
 const trainerDropdownOpen = ref(false)
-const durationDropdownOpen = ref(false)
 const recordsTrainerDropdownOpen = ref(false)
-const selectedChartDuration = ref('all')
 const hoveredPoint = ref(null)
 
 const selected_trainer_label = computed(() => {
@@ -346,11 +377,6 @@ const selected_trainer_label = computed(() => {
         (opt) => String(opt.value ?? '') === String(selectedChartTrainer.value ?? '')
     )
     return found ? found.label : 'Выберите тренажёр'
-})
-
-const selectedDurationLabel = computed(() => {
-    if (selectedChartDuration.value === 'all') return 'Все'
-    return selectedChartDuration.value + ' сек'
 })
 
 const selectTrainer = (value) => {
@@ -361,11 +387,6 @@ const selectTrainer = (value) => {
 const selectRecordsTrainer = (value) => {
     selectedChartTrainer.value = value
     recordsTrainerDropdownOpen.value = false
-}
-
-const selectDuration = (value) => {
-    selectedChartDuration.value = value
-    durationDropdownOpen.value = false
 }
 
 const chartWidth = 600
@@ -382,56 +403,43 @@ watch(
     { immediate: true }
 )
 
-const availableDurations = computed(() => {
-    const durations = new Set()
-    studentTypingRows.value.forEach((att) => {
-        if (isSameTrainer(att.selected_trainer, selectedChartTrainer.value) && att.typing_time) {
-            const time = String(att.typing_time || '').trim()
-            if (time) {
-                durations.add(time)
-            }
-        }
-    })
-    return Array.from(durations).sort((a, b) => parseInt(a) - parseInt(b))
-})
-
 const chartData = computed(() => {
     if (!studentTypingRows.value) return []
     return studentTypingRows.value
-        .filter((att) => {
-            const matchesTrainer = isSameTrainer(att.selected_trainer, selectedChartTrainer.value)
-            if (!matchesTrainer) return false
-            if (selectedChartDuration.value === 'all') return true
-            return (
-                String(att.typing_time || '').trim() ===
-                String(selectedChartDuration.value || '').trim()
-            )
-        })
+        .filter((att) => isSameTrainer(att.selected_trainer, selectedChartTrainer.value))
         .map((att) => ({
             date: new Date(att.date),
             dateStr: att.date,
-            speed: parseFloat(att.typing_speed) || 0,
-            accuracy: parseFloat(att.typing_accuracy) || 0
+            speed: parseMetricValue(att.typing_speed),
+            accuracy: parseMetricValue(att.typing_accuracy)
         }))
+        .filter((item) => item.speed !== null && !Number.isNaN(item.date.getTime()))
         .sort((a, b) => a.date - b.date)
 })
 
+const chartScale = computed(() => {
+    if (chartData.value.length === 0) return { step: 25, max: 100 }
+    const maxVal = Math.max(...chartData.value.map((d) => d.speed), 100)
+    const step = Math.ceil(maxVal / 4 / 10) * 10 || 25
+    return { step, max: step * 4 }
+})
+
+const getY = (val) => {
+    const maxVal = chartScale.value.max || 1
+    return (
+        chartHeight - padding.bottom - (val / maxVal) * (chartHeight - padding.top - padding.bottom)
+    )
+}
+
 const chartPoints = computed(() => {
     if (chartData.value.length === 0) return []
-    const speeds = chartData.value.map((d) => d.speed)
-    const maxVal = Math.max(...speeds, 100)
-    const minVal = 0
 
     return chartData.value.map((d, index) => {
         const x =
             padding.left +
             (index / (chartData.value.length - 1 || 1)) *
-            (chartWidth - padding.left - padding.right)
-        const y =
-            chartHeight -
-            padding.bottom -
-            ((d.speed - minVal) / (maxVal - minVal || 1)) *
-            (chartHeight - padding.top - padding.bottom)
+                (chartWidth - padding.left - padding.right)
+        const y = getY(d.speed)
         return {
             x,
             y,
@@ -456,23 +464,9 @@ const speedAreaPath = computed(() => {
 })
 
 const yTicks = computed(() => {
-    if (chartPoints.value.length === 0) return [0, 25, 50, 75, 100]
-    const speeds = chartData.value.map((d) => d.speed)
-    const maxVal = Math.max(...speeds, 100)
-    const step = Math.ceil(maxVal / 4 / 10) * 10 || 25
+    const { step } = chartScale.value
     return [0, step, step * 2, step * 3, step * 4]
 })
-
-const getY = (val) => {
-    const speeds = chartData.value.map((d) => d.speed)
-    const maxVal = Math.max(...speeds, 100)
-    const minVal = 0
-    return (
-        chartHeight -
-        padding.bottom -
-        ((val - minVal) / (maxVal - minVal)) * (chartHeight - padding.top - padding.bottom)
-    )
-}
 
 const xLabels = computed(() => {
     if (chartPoints.value.length === 0) return []
@@ -502,18 +496,28 @@ const formatDateShort = (dateStr) => {
     return date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' })
 }
 
-const getStoreRecordForTrainer = (duration, field) => {
+const getStoreRecordForTrainer = (field) => {
     const userId = studentDirectoryStore.currentStudent?.id
     const trainerId = selectedChartTrainer.value
     if (!userId || !trainerId) return '---'
 
-    const trainerRecords = attendanceStore.records?.[userId]?.[trainerId]
-    if (!trainerRecords) return '---'
+    const rawTrainerRecords = attendanceStore.records?.[userId]?.[trainerId]
+    if (!rawTrainerRecords) return '---'
 
-    const record = trainerRecords[duration]
+    const trainerRecords = rawTrainerRecords?.data ?? rawTrainerRecords
+    const record =
+        trainerRecords?.all && typeof trainerRecords.all === 'object'
+            ? trainerRecords.all
+            : trainerRecords && trainerRecords.typing_time !== undefined
+              ? trainerRecords
+              : null
     if (!record) return '---'
 
-    return record[field] ?? '---'
+    const value = record[field]
+    if (value === null || value === undefined) return '---'
+    if (field === 'typing_time' && String(value).trim().toLowerCase() === 'all') return '---'
+    const text = String(value).trim()
+    return text === '' ? '---' : text
 }
 
 const readRecordFromStore = (userId, trainerId) => {
@@ -528,36 +532,34 @@ const fetchRecordsForTrainer = async (trainerId, userId) => {
 }
 
 const fetchAllTrainersRecords = async (userId) => {
-    const map = {}
-    for (const opt of options.value) {
-        const rec = await fetchRecordsForTrainer(opt.value, userId)
-        map[opt.value] = rec
-    }
-    bestRecords.value = map
+    await Promise.all(options.value.map((opt) => fetchRecordsForTrainer(opt.value, userId)))
 }
 
-const bestDayRecords = computed(() => {
-    const rows = studentTypingRows.value.filter(hasTypingRecordValue)
-    if (!rows.length) return null
-
-    const bestEntry = rows.reduce((max, curr) => {
-        if ((Number(curr.typing_speed) || 0) > (Number(max.typing_speed) || 0)) {
-            return curr
+const pickBestRecord = (field, mode = 'max') => {
+    let best = null
+    for (const row of studentTypingRows.value) {
+        if (!hasTypingRecordValue(row)) continue
+        const numeric =
+            field === 'typing_time'
+                ? parseTimeMetricValue(row[field])
+                : parseMetricValue(row[field])
+        if (numeric === null) continue
+        if (best === null || (mode === 'min' ? numeric < best.numeric : numeric > best.numeric)) {
+            best = {
+                value: row[field],
+                numeric,
+                trainer: row.selected_trainer
+            }
         }
-        return max
-    }, rows[0])
+    }
+    return best
+}
 
-    return bestEntry
-})
-
-const bestDaySpeed = computed(() => bestDayRecords.value?.typing_speed ?? null)
-const bestDayTrainer = computed(() =>
-    bestDayRecords.value ? getTrainerLabel(bestDayRecords.value.selected_trainer) : null
-)
-const bestDayTypedWord = computed(() => bestDayRecords.value?.typed_word ?? null)
-const bestDayAccuracy = computed(() => bestDayRecords.value?.typing_accuracy ?? null)
-const bestDayTime = computed(() => bestDayRecords.value?.typing_time ?? null)
-const bestDayTyped = computed(() => bestDayRecords.value?.typing_typed ?? null)
+const summarySpeed = computed(() => pickBestRecord('typing_speed'))
+const summaryAccuracy = computed(() => pickBestRecord('typing_accuracy'))
+const summaryTypedWord = computed(() => pickBestRecord('typed_word'))
+const summaryTyped = computed(() => pickBestRecord('typing_typed'))
+const summaryTime = computed(() => pickBestRecord('typing_time', 'min'))
 
 onMounted(async () => {
     document.documentElement.style.setProperty('--grid-columns-view', gridColumnsView.value)
@@ -577,11 +579,7 @@ onMounted(async () => {
                 <span class="student-profile-email">
                     {{ currentStudent?.email || 'Эл. почта не указана' }}
                 </span>
-                <AppBadge
-                    v-if="currentStudentIsPlaceholder"
-                    variant="warning"
-                    size="sm"
-                >
+                <AppBadge v-if="currentStudentIsPlaceholder" variant="warning" size="sm">
                     Email-заглушка
                 </AppBadge>
             </div>
@@ -629,7 +627,9 @@ onMounted(async () => {
                 <template #cell-accuracy="{ row }">{{ row.typing_accuracy || '---' }}</template>
                 <template #cell-typing_time="{ row }">{{ row.typing_time || '---' }}</template>
                 <template #cell-typing_typed="{ row }">{{ row.typing_typed || '---' }}</template>
-                <template #cell-trainerName="{ row }">{{ getTrainerLabel(row.selected_trainer) }}</template>
+                <template #cell-trainerName="{ row }">{{
+                    getTrainerLabel(row.selected_trainer)
+                }}</template>
             </AppDataTable>
 
             <AppDataTable
@@ -647,12 +647,26 @@ onMounted(async () => {
                     <AppBadge variant="danger" size="sm">Не был {{ totalAbsent }}</AppBadge>
                 </template>
                 <template #cell-cyberon>{{ totalCyberon }}</template>
-                <template #cell-typed_word>{{ bestDayTypedWord ?? '—' }}</template>
-                <template #cell-speed>{{ bestDaySpeed ? bestDaySpeed + ' (' + bestDayTrainer + ')' : '—' }}</template>
-                <template #cell-accuracy>{{ bestDayAccuracy ?? '—' }}</template>
-                <template #cell-typing_time>{{ bestDayTime ?? '—' }}</template>
-                <template #cell-typing_typed>{{ bestDayTyped ?? '—' }}</template>
-                <template #cell-trainerName>Рекорд: {{ bestDaySpeed ? bestDaySpeed + ' зн/мин (' + bestDayTrainer + ')' : '—' }}</template>
+                <template #cell-typed_word>{{ summaryTypedWord?.value ?? '—' }}</template>
+                <template #cell-speed>{{
+                    summarySpeed
+                        ? summarySpeed.value + ' (' + getTrainerLabel(summarySpeed.trainer) + ')'
+                        : '—'
+                }}</template>
+                <template #cell-accuracy>{{ summaryAccuracy?.value ?? '—' }}</template>
+                <template #cell-typing_time>{{ summaryTime?.value ?? '—' }}</template>
+                <template #cell-typing_typed>{{ summaryTyped?.value ?? '—' }}</template>
+                <template #cell-trainerName
+                    >Рекорд:
+                    {{
+                        summarySpeed
+                            ? summarySpeed.value +
+                              ' зн/мин (' +
+                              getTrainerLabel(summarySpeed.trainer) +
+                              ')'
+                            : '—'
+                    }}</template
+                >
             </AppDataTable>
         </div>
 
@@ -660,28 +674,19 @@ onMounted(async () => {
             <div class="chart-controls f g24 faic mb20">
                 <div class="control-item f fdc g6">
                     <label class="control-label">Тренажёр</label>
-                    <AppDropdown v-model="trainerDropdownOpen" :label="selected_trainer_label"
-                        menu-class="chart-select-menu">
-                        <AppButton v-for="opt in options" :key="opt.value"
+                    <AppDropdown
+                        v-model="trainerDropdownOpen"
+                        :label="selected_trainer_label"
+                        menu-class="chart-select-menu"
+                    >
+                        <AppButton
+                            v-for="opt in options"
+                            :key="opt.value"
                             class="dropdown__menu__iteam__white w-100"
                             :class="{ active: isSameTrainer(selectedChartTrainer, opt.value) }"
-                            @click.stop="selectTrainer(opt.value)">
+                            @click.stop="selectTrainer(opt.value)"
+                        >
                             {{ opt.label }}
-                        </AppButton>
-                    </AppDropdown>
-                </div>
-                <div class="control-item f fdc g6">
-                    <label class="control-label">Длительность</label>
-                    <AppDropdown v-model="durationDropdownOpen" :label="selectedDurationLabel"
-                        menu-class="chart-select-menu">
-                        <AppButton class="dropdown__menu__iteam__white w-100"
-                            :class="{ active: selectedChartDuration === 'all' }" @click.stop="selectDuration('all')">
-                            Все
-                        </AppButton>
-                        <AppButton v-for="dur in availableDurations" :key="dur"
-                            class="dropdown__menu__iteam__white w-100"
-                            :class="{ active: selectedChartDuration === dur }" @click.stop="selectDuration(dur)">
-                            {{ dur }} сек
                         </AppButton>
                     </AppDropdown>
                 </div>
@@ -697,45 +702,107 @@ onMounted(async () => {
                     <svg :viewBox="`0 0 ${chartWidth} ${chartHeight}`" class="progress-svg">
                         <defs>
                             <linearGradient id="speed-grad" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="var(--student-chart-line)" stop-opacity="0.4" />
-                                <stop offset="100%" stop-color="var(--student-chart-line)" stop-opacity="0.0" />
+                                <stop
+                                    offset="0%"
+                                    stop-color="var(--student-chart-line)"
+                                    stop-opacity="0.4"
+                                />
+                                <stop
+                                    offset="100%"
+                                    stop-color="var(--student-chart-line)"
+                                    stop-opacity="0.0"
+                                />
                             </linearGradient>
                         </defs>
 
-                        <line v-for="tick in yTicks" :key="tick" :x1="padding.left" :y1="getY(tick)"
-                            :x2="chartWidth - padding.right" :y2="getY(tick)" stroke="var(--student-chart-grid)"
-                            stroke-dasharray="4,4" />
+                        <line
+                            v-for="tick in yTicks"
+                            :key="tick"
+                            :x1="padding.left"
+                            :y1="getY(tick)"
+                            :x2="chartWidth - padding.right"
+                            :y2="getY(tick)"
+                            stroke="var(--student-chart-grid)"
+                            stroke-dasharray="4,4"
+                        />
 
-                        <line :x1="padding.left" :y1="chartHeight - padding.bottom" :x2="chartWidth - padding.right"
-                            :y2="chartHeight - padding.bottom" stroke="var(--student-chart-axis)" stroke-width="2" />
-                        <line :x1="padding.left" :y1="padding.top" :x2="padding.left" :y2="chartHeight - padding.bottom"
-                            stroke="var(--student-chart-axis)" stroke-width="2" />
+                        <line
+                            :x1="padding.left"
+                            :y1="chartHeight - padding.bottom"
+                            :x2="chartWidth - padding.right"
+                            :y2="chartHeight - padding.bottom"
+                            stroke="var(--student-chart-axis)"
+                            stroke-width="2"
+                        />
+                        <line
+                            :x1="padding.left"
+                            :y1="padding.top"
+                            :x2="padding.left"
+                            :y2="chartHeight - padding.bottom"
+                            stroke="var(--student-chart-axis)"
+                            stroke-width="2"
+                        />
 
                         <path :d="speedAreaPath" fill="url(#speed-grad)" />
-                        <path :d="speedLinePath" fill="none" stroke="var(--student-chart-line)" stroke-width="3" />
+                        <path
+                            :d="speedLinePath"
+                            fill="none"
+                            stroke="var(--student-chart-line)"
+                            stroke-width="3"
+                        />
 
-                        <circle v-for="(p, i) in chartPoints" :key="i" :cx="p.x" :cy="p.y" r="5"
-                            fill="var(--student-chart-line)" stroke="var(--white)" stroke-width="2" class="chart-dot"
-                            @mouseover="hoveredPoint = p" @mouseleave="hoveredPoint = null" />
+                        <circle
+                            v-for="(p, i) in chartPoints"
+                            :key="i"
+                            :cx="p.x"
+                            :cy="p.y"
+                            r="5"
+                            fill="var(--student-chart-line)"
+                            stroke="var(--white)"
+                            stroke-width="2"
+                            class="chart-dot"
+                            @mouseover="hoveredPoint = p"
+                            @mouseleave="hoveredPoint = null"
+                        />
 
-                        <text v-for="tick in yTicks" :key="tick" :x="padding.left - 10" :y="getY(tick) + 4"
-                            text-anchor="end" fill="var(--student-chart-text)" font-size="12">
+                        <text
+                            v-for="tick in yTicks"
+                            :key="tick"
+                            :x="padding.left - 10"
+                            :y="getY(tick) + 4"
+                            text-anchor="end"
+                            fill="var(--student-chart-text)"
+                            font-size="12"
+                        >
                             {{ tick }}
                         </text>
 
-                        <text v-for="(p, i) in xLabels" :key="i" :x="p.x" :y="chartHeight - padding.bottom + 20"
-                            text-anchor="middle" fill="var(--student-chart-text)" font-size="10">
+                        <text
+                            v-for="(p, i) in xLabels"
+                            :key="i"
+                            :x="p.x"
+                            :y="chartHeight - padding.bottom + 20"
+                            text-anchor="middle"
+                            fill="var(--student-chart-text)"
+                            font-size="10"
+                        >
                             {{ p.label }}
                         </text>
                     </svg>
 
-                    <div v-if="hoveredPoint" class="chart-tooltip"
-                        :style="{ left: hoveredPoint.x + 'px', top: hoveredPoint.y - 65 + 'px' }">
+                    <div
+                        v-if="hoveredPoint"
+                        class="chart-tooltip"
+                        :style="{ left: hoveredPoint.x + 'px', top: hoveredPoint.y - 65 + 'px' }"
+                    >
                         <div class="tooltip-date">{{ formatDateShort(hoveredPoint.dateStr) }}</div>
                         <div class="tooltip-val speed">
                             Скорость: {{ hoveredPoint.speed }} зн/мин
                         </div>
-                        <div class="tooltip-val acc">Точность: {{ hoveredPoint.accuracy }}%</div>
+                        <div class="tooltip-val acc">
+                            Точность:
+                            {{ hoveredPoint.accuracy !== null ? hoveredPoint.accuracy + '%' : '—' }}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -745,12 +812,18 @@ onMounted(async () => {
             <div class="chart-controls f g24 faic mb20">
                 <div class="control-item f fdc g6">
                     <label class="control-label">Тренажёр</label>
-                    <AppDropdown v-model="recordsTrainerDropdownOpen" :label="selected_trainer_label"
-                        menu-class="chart-select-menu">
-                        <AppButton v-for="opt in options" :key="opt.value"
+                    <AppDropdown
+                        v-model="recordsTrainerDropdownOpen"
+                        :label="selected_trainer_label"
+                        menu-class="chart-select-menu"
+                    >
+                        <AppButton
+                            v-for="opt in options"
+                            :key="opt.value"
                             class="dropdown__menu__iteam__white w-100"
                             :class="{ active: isSameTrainer(selectedChartTrainer, opt.value) }"
-                            @click.stop="selectRecordsTrainer(opt.value)">
+                            @click.stop="selectRecordsTrainer(opt.value)"
+                        >
                             {{ opt.label }}
                         </AppButton>
                     </AppDropdown>
@@ -759,55 +832,37 @@ onMounted(async () => {
 
             <div class="records-grid g24">
                 <div class="record-card all-time-card f fdc g12">
-                    <h4 class="card-title">Общий рекорд (Всё время)</h4>
+                    <h4 class="card-title">Личные рекорды</h4>
                     <div class="card-metrics f fdc g6">
                         <div class="metric-row f fjcsb">
+                            <span class="metric-label">Мин. время:</span>
+                            <span class="metric-value">{{
+                                getStoreRecordForTrainer('typing_time')
+                            }}</span>
+                        </div>
+                        <div class="metric-row f fjcsb">
                             <span class="metric-label">Макс. скорость:</span>
-                            <span class="metric-value highlighted">{{ getStoreRecordForTrainer('all', 'typing_speed') }}
-                                зн/мин</span>
+                            <span class="metric-value highlighted"
+                                >{{ getStoreRecordForTrainer('typing_speed') }} зн/мин</span
+                            >
                         </div>
                         <div class="metric-row f fjcsb">
                             <span class="metric-label">Макс. точность:</span>
-                            <span class="metric-value">{{ getStoreRecordForTrainer('all', 'typing_accuracy') }}%</span>
+                            <span class="metric-value"
+                                >{{ getStoreRecordForTrainer('typing_accuracy') }}%</span
+                            >
                         </div>
                         <div class="metric-row f fjcsb">
                             <span class="metric-label">Макс. набрано символов:</span>
                             <span class="metric-value">{{
-                                getStoreRecordForTrainer('all', 'typing_typed')
-                                }}</span>
+                                getStoreRecordForTrainer('typing_typed')
+                            }}</span>
                         </div>
                         <div class="metric-row f fjcsb">
                             <span class="metric-label">Макс. слов:</span>
                             <span class="metric-value">{{
-                                getStoreRecordForTrainer('all', 'typed_word')
-                                }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div v-for="dur in availableDurations" :key="dur" class="record-card f fdc g12">
-                    <h4 class="card-title">Рекорд на {{ dur }} секунд</h4>
-                    <div class="card-metrics f fdc g6">
-                        <div class="metric-row f fjcsb">
-                            <span class="metric-label">Макс. скорость:</span>
-                            <span class="metric-value highlighted">{{ getStoreRecordForTrainer(dur, 'typing_speed') }}
-                                зн/мин</span>
-                        </div>
-                        <div class="metric-row f fjcsb">
-                            <span class="metric-label">Макс. точность:</span>
-                            <span class="metric-value">{{ getStoreRecordForTrainer(dur, 'typing_accuracy') }}%</span>
-                        </div>
-                        <div class="metric-row f fjcsb">
-                            <span class="metric-label">Макс. набрано символов:</span>
-                            <span class="metric-value">{{
-                                getStoreRecordForTrainer(dur, 'typing_typed')
-                                }}</span>
-                        </div>
-                        <div class="metric-row f fjcsb">
-                            <span class="metric-label">Макс. слов:</span>
-                            <span class="metric-value">{{
-                                getStoreRecordForTrainer(dur, 'typed_word')
-                                }}</span>
+                                getStoreRecordForTrainer('typed_word')
+                            }}</span>
                         </div>
                     </div>
                 </div>
@@ -1069,8 +1124,19 @@ onMounted(async () => {
         position: static;
     }
 }
-.view-history-table { display: flex; flex-direction: column; gap: var(--gap-12); min-width: 0; }
-.view-history-table :deep(.app-data-table) { min-width: max-content; }
-.view-history-summary :deep(.app-data-table__cell) { font-weight: 700; }
-.view-sort-mark { font-size: var(--font-size-11); }
+.view-history-table {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-12);
+    min-width: 0;
+}
+.view-history-table :deep(.app-data-table) {
+    min-width: max-content;
+}
+.view-history-summary :deep(.app-data-table__cell) {
+    font-weight: 700;
+}
+.view-sort-mark {
+    font-size: var(--font-size-11);
+}
 </style>

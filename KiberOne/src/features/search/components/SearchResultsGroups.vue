@@ -33,8 +33,15 @@ const handleQuickAction = (item, action) => {
 
 <template>
     <div class="search-results-groups f fdc g32">
-        <div v-for="(items, type) in groupedResults" :key="type" class="search-category-block f fdc g12">
-            <h3 class="search-category-title f faic g12 m-0" :style="{ color: getSearchResultTypeColor(type) }">
+        <div
+            v-for="(items, type) in groupedResults"
+            :key="type"
+            class="search-category-block f fdc g12"
+        >
+            <h3
+                class="search-category-title f faic g12 m-0"
+                :style="{ color: getSearchResultTypeColor(type) }"
+            >
                 <AppIcon :name="getSearchResultIcon(type)" size="20" />
                 {{ getSearchResultLabel(type, { full: true }) }}
                 <AppBadge variant="default" size="sm" class="category-badge f faic fjcc">
@@ -49,7 +56,9 @@ const handleQuickAction = (item, action) => {
                     :item="item"
                     variant="view"
                     @select="handleSelect"
-                    @quick-action="({ item: targetItem, action }) => handleQuickAction(targetItem, action)"
+                    @quick-action="
+                        ({ item: targetItem, action }) => handleQuickAction(targetItem, action)
+                    "
                 />
             </div>
         </div>

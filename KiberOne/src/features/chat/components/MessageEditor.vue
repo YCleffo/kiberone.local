@@ -145,9 +145,18 @@ onBeforeUnmount(() => {
 <template>
     <div class="f fdc g6 w-100">
         <div class="message__input__text relative">
-            <div id="chat-message-editor" ref="editor" contenteditable="true" class="message__input w-100 scroll scroll__0"
-                role="textbox" aria-label="Введите сообщение" aria-multiline="true" @keydown="onEditorKeyDown"
-                @paste="handlePaste" @input="updateContent" />
+            <div
+                id="chat-message-editor"
+                ref="editor"
+                contenteditable="true"
+                class="message__input w-100 scrollbar scrollbar--hidden"
+                role="textbox"
+                aria-label="Введите сообщение"
+                aria-multiline="true"
+                @keydown="onEditorKeyDown"
+                @paste="handlePaste"
+                @input="updateContent"
+            />
 
             <transition name="move__rigrht">
                 <div v-if="showPlaceholder" class="placeholder" @click="keepFocus">

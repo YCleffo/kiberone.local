@@ -42,9 +42,7 @@ const selectableLessons = computed(() =>
 const allSelected = computed(
     () =>
         selectableLessons.value.length > 0 &&
-        selectableLessons.value.every((lesson) =>
-            selectedIds.value.includes(Number(lesson.id))
-        )
+        selectableLessons.value.every((lesson) => selectedIds.value.includes(Number(lesson.id)))
 )
 
 const isSelected = (lessonId) => selectedIds.value.includes(Number(lessonId))
@@ -90,9 +88,7 @@ const cancelSelected = async () => {
                     successModalStore.opensuccessModal('Готово', 'Занятия отменены.')
                     return true
                 }
-                errorModalStore.openErrorModal(
-                    result?.message || 'Не удалось отменить занятия.'
-                )
+                errorModalStore.openErrorModal(result?.message || 'Не удалось отменить занятия.')
                 return false
             } catch {
                 errorModalStore.openErrorModal('Ошибка сети или сервера при отмене занятий.')
@@ -173,11 +169,17 @@ defineExpose({ reload: () => loadLessons(true) })
             </AppButton>
         </div>
 
-        <AppLoading v-if="isLoading && lessons.length === 0" text="Загрузка занятий..." class="p-16" />
+        <AppLoading
+            v-if="isLoading && lessons.length === 0"
+            text="Загрузка занятий..."
+            class="p-16"
+        />
 
         <div v-else-if="lessons.length === 0" class="empty-lessons f fdc faic fjcc g6 p-16">
             <span>В этом модуле ещё нет занятий.</span>
-            <span class="f-s-12 text-muted">Добавьте занятие или создайте его через посещаемость.</span>
+            <span class="f-s-12 text-muted"
+                >Добавьте занятие или создайте его через посещаемость.</span
+            >
         </div>
 
         <div v-else class="lesson-list f fdc g12">
@@ -221,8 +223,11 @@ defineExpose({ reload: () => loadLessons(true) })
                 </div>
             </div>
 
-            <div v-for="lesson in lessons" :key="lesson.id"
-                class="lesson-row f faic fjcsb g12 fw-w">
+            <div
+                v-for="lesson in lessons"
+                :key="lesson.id"
+                class="lesson-row f faic fjcsb g12 fw-w"
+            >
                 <div class="lesson-row__main f faic g12">
                     <AppCheckbox
                         v-if="lesson.status !== 'cancelled'"
@@ -237,8 +242,8 @@ defineExpose({ reload: () => loadLessons(true) })
                     <div class="f fdc g4">
                         <span class="font-weight-700">{{ formatDateTime(lesson.starts_at) }}</span>
                         <span class="f-s-12 text-muted">
-                            Посещаемость: {{ lesson.present_count || 0 }} / {{ lesson.attendance_count || 0 }}
-                            (нет: {{ lesson.absent_count || 0 }})
+                            Посещаемость: {{ lesson.present_count || 0 }} /
+                            {{ lesson.attendance_count || 0 }} (нет: {{ lesson.absent_count || 0 }})
                             • ДЗ: {{ lesson.homework_count || 0 }}
                         </span>
                     </div>
@@ -337,5 +342,60 @@ defineExpose({ reload: () => loadLessons(true) })
 .lesson-cancel-reason {
     flex: 1 1 240px;
     min-width: 200px;
+}
+
+@media all and (max-width: 768px) {
+    .module-lessons-panel {
+        margin-top: 4px;
+        padding-top: 10px;
+        gap: 8px;
+    }
+
+    .lesson-row {
+        padding: 10px;
+        gap: 8px;
+        align-items: stretch;
+    }
+
+    .lesson-row__main {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .lesson-number {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+    }
+
+    .lesson-row__actions {
+        width: 100%;
+        gap: 6px;
+    }
+
+    .lesson-row__actions .btn {
+        flex: 1 1 calc(50% - 6px);
+        min-height: 32px;
+        height: auto;
+        padding: 6px 8px;
+        font-size: 10px;
+        line-height: 1.15;
+        white-space: normal;
+    }
+
+    .lesson-bulk-bar .btn {
+        width: 100%;
+    }
+
+    .lesson-cancel-reason {
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .empty-lessons {
+        padding: 12px;
+        font-size: 12px;
+    }
 }
 </style>

@@ -208,8 +208,12 @@ onMounted(loadProfile)
                 <AppIcon name="back-arrow" :size="20" />
                 <span>Назад</span>
             </AppButton>
-            <AppButton variant="secondary" class="f faic fjcc g6" @click="goToChat"
-                hint-u="Вернуться в чат">
+            <AppButton
+                variant="secondary"
+                class="f faic fjcc g6"
+                @click="goToChat"
+                hint-u="Вернуться в чат"
+            >
                 <AppIcon name="chat" :size="20" />
                 <span>К чату</span>
             </AppButton>
@@ -220,26 +224,37 @@ onMounted(loadProfile)
             <p>Загружаем профиль…</p>
         </div>
 
-        <div v-else-if="errorMessage" class="chat-profile-state chat-profile-state--error f fdc faic fjcc g12">
+        <div
+            v-else-if="errorMessage"
+            class="chat-profile-state chat-profile-state--error f fdc faic fjcc g12"
+        >
             <AppIcon name="cross" :size="42" />
             <h2>Не удалось открыть профиль</h2>
             <p>{{ errorMessage }}</p>
-            <AppButton variant="secondary" @click="loadProfile">
-                Повторить
-            </AppButton>
+            <AppButton variant="secondary" @click="loadProfile"> Повторить </AppButton>
         </div>
 
         <template v-else-if="profile">
-            <ChatIdentityHeader direction="column" :avatar-src="profile.avatar"
-                :is-online="Number(profile.is_online || 0) === 1 || profile.is_online === true" :name="fullName"
-                :initials="initials" :avatar-size="128" class="chat-profile-hero">
+            <ChatIdentityHeader
+                direction="column"
+                :avatar-src="profile.avatar"
+                :is-online="Number(profile.is_online || 0) === 1 || profile.is_online === true"
+                :name="fullName"
+                :initials="initials"
+                :avatar-size="128"
+                class="chat-profile-hero"
+            >
                 <template #subtitle> {{ roleLabel }} · {{ onlineText }} </template>
             </ChatIdentityHeader>
 
             <section class="chat-profile-card f fdc g12">
                 <h2>Информация</h2>
                 <div class="chat-profile-info f fdc g12">
-                    <div v-for="row in profileRows" :key="row.label" class="chat-profile-info-row f faic fjcsb g12">
+                    <div
+                        v-for="row in profileRows"
+                        :key="row.label"
+                        class="chat-profile-info-row f faic fjcsb g12"
+                    >
                         <span>{{ row.label }}</span>
                         <strong>{{ row.value }}</strong>
                     </div>

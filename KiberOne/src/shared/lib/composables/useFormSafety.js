@@ -49,8 +49,7 @@ export function useFormSafety(isDirty, customBeforeClose = null) {
         if (readDirty()) {
             confirmAction({
                 title: 'Несохранённые изменения',
-                message:
-                    'У вас есть несохранённые изменения. Вы уверены, что хотите закрыть окно?',
+                message: 'У вас есть несохранённые изменения. Вы уверены, что хотите закрыть окно?',
                 variant: 'warning',
                 confirmText: 'Закрыть',
                 cancelText: 'Остаться',

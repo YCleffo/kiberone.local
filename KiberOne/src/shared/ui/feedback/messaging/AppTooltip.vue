@@ -1,13 +1,22 @@
 <template>
-    <div class="tooltip-container u__s" @mouseenter="showTooltip" @mouseleave="hideTooltip" @mousemove="moveTooltip">
+    <div
+        class="tooltip-container u__s"
+        @mouseenter="showTooltip"
+        @mouseleave="hideTooltip"
+        @mousemove="moveTooltip"
+    >
         <slot />
         <transition :name="resolvedTransitionName">
-            <div v-if="visible" ref="tooltipRef" :class="['tooltip', placement]" :style="{
-                top: `${position.y}px`,
-                left: `${position.x}px`
-            }">
+            <div
+                v-if="visible"
+                ref="tooltipRef"
+                :class="['tooltip', placement, { 'tooltip--sm': size === 'sm' }]"
+                :style="{
+                    top: `${position.y}px`,
+                    left: `${position.x}px`
+                }"
+            >
                 {{ text }}
-                <span class="tooltip-arrow" />
             </div>
         </transition>
     </div>
@@ -23,6 +32,10 @@ const props = defineProps({
     placement: {
         type: String,
         default: 'bottom'
+    },
+    size: {
+        type: String,
+        default: 'md'
     },
     transitionName: {
         type: String,
@@ -44,43 +57,46 @@ const resolvedTransitionName = computed(() => {
     if (props.transitionName) return props.transitionName
     return props.placement === 'right' ? 'fade-scale-left' : 'fade-scale'
 })
-const showTooltip = async () => {
+const updatePosition = (event) => {
+    if (!event) return
+    const tooltipElement = tooltipRef.value
+    const tooltipWidth = tooltipElement?.offsetWidth || 0
+    const tooltipHeight = tooltipElement?.offsetHeight || 0
+    let x
+    let y
+    if (props.placement === 'right') {
+        const offX = props.offsetX !== null ? props.offsetX : 40
+        const offY = props.offsetY !== null ? props.offsetY : -12
+        x = event.clientX + offX
+        y = event.clientY + offY
+    } else {
+        const offX = props.offsetX !== null ? props.offsetX : 0
+        const offY = props.offsetY !== null ? props.offsetY : 40
+        x = event.clientX - tooltipWidth / 2 + offX
+        y = event.clientY + offY
+    }
+    const margin = 8
+    const maxX = Math.max(margin, window.innerWidth - tooltipWidth - margin)
+    const maxY = Math.max(margin, window.innerHeight - tooltipHeight - margin)
+    position.value = {
+        x: Math.min(Math.max(x, margin), maxX),
+        y: Math.min(Math.max(y, margin), maxY)
+    }
+}
+const showTooltip = async (event) => {
+    if (!props.text?.trim()) {
+        visible.value = false
+        return
+    }
     visible.value = true
     await nextTick()
-    const tooltipElement = tooltipRef.value
-    if (tooltipElement) {
-        tooltipElement.dataset.width = tooltipElement.offsetWidth
-    }
+    updatePosition(event)
 }
 const hideTooltip = () => {
     visible.value = false
 }
 const moveTooltip = (event) => {
-    const tooltipWidth = Number(
-        tooltipRef.value?.dataset.width || 0
-    )
-    let x
-    let y
-    if (props.placement === 'right') {
-        const offX = props.offsetX !== null
-            ? props.offsetX
-            : 40
-        const offY = props.offsetY !== null
-            ? props.offsetY
-            : -12
-        x = event.clientX + offX
-        y = event.clientY + offY
-    } else {
-        const offX = props.offsetX !== null
-            ? props.offsetX
-            : 0
-        const offY = props.offsetY !== null
-            ? props.offsetY
-            : 40
-        x = event.clientX - tooltipWidth / 2 + offX
-        y = event.clientY + offY
-    }
-    position.value = { x, y }
+    updatePosition(event)
 }
 </script>
 <style scoped>
@@ -99,56 +115,21 @@ const moveTooltip = (event) => {
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--border-radius-30);
     font-size: 16px;
-    white-space: nowrap;
+    line-height: 1.2;
+    max-width: min(320px, calc(100vw - 16px));
+    text-align: center;
+    overflow-wrap: anywhere;
     pointer-events: none;
     z-index: 10000000000000000;
 }
 
-.tooltip-arrow {
-    position: absolute;
-    display: block;
-    pointer-events: none;
-    background: var(--main-color);
-}
-
-.tooltip-arrow::after {
-    content: '';
-    position: absolute;
-    display: block;
-    background: var(--surface-primary);
-}
-
-.tooltip.right .tooltip-arrow {
-    left: -10px;
-    top: 50%;
-    width: 12px;
-    height: 22px;
-    transform: translateY(-50%);
-    clip-path: polygon(0 50%, 100% 0, 100% 100%);
-}
-
-.tooltip.right .tooltip-arrow::after {
-    left: 3px;
-    top: 2px;
-    width: 10px;
-    height: 18px;
-    clip-path: polygon(0 50%, 100% 0, 100% 100%);
-}
-
-.tooltip.bottom .tooltip-arrow {
-    top: -12px;
-    left: 50%;
-    width: 20px;
-    height: 12px;
-    transform: translateX(-50%);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.tooltip.bottom .tooltip-arrow::after {
-    left: 2px;
-    top: 3px;
-    width: 16px;
-    height: 10px;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.tooltip--sm {
+    padding: var(--padding-4) var(--padding-10);
+    border-radius: var(--border-radius-12);
+    font-size: var(--font-size-12);
+    max-width: min(220px, calc(100vw - 16px));
+    box-shadow:
+        0 0 0 1px var(--main-color),
+        0 2px 8px 0 var(--black-mutted-4);
 }
 </style>

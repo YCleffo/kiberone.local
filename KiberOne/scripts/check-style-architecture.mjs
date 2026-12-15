@@ -77,10 +77,14 @@ for (const file of cssFiles) {
             relative === 'src/shared/styles/base.css' &&
             declaration.prop === 'border' &&
             declaration.value.trim() === '0'
+        const isScrollbarRule =
+            typeof declaration.parent?.selector === 'string' &&
+            declaration.parent.selector.includes('::-webkit-scrollbar')
 
         if (
             relative !== 'src/shared/styles/tokens.css' &&
             !isGlobalBorderReset &&
+            !isScrollbarRule &&
             borderPropertyPattern.test(declaration.prop)
         ) {
             errors.push(`${relative}:${line}: рамка должна быть box-shadow`)

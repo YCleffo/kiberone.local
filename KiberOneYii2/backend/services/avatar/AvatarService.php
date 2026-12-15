@@ -255,6 +255,11 @@ final class AvatarService
             }
         }
 
+        $originalFullPath = Yii::getAlias('@webroot/') . ltrim($path, '/');
+        if (!is_file($originalFullPath)) {
+            return null;
+        }
+
         return '/' . ltrim($path, '/');
     }
 
@@ -278,6 +283,11 @@ final class AvatarService
             if (file_exists($fullPath)) {
                 return $thumbPath;
             }
+        }
+
+        $originalFullPath = Yii::getAlias('@webroot/') . ltrim($path, '/');
+        if (!is_file($originalFullPath)) {
+            return null;
         }
 
         return $path;

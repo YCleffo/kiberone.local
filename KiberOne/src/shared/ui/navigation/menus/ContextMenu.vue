@@ -18,11 +18,18 @@ onBeforeUnmount(() => {
 </script>
 <template>
     <transition name="move__right__pos">
-        <div v-if="menuStore.isVisible" :style="{ top: menuStore.position.y + 'px', left: menuStore.position.x + 'px' }"
-            class="content__menu__body f fdc faic fjcc">
-            <span v-for="(item, index) in menuStore.menuItems" :key="index" @click="item.action(menuStore.selectedItem)"
+        <div
+            v-if="menuStore.isVisible"
+            :style="{ top: menuStore.position.y + 'px', left: menuStore.position.x + 'px' }"
+            class="content__menu__body f fdc faic fjcc"
+        >
+            <span
+                v-for="(item, index) in menuStore.menuItems"
+                :key="index"
+                @click="item.action(menuStore.selectedItem)"
                 class="content__menu__item f faic fjcc pointer h-55 w-100"
-                :class="{ all__border: menuStore.menuItems.length === 1 }">
+                :class="{ all__border: menuStore.menuItems.length === 1 }"
+            >
                 {{ item.label }}
             </span>
         </div>

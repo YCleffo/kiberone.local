@@ -57,7 +57,7 @@ final class ProfileService
                 'first_name' => (string)$admin->first_name,
                 'last_name' => (string)$admin->last_name,
                 'birthdate' => $admin->birthdate,
-                'avatar' => $admin->avatar,
+                'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($admin->avatar, 150),
                 'last_visit' => $admin->last_visit,
                 'online' => $isOnline,
                 'role' => $admin->isSuperAdmin() ? 'superadmin' : (string)$admin->role,

@@ -104,7 +104,8 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
                 selectedDate.value = null
                 first_name.value = newStudent?.first_name || ''
                 last_name.value = newStudent?.last_name || ''
-                group_id.value = newStudent?.current_membership?.group_id || newStudent?.group_id || ''
+                group_id.value =
+                    newStudent?.current_membership?.group_id || newStudent?.group_id || ''
                 birthdate.value = newStudent?.birthdate || ''
                 contract.value = newStudent?.contract || ''
                 full_name_of_parents.value = newStudent?.full_name_of_parents || ''

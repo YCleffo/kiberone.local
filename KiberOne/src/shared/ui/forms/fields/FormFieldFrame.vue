@@ -1,10 +1,12 @@
 <template>
-    <div class="f fdc falis w-100 form-field-frame" :class="[
-        wrapperGapClass,
-        { 'has-error': !!error, 'is-disabled': disabled },
-        wrapperClass
-    ]">
-        <div v-if="label || $slots.label || $slots.headerExtra" class="f fjcsb faic w-100 form-field-frame__header">
+    <div
+        class="f fdc falis w-100 form-field-frame"
+        :class="[wrapperGapClass, { 'has-error': !!error, 'is-disabled': disabled }, wrapperClass]"
+    >
+        <div
+            v-if="label || $slots.label || $slots.headerExtra"
+            class="f fjcsb faic w-100 form-field-frame__header"
+        >
             <slot name="label">
                 <span v-if="label" class="form-field-frame__label">{{ label }}</span>
             </slot>

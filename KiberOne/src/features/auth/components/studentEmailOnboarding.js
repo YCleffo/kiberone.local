@@ -12,8 +12,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const isStudentAccount = (account) => {
     if (!account || typeof account !== 'object') return false
-    const actorType = String(account.actor_type || '').trim().toLowerCase()
-    const role = String(account.role || '').trim().toLowerCase()
+    const actorType = String(account.actor_type || '')
+        .trim()
+        .toLowerCase()
+    const role = String(account.role || '')
+        .trim()
+        .toLowerCase()
     return actorType === 'student' || role === 'student' || role === 'ученик'
 }
 
@@ -45,7 +49,10 @@ export const validateEmailInput = (value) => {
     return { valid: true, email, message: '' }
 }
 
-export const normalizeConfirmationCode = (value) => String(value ?? '').replace(/\s+/g, '').slice(0, 6)
+export const normalizeConfirmationCode = (value) =>
+    String(value ?? '')
+        .replace(/\s+/g, '')
+        .slice(0, 6)
 
 export const validateConfirmationCode = (value) => {
     const code = normalizeConfirmationCode(value)
@@ -66,11 +73,16 @@ const EMAIL_ERROR_FALLBACKS = {
     code_expired: 'Срок действия кода истёк. Запросите новый код.'
 }
 
-export const resolveEmailApiErrorMessage = (err, fallback = 'Не удалось выполнить действие. Попробуйте ещё раз.') => {
+export const resolveEmailApiErrorMessage = (
+    err,
+    fallback = 'Не удалось выполнить действие. Попробуйте ещё раз.'
+) => {
     const message = getApiErrorMessage(err, '')
     if (message) return message
 
-    const code = String(err?.response?.data?.error?.code || err?.response?.data?.code || '').toLowerCase()
+    const code = String(
+        err?.response?.data?.error?.code || err?.response?.data?.code || ''
+    ).toLowerCase()
     if (EMAIL_ERROR_FALLBACKS[code]) return EMAIL_ERROR_FALLBACKS[code]
 
     const status = err?.response?.status

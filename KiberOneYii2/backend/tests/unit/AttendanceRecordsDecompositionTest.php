@@ -187,8 +187,10 @@ final class AttendanceRecordsDecompositionTest extends TestCase
 
         $adminResult = $service->getTrainerUserRecords($admin, $payload);
         $this->assertTrue($adminResult['success'], json_encode($adminResult, JSON_UNESCAPED_UNICODE));
-        $this->assertSame('150', (string)$adminResult['data']['10']['typing_speed']);
-        $this->assertSame('98', (string)$adminResult['data']['10']['typing_accuracy']);
+        $this->assertSame('10', (string)$adminResult['data']['all']['typing_time']);
+        $this->assertSame('150', (string)$adminResult['data']['all']['typing_speed']);
+        $this->assertSame('98', (string)$adminResult['data']['all']['typing_accuracy']);
+        $this->assertArrayNotHasKey('10', $adminResult['data']);
 
         $tutorDenied = $service->getTrainerUserRecords($tutor, $payload);
         $this->assertFalse($tutorDenied['success']);
@@ -370,6 +372,77 @@ final class AttendanceRecordsDecompositionTest extends TestCase
         $this->assertTrue($recordResult['success'], json_encode($recordResult, JSON_UNESCAPED_UNICODE));
         $this->assertEquals('160', $recordResult['data']['all']['typing_speed']);
         $this->assertEquals('97', $recordResult['data']['all']['typing_accuracy']);
+    }
+
+    public function testTrainerUserRecordsUseBestMetricAcrossAttempts(): void
+    {
+        $group = $this->createGroup('RecordDirectionGroup');
+        $student = $this->createStudent('RecordDirection');
+        $membership = new StudentGroupMembership([
+            'student_id' => $student->id,
+            'group_id' => $group->id,
+            'joined_at' => '2026-06-01 10:00:00',
+            'status' => StudentGroupMembership::STATUS_ACTIVE,
+        ]);
+        $this->assertTrue($membership->save(false));
+
+        $trainer = $this->createTrainer('RecordDirectionTrainer');
+        $lesson1 = $this->createLesson($group, '2026-06-23 14:00:00');
+        $lesson2 = new Lesson();
+        $lesson2->group_module_id = $lesson1->group_module_id;
+        $lesson2->lesson_number = 2;
+        $lesson2->starts_at = '2026-06-24 14:00:00';
+        $lesson2->status = Lesson::STATUS_SCHEDULED;
+        $this->assertTrue($lesson2->save(false), json_encode($lesson2->getErrors()));
+
+        $attendance1 = new Attendance();
+        $attendance1->student_id = $student->id;
+        $attendance1->lesson_id = $lesson1->id;
+        $attendance1->status = Attendance::STATUS_PRESENT;
+        $this->assertTrue($attendance1->save(false));
+
+        $attendance2 = new Attendance();
+        $attendance2->student_id = $student->id;
+        $attendance2->lesson_id = $lesson2->id;
+        $attendance2->status = Attendance::STATUS_PRESENT;
+        $this->assertTrue($attendance2->save(false));
+
+        $record1 = new TypingRecords();
+        $record1->attendance_id = $attendance1->id;
+        $record1->trainer_id = $trainer->id;
+        $record1->typing_time = '45';
+        $record1->typing_speed = '120';
+        $record1->typing_accuracy = '93.5';
+        $record1->typing_typed = '40';
+        $record1->typed_word = '9';
+        $this->assertTrue($record1->save(false));
+
+        $record2 = new TypingRecords();
+        $record2->attendance_id = $attendance2->id;
+        $record2->trainer_id = $trainer->id;
+        $record2->typing_time = '30';
+        $record2->typing_speed = '150';
+        $record2->typing_accuracy = '98,5';
+        $record2->typing_typed = '30';
+        $record2->typed_word = '7';
+        $this->assertTrue($record2->save(false));
+
+        $admin = $this->createAdmin('admin');
+        $service = new AttendanceRecordsService();
+        $result = $service->getTrainerUserRecords($admin, [
+            'trainerId' => 'RecordDirectionTrainer',
+            'userId' => (int)$student->id,
+        ]);
+
+        $this->assertTrue($result['success'], json_encode($result, JSON_UNESCAPED_UNICODE));
+        $record = $result['data']['all'];
+        $this->assertSame('30', (string)$record['typing_time']);
+        $this->assertSame('150', (string)$record['typing_speed']);
+        $this->assertSame('98.5', (string)$record['typing_accuracy']);
+        $this->assertSame('40', (string)$record['typing_typed']);
+        $this->assertSame('9', (string)$record['typed_word']);
+        $this->assertArrayNotHasKey('45', $result['data']);
+        $this->assertArrayNotHasKey('30', $result['data']);
     }
 
     public function testStaticStructureVerification(): void

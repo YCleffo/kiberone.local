@@ -1,13 +1,17 @@
 <template>
-    <div class="modal__system-backdrop" :class="backdropClass" role="alertdialog" aria-modal="true"
-        :aria-labelledby="titleId" :aria-describedby="messageId" @pointerdown.stop="handleBackdropPointerDown"
-        @mousedown.stop @mouseup.stop @click.stop="handleBackdropClick">
-        <div
-            ref="dialogRef"
-            class="modal__error__content f fdc g24 u__s"
-            tabindex="-1"
-            @click.stop
-        >
+    <div
+        class="modal__system-backdrop"
+        :class="backdropClass"
+        role="alertdialog"
+        aria-modal="true"
+        :aria-labelledby="titleId"
+        :aria-describedby="messageId"
+        @pointerdown.stop="handleBackdropPointerDown"
+        @mousedown.stop
+        @mouseup.stop
+        @click.stop="handleBackdropClick"
+    >
+        <div ref="dialogRef" class="modal__error__content f fdc g24 u__s" tabindex="-1" @click.stop>
             <h3 :id="titleId">
                 <slot name="title">{{ title }}</slot>
             </h3>
@@ -17,17 +21,32 @@
 
             <slot name="actions">
                 <div v-if="showConfirm || showCancel" class="f g12">
-                    <AppButton v-if="showCancel" variant="danger" size="lg" block
-                        @click="emit('cancel')">
+                    <AppButton
+                        v-if="showCancel"
+                        variant="danger"
+                        size="lg"
+                        block
+                        @click="emit('cancel')"
+                    >
                         {{ cancelText }}
                     </AppButton>
-                    <AppButton v-if="showConfirm" variant="primary" size="lg" block
-                        @click="emit('confirm')">
+                    <AppButton
+                        v-if="showConfirm"
+                        variant="primary"
+                        size="lg"
+                        block
+                        @click="emit('confirm')"
+                    >
                         {{ confirmText }}
                     </AppButton>
                 </div>
-                <AppButton v-else-if="showClose" variant="danger" size="lg" block
-                    @click="emit('close')">
+                <AppButton
+                    v-else-if="showClose"
+                    variant="danger"
+                    size="lg"
+                    block
+                    @click="emit('close')"
+                >
                     {{ closeText }}
                 </AppButton>
             </slot>

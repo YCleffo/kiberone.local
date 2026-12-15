@@ -22,51 +22,38 @@ export function useAttendanceRecords(attendanceValuesGetter) {
         return (attendanceStore.trainers || []).map(formatTrainerOption)
     })
 
-    const getRecordForStudent = (user_id, trainerId, field) => {
-        if (!user_id || !trainerId) {
-            return '---'
-        }
-
-        if (!isRecords.value || !isRecords.value[user_id] || !isRecords.value[user_id][trainerId]) {
-            return '---'
-        }
-
-        const rawTrainerRecords = isRecords.value[user_id][trainerId]
+    const getOverallTrainerRecord = (user_id, trainerId) => {
+        if (!user_id || !trainerId) return null
+        const rawTrainerRecords = isRecords.value?.[user_id]?.[trainerId]
+        if (!rawTrainerRecords) return null
         const trainerRecords = rawTrainerRecords?.data ?? rawTrainerRecords
-        if (!trainerRecords || typeof trainerRecords !== 'object') {
-            return '---'
+        if (!trainerRecords || typeof trainerRecords !== 'object') return null
+        if (trainerRecords.all && typeof trainerRecords.all === 'object') {
+            return trainerRecords.all
         }
-
-        const durationRecords = Object.entries(trainerRecords)
-            .filter(([duration]) => duration !== 'all' && duration.trim() !== '')
-            .sort(([left], [right]) => Number(right) - Number(left))
-
-        const list =
-            typeof attendanceValuesGetter === 'function'
-                ? attendanceValuesGetter()
-                : attendanceValuesGetter.value || attendanceValuesGetter
-
-        const student = list?.find((s) => s.user_id === user_id)
-        const duration = student?.typing_time ? student.typing_time.toString().trim() : ''
-
-        let record = null
-        if (duration && trainerRecords[duration]) {
-            record = trainerRecords[duration]
-        } else if (field === 'typing_time' && durationRecords.length > 0) {
-            record = durationRecords[0][1]
-        } else if (trainerRecords['all']) {
-            record = trainerRecords['all']
-        } else if (durationRecords.length > 0) {
-            record = durationRecords[0][1]
+        if (
+            trainerRecords.typing_time !== undefined ||
+            trainerRecords.typing_speed !== undefined ||
+            trainerRecords.typing_accuracy !== undefined ||
+            trainerRecords.typing_typed !== undefined ||
+            trainerRecords.typed_word !== undefined
+        ) {
+            return trainerRecords
         }
+        return null
+    }
 
+    const getRecordForStudent = (user_id, trainerId, field) => {
+        const record = getOverallTrainerRecord(user_id, trainerId)
         if (!record) return '---'
 
-        if (field === 'typing_time') {
-            return record.typing_time === 'all' ? '---' : record.typing_time
+        const value = record[field]
+        if (value === null || value === undefined) return '---'
+        if (field === 'typing_time' && String(value).trim().toLowerCase() === 'all') {
+            return '---'
         }
-
-        return record[field] ?? '---'
+        const text = String(value).trim()
+        return text === '' ? '---' : text
     }
 
     const safeGetRecord = (user_id, trainerId, field) => {
@@ -78,6 +65,22 @@ export function useAttendanceRecords(attendanceValuesGetter) {
         }
     }
 
+    const parseValue = (value, field) => {
+        if (value === null || value === undefined) return NaN
+        const text = String(value).trim().replace(',', '.')
+        if (!text || text === '---' || text === '—') return NaN
+        if (field === 'typing_time' && text.includes(':')) {
+            const parts = text.split(':')
+            if (parts.length !== 2) return NaN
+            const minutes = Number(parts[0])
+            const seconds = Number(parts[1])
+            if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return NaN
+            return minutes * 60 + seconds
+        }
+        const parsed = Number(text)
+        return Number.isFinite(parsed) ? parsed : NaN
+    }
+
     const isRecordBroken = (index, field) => {
         const list =
             typeof attendanceValuesGetter === 'function'
@@ -86,15 +89,19 @@ export function useAttendanceRecords(attendanceValuesGetter) {
 
         const att = list?.[index]
         if (!att || !att.selected_trainer || !att.user_id) return false
-        const currentVal = Number(att[field])
+        const currentVal = parseValue(att[field], field)
         if (isNaN(currentVal) || currentVal <= 0) return false
 
         const recStr = safeGetRecord(att.user_id, att.selected_trainer, field)
         if (recStr === '---' || recStr === '—') {
             return true
         }
-        const recVal = Number(recStr)
+        const recVal = parseValue(recStr, field)
         if (isNaN(recVal) || recVal <= 0) return false
+
+        if (field === 'typing_time') {
+            return currentVal < recVal
+        }
 
         return currentVal > recVal
     }

@@ -41,6 +41,15 @@ const modalStore = useModalStore()
 const authStore = useAuthStore()
 modalStore.loadStateFromLocalStorage()
 
+const studentSortOptions = [
+    { key: 'name', label: 'Имя', icon: 'students' },
+    { key: 'group', label: 'Группа', icon: 'group' },
+    { key: 'birthdate', label: 'День рождения', icon: 'birthday' },
+    { key: 'status', label: 'Статус', icon: 'check-circle' },
+    { key: 'last_visit', label: 'Визит', icon: 'clock' },
+    { key: 'contract', label: 'Договор', icon: 'files' }
+]
+
 const canIssueTemporaryPassword = computed(
     () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
 )
@@ -64,11 +73,11 @@ const isFreshPresence = (value) => {
 
 const isStudentOnline = (student) => {
     if (!student?.id) return false
-    const socketPresence =
+    const presence =
         chatStore.usersLastVisit?.[student.id] || chatStore.usersLastVisit?.[String(student.id)]
-    if (socketPresence && Object.prototype.hasOwnProperty.call(socketPresence, 'is_online')) {
-        if (!socketPresence.is_online) return false
-        const last_visit = socketPresence.last_visit
+    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
+        if (!presence.is_online) return false
+        const last_visit = presence.last_visit
         return !last_visit || isFreshPresence(last_visit)
     }
 
@@ -127,7 +136,8 @@ const getGroupName = (group_id) => {
 }
 
 const getStudentGroupId = (student) => student?.current_membership?.group_id ?? null
-const getStudentGroupName = (student) => student?.current_membership?.group_name || getGroupName(getStudentGroupId(student))
+const getStudentGroupName = (student) =>
+    student?.current_membership?.group_name || getGroupName(getStudentGroupId(student))
 
 const formattedDate = (birthdate) => {
     if (birthdate) {
@@ -238,8 +248,7 @@ const confirmResetStudentPassword = async (student) => {
 
 const executeStudentPasswordReset = async (student) => {
     const fullName =
-        `${student?.first_name || ''} ${student?.last_name || ''}`.trim() ||
-        `ID: ${student?.id}`
+        `${student?.first_name || ''} ${student?.last_name || ''}`.trim() || `ID: ${student?.id}`
     try {
         const response = await api.post(apiConfig.resetAccountPassword, {
             id: student.id,
@@ -265,8 +274,8 @@ const executeStudentPasswordReset = async (student) => {
                 ''
             const placeholderEmail = Boolean(
                 payload.placeholderEmail ??
-                    responseData.placeholderEmail ??
-                    isPlaceholderEmail(login)
+                responseData.placeholderEmail ??
+                isPlaceholderEmail(login)
             )
             modalStore.openModal('Временный пароль', TempPasswordModal, {
                 studentName: fullName,
@@ -282,9 +291,7 @@ const executeStudentPasswordReset = async (student) => {
             return
         }
         errorModalStore.openErrorModal(
-            responseData?.error?.message ||
-                responseData?.message ||
-                'Не удалось сбросить пароль.'
+            responseData?.error?.message || responseData?.message || 'Не удалось сбросить пароль.'
         )
     } catch (error) {
         errorModalStore.openErrorModal(
@@ -304,7 +311,6 @@ const openAddStutentForm = (student) => {
         errorModalStore.openErrorModal('Невозможно добавить ученика.')
     }
 }
-
 
 const columnWidths = ref([
     '36px',
@@ -505,7 +511,6 @@ const toggleAllVisibleStudents = () => {
     studentSelection.toggleSelectAll(paginatedData.value)
 }
 
-
 const sortBy = (column) => {
     if (!column) return
     if (sortColumn.value === column) {
@@ -553,27 +558,40 @@ onBeforeUnmount(() => {
             placeholder="Поиск по имени или фамилии"
             aria-label="Поиск учеников"
             class="mobile__vertical__gap__540 d__none__1040"
+        />
+        <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
+            <span class="students-filter-panel__title f faic g6">
+                <AppIcon name="filter" size="16" />
+                Сортировка
+            </span>
+            <div class="students-filter-panel__grid f g6 fw-w">
+                <AppButton
+                    v-for="opt in studentSortOptions"
+                    :key="opt.key"
+                    :variant="sortColumn === opt.key ? 'primary' : 'outline'"
+                    class="students-sort-btn f faic fjcc g6"
+                    @click="sortBy(opt.key)"
+                >
+                    <AppIcon :name="opt.icon" size="15" />
+                    <span>{{ opt.label }}</span>
+                    <AppIcon
+                        name="arrow-down"
+                        size="13"
+                        class="students-sort-btn__dir"
+                        :class="{
+                            'students-sort-btn__dir--active': sortColumn === opt.key,
+                            'rotate-180':
+                                sortColumn === opt.key && sortDirections[opt.key] === 'asc'
+                        }"
+                    />
+                </AppButton>
+            </div>
+        </div>
+        <div
+            v-if="filteredAndSortedData.length > 0"
+            class="students-bulk-toolbar f faic fjcsb g12"
+            :class="{ 'is-mobile-active': selectedStudentCount > 0 }"
         >
-            <template #actions>
-                <AppButton
-                    v-if="!searchQuery && !sortColumn"
-                    variant="primary"
-                    class="h-44 w-100"
-                    @click="openAddStutentForm"
-                >
-                    Добавить ученика
-                </AppButton>
-                <AppButton
-                    v-if="sortColumn || searchQuery"
-                    variant="danger"
-                    class="h-44 w-100"
-                    @click="resetFilters"
-                >
-                    Сбросить
-                </AppButton>
-            </template>
-        </StaffDirectoryToolbar>
-        <div v-if="filteredAndSortedData.length > 0" class="students-bulk-toolbar f faic fjcsb g12">
             <div class="student-selection-check f faic g6 pointer" @click.stop>
                 <AppCheckbox
                     :model-value="studentSelection.isAllSelected.value"
@@ -607,14 +625,6 @@ onBeforeUnmount(() => {
                 >
                     Применить
                 </AppButton>
-                <AppButton
-                    v-if="selectedStudentCount > 0"
-                    variant="secondary"
-                    class="h-44 px-24"
-                    @click="clearSelectedStudents"
-                >
-                    Снять
-                </AppButton>
             </div>
         </div>
         <AppEmptyState
@@ -630,14 +640,11 @@ onBeforeUnmount(() => {
         >
             <AppButton
                 v-if="searchQuery || sortColumn"
-                variant="danger"
-                class="h-44 px-24"
+                variant="outline"
+                class="h-40 px-16 f-s-11"
                 @click="resetFilters"
             >
                 Сбросить фильтры
-            </AppButton>
-            <AppButton v-else variant="primary" class="h-44 px-24" @click="openAddStutentForm">
-                Добавить ученика
             </AppButton>
         </AppEmptyState>
         <AppDataTable
@@ -668,7 +675,7 @@ onBeforeUnmount(() => {
                 <template v-else>
                     <span>{{ column.label }}</span>
                     <span v-if="sortColumn === column.key" class="student-sort-mark">
-                        {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                        {{ (sortDirections[column.key] || 'asc') === 'asc' ? '▲' : '▼' }}
                     </span>
                 </template>
             </template>
@@ -687,7 +694,11 @@ onBeforeUnmount(() => {
 
             <template #cell-index="{ index }">
                 <span class="student-index pointer" @click="openViewStudent(paginatedData[index])">
-                    {{ isPaginationEnabled ? (currentPage - 1) * itemsPerPage + index + 1 : index + 1 }}
+                    {{
+                        isPaginationEnabled
+                            ? (currentPage - 1) * itemsPerPage + index + 1
+                            : index + 1
+                    }}
                 </span>
             </template>
 
@@ -709,12 +720,16 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-group="{ row }">
-                <span :class="{ 'is-muted': !getStudentGroupId(row) }">{{ getStudentGroupName(row) }}</span>
+                <span :class="{ 'is-muted': !getStudentGroupId(row) }">{{
+                    getStudentGroupName(row)
+                }}</span>
             </template>
 
             <template #cell-birthdate="{ row }">
                 <span :class="{ 'is-muted': !row.birthdate }">
-                    {{ formattedDate(row.birthdate) ? formattedDate(row.birthdate) : 'Отсутствует' }}
+                    {{
+                        formattedDate(row.birthdate) ? formattedDate(row.birthdate) : 'Отсутствует'
+                    }}
                 </span>
             </template>
 
@@ -725,7 +740,12 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-last_visit="{ row }">
-                <AppBadge v-if="isStudentOnline(row)" variant="success" dot class="student-online-badge f faic g6">
+                <AppBadge
+                    v-if="isStudentOnline(row)"
+                    variant="success"
+                    dot
+                    class="student-online-badge f faic g6"
+                >
                     В сети
                 </AppBadge>
                 <span v-else :class="['student-last-visit-text', { 'is-muted': !row.last_visit }]">
@@ -749,7 +769,13 @@ onBeforeUnmount(() => {
 
             <template #cell-actions="{ row }">
                 <div class="student-row-actions f faic g12">
-                    <button type="button" class="student-action-link" @click="openChangeStudent(row)">Редактировать</button>
+                    <button
+                        type="button"
+                        class="student-action-link"
+                        @click="openChangeStudent(row)"
+                    >
+                        Редактировать
+                    </button>
                     <button
                         v-if="canIssueTemporaryPassword"
                         type="button"
@@ -758,7 +784,13 @@ onBeforeUnmount(() => {
                     >
                         Выдать временный пароль
                     </button>
-                    <button type="button" class="student-action-link is-danger" @click="deleteStudent(row)">Удалить</button>
+                    <button
+                        type="button"
+                        class="student-action-link is-danger"
+                        @click="deleteStudent(row)"
+                    >
+                        Удалить
+                    </button>
                 </div>
             </template>
         </AppDataTable>
@@ -771,41 +803,72 @@ onBeforeUnmount(() => {
                         placeholder="Поиск по имени или фамилии"
                         aria-label="Поиск учеников"
                     />
-                    <div class="f g6 w-100">
-                        <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-                            <AppButton
-                                variant="primary"
-                                class="h-44 w-100 btn__pin__right d__none__up__1040"
-                                title="Добавить ученика"
-                                aria-label="Добавить ученика"
-                                hint-u="Добавить ученика"
-                                @click="openAddStutentForm"
-                            >
-                                <span>Добавить ученика</span>
-                                <AppIcon name="user-add" color="var(--white)" />
-                            </AppButton>
-                        </teleport>
-                        <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-                            <AppButton
-                                v-if="sortColumn || searchQuery"
-                                variant="primary"
-                                class="h-44 w-100 btn__pin__right bot-222 d__none__up__1040"
-                                title="Сбросить фильтры"
-                                aria-label="Сбросить фильтры"
-                                hint-u="Сбросить фильтры"
-                                @click="resetFilters"
-                            >
-                                <span>Сбросить</span>
-                                <AppIcon name="restorative" color="var(--white)" />
-                            </AppButton>
-                        </teleport>
-                    </div>
+                    <teleport
+                        v-if="isFloatingActionsReady && filteredAndSortedData.length > 0"
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn d__none__up__1040 f faic fjcc pointer"
+                            :class="{
+                                'floating-action-btn--success':
+                                    selectedStudentCount > 0 && studentSelection.isAllSelected.value
+                            }"
+                            :aria-label="
+                                studentSelection.isAllSelected.value
+                                    ? 'Снять выделение'
+                                    : 'Выбрать всех'
+                            "
+                            :hint-u="
+                                studentSelection.isAllSelected.value
+                                    ? 'Снять выделение'
+                                    : 'Выбрать всех'
+                            "
+                            @click="toggleAllVisibleStudents"
+                        >
+                            <AppIcon
+                                :name="
+                                    studentSelection.isAllSelected.value
+                                        ? 'reset-icon'
+                                        : 'check-double'
+                                "
+                                size="24"
+                                color="var(--white)"
+                            />
+                        </AppButton>
+                    </teleport>
+                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+                        <AppButton
+                            variant="primary"
+                            class="h-44 w-100 btn__pin__right"
+                            title="Добавить ученика"
+                            aria-label="Добавить ученика"
+                            hint-u="Добавить ученика"
+                            @click="openAddStutentForm"
+                        >
+                            <span>Добавить ученика</span>
+                            <AppIcon name="user-add" color="var(--white)" />
+                        </AppButton>
+                    </teleport>
+                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+                        <AppButton
+                            v-if="sortColumn || searchQuery"
+                            variant="danger"
+                            class="h-44 w-100 btn__pin__right bot-222"
+                            title="Сбросить фильтры"
+                            aria-label="Сбросить фильтры"
+                            hint-u="Сбросить фильтры"
+                            @click="resetFilters"
+                        >
+                            <span>Сбросить</span>
+                            <AppIcon name="reset-icon" color="var(--white)" />
+                        </AppButton>
+                    </teleport>
                 </div>
                 <div class="f fdc g12 mob__filter">
                     <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
                         <AppButton
                             @click="toggleFilter"
-                            class="f g12 btn__pin__right bot-122 d__none__up__1040"
+                            class="f g12 btn__pin__right bot-122"
                             :title="filterActionLabel"
                             :aria-label="filterActionLabel"
                             :hint-u="filterActionLabel"
@@ -820,80 +883,32 @@ onBeforeUnmount(() => {
                             </span>
                         </AppButton>
                     </teleport>
-                    <div class="f g6 fw" v-if="isFilterOpen">
-                        <AppButton variant="primary" class="h-44 f-g-1" @click="sortBy('name')">
-                            Имя
-                            {{
-                                sortColumn === 'name'
-                                    ? sortDirections['name'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
-                        </AppButton>
-                        <AppButton variant="primary" class="h-44 f-g-1" @click="sortBy('group')">
-                            Группа
-                            {{
-                                sortColumn === 'group'
-                                    ? sortDirections['group'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
-                        </AppButton>
+                    <div class="f g6 fw students-filter-panel__grid" v-if="isFilterOpen">
                         <AppButton
-                            variant="primary"
-                            class="h-44 f-g-1"
-                            @click="sortBy('birthdate')"
+                            v-for="opt in studentSortOptions"
+                            :key="opt.key"
+                            :variant="sortColumn === opt.key ? 'primary' : 'outline'"
+                            class="students-sort-btn f faic fjcc g6 f-g-1"
+                            @click="sortBy(opt.key)"
                         >
-                            День рождение
-                            {{
-                                sortColumn === 'birthdate'
-                                    ? sortDirections['birthdate'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
-                        </AppButton>
-                        <AppButton variant="primary" class="h-44 f-g-1" @click="sortBy('status')">
-                            Статус
-                            {{
-                                sortColumn === 'status'
-                                    ? sortDirections['status'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            class="h-44 f-g-1"
-                            @click="sortBy('last_visit')"
-                        >
-                            Визит
-                            {{
-                                sortColumn === 'last_visit'
-                                    ? sortDirections['last_visit'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
-                        </AppButton>
-                        <AppButton variant="primary" class="h-44 f-g-1" @click="sortBy('contract')">
-                            Договор
-                            {{
-                                sortColumn === 'contract'
-                                    ? sortDirections['contract'] === 'asc'
-                                        ? '▲'
-                                        : '▼'
-                                    : ''
-                            }}
+                            <AppIcon :name="opt.icon" size="15" />
+                            <span>{{ opt.label }}</span>
+                            <AppIcon
+                                name="arrow-down"
+                                size="13"
+                                class="students-sort-btn__dir"
+                                :class="{
+                                    'students-sort-btn__dir--active': sortColumn === opt.key,
+                                    'rotate-180':
+                                        sortColumn === opt.key && sortDirections[opt.key] === 'asc'
+                                }"
+                            />
                         </AppButton>
                     </div>
                 </div>
             </div>
             <div
-                class="scroll__dropdown w-100 f fdc g6 d__none__up__1040 students__view scroll"
+                class="scroll__dropdown w-100 f fdc g6 d__none__up__1040 students__view scrollbar"
                 ref="mobileCont"
             >
                 <div
@@ -940,8 +955,10 @@ onBeforeUnmount(() => {
                             </div>
                             <AppIcon name="arrow-down" color="var(--blue__white)" />
                         </AppButton>
-                        <div v-if="openStudentId === student.id" class="dropdown__menu f fdc g6 scroll">
-                            
+                        <div
+                            v-if="openStudentId === student.id"
+                            class="dropdown__menu f fdc g6 scrollbar"
+                        >
                             <div class="student-card-section">
                                 <div class="student-card-row" v-if="student.email">
                                     <span class="student-card-label">Эл. почта</span>
@@ -1018,7 +1035,7 @@ onBeforeUnmount(() => {
                                     </span>
                                 </div>
                             </div>
-                            
+
                             <div
                                 class="student-card-section"
                                 v-if="student.full_name_of_parents || student.phone_number"
@@ -1052,7 +1069,7 @@ onBeforeUnmount(() => {
                                     </span>
                                 </div>
                             </div>
-                            
+
                             <AppButton class="student-btn-info" @click="openViewStudent(student)">
                                 Информация
                             </AppButton>
@@ -1090,6 +1107,12 @@ onBeforeUnmount(() => {
 .students-table {
     min-height: 240px;
     max-height: 100%;
+}
+
+@media all and (max-width: 1040px) {
+    .students-table {
+        display: none !important;
+    }
 }
 
 .students-table .app-data-table__cell {
@@ -1192,7 +1215,6 @@ onBeforeUnmount(() => {
     border-radius: var(--border-radius-30);
 }
 
-
 .group .width__auto {
     width: auto;
 }
@@ -1203,6 +1225,54 @@ onBeforeUnmount(() => {
 
 .group .text-red {
     color: var(--red);
+}
+
+.students-filter-panel {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.students-filter-panel__title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--blue__white-mutted-6);
+}
+
+.students-filter-panel__grid {
+    gap: 6px;
+}
+
+.students-sort-btn {
+    flex: 1 1 140px;
+    min-height: 38px !important;
+    height: auto !important;
+    padding: 6px 10px !important;
+    border-radius: 20px !important;
+    font-size: 10px !important;
+    line-height: 1.15;
+    white-space: normal;
+    gap: 5px;
+}
+
+.students-sort-btn__dir {
+    flex: 0 0 auto;
+    opacity: 0.45;
+    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.students-sort-btn__dir--active {
+    opacity: 1;
+}
+
+@media all and (max-width: 1040px) {
+    .students-filter-panel {
+        display: none !important;
+    }
 }
 
 .students-bulk-toolbar {
@@ -1338,7 +1408,11 @@ onBeforeUnmount(() => {
 }
 
 .students-page .table__stock__row:hover:not(:first-of-type) .table__stock__cell:nth-child(3) {
-    background-color: color-mix(in srgb, var(--interactive-color) 16%, var(--surface-primary)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--interactive-color) 16%,
+        var(--surface-primary)
+    ) !important;
     color: var(--interactive-color);
 }
 
@@ -1351,16 +1425,65 @@ onBeforeUnmount(() => {
     box-shadow: -1px -1px 0 0 var(--main-color-mutted-3) inset;
 }
 
+@media all and (max-width: 1040px) {
+    .students-bulk-toolbar {
+        display: none;
+    }
+
+    .students-bulk-toolbar.is-mobile-active {
+        display: flex;
+        padding: 0;
+        background: var(--transparent);
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    .students-bulk-toolbar .student-selection-check {
+        display: none;
+    }
+}
+
 @media all and (max-width: 768px) {
-    .students-bulk-toolbar,
-    .students-bulk-actions {
+    .students-bulk-toolbar {
         align-items: stretch;
         flex-direction: column;
+        gap: var(--gap-6);
+        padding: var(--padding-6) var(--padding-12);
+    }
+
+    .students-bulk-actions {
+        align-items: center;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: var(--gap-6);
     }
 
     .students-bulk-select,
+    .group-bulk-select {
+        flex: 1 1 180px;
+        min-width: 0;
+        width: auto;
+    }
+
+    .students-bulk-select .select-header,
+    .group-bulk-select .select-header {
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 0 var(--padding-12) !important;
+        font-size: 13px;
+    }
+
     .students-bulk-actions .btn {
-        width: 100%;
+        flex: 0 0 auto;
+        width: auto;
+        height: 40px !important;
+        padding: 0 var(--padding-12) !important;
+        font-size: 13px;
+    }
+
+    .students-bulk-toolbar .student-selection-check {
+        height: 24px;
     }
 
     .students-page .dropdown__button {
@@ -1422,4 +1545,3 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
 }
 </style>
-

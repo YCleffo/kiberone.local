@@ -26,11 +26,19 @@ const emit = defineEmits(['toggle'])
 <template>
     <div class="mobile__group__dropdown w-100" :class="{ 'has-broken-record': hasBrokenRecord }">
         <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']" class="w-100">
-            <div @click="emit('toggle')" class="dropdown__button w-100 h-80 f faic fjcsb pointer">
+            <div
+                @click="emit('toggle', $event)"
+                class="dropdown__button w-100 h-80 f faic fjcsb pointer"
+            >
                 <div class="f faic g12">
                     <span class="f-s-20 font-weight-600 dropdown-student-name text-left">
                         {{ title }}
-                        <span v-if="hasBrokenRecord" class="student-record-broken-star" title="Побит рекорд! ★">★</span>
+                        <span
+                            v-if="hasBrokenRecord"
+                            class="student-record-broken-star"
+                            title="Побит рекорд! ★"
+                            >★</span
+                        >
                     </span>
                 </div>
                 <div class="f faic g6">
@@ -40,18 +48,22 @@ const emit = defineEmits(['toggle'])
                     <div class="radio__check__status" v-if="statusDot">
                         <span :class="['attendance-status-dot', statusDot]" />
                     </div>
-                    <AppIcon name="arrow-down" color="var(--blue__white)" class="chevron-icon"
-                        :class="{ 'rotate-180': isOpen }" />
+                    <AppIcon
+                        name="arrow-down"
+                        color="var(--blue__white)"
+                        class="chevron-icon"
+                        :class="{ 'rotate-180': isOpen }"
+                    />
                 </div>
             </div>
-            <div v-if="isOpen" class="dropdown__menu p-24 f fdc g12 select__status w-100 scroll">
+            <div v-if="isOpen" class="dropdown__menu p-24 f fdc g12 select__status w-100 scrollbar">
                 <slot />
             </div>
         </div>
     </div>
 </template>
 <style scoped>
-.dropdown__button>.f:first-child {
+.dropdown__button > .f:first-child {
     min-width: 0;
     flex: 1 1 auto;
     width: auto;
@@ -61,7 +73,7 @@ const emit = defineEmits(['toggle'])
     transition: transform var(--transition-duration) var(--motion-ease-in-out);
 }
 
-.dropdown__button>.f:last-child {
+.dropdown__button > .f:last-child {
     margin-left: auto;
     flex: 0 0 auto;
     width: auto;
@@ -86,7 +98,7 @@ const emit = defineEmits(['toggle'])
     transform: none;
 }
 
-.dropdown__open .dropdown__button>.f:last-child> :deep(svg:nth-last-child(1)) {
+.dropdown__open .dropdown__button > .f:last-child > :deep(svg:nth-last-child(1)) {
     transform: scaleY(-1);
 }
 </style>

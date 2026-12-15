@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed } from 'vue'
 import HomeworkAttachments from '@/features/homework/components/HomeworkAttachments.vue'
 
@@ -96,13 +96,12 @@ const hasSubmissionAttachments = computed(
             props.homework.submission.attachments.length > 0) ||
         Boolean(props.homework.submission?.attached_file)
 )
-const moduleName = computed(
-    () => props.homework.module?.name || props.homework.modul?.name || '—'
-)
-const tutorName = computed(() =>
-    [props.homework.tutor?.first_name, props.homework.tutor?.last_name]
-        .filter(Boolean)
-        .join(' ') || '—'
+const moduleName = computed(() => props.homework.module?.name || props.homework.modul?.name || '—')
+const tutorName = computed(
+    () =>
+        [props.homework.tutor?.first_name, props.homework.tutor?.last_name]
+            .filter(Boolean)
+            .join(' ') || '—'
 )
 const descriptionText = computed(() => String(props.homework.description || '').trim())
 const feedbackModifier = computed(() =>
@@ -119,8 +118,14 @@ const feedbackModifier = computed(() =>
                 <h3 class="grid__item__title homework-card__title">{{ homework.title }}</h3>
                 <div v-if="showStatus || $slots.actions" class="homework-card__head-side">
                     <slot name="actions" :homework="homework" />
-                    <span v-if="showStatus"
-                        :class="['homework-card__status', statusClass, getStatusClass(submissionStatus)]">
+                    <span
+                        v-if="showStatus"
+                        :class="[
+                            'homework-card__status',
+                            statusClass,
+                            getStatusClass(submissionStatus)
+                        ]"
+                    >
                         {{ getStatusText(submissionStatus) }}
                     </span>
                 </div>
@@ -151,7 +156,9 @@ const feedbackModifier = computed(() =>
                     </div>
                     <div class="homework-card__meta-item">
                         <dt class="homework-card__meta-label">Дедлайн</dt>
-                        <dd class="homework-card__meta-value">{{ formatDeadline(homework.deadline_at) }}</dd>
+                        <dd class="homework-card__meta-value">
+                            {{ formatDeadline(homework.deadline_at) }}
+                        </dd>
                     </div>
                 </dl>
 
@@ -161,23 +168,39 @@ const feedbackModifier = computed(() =>
                     {{ descriptionText }}
                 </p>
 
-                <HomeworkAttachments :attachments="homework.attachments" :attached-file="homework.attached_file" />
+                <HomeworkAttachments
+                    :attachments="homework.attachments"
+                    :attached-file="homework.attached_file"
+                />
 
-                <div v-if="hasTutorFeedback"
-                    :class="['homework-card__panel', feedbackModifier, feedbackClass]">
+                <div
+                    v-if="hasTutorFeedback"
+                    :class="['homework-card__panel', feedbackModifier, feedbackClass]"
+                >
                     <p class="homework-card__panel-title">Ответ от тьютора:</p>
                     <p class="homework-card__panel-text">
                         {{ homework.submission?.tutor_comment || 'Без комментариев' }}
                     </p>
                 </div>
 
-                <HomeworkAttachments v-if="hasSubmissionAttachments" :attachments="homework.submission?.attachments"
-                    :attached-file="homework.submission?.attached_file" />
+                <HomeworkAttachments
+                    v-if="hasSubmissionAttachments"
+                    :attachments="homework.submission?.attachments"
+                    :attached-file="homework.submission?.attached_file"
+                />
 
-                <div v-if="showSubmissionContent && homework.submission?.content"
-                    :class="['homework-card__panel', 'homework-card__submission-content', submissionContentClass]">
+                <div
+                    v-if="showSubmissionContent && homework.submission?.content"
+                    :class="[
+                        'homework-card__panel',
+                        'homework-card__submission-content',
+                        submissionContentClass
+                    ]"
+                >
                     <p class="homework-card__panel-title">Текст решения ребенка:</p>
-                    <p :class="['homework-card__panel-text', solutionTextClass]">{{ homework.submission.content }}</p>
+                    <p :class="['homework-card__panel-text', solutionTextClass]">
+                        {{ homework.submission.content }}
+                    </p>
                 </div>
 
                 <slot name="submission-form" :homework="homework" />
@@ -186,31 +209,30 @@ const feedbackModifier = computed(() =>
     </div>
 </template>
 <style scoped>
+.homework-card,
 .grid__item {
-    background:
-        radial-gradient(circle at 100% 0%, var(--white-mutted-14), var(--white-mutted-03) 46%),
-        var(--interactive-color) !important;
-    color: var(--white) !important;
-    border-radius: var(--border-radius-30) !important;
-    padding: var(--padding-24) !important;
-    box-shadow:
-        inset 0 0 0 1px var(--white-mutted-12),
-        var(--shadow-elevation-small);
+    width: 100%;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
+.homework-card:hover,
 .grid__item:hover {
-    box-shadow:
-        inset 0 0 0 1px var(--white-mutted-18),
-        var(--shadow-elevation-medium);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
 }
 
 .homework-card__inner {
     display: flex;
     flex-direction: column;
-    gap: var(--padding-24);
+    gap: 12px;
     width: 100%;
     height: 100%;
     min-width: 0;
@@ -221,20 +243,20 @@ const feedbackModifier = computed(() =>
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--gap-12);
+    gap: 8px;
     min-width: 0;
 }
 
 .homework-card__title,
 .grid__item__title {
-    flex: 1 1 220px;
+    flex: 1 1 180px;
     min-width: 0;
     margin: 0;
-    color: var(--white) !important;
-    font-size: var(--font-size-24) !important;
-    font-weight: 700 !important;
+    color: var(--blue__white);
+    font-size: 16px;
+    font-weight: 700;
     line-height: 1.25;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
 }
 
@@ -242,64 +264,68 @@ const feedbackModifier = computed(() =>
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--gap-12);
+    gap: 6px;
     flex: 0 0 auto;
     max-width: 100%;
+}
+
+.homework-card__head-side :deep(.btn) {
+    height: 36px !important;
+    min-height: 36px !important;
+    width: 36px !important;
+    padding: 0 !important;
+    flex: 0 0 36px;
 }
 
 .homework-card__status {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--badge-size-md);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-30);
-    font-size: var(--font-size-13);
+    min-height: 24px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: var(--main-color-mutted-1);
+    color: var(--blue__white);
+    font-size: 10px;
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.01em;
+    line-height: 1.1;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
     white-space: nowrap;
-    color: var(--white);
-    background: var(--white-mutted-15);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-18);
 }
 
 .homework-card__status.badge-secondary {
-    color: var(--white);
-    background: var(--white-mutted-15);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-22);
+    background-color: var(--main-color-mutted-1);
+    color: var(--blue__white);
 }
 
 .homework-card__status.badge-warning {
+    background-color: var(--status-warning-soft);
     color: var(--status-warning-text);
-    background: var(--white);
-    box-shadow: inset 0 0 0 1px var(--status-warning-soft);
 }
 
 .homework-card__status.badge-success {
+    background-color: var(--status-success-soft);
     color: var(--status-success-text);
-    background: var(--white);
-    box-shadow: inset 0 0 0 1px var(--status-success-soft);
 }
 
 .homework-card__status.badge-danger {
-    color: var(--white);
-    background: var(--status-danger-fill);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-18);
+    background-color: var(--status-danger-soft-12);
+    color: var(--status-danger-text);
 }
 
 .homework-card__body {
     display: flex;
     flex-direction: column;
-    gap: var(--padding-16);
+    gap: 10px;
     flex: 1 1 auto;
     min-width: 0;
 }
 
 .homework-card__meta {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
-    gap: var(--gap-12);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+    gap: 6px;
     margin: 0;
     padding: 0;
 }
@@ -307,39 +333,39 @@ const feedbackModifier = computed(() =>
 .homework-card__meta-item {
     display: flex;
     flex-direction: column;
-    gap: var(--gap-4);
+    gap: 2px;
     min-width: 0;
-    padding: var(--padding-10) var(--padding-12);
+    padding: 6px 10px;
     border-radius: var(--border-radius-16);
-    background: var(--white-mutted-08);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-08);
+    background-color: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .homework-card__meta-label {
-    color: var(--white-mutted-7);
-    font-size: var(--font-size-11);
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: 0.05em;
+    color: var(--blue__white-mutted-6);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
 }
 
 .homework-card__meta-value {
     margin: 0;
-    color: var(--white);
-    font-size: var(--font-size-14);
+    color: var(--blue__white);
+    font-size: 12px;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.3;
     overflow-wrap: anywhere;
 }
 
 .homework-card__meta-sub {
     display: block;
-    margin-top: var(--gap-2);
-    color: var(--white-mutted-7);
-    font-size: var(--font-size-12);
+    margin-top: 1px;
+    color: var(--blue__white-mutted-6);
+    font-size: 10.5px;
     font-weight: 400;
-    line-height: 1.3;
+    line-height: 1.25;
 }
 
 .homework-card__divider {
@@ -347,80 +373,77 @@ const feedbackModifier = computed(() =>
     height: 1px;
     margin: 0;
     border: 0;
-    background: var(--white-mutted-15);
+    background-color: var(--blue__white-mutted-2);
 }
 
+.homework-card__description,
 .grid__item__text {
-    color: var(--white) !important;
-    opacity: 0.92;
-}
-
-.grid__item__text strong {
-    color: var(--white) !important;
-}
-
-.homework-card__description {
-    max-width: 72ch;
     margin: 0;
-    color: var(--white) !important;
-    font-size: var(--font-size-15);
-    line-height: 1.6;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    opacity: 0.94;
-}
-
-.homework-card__panel {
-    padding: var(--padding-16);
-    border-radius: var(--border-radius-20);
-    color: var(--white);
-    background: var(--white-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-12);
-}
-
-.homework-card__feedback {
-    box-shadow:
-        inset 4px 0 0 var(--white),
-        inset 0 0 0 1px var(--white-mutted-12) !important;
-    padding: var(--padding-16) !important;
-}
-
-.homework-card__feedback--accepted {
-    box-shadow:
-        inset 4px 0 0 var(--status-success),
-        inset 0 0 0 1px var(--white-mutted-12) !important;
-}
-
-.homework-card__feedback--rejected {
-    box-shadow:
-        inset 4px 0 0 var(--status-danger),
-        inset 0 0 0 1px var(--white-mutted-12) !important;
-}
-
-.homework-card__submission-content {
-    padding: var(--padding-16) !important;
-}
-
-.homework-card__panel-title {
-    margin: 0;
-    color: var(--white);
-    font-size: var(--font-size-13);
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-}
-
-.homework-card__panel-text {
-    margin: var(--padding-6) 0 0;
-    color: var(--white-mutted-9);
-    font-size: var(--font-size-14);
+    max-width: 100%;
+    color: var(--blue__white-mutted-7);
+    font-size: 12.5px;
     line-height: 1.5;
     white-space: pre-line;
     overflow-wrap: anywhere;
 }
 
+.homework-card__description strong,
+.grid__item__text strong {
+    color: var(--blue__white);
+}
+
+.homework-card__panel {
+    padding: 10px 12px;
+    border-radius: var(--border-radius-16);
+    background-color: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    color: var(--blue__white);
+}
+
+.homework-card__feedback {
+    padding: 10px 12px !important;
+    box-shadow:
+        inset 3px 0 0 var(--blue__white-mutted-4),
+        inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.homework-card__feedback--accepted {
+    box-shadow:
+        inset 3px 0 0 var(--status-success-text),
+        inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.homework-card__feedback--rejected {
+    box-shadow:
+        inset 3px 0 0 var(--status-danger-text),
+        inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.homework-card__submission-content {
+    padding: 10px 12px !important;
+}
+
+.homework-card__panel-title {
+    margin: 0;
+    color: var(--blue__white);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.homework-card__panel-text {
+    margin: 4px 0 0;
+    color: var(--blue__white-mutted-7);
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .solution-text {
-    color: var(--white) !important;
+    color: var(--blue__white);
 }
 
 .homework-card :deep(.homework-attachments) {
@@ -430,77 +453,79 @@ const feedbackModifier = computed(() =>
 
 .homework-card :deep(.homework-attachments__button) {
     align-self: flex-start;
-    min-height: var(--control-height-medium);
-    padding: 0 var(--padding-16);
-    border-radius: var(--border-radius-16);
-    font-size: var(--font-size-14);
+    min-height: 36px !important;
+    height: 36px;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-    gap: var(--gap-6);
-    background: var(--surface-primary);
-    box-shadow: var(--shadow-elevation-small);
+    gap: 6px;
+    background-color: var(--surface-primary);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
     transition:
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
         box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
 .homework-card :deep(.homework-attachments__button:hover) {
-    background: var(--surface-control);
-    box-shadow: var(--shadow-elevation-medium);
+    background-color: var(--main-color-mutted-1);
+    box-shadow: inset 0 0 0 1px var(--blue__white);
 }
 
-.grid__item:hover .hom__btn__anim > * {
-    transform: translateX(0);
+.homework-card a,
+.homework-card .file-link {
+    color: var(--blue__white);
+    text-decoration: underline;
+    font-weight: 600;
 }
 
-.hom__btn__anim > * {
-    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
-    transform: translateX(44px);
-}
-
-.grid__item:hover .hom__btn__anim > *:nth-child(2) {
-    transition-delay: var(--motion-duration-instant);
-}
-
-.grid__item a,
-.grid__item .file-link {
-    color: var(--white) !important;
-    text-decoration: underline !important;
-    font-weight: 600 !important;
-}
-
-.grid__item a:hover,
-.grid__item .file-link:hover {
-    opacity: 0.8 !important;
+.homework-card a:hover,
+.homework-card .file-link:hover {
+    opacity: 0.8;
 }
 
 @media (max-width: 640px) {
+    .homework-card,
     .grid__item {
-        padding: var(--padding-16) !important;
-        border-radius: var(--border-radius-24) !important;
+        padding: 12px;
+        border-radius: 20px;
     }
 
     .homework-card__inner {
-        gap: var(--padding-16);
+        gap: 10px;
     }
 
     .homework-card__title,
     .grid__item__title {
-        font-size: var(--font-size-20) !important;
+        font-size: 14px;
+    }
+
+    .homework-card__meta-item {
+        padding: 5px 8px;
+    }
+
+    .homework-card__meta-label {
+        font-size: 8.5px;
+    }
+
+    .homework-card__meta-value {
+        font-size: 11px;
+    }
+
+    .homework-card__description,
+    .grid__item__text {
+        font-size: 11.5px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .homework-card,
     .grid__item,
-    .grid__item:hover .hom__btn__anim > *,
-    .hom__btn__anim > *,
     .homework-card :deep(.homework-attachments__button) {
         transition: none;
-    }
-
-    .hom__btn__anim > * {
-        transform: none;
     }
 }
 </style>

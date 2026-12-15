@@ -42,11 +42,21 @@ const handleAvatarLoadError = () => {
 
 <template>
     <template v-if="src && !hasAvatarError">
-        <img :src="getAvatarUrl(src)" :alt="alt" :class="imgClass"
-            :style="size ? { width: size + 'px', height: size + 'px' } : {}" @error="handleAvatarLoadError" />
+        <img
+            :src="getAvatarUrl(src)"
+            :alt="alt"
+            :class="imgClass"
+            :style="size ? { width: size + 'px', height: size + 'px' } : {}"
+            @error="handleAvatarLoadError"
+        />
     </template>
     <template v-else-if="showFallback">
-        <AppIcon name="lk" :class="imgClass" :style="size ? { width: size + 'px', height: size + 'px' } : {}"
-            stroke-width="1.5" viewBox="0 0 25 25" />
+        <AppIcon
+            name="lk"
+            :class="imgClass"
+            :style="size ? { width: size + 'px', height: size + 'px' } : {}"
+            stroke-width="1.5"
+            viewBox="0 0 25 25"
+        />
     </template>
 </template>

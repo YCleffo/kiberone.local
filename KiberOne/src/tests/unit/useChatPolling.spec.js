@@ -8,7 +8,11 @@ describe('HTTP chat polling', () => {
     let hidden
 
     const start = (chatId = 5) => {
-        const store = reactive({ currentUser: 1, fetchChats: vi.fn().mockResolvedValue(true), pollCurrentChat: vi.fn().mockResolvedValue(false) })
+        const store = reactive({
+            currentUser: 1,
+            fetchChats: vi.fn().mockResolvedValue(true),
+            pollCurrentChat: vi.fn().mockResolvedValue(false)
+        })
         const activeChatId = ref(chatId)
         let state
         wrapper = mount({

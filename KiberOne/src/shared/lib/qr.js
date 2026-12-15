@@ -386,11 +386,7 @@ export const createQrMatrix = (text, options = {}) => {
             for (let rowOffset = -2; rowOffset <= 2; rowOffset += 1) {
                 for (let columnOffset = -2; columnOffset <= 2; columnOffset += 1) {
                     const distance = Math.max(Math.abs(rowOffset), Math.abs(columnOffset))
-                    setFunction(
-                        rowCenter + rowOffset,
-                        columnCenter + columnOffset,
-                        distance !== 1
-                    )
+                    setFunction(rowCenter + rowOffset, columnCenter + columnOffset, distance !== 1)
                 }
             }
         }

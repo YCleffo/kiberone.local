@@ -205,7 +205,8 @@
     flex-grow: 1;
 }
 
-.fw {
+.fw,
+.fw-w {
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;
 }
@@ -360,7 +361,7 @@
 
 @media (min-width: 1040px) {
     .d__none__up__1040 {
-        display: none;
+        display: none !important;
     }
 }
 

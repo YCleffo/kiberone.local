@@ -254,22 +254,44 @@ const handleDeleteTask = async () => {
     <form @submit.prevent="submitTask" class="f fdc g24 form__container form">
         <div class="f fdc g12 falis w-100">
             <span>Дата и время</span>
-            <DateTimeComboPicker v-model="dateTimeValue" :show-today="true" placeholder="Выберите дату и время" />
+            <DateTimeComboPicker
+                v-model="dateTimeValue"
+                :show-today="true"
+                placeholder="Выберите дату и время"
+            />
         </div>
         <div class="f fdc g12 falis w-100">
             <span>Выберите тип</span>
             <div class="task-type-selection f g12 w-100">
-                <AppButton v-for="type in taskTypes" :key="type" type="button" variant="primary"
-                    @click.prevent="selectTaskType(type)" :class="{ selected: taskType === type }" class="w-100">
+                <AppButton
+                    v-for="type in taskTypes"
+                    :key="type"
+                    type="button"
+                    variant="primary"
+                    @click.prevent="selectTaskType(type)"
+                    :class="{ selected: taskType === type }"
+                    class="w-100"
+                >
                     {{ taskTypeTranslations[type] }}
                 </AppButton>
             </div>
         </div>
-        <AppTextarea id="taskDescription" v-model="taskDescription" name="task_description" label="Введите описание"
-            placeholder="Описание" autocomplete="off" aria-label="Описание задачи" />
-        <AppFormActions :loading="isSubmitting" :submit-text="isEditMode ? 'Сохранить' : 'Создать'"
-            :submit-variant="isEditMode ? 'primary' : 'danger'" :delete-text="isEditMode ? 'Удалить' : ''"
-            @delete="handleDeleteTask" />
+        <AppTextarea
+            id="taskDescription"
+            v-model="taskDescription"
+            name="task_description"
+            label="Введите описание"
+            placeholder="Описание"
+            autocomplete="off"
+            aria-label="Описание задачи"
+        />
+        <AppFormActions
+            :loading="isSubmitting"
+            :submit-text="isEditMode ? 'Сохранить' : 'Создать'"
+            :submit-variant="isEditMode ? 'primary' : 'danger'"
+            :delete-text="isEditMode ? 'Удалить' : ''"
+            @delete="handleDeleteTask"
+        />
     </form>
 </template>
 
@@ -285,4 +307,3 @@ const handleDeleteTask = async () => {
     }
 }
 </style>
-

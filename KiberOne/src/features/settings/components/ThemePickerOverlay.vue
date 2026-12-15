@@ -11,6 +11,12 @@ const options = [
 </script>
 
 <template>
-    <SettingsChoiceOverlay title="Тема оформления" section-title="Визуальный стиль" :model-value="currentTheme"
-        :options="options" @select="$emit('select', $event)" @close="$emit('close')" />
+    <SettingsChoiceOverlay
+        title="Тема оформления"
+        section-title="Визуальный стиль"
+        :model-value="currentTheme"
+        :options="options"
+        @select="$emit('select', $event)"
+        @close="$emit('close')"
+    />
 </template>

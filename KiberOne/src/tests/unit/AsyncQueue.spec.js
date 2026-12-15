@@ -66,9 +66,7 @@ describe('AsyncQueue', () => {
         const queue = new AsyncQueue({ concurrency: 1 })
 
         // Task 1 runs
-        const task1 = queue.enqueue(
-            () => new Promise((r) => setTimeout(() => r('running'), 30))
-        )
+        const task1 = queue.enqueue(() => new Promise((r) => setTimeout(() => r('running'), 30)))
 
         // Task 2 and 3 are pending
         const task2 = queue.enqueue(() => 'pending 1')

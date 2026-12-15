@@ -78,7 +78,6 @@ const handleFirstUserInteraction = async () => {
     window.removeEventListener('focus', handleFirstUserInteraction)
 }
 
-
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
@@ -267,6 +266,12 @@ const closeRightMenu = () => {
 }
 
 const mediaQuery = window.matchMedia('(max-width: 768px)')
+const customCursorMediaQuery = window.matchMedia('(min-width: 1041px) and (pointer: fine)')
+const isCustomCursorAllowed = ref(customCursorMediaQuery.matches)
+
+const handleCustomCursorMediaChange = (e) => {
+    isCustomCursorAllowed.value = e.matches
+}
 
 const handleScreenChange = (e) => {
     if (e.matches) {
@@ -279,11 +284,10 @@ const updateGlobalMousePosition = (e) => {
     window.lastMouseY = e.clientY
 }
 
-const ensureChatRealtime = async (force = false) => {
+const ensureChatSession = async (force = false) => {
     if (!hasChatAuth.value) return
     try {
-        chatStore.activateRealtime()
-        await chatStore.initializeRealtime({ force })
+        await chatStore.initializeChatSession({ force })
     } catch {
         // empty
     }
@@ -295,7 +299,7 @@ watch(
         if (!isAuth) {
             return
         }
-        await ensureChatRealtime(false)
+        await ensureChatSession(false)
     },
     { immediate: true }
 )
@@ -332,7 +336,7 @@ watch(
     async (newId, oldId) => {
         if (!parentStore.isAuthenticated) return
         if (newId && newId !== oldId) {
-            await ensureChatRealtime(true)
+            await ensureChatSession(true)
         }
     }
 )
@@ -340,6 +344,7 @@ watch(
 onMounted(() => {
     window.addEventListener('mousemove', updateGlobalMousePosition)
     mediaQuery.addEventListener('change', handleScreenChange)
+    customCursorMediaQuery.addEventListener('change', handleCustomCursorMediaChange)
     if (mediaQuery.matches) {
         closeRightMenu()
     }
@@ -348,6 +353,7 @@ onMounted(() => {
 onUnmounted(() => {
     window.removeEventListener('mousemove', updateGlobalMousePosition)
     mediaQuery.removeEventListener('change', handleScreenChange)
+    customCursorMediaQuery.removeEventListener('change', handleCustomCursorMediaChange)
 })
 
 const handleRegularModalPointerDown = (event) => {
@@ -604,45 +610,72 @@ onMounted(async () => {
     <AppIconSprite />
     <SchoolConsoleBanner />
     <AppProgressLoader :loading="loading" :progress="progress" />
-    <div v-if="!loading && isScreenTooSmall" id="except" class="f faic fjcc w-100 h-100" role="alert">
+    <div
+        v-if="!loading && isScreenTooSmall"
+        id="except"
+        class="f faic fjcc w-100 h-100"
+        role="alert"
+    >
         <div class="except-card">
-            <AppIcon name="call-screen" size="44" color="var(--main-color)" />
+            <AppIcon name="monitor" size="44" color="var(--main-color)" />
             <h3 class="except-title">Неподдерживаемое разрешение</h3>
-            <p class="except-text">Сайт не поддерживает экраны с таким разрешением. Пожалуйста, откройте сервис на более широком экране.</p>
+            <p class="except-text">
+                Сайт не поддерживает экраны с таким разрешением. Пожалуйста, откройте сервис на
+                более широком экране.
+            </p>
         </div>
     </div>
-    <div v-if="!loading && !isScreenTooSmall" id="app__cont" :class="{
-        'fade-in': fadeIn,
-        loaded: isLoaded,
-        'modal-open': anyModalVisible,
-        'theme-background-active': isThemeBackgroundMounted
-    }">
-        <CustomCursor v-if="modalStore.isCustomCursorEnabled" />
+    <div
+        v-if="!loading && !isScreenTooSmall"
+        id="app__cont"
+        :class="{
+            'fade-in': fadeIn,
+            loaded: isLoaded,
+            'modal-open': anyModalVisible,
+            'theme-background-active': isThemeBackgroundMounted
+        }"
+    >
+        <CustomCursor v-if="modalStore.isCustomCursorEnabled && isCustomCursorAllowed" />
         <GlobalChatAudioPlayer v-if="!isOnLoginPage" />
         <AppFloatingActions v-if="isAuthenticated && !isOnLoginPage" :loading="loading" />
         <teleport to="body">
             <transition name="fade-o">
-                <ThemeCanvasBackground v-if="isThemeBackgroundMounted"
-                    :class="{ 'theme-background-hidden': !isBackgroundVisible }" />
+                <ThemeCanvasBackground
+                    v-if="isThemeBackgroundMounted"
+                    :class="{ 'theme-background-hidden': !isBackgroundVisible }"
+                />
             </transition>
         </teleport>
         <teleport to="body">
             <transition name="scale-2">
-                <div v-if="isModalVisible" ref="regularModalRef" class="modal" tabindex="-1"
+                <div
+                    v-if="isModalVisible"
+                    ref="regularModalRef"
+                    class="modal"
+                    tabindex="-1"
                     @pointerdown.stop="handleRegularModalPointerDown"
-                    @mousedown.stop @mouseup.stop role="dialog" aria-modal="true" aria-labelledby="app-modal-title"
-                    @click.stop="closeRegularModalOnOutsideClick" @keydown.enter="handleModalKeyDown">
-                    <div :class="[
-                        'modal-content',
-                        'scroll',
-                        'scroll__0',
-                        modalStore.params?.modalClass,
-                        'relative',
-                        'f',
-                        'fdc',
-                        'faic',
-                        'fjcs'
-                    ]" @click.stop>
+                    @mousedown.stop
+                    @mouseup.stop
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="app-modal-title"
+                    @click.stop="closeRegularModalOnOutsideClick"
+                    @keydown.enter="handleModalKeyDown"
+                >
+                    <div
+                        :class="[
+                            'modal-content',
+                            'scrollbar',
+                            'scrollbar--hidden',
+                            modalStore.params?.modalClass,
+                            'relative',
+                            'f',
+                            'fdc',
+                            'faic',
+                            'fjcs'
+                        ]"
+                        @click.stop
+                    >
                         <AppModalHeader
                             :title="modalTitle"
                             title-id="app-modal-title"
@@ -657,8 +690,15 @@ onMounted(async () => {
         </teleport>
         <teleport to="body">
             <transition name="scale-2">
-                <div v-if="isSuccessModalVisible" class="success__message" :class="{ normal__width: isOnLoginPage }"
-                    @pointerdown.stop @mousedown.stop @mouseup.stop @click.stop="closeSuccessModal">
+                <div
+                    v-if="isSuccessModalVisible"
+                    class="success__message"
+                    :class="{ normal__width: isOnLoginPage }"
+                    @pointerdown.stop
+                    @mousedown.stop
+                    @mouseup.stop
+                    @click.stop="closeSuccessModal"
+                >
                     <div class="modal__success__content f fdc g6">
                         <h3>{{ successMessageTitle }}</h3>
                         <p>{{ successMessage }}</p>
@@ -677,104 +717,204 @@ onMounted(async () => {
             :queue-count="confirmApi.state.queueCount"
             @confirm="confirmApi.handleConfirm"
             @cancel="confirmApi.handleCancel"
-            @update:model-value="(val) => { if (!val) confirmApi.handleCancel() }"
+            @update:model-value="
+                (val) => {
+                    if (!val) confirmApi.handleCancel()
+                }
+            "
         />
         <teleport to="body">
             <transition name="scale-2">
-                <SystemAlertModal v-if="isErrorModalVisible" title="Ошибка" :message="errorMessage"
-                    title-id="error-modal-title" message-id="error-modal-message" backdrop-class="modal__error"
-                    show-close close-on-backdrop @close="closeErrorModal" />
+                <SystemAlertModal
+                    v-if="isErrorModalVisible"
+                    title="Ошибка"
+                    :message="errorMessage"
+                    title-id="error-modal-title"
+                    message-id="error-modal-message"
+                    backdrop-class="modal__error"
+                    show-close
+                    close-on-backdrop
+                    @close="closeErrorModal"
+                />
             </transition>
         </teleport>
 
         <teleport to="body">
             <transition name="scale-2">
-                <div v-if="modalStore.isPreviewVisible" ref="previewModalRef" class="preview-modal" :class="{
-                    'preview-modal--chat': isChatPreview,
-                    'preview-modal--chat-visual': isChatVisualPreview,
-                    'preview-modal--controls-hidden': shouldHideChatPreviewControls,
-                    'preview-modal--video-mini': previewVideoMiniMode
-                }" tabindex="-1" @keydown="handlePreviewModalKeydown" @pointermove="handlePreviewActivity"
-                    @mousemove="handlePreviewActivity" @touchstart="handlePreviewActivity"
-                    @click.capture="handleChatVisualPreviewClick" @pointerdown.stop @mousedown.stop @mouseup.stop
-                    @click.stop="handlePreviewBackdropClick">
-                    <div v-if="isChatVisualPreview && isImageFile(modalStore.previewNode)"
-                        class="preview-chat-backdrop-layer" aria-hidden="true">
+                <div
+                    v-if="modalStore.isPreviewVisible"
+                    ref="previewModalRef"
+                    class="preview-modal"
+                    :class="{
+                        'preview-modal--chat': isChatPreview,
+                        'preview-modal--chat-visual': isChatVisualPreview,
+                        'preview-modal--controls-hidden': shouldHideChatPreviewControls,
+                        'preview-modal--video-mini': previewVideoMiniMode
+                    }"
+                    tabindex="-1"
+                    @keydown="handlePreviewModalKeydown"
+                    @pointermove="handlePreviewActivity"
+                    @mousemove="handlePreviewActivity"
+                    @touchstart="handlePreviewActivity"
+                    @click.capture="handleChatVisualPreviewClick"
+                    @pointerdown.stop
+                    @mousedown.stop
+                    @mouseup.stop
+                    @click.stop="handlePreviewBackdropClick"
+                >
+                    <div
+                        v-if="isChatVisualPreview && isImageFile(modalStore.previewNode)"
+                        class="preview-chat-backdrop-layer"
+                        aria-hidden="true"
+                    >
                         <img :src="modalStore.previewUrl" alt="" draggable="false" />
                     </div>
-                    <div class="preview-modal-content relative f fdc faic fjcs" @pointerdown.stop @mousedown.stop
-                        @mouseup.stop @click.stop>
+                    <div
+                        class="preview-modal-content relative f fdc faic fjcs"
+                        @pointerdown.stop
+                        @mousedown.stop
+                        @mouseup.stop
+                        @click.stop
+                    >
                         <div class="preview-modal-header f fjcsb faic w-100">
                             <h3 class="preview-modal-title">{{ modalStore.previewNode?.name }}</h3>
                             <div class="preview-modal-actions f faic g12">
-                                <div id="preview-modal-file-actions" class="preview-modal-file-actions f faic g6" />
-                                <AppButton v-if="modalStore.previewNode?.type === 'file'"
-                                    @click.stop="handleDownloadPreviewNode" class="preview-download-btn f faic fjcc"
-                                    aria-label="Скачать" hint-u="Скачать">
-                                    <AppIcon name="download" size="20" :color="previewControlIconColor" />
+                                <div
+                                    id="preview-modal-file-actions"
+                                    class="preview-modal-file-actions f faic g6"
+                                />
+                                <AppButton
+                                    v-if="modalStore.previewNode?.type === 'file'"
+                                    @click.stop="handleDownloadPreviewNode"
+                                    class="preview-download-btn f faic fjcc"
+                                    aria-label="Скачать"
+                                    hint-u="Скачать"
+                                >
+                                    <AppIcon
+                                        name="download"
+                                        size="20"
+                                        :color="previewControlIconColor"
+                                    />
                                 </AppButton>
-                                <AppButton v-if="isChatPreview" @click.stop="togglePreviewFullscreen"
-                                    class="preview-fullscreen-btn fullscreen-btn f faic fjcc" aria-label="Во весь экран"
-                                    hint-u="Во весь экран">
-                                    <AppIcon name="fullscreen-frame" size="20" :color="previewControlIconColor" />
+                                <AppButton
+                                    v-if="isChatPreview"
+                                    @click.stop="togglePreviewFullscreen"
+                                    class="preview-fullscreen-btn fullscreen-btn f faic fjcc"
+                                    aria-label="Во весь экран"
+                                    hint-u="Во весь экран"
+                                >
+                                    <AppIcon
+                                        name="fullscreen-frame"
+                                        size="20"
+                                        :color="previewControlIconColor"
+                                    />
                                     <span class="fullscreen-cursors preview-fullscreen-cursors">
-                                        <AppIcon v-if="modalStore.isFullScreen === false" name="fullscreen-cursors-on"
-                                            size="20" :color="previewControlIconColor" />
-                                        <AppIcon v-if="modalStore.isFullScreen === true" name="fullscreen-cursors-off"
-                                            size="20" :color="previewControlIconColor" />
+                                        <AppIcon
+                                            v-if="modalStore.isFullScreen === false"
+                                            name="fullscreen-cursors-on"
+                                            size="20"
+                                            :color="previewControlIconColor"
+                                        />
+                                        <AppIcon
+                                            v-if="modalStore.isFullScreen === true"
+                                            name="fullscreen-cursors-off"
+                                            size="20"
+                                            :color="previewControlIconColor"
+                                        />
                                     </span>
                                 </AppButton>
-                                <AppButton @click.stop="closePreviewDirectly" class="close__btn f faic fjcc"
-                                    aria-label="Закрыть" hint-u="Закрыть">
-                                    <AppIcon name="close-frame" size="36" :color="previewControlIconColor"
-                                        viewBox="0 0 36 36" />
-                                    <AppIcon name="close-cross" size="18" :color="previewControlIconColor"
-                                        class="close__btn__cross" viewBox="0 0 36 36" />
+                                <AppButton
+                                    @click.stop="closePreviewDirectly"
+                                    class="close__btn f faic fjcc"
+                                    aria-label="Закрыть"
+                                    hint-u="Закрыть"
+                                >
+                                    <AppIcon
+                                        name="close-frame"
+                                        size="36"
+                                        :color="previewControlIconColor"
+                                        viewBox="0 0 36 36"
+                                    />
+                                    <AppIcon
+                                        name="close-cross"
+                                        size="18"
+                                        :color="previewControlIconColor"
+                                        class="close__btn__cross"
+                                        viewBox="0 0 36 36"
+                                    />
                                 </AppButton>
                             </div>
                         </div>
-                        <div class="preview-modal-body f faic fjcc w-100" ref="photoStageRef" :class="{
-                            'is-photo-zoomed': zoom > 1,
-                            'is-photo-dragging': photoPan.dragging
-                        }" @wheel="onPhotoWheel" @pointerdown="onPhotoPointerDown" @pointermove="onPhotoPointerMove"
-                            @pointerup="onPhotoPointerUp" @pointercancel="onPhotoPointerCancel"
-                            @lostpointercapture="onPhotoPointerCancel">
-                            
-                            <img v-if="isImageFile(modalStore.previewNode)" ref="photoRef" :src="modalStore.previewUrl"
+                        <div
+                            class="preview-modal-body f faic fjcc w-100"
+                            ref="photoStageRef"
+                            :class="{
+                                'is-photo-zoomed': zoom > 1,
+                                'is-photo-dragging': photoPan.dragging
+                            }"
+                            @wheel="onPhotoWheel"
+                            @pointerdown="onPhotoPointerDown"
+                            @pointermove="onPhotoPointerMove"
+                            @pointerup="onPhotoPointerUp"
+                            @pointercancel="onPhotoPointerCancel"
+                            @lostpointercapture="onPhotoPointerCancel"
+                        >
+                            <img
+                                v-if="isImageFile(modalStore.previewNode)"
+                                ref="photoRef"
+                                :src="modalStore.previewUrl"
                                 class="preview-image"
                                 :style="`transform: translate3d(${photoPan.x}px, ${photoPan.y}px, 0) scale(${zoom});`"
-                                @load="onPhotoLoad" @dragstart.prevent draggable="false" alt="Предпросмотр" />
+                                @load="onPhotoLoad"
+                                @dragstart.prevent
+                                draggable="false"
+                                alt="Предпросмотр"
+                            />
 
-                            
-                            <ChatPreviewVideoPlayer v-else-if="isVideoFile(modalStore.previewNode)"
-                                :source="modalStore.previewUrl" :title="modalStore.previewNode?.name"
+                            <ChatPreviewVideoPlayer
+                                v-else-if="isVideoFile(modalStore.previewNode)"
+                                :source="modalStore.previewUrl"
+                                :title="modalStore.previewNode?.name"
                                 :controls-hidden="shouldHideChatPreviewControls"
-                                :on-fullscreen="togglePreviewFullscreen" :on-close="closePreviewDirectly"
-                                @mini-change="previewVideoMiniMode = $event" @activity="showPreviewControls" />
+                                :on-fullscreen="togglePreviewFullscreen"
+                                :on-close="closePreviewDirectly"
+                                @mini-change="previewVideoMiniMode = $event"
+                                @activity="showPreviewControls"
+                            />
 
-                            
-                            <div v-else-if="isAudioFile(modalStore.previewNode)"
-                                class="preview-audio-container f fdc faic g12 w-100">
+                            <div
+                                v-else-if="isAudioFile(modalStore.previewNode)"
+                                class="preview-audio-container f fdc faic g12 w-100"
+                            >
                                 <div class="audio-disk-spinning f faic fjcc">
-                                    <AppIcon :name="getPreviewIconName(modalStore.previewNode)" size="48"
-                                        color="var(--blue__white)" />
+                                    <AppIcon
+                                        :name="getPreviewIconName(modalStore.previewNode)"
+                                        size="48"
+                                        color="var(--blue__white)"
+                                    />
                                 </div>
-                                <audio :src="modalStore.previewUrl" controls autoplay class="preview-audio" />
+                                <audio
+                                    :src="modalStore.previewUrl"
+                                    controls
+                                    autoplay
+                                    class="preview-audio"
+                                />
                             </div>
 
-                            
-
-                            
                             <div v-else class="preview-generic-card f fdc faic g24">
-                                <AppIcon :name="getPreviewIconName(modalStore.previewNode)" size="96"
-                                    class="preview-generic-icon" color="var(--blue__white)" />
+                                <AppIcon
+                                    :name="getPreviewIconName(modalStore.previewNode)"
+                                    size="96"
+                                    class="preview-generic-icon"
+                                    color="var(--blue__white)"
+                                />
                                 <div class="f fdc faic g6">
                                     <span class="preview-file-name">{{
                                         modalStore.previewNode?.name
-                                        }}</span>
+                                    }}</span>
                                     <span class="preview-file-size">{{
                                         formatPreviewSize(modalStore.previewNode?.size_bytes)
-                                        }}</span>
+                                    }}</span>
                                 </div>
                             </div>
                         </div>
@@ -959,7 +1099,6 @@ onMounted(async () => {
     padding: 0 var(--padding-24) var(--padding-24) var(--padding-24);
     border-radius: var(--border-radius-30);
 }
-
 
 @media all and (max-width: 1440px) {
     .modal {
@@ -1561,4 +1700,3 @@ body.keyboard-open .form__container {
     overflow-y: auto !important;
 }
 </style>
-

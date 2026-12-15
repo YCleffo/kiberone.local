@@ -135,7 +135,10 @@ const hasDot = computed(() => {
 })
 
 const isNumericSize = computed(() => {
-    return typeof props.size === 'number' || (typeof props.size === 'string' && /^\d+(px)?$/.test(props.size))
+    return (
+        typeof props.size === 'number' ||
+        (typeof props.size === 'string' && /^\d+(px)?$/.test(props.size))
+    )
 })
 
 const numericSizePx = computed(() => {
@@ -196,17 +199,11 @@ const handleImageError = (event) => {
             @error="handleImageError"
         />
 
-        <span
-            v-else-if="computedInitials"
-            class="avatar-initials app-avatar-initials f faic fjcc"
-        >
+        <span v-else-if="computedInitials" class="avatar-initials app-avatar-initials f faic fjcc">
             <slot name="initials">{{ computedInitials }}</slot>
         </span>
 
-        <span
-            v-else-if="showFallback"
-            class="app-avatar-fallback f faic fjcc"
-        >
+        <span v-else-if="showFallback" class="app-avatar-fallback f faic fjcc">
             <slot name="fallback">
                 <AppIcon :name="icon" class="avatar-fallback-icon" />
             </slot>

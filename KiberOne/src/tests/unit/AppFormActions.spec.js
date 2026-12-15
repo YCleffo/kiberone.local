@@ -74,7 +74,7 @@ describe('AppFormActions.vue', () => {
         const buttons = wrapper.findAllComponents(AppButton)
         expect(buttons[0].props('disabled')).toBe(true) // delete
         expect(buttons[1].props('disabled')).toBe(true) // cancel
-        expect(buttons[2].props('loading')).toBe(true)  // submit
+        expect(buttons[2].props('loading')).toBe(true) // submit
     })
 
     it('applies the 44px height without a legacy font-size class', () => {

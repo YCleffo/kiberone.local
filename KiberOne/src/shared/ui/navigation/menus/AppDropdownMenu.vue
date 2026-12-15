@@ -1,17 +1,29 @@
 <template>
-    <div ref="menuRef" class="app-dropdown-menu" :class="[
-        `app-dropdown-menu--align-${align}`,
-        `app-dropdown-menu--direction-${direction}`,
-        {
-            'app-dropdown-menu--open': isOpen,
-            'app-dropdown-menu--disabled': disabled
-        }
-    ]">
-
+    <div
+        ref="menuRef"
+        class="app-dropdown-menu"
+        :class="[
+            `app-dropdown-menu--align-${align}`,
+            `app-dropdown-menu--direction-${direction}`,
+            {
+                'app-dropdown-menu--open': isOpen,
+                'app-dropdown-menu--disabled': disabled
+            }
+        ]"
+    >
         <slot name="trigger" :is-open="isOpen" :toggle="toggle" :open="open" :close="close">
-            <AppButton ref="triggerBtnRef" type="button" :class="['app-dropdown-menu__trigger', triggerClass]"
-                :variant="triggerVariant" :disabled="disabled" :aria-expanded="isOpen" :aria-label="ariaLabel"
-                aria-haspopup="menu" v-vibrate="10" @click.stop="toggle">
+            <AppButton
+                ref="triggerBtnRef"
+                type="button"
+                :class="['app-dropdown-menu__trigger', triggerClass]"
+                :variant="triggerVariant"
+                :disabled="disabled"
+                :aria-expanded="isOpen"
+                :aria-label="ariaLabel"
+                aria-haspopup="menu"
+                v-vibrate="10"
+                @click.stop="toggle"
+            >
                 <AppIcon :name="triggerIcon" :size="triggerIconSize" />
                 <span v-if="triggerLabel" class="app-dropdown-menu__trigger-label">
                     {{ triggerLabel }}
@@ -19,55 +31,88 @@
             </AppButton>
         </slot>
 
-
         <Teleport to="body" :disabled="!teleport">
             <transition name="app-dropdown-menu-fade">
-                <div v-if="isOpen" ref="panelRef" class="app-dropdown-menu__panel" :class="[
-                    menuClass,
-                    {
-                        'app-dropdown-menu__panel--teleported': teleport,
-                        [`app-dropdown-menu--align-${align}`]: teleport,
-                        [`app-dropdown-menu--direction-${direction}`]: teleport
-                    }
-                ]" :style="panelStyle" role="menu" :aria-label="ariaLabel" tabindex="-1" @click.stop
-                    @keydown="onPanelKeydown">
+                <div
+                    v-if="isOpen"
+                    ref="panelRef"
+                    class="app-dropdown-menu__panel"
+                    :class="[
+                        menuClass,
+                        {
+                            'app-dropdown-menu__panel--teleported': teleport,
+                            [`app-dropdown-menu--align-${align}`]: teleport,
+                            [`app-dropdown-menu--direction-${direction}`]: teleport
+                        }
+                    ]"
+                    :style="panelStyle"
+                    role="menu"
+                    :aria-label="ariaLabel"
+                    tabindex="-1"
+                    @click.stop
+                    @keydown="onPanelKeydown"
+                >
                     <slot name="header" :close="close" />
-
 
                     <slot :is-open="isOpen" :close="close" :items="visibleItems">
                         <div class="app-dropdown-menu__list">
                             <template v-for="(item, index) in visibleItems" :key="index">
-
                                 <hr v-if="item.divider" class="app-dropdown-menu__divider" />
 
-
-                                <slot name="item" v-else :item="item" :index="index" :close="close"
-                                    :handle-click="() => handleItemClick(item)">
-                                    <component :is="item.to ? 'router-link' : (item.href ? 'a' : 'button')"
-                                        :to="item.to" :href="item.href"
-                                        :type="(!item.to && !item.href) ? 'button' : undefined"
-                                        class="app-dropdown-menu__item" :class="{
+                                <slot
+                                    name="item"
+                                    v-else
+                                    :item="item"
+                                    :index="index"
+                                    :close="close"
+                                    :handle-click="() => handleItemClick(item)"
+                                >
+                                    <component
+                                        :is="item.to ? 'router-link' : item.href ? 'a' : 'button'"
+                                        :to="item.to"
+                                        :href="item.href"
+                                        :type="!item.to && !item.href ? 'button' : undefined"
+                                        class="app-dropdown-menu__item"
+                                        :class="{
                                             'app-dropdown-menu__item--danger': item.danger,
                                             'app-dropdown-menu__item--disabled': item.disabled,
                                             'app-dropdown-menu__item--active': item.active
-                                        }" :disabled="item.disabled" role="menuitem" :aria-disabled="item.disabled"
-                                        v-vibrate="item.disabled ? 0 : 15" @click="handleItemClick(item, $event)">
+                                        }"
+                                        :disabled="item.disabled"
+                                        role="menuitem"
+                                        :aria-disabled="item.disabled"
+                                        v-vibrate="item.disabled ? 0 : 15"
+                                        @click="handleItemClick(item, $event)"
+                                    >
                                         <span v-if="item.icon" class="app-dropdown-menu__item-icon">
-                                            <AppIcon :name="item.icon" :size="item.iconSize || 18"
-                                                :color="item.iconColor" />
+                                            <AppIcon
+                                                :name="item.icon"
+                                                :size="item.iconSize || 18"
+                                                :color="item.iconColor"
+                                            />
                                         </span>
 
                                         <div class="app-dropdown-menu__item-text">
-                                            <span class="app-dropdown-menu__item-label">{{ item.label }}</span>
-                                            <span v-if="item.sublabel || item.description"
-                                                class="app-dropdown-menu__item-sublabel">
+                                            <span class="app-dropdown-menu__item-label">{{
+                                                item.label
+                                            }}</span>
+                                            <span
+                                                v-if="item.sublabel || item.description"
+                                                class="app-dropdown-menu__item-sublabel"
+                                            >
                                                 {{ item.sublabel || item.description }}
                                             </span>
                                         </div>
 
-                                        <AppBadge v-if="item.badge !== undefined && item.badge !== null"
-                                            :variant="item.badgeVariant || (item.danger ? 'danger' : 'neutral')"
-                                            size="sm" class="app-dropdown-menu__item-badge">
+                                        <AppBadge
+                                            v-if="item.badge !== undefined && item.badge !== null"
+                                            :variant="
+                                                item.badgeVariant ||
+                                                (item.danger ? 'danger' : 'neutral')
+                                            "
+                                            size="sm"
+                                            class="app-dropdown-menu__item-badge"
+                                        >
                                             {{ item.badge }}
                                         </AppBadge>
                                     </component>
@@ -214,9 +259,8 @@ const panelStyle = computed(() => {
         style.top = `${panelPos.value.top}px`
         style.left = `${panelPos.value.left}px`
         if (props.align === 'right') {
-            style.transform = props.direction === 'top'
-                ? 'translate(-100%, -100%)'
-                : 'translateX(-100%)'
+            style.transform =
+                props.direction === 'top' ? 'translate(-100%, -100%)' : 'translateX(-100%)'
         } else if (props.direction === 'top') {
             style.transform = 'translateY(-100%)'
         }

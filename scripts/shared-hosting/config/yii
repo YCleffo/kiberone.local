@@ -7,8 +7,11 @@
 require_once __DIR__ . '/common/config/env.php';
 kiberone_env_bootstrap(__DIR__);
 
-defined('YII_DEBUG') or define('YII_DEBUG', false);
-defined('YII_ENV') or define('YII_ENV', 'prod');
+$debug = filter_var(getenv('YII_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN);
+$env = getenv('YII_ENV') ?: 'prod';
+
+defined('YII_DEBUG') or define('YII_DEBUG', $debug);
+defined('YII_ENV') or define('YII_ENV', $env);
 
 require __DIR__ . '/vendor/autoload.php';
 require __DIR__ . '/vendor/yiisoft/yii2/Yii.php';

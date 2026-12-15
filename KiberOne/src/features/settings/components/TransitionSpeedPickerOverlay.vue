@@ -12,6 +12,12 @@ const options = [
 </script>
 
 <template>
-    <SettingsChoiceOverlay title="Анимации и эффекты" section-title="Скорость анимации" :model-value="currentSpeed"
-        :options="options" @select="$emit('select', $event)" @close="$emit('close')" />
+    <SettingsChoiceOverlay
+        title="Анимации и эффекты"
+        section-title="Скорость анимации"
+        :model-value="currentSpeed"
+        :options="options"
+        @select="$emit('select', $event)"
+        @close="$emit('close')"
+    />
 </template>

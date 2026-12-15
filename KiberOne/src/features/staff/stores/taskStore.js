@@ -59,10 +59,10 @@ export const useTaskStore = defineStore('taskStore', () => {
             const data = Array.isArray(rawData)
                 ? rawData
                 : rawData && Array.isArray(rawData.data)
-                    ? rawData.data
-                    : rawData && Array.isArray(rawData.tasks)
-                        ? rawData.tasks
-                        : response.data?.tasks || []
+                  ? rawData.data
+                  : rawData && Array.isArray(rawData.tasks)
+                    ? rawData.tasks
+                    : response.data?.tasks || []
             tasks.value = Array.isArray(data) ? data : []
             await fetchBirthdayTasks()
         } catch (error) {
@@ -107,9 +107,9 @@ export const useTaskStore = defineStore('taskStore', () => {
                     const task = result.task ||
                         result.data?.task ||
                         (result.data && typeof result.data === 'object' ? result.data : null) || {
-                        ...tasks.value[index],
-                        ...updatedTask
-                    }
+                            ...tasks.value[index],
+                            ...updatedTask
+                        }
                     if (task && typeof task === 'object') {
                         task.justAdded = true
                         tasks.value[index] = task
@@ -166,7 +166,11 @@ export const useTaskStore = defineStore('taskStore', () => {
                 const rawBirthdays = response.data.tasks || (rawData && rawData.tasks) || []
                 const birthdayTasks = rawBirthdays.map((t, idx) => ({
                     ...t,
-                    id: t.id ?? (t.user_id ? `birthday-${t.user_id}` : `birthday-${t.date}-${t.time}-${t.description || idx}`)
+                    id:
+                        t.id ??
+                        (t.user_id
+                            ? `birthday-${t.user_id}`
+                            : `birthday-${t.date}-${t.time}-${t.description || idx}`)
                 }))
                 // Remove old birthday tasks and add new ones (dedupe by id)
                 const existingNonBirthday = tasks.value.filter((task) => task.direction !== 'happy')

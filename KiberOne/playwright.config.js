@@ -33,12 +33,12 @@ export default defineConfig({
     ],
     ...(webServerCommand
         ? {
-            webServer: {
-                command: webServerCommand,
-                url: baseURL,
-                reuseExistingServer: !process.env.CI,
-                timeout: 120000
-            }
-        }
+              webServer: {
+                  command: webServerCommand,
+                  url: baseURL,
+                  reuseExistingServer: !process.env.CI,
+                  timeout: 120000
+              }
+          }
         : {})
 })

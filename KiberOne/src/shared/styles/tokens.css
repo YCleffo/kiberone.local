@@ -111,8 +111,8 @@
     --calendar-range-bg: var(--white-mutted-3);
     --calendar-range-bg-strong: var(--white-mutted-45);
     --calendar-range-border: var(--white-solid);
-    --border-color-card: rgba(0, 0, 0, 0.08);
-    --border-color-input: rgba(0, 0, 0, 0.12);
+    --border-color-card: rgba(34, 96, 255, 0.16);
+    --border-color-input: rgba(34, 96, 255, 0.22);
     --nav-roundet__mobile__left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 57'%3E%3Cpath d='M0.00225689 0.5C0.00225689 0.5 -0.81251 19.2398 28.5193 36.35C43.3609 45.0076 44 56.3119 44 56.3119V12.3142C44 12.3142 36.6388 12.3142 28.5193 12.3142C12.0371 12.3142 0.00225689 0.5 0.00225689 0.5Z' fill='black'/%3E%3C/svg%3E");
     --nav-roundet__mobile__right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Cpath d='M0.00225689 55.8119C0.00225689 55.8119 -0.81251 37.0721 28.5193 19.9619C43.3609 11.3043 44 -4.8615e-05 44 -4.8615e-05V43.9977C44 43.9977 36.6388 43.9977 28.5193 43.9977C12.0371 43.9977 0.00225689 55.8119 0.00225689 55.8119Z' fill='black'/%3E%3C/svg%3E");
     --nav-roundet-left-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 54'%3E%3Cpath d='M0 -5.59669e-05C0 -5.59669e-05 38.5 -1.03469 59.5 34.9653C70.1258 53.1809 84 54 84 54H30C30 54 30 44.9307 30 34.9653C30 14.7361 0 -5.59669e-05 0 -5.59669e-05Z' fill='black'/%3E%3C/svg%3E");
@@ -149,11 +149,11 @@
     --status-success-text: #166534;
     --status-warning-text: #92400e;
     --status-danger-text: #b91c1c;
-    --text-primary: #18243d;
-    --text-secondary: #4e607b;
-    --interactive-color: #234fb8;
-    --accent-color: #2258db;
-    --focus-ring-color: #2258db;
+    --text-primary: rgb(34, 96, 255);
+    --text-secondary: rgb(34, 96, 255);
+    --interactive-color: rgb(34, 96, 255);
+    --accent-color: rgb(34, 96, 255);
+    --focus-ring-color: rgb(34, 96, 255);
     --status-danger-fill: #bc293b;
 }
 
@@ -405,7 +405,7 @@
     --chat-media-play-bg: rgba(0, 0, 0, 0.42);
     --chat-media-upload-bg: rgba(0, 0, 0, 0.44);
     --chat-media-meta-bg: rgba(0, 0, 0, 0.48);
-    --chat-call-overlay-bg: rgba(0, 0, 100, 0.45);
+    --chat-drop-overlay-bg: rgba(0, 0, 100, 0.45);
     --file-preview-code-bg: #0b1220;
     --file-preview-code-frame-bg: #111827;
     --file-preview-code-line-number: rgba(148, 163, 184, 0.75);
@@ -519,24 +519,24 @@
     --surface-hover: rgba(34, 96, 255, 0.1);
     --surface-selected: rgba(34, 96, 255, 0.16);
     --surface-neutral-disabled: #eef1f7;
-    --border-color-card: rgba(24, 36, 61, 0.12);
-    --border-color-input: rgba(24, 36, 61, 0.18);
-    --border-control: rgba(24, 36, 61, 0.3);
+    --border-color-card: rgba(34, 96, 255, 0.16);
+    --border-color-input: rgba(34, 96, 255, 0.22);
+    --border-control: rgba(34, 96, 255, 0.32);
     --divider-color: rgba(34, 96, 255, 0.16);
     --border__line: var(--divider-color);
     --color-border: var(--divider-color);
-    --text-primary: #18243d;
-    --text-secondary: #465873;
-    --text-muted: #5b6b84;
+    --text-primary: rgb(34, 96, 255);
+    --text-secondary: rgb(34, 96, 255);
+    --text-muted: rgba(34, 96, 255, 0.58);
     --interactive-color: rgb(34, 96, 255);
     --accent-color: rgb(34, 96, 255);
     --focus-ring-color: rgb(34, 96, 255);
     --text-on-interactive: #ffffff;
     --text-on-accent: #ffffff;
     --autofill-surface: #eef3ff;
-    --shadow-soft: rgba(24, 36, 61, 0.1);
-    --shadow-medium: rgba(24, 36, 61, 0.16);
-    --shadow-strong: rgba(24, 36, 61, 0.3);
+    --shadow-soft: rgba(34, 96, 255, 0.12);
+    --shadow-medium: rgba(34, 96, 255, 0.2);
+    --shadow-strong: rgba(34, 96, 255, 0.34);
     --status-success-text: #166534;
     --status-warning-text: #92400e;
     --status-danger-text: #b91c1c;
@@ -639,4 +639,15 @@
     --chat-media-tile-bg: #24304a;
     --chat-media-meta-bg: rgba(0, 0, 0, 0.62);
     --red: #ef4444;
+}
+
+@media (max-width: 768px) {
+    :root {
+        --border-radius-30: 12px;
+        --border-radius-24: 12px;
+        --border-radius-20: 12px;
+        --border-radius-16: 12px;
+        --border-radius-12: 12px;
+        --border-radius-10: 12px;
+    }
 }

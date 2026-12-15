@@ -1,10 +1,11 @@
-<script setup>
+﻿<script setup>
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import { ref, onMounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
@@ -30,9 +31,17 @@ const successModalStore = useSuccessModalStore()
 const errorModalStore = useErrorModalStore()
 const lessonsStore = useLessonsStore()
 
-const activeTab = ref('groups') // 'groups' | 'catalog'
-const selectedGroupId = ref(null)
-const expandedModuleId = ref(null)
+const route = useRoute()
+const router = useRouter()
+const initialModuleGroupId = Number(route.query.group)
+const initialModuleId = Number(route.query.module)
+const activeTab = ref(route.query.tab === 'catalog' ? 'catalog' : 'groups')
+const selectedGroupId = ref(
+    Number.isFinite(initialModuleGroupId) && initialModuleGroupId > 0 ? initialModuleGroupId : null
+)
+const expandedModuleId = ref(
+    Number.isFinite(initialModuleId) && initialModuleId > 0 ? initialModuleId : null
+)
 const dropdownStates = ref({})
 
 const { selectGroupByTime } = useGroupSelection(
@@ -54,17 +63,64 @@ const getStudentCountByGroup = (group_id) => {
     return studentDirectoryStore.group_id_student_counts[group_id] || 0
 }
 
+const moduleTabs = computed(() => [
+    { value: 'groups', label: 'Модули групп' },
+    { value: 'catalog', label: `Каталог модулей (${modulesStore.modules.length})` }
+])
+
+const groupSelectOptions = computed(() =>
+    groupsStore.groups.map((group) => ({
+        value: group.id,
+        label: `${group.name} · ${getStudentCountByGroup(group.id)} уч. · ${groupModulesStore.getModulesByGroup(group.id).length} мод.`
+    }))
+)
+
+const groupFacts = computed(() => {
+    const modules = currentGroupModules.value
+    return [
+        {
+            label: 'Учеников',
+            value: selectedGroup.value ? getStudentCountByGroup(selectedGroup.value.id) : 0
+        },
+        { label: 'Модулей', value: modules.length },
+        { label: 'Активных', value: modules.filter((m) => m.status === 'active').length },
+        { label: 'Завершено', value: modules.filter((m) => m.status === 'completed').length }
+    ]
+})
+
+const syncModulesQuery = () => {
+    const query = { ...route.query }
+    if (activeTab.value === 'catalog') query.tab = 'catalog'
+    else delete query.tab
+    if (selectedGroupId.value) query.group = String(selectedGroupId.value)
+    else delete query.group
+    if (expandedModuleId.value) query.module = String(expandedModuleId.value)
+    else delete query.module
+    if (JSON.stringify(query) === JSON.stringify(route.query)) return
+    router.push({ name: route.name || 'modules', query })
+}
+
+const setActiveTab = (tab) => {
+    if (activeTab.value === tab) return
+    activeTab.value = tab
+    if (tab === 'catalog') expandedModuleId.value = null
+    syncModulesQuery()
+}
+
 const selectGroup = async (group_id) => {
-    selectedGroupId.value = group_id
+    const nextId = group_id ? Number(group_id) || group_id : null
+    selectedGroupId.value = nextId
     expandedModuleId.value = null
     dropdownStates.value['groupDropdown'] = false
-    if (group_id) {
-        await groupModulesStore.loadGroupModules(group_id, true)
+    syncModulesQuery()
+    if (nextId) {
+        await groupModulesStore.loadGroupModules(nextId, true)
     }
 }
 
 const toggleModuleLessons = (gm) => {
     expandedModuleId.value = expandedModuleId.value === gm.id ? null : gm.id
+    syncModulesQuery()
 }
 
 const refreshModuleData = async (groupModuleId) => {
@@ -210,11 +266,40 @@ onMounted(async () => {
     await groupsStore.loadGroups()
     await modulesStore.loadModules()
     await studentDirectoryStore.loadStudents()
-    selectGroupByTime()
+    if (!selectedGroupId.value) {
+        const activeGroup = selectGroupByTime()
+        if (!activeGroup && groupsStore.groups.length > 0) {
+            await selectGroup(groupsStore.groups[0].id)
+        }
+    }
     if (selectedGroupId.value) {
         await groupModulesStore.loadGroupModules(selectedGroupId.value)
     }
 })
+
+watch(
+    () => [route.query.tab, route.query.group, route.query.module],
+    async ([tab, group, moduleId]) => {
+        const nextTab = tab === 'catalog' ? 'catalog' : 'groups'
+        if (activeTab.value !== nextTab) activeTab.value = nextTab
+
+        const nextGroup = Number(group)
+        const validGroupId = Number.isFinite(nextGroup) && nextGroup > 0 ? nextGroup : null
+        if (Number(selectedGroupId.value) !== Number(validGroupId)) {
+            selectedGroupId.value = validGroupId
+            expandedModuleId.value = null
+            if (validGroupId) {
+                await groupModulesStore.loadGroupModules(validGroupId)
+            }
+        }
+
+        const nextModule = Number(moduleId)
+        const validModuleId = Number.isFinite(nextModule) && nextModule > 0 ? nextModule : null
+        if (Number(expandedModuleId.value) !== Number(validModuleId)) {
+            expandedModuleId.value = validModuleId
+        }
+    }
+)
 
 watch(
     () => selectedGroupId.value,
@@ -227,206 +312,445 @@ watch(
 </script>
 
 <template>
-    <div class="group f fdc g24 modules__page" :class="[{ full__screen: modalStore.isFullScreen === true }]">
-        <div class="f fdc g24 h-100 modules__container">
-            <!-- Tabs -->
-            <div class="f faic fjcsb flex-wrap g12 m_t_6">
-                <div class="f faic g12">
-                    <AppButton
-                        :variant="activeTab === 'groups' ? 'primary' : 'outline'"
-                        class="h-44 px-20 f-s-15 font-weight-700"
-                        @click="activeTab = 'groups'"
-                    >
-                        Модули групп
-                    </AppButton>
-                    <AppButton
-                        :variant="activeTab === 'catalog' ? 'primary' : 'outline'"
-                        class="h-44 px-20 f-s-15 font-weight-700"
-                        @click="activeTab = 'catalog'"
-                    >
-                        Каталог модулей ({{ modulesStore.modules.length }})
-                    </AppButton>
-                </div>
-
+    <div
+        class="modules-page f fdc g16 h-100"
+        :class="{ full__screen: modalStore.isFullScreen === true }"
+    >
+        <div class="modules-toolbar f fdc g12">
+            <div class="modules-tabs-row f faic fjcsb g12 fw-w">
+                <AppTabs
+                    :model-value="activeTab"
+                    :items="moduleTabs"
+                    aria-label="Разделы модулей"
+                    @update:model-value="setActiveTab"
+                />
                 <AppButton
                     v-if="activeTab === 'catalog'"
                     variant="primary"
-                    class="h-44 px-20"
+                    class="h-40 px-16 f-s-12 modules-add-btn"
                     @click="openAddCatalogModuleModal"
                 >
-                    + Добавить модуль в каталог
+                    + Добавить модуль
                 </AppButton>
             </div>
 
-            <!-- Group Selector (when on groups tab) -->
-            <div v-if="activeTab === 'groups'" class="f faic g12 m__g__6 flex-wrap">
-                <span class="group-select-label">Группа:</span>
-                <AppDropdown v-model="dropdownStates['groupDropdown']" class="module-group-dropdown">
-                    <template #header="{ isOpen }">
+            <template v-if="activeTab === 'groups'">
+                <div class="modules-group-picker f faic g12">
+                    <AppSelect
+                        id="module-group-select"
+                        :model-value="selectedGroupId"
+                        name="group_id"
+                        label="Группа"
+                        :options="groupSelectOptions"
+                        placeholder="Выберите группу"
+                        :searchable="true"
+                        close-on-select
+                        class="module-group-dropdown modules-group-select"
+                        @update:model-value="selectGroup"
+                    />
+                    <AppButton
+                        v-if="selectedGroupId && !isAssigningModule"
+                        variant="outline"
+                        class="h-40 px-16 f-s-12 modules-assign-btn"
+                        @click="isAssigningModule = true"
+                    >
+                        + Назначить модуль
+                    </AppButton>
+                </div>
+
+                <div v-if="selectedGroupId" class="modules-facts f faic g6 fw-w">
+                    <span v-for="fact in groupFacts" :key="fact.label" class="module-fact">
+                        {{ fact.label }}: <strong>{{ fact.value }}</strong>
+                    </span>
+                </div>
+
+                <div v-if="isAssigningModule" class="modules-assign-panel f faic g12 fw-w">
+                    <AppSelect
+                        id="assign-catalog-module"
+                        v-model="selectedAssignModuleId"
+                        name="module_id"
+                        label="Модуль из каталога"
+                        :options="
+                            modulesStore.modules.map((m) => ({
+                                value: m.id,
+                                label: `${m.name} (${m.lessons_count})`
+                            }))
+                        "
+                        placeholder="Выберите модуль из каталога"
+                        aria-label="Модуль для назначения"
+                        class="modules-assign-select"
+                        :searchable="true"
+                        close-on-select
+                    />
+                    <div class="modules-assign-actions f faic g8 fw-w">
                         <AppButton
-                            class="dropdown__button f-s-16 h-45 f faic fjcsb w-100"
-                            :class="{ active: isOpen }"
+                            variant="primary"
+                            class="h-40 px-16 f-s-12"
+                            :disabled="!selectedAssignModuleId"
+                            @click="handleAssignModuleToGroup"
                         >
-                            <span>
-                                {{
-                                    selectedGroup
-                                        ? `Группа: ${selectedGroup.name} (Учеников: ${getStudentCountByGroup(selectedGroup.id)}, Модулей: ${currentGroupModules.length})`
-                                        : 'Выберите группу'
-                                }}
-                            </span>
-                            <AppIcon
-                                name="arrow-down"
-                                color="var(--white)"
-                                class="chevron-icon"
-                                :class="{ 'rotate-180': isOpen }"
-                            />
+                            Назначить
                         </AppButton>
-                    </template>
-                    <div class="dropdown__menu__scroll f fdc g12 scroll">
-                        <div
-                            v-for="group in groupsStore.groups"
-                            :key="group.id"
-                            class="f h-44 fjcsb faic dropdown__menu__iteam__white pointer w-100"
-                            @click="selectGroup(group.id)"
+                        <AppButton
+                            variant="outline"
+                            class="h-40 px-16 f-s-12"
+                            @click="isAssigningModule = false"
                         >
-                            <span>Группа: {{ group.name }}</span>
-                            <div class="f g12">
-                                <span>Учеников: {{ getStudentCountByGroup(group.id) }}</span>
-                                <span>Модулей: {{ groupModulesStore.getModulesByGroup(group.id).length }}</span>
-                            </div>
-                        </div>
+                            Отмена
+                        </AppButton>
                     </div>
-                </AppDropdown>
+                </div>
+            </template>
+        </div>
 
-                <AppButton
-                    v-if="selectedGroupId && !isAssigningModule"
-                    variant="outline"
-                    class="h-44 px-16"
-                    @click="isAssigningModule = true"
+        <div class="modules-content scrollbar f fdc g12">
+            <template v-if="activeTab === 'groups'">
+                <div v-if="!selectedGroupId" class="no-modules-card f fdc faic fjcc g12">
+                    <AppIcon name="menu-dots" size="44" color="var(--main-color-mutted-4)" />
+                    <div class="f fdc faic g4">
+                        <span class="empty-title">Выберите группу</span>
+                        <span class="empty-desc"
+                            >Модули, занятия и домашние задания появятся после выбора группы.</span
+                        >
+                    </div>
+                </div>
+
+                <div
+                    v-else-if="currentGroupModules.length === 0"
+                    class="no-modules-card f fdc faic fjcc g12"
                 >
-                    + Назначить модуль из каталога
-                </AppButton>
-            </div>
-
-            <!-- Assign Module to Group inline selector -->
-            <div v-if="activeTab === 'groups' && isAssigningModule" class="f faic g12 p-16 card-bg br-12 border-primary">
-                <span class="font-weight-700">Назначить модуль группе:</span>
-                            <AppSelect
-                    id="assign-catalog-module"
-                    v-model="selectedAssignModuleId"
-                    name="module_id"
-                    :options="modulesStore.modules.map((m) => ({ value: m.id, label: `${m.name} (${m.lessons_count})` }))"
-                    placeholder="Выберите модуль из каталога"
-                    aria-label="Модуль для назначения"
-                    class="f-g-1"
-                    :searchable="true"
-                    close-on-select
-                />
-                <AppButton variant="primary" class="h-40 px-16" :disabled="!selectedAssignModuleId" @click="handleAssignModuleToGroup">
-                    Назначить
-                </AppButton>
-                <AppButton variant="outline" class="h-40 px-16" @click="isAssigningModule = false">
-                    Отмена
-                </AppButton>
-            </div>
-
-            <!-- Content -->
-            <div class="max__height__scroll__container scroll h-100">
-                <!-- Group Modules View -->
-                <div v-if="activeTab === 'groups'" class="modules-grid-wrapper">
-                    <div v-if="!selectedGroupId" class="no-modules-card f fdc faic fjcc g24">
-                        <AppIcon name="menu-dots" size="64" color="var(--main-color-mutted-6)" />
-                        <span class="empty-title">Выберите группу для просмотра модулей</span>
+                    <AppIcon name="menu-dots" size="44" color="var(--main-color-mutted-4)" />
+                    <div class="f fdc faic g4">
+                        <span class="empty-title">Нет назначенных модулей</span>
+                        <span class="empty-desc"
+                            >Для этой группы пока не назначено ни одного учебного модуля.</span
+                        >
                     </div>
+                    <AppButton
+                        variant="primary"
+                        class="h-40 px-16 f-s-12"
+                        @click="isAssigningModule = true"
+                    >
+                        + Назначить модуль
+                    </AppButton>
+                </div>
 
-                    <div v-else-if="currentGroupModules.length === 0" class="no-modules-card f fdc faic fjcc g24">
-                        <AppIcon name="menu-dots" size="64" color="var(--main-color-mutted-6)" />
-                        <div class="f fdc faic g6">
-                            <span class="empty-title">Нет назначенных модулей</span>
-                            <span class="empty-desc">Для этой группы пока не назначено ни одного учебного модуля.</span>
-                        </div>
-                        <AppButton variant="primary" class="h-44 px-24" @click="isAssigningModule = true">
-                            + Назначить модуль из каталога
-                        </AppButton>
-                    </div>
-
-                    <div v-else class="modules-grid">
-                        <ModuleCard
-                            v-for="gm in currentGroupModules"
-                            :key="gm.id"
+                <div v-else class="modules-list f fdc g12">
+                    <ModuleCard
+                        v-for="gm in currentGroupModules"
+                        :key="gm.id"
+                        :group-module="gm"
+                        :expanded="expandedModuleId === gm.id"
+                        @activate="handleActivateGroupModule(gm)"
+                        @complete="handleCompleteGroupModule(gm)"
+                        @toggle-lessons="toggleModuleLessons(gm)"
+                    >
+                        <ModuleLessonsPanel
+                            v-if="expandedModuleId === gm.id"
                             :group-module="gm"
-                            :expanded="expandedModuleId === gm.id"
-                            @activate="handleActivateGroupModule(gm)"
-                            @complete="handleCompleteGroupModule(gm)"
-                            @toggle-lessons="toggleModuleLessons(gm)"
-                        >
-                            <ModuleLessonsPanel
-                                v-if="expandedModuleId === gm.id"
-                                :group-module="gm"
-                                @add-lesson="openCreateLesson(gm)"
-                                @edit-lesson="(lesson) => openEditLesson(gm, lesson)"
-                                @cancel-lesson="(lesson) => handleCancelLesson(gm, lesson)"
-                                @delete-lesson="(lesson) => handleDeleteLesson(gm, lesson)"
-                                @open-homeworks="(lesson) => openLessonHomeworks(gm, lesson)"
-                            />
-                        </ModuleCard>
+                            @add-lesson="openCreateLesson(gm)"
+                            @edit-lesson="(lesson) => openEditLesson(gm, lesson)"
+                            @cancel-lesson="(lesson) => handleCancelLesson(gm, lesson)"
+                            @delete-lesson="(lesson) => handleDeleteLesson(gm, lesson)"
+                            @open-homeworks="(lesson) => openLessonHomeworks(gm, lesson)"
+                        />
+                    </ModuleCard>
+                </div>
+            </template>
+
+            <template v-else>
+                <div
+                    v-if="modulesStore.modules.length === 0"
+                    class="no-modules-card f fdc faic fjcc g12"
+                >
+                    <AppIcon name="menu-dots" size="44" color="var(--main-color-mutted-4)" />
+                    <div class="f fdc faic g4">
+                        <span class="empty-title">Каталог модулей пуст</span>
+                        <span class="empty-desc">Добавьте модули в глобальный справочник.</span>
                     </div>
+                    <AppButton
+                        variant="primary"
+                        class="h-40 px-16 f-s-12"
+                        @click="openAddCatalogModuleModal"
+                    >
+                        + Добавить модуль
+                    </AppButton>
                 </div>
 
-                <!-- Catalog Modules View -->
-                <div v-else class="modules-grid-wrapper">
-                    <div v-if="modulesStore.modules.length === 0" class="no-modules-card f fdc faic fjcc g24">
-                        <AppIcon name="menu-dots" size="64" color="var(--main-color-mutted-6)" />
-                        <div class="f fdc faic g6">
-                            <span class="empty-title">Каталог модулей пуст</span>
-                            <span class="empty-desc">Добавьте модули в глобальный справочник.</span>
+                <div v-else class="modules-catalog">
+                    <div
+                        v-for="mod in modulesStore.modules"
+                        :key="mod.id"
+                        class="catalog-card f fdc g8 pointer"
+                        @click="openEditCatalogModuleModal(mod)"
+                    >
+                        <div class="catalog-card__head f faic fjcsb g8">
+                            <AppBadge variant="primary" class="catalog-card__badge">
+                                {{ mod.lessons_count }} занятий
+                            </AppBadge>
+                            <span class="catalog-card__id">ID: {{ mod.id }}</span>
                         </div>
-                        <AppButton variant="primary" class="h-44 px-24" @click="openAddCatalogModuleModal">
-                            + Добавить модуль в каталог
-                        </AppButton>
-                    </div>
 
-                    <div v-else class="modules-grid">
-                        <div
-                            v-for="mod in modulesStore.modules"
-                            :key="mod.id"
-                            class="module-card pointer f fdc fjcsb"
-                            @click="openEditCatalogModuleModal(mod)"
-                        >
-                            <div class="module-card-header f fjcsb faic">
-                                <AppBadge variant="primary">
-                                    {{ mod.lessons_count }} занятий
-                                </AppBadge>
-                                <span class="f-s-12 text-muted">ID: {{ mod.id }}</span>
-                            </div>
+                        <div class="catalog-card__body f fdc g4">
+                            <h4 class="catalog-card__title">{{ mod.name }}</h4>
+                            <p v-if="mod.description" class="catalog-card__desc">
+                                {{ mod.description }}
+                            </p>
+                        </div>
 
-                            <div class="module-card-body f fdc g12">
-                                <h4 class="module-title">{{ mod.name }}</h4>
-                                <p v-if="mod.description" class="module-desc">
-                                    {{ mod.description }}
-                                </p>
-                            </div>
-
-                            <div class="module-card-footer f faic fjcsb g8">
-                                <span class="f-s-12 text-muted">Нажмите для редактирования</span>
-                                <AppIcon name="arrow-right" size="16" color="var(--blue__white)" />
-                            </div>
+                        <div class="catalog-card__footer f faic fjcsb g8">
+                            <span>Нажмите для редактирования</span>
+                            <AppIcon name="arrow-down" size="16" class="catalog-card__arrow" />
                         </div>
                     </div>
                 </div>
-            </div>
+            </template>
         </div>
     </div>
 </template>
 
 <style scoped>
-.border-primary {
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
+.modules-page {
+    color: var(--blue__white);
 }
-.border-subtle {
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
+
+.modules-toolbar {
+    padding: var(--padding-16);
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
-.card-bg {
-    background: var(--surface-raised);
+
+.modules-tabs-row {
+    width: 100%;
+}
+
+.modules-add-btn {
+    flex: 0 0 auto;
+}
+
+.modules-group-picker {
+    align-items: flex-end;
+}
+
+.modules-group-select {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.modules-assign-btn {
+    flex: 0 0 auto;
+}
+
+.modules-facts {
+    gap: 6px;
+}
+
+.module-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: var(--main-color-mutted-1);
+    color: var(--blue__white-mutted-7);
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.module-fact strong {
+    color: var(--blue__white);
+    font-weight: 700;
+}
+
+.modules-assign-panel {
+    align-items: flex-end;
+    padding: 12px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.modules-assign-select {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.modules-assign-actions {
+    flex: 0 0 auto;
+}
+
+.modules-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 4px 76px 0;
+}
+
+.modules-list {
+    width: 100%;
+}
+
+.modules-catalog {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.catalog-card {
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    color: var(--blue__white);
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.catalog-card:hover {
+    background-color: var(--main-color-mutted-1);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
+}
+
+.catalog-card__badge {
+    font-size: 10px;
+}
+
+.catalog-card__id {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--blue__white-mutted-6);
+    white-space: nowrap;
+}
+
+.catalog-card__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--blue__white);
+}
+
+.catalog-card__desc {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--blue__white-mutted-7);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.catalog-card__footer {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--blue__white-mutted-6);
+}
+
+.catalog-card__arrow {
+    transform: rotate(-90deg);
+    flex: 0 0 auto;
+}
+
+.no-modules-card {
+    width: 100%;
+    min-height: 220px;
+    padding: 24px 16px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    text-align: center;
+}
+
+.empty-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--blue__white);
+}
+
+.empty-desc {
+    max-width: 320px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--blue__white-mutted-7);
+}
+
+@media all and (max-width: 768px) {
+    .modules-toolbar {
+        padding: 12px;
+        gap: 10px;
+        border-radius: 24px;
+    }
+
+    .modules-group-picker {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .modules-group-select,
+    .modules-assign-select {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .modules-assign-btn,
+    .modules-add-btn,
+    .modules-assign-actions {
+        width: 100%;
+    }
+
+    .modules-assign-actions .btn {
+        flex: 1 1 auto;
+    }
+
+    .modules-assign-panel {
+        align-items: stretch;
+        border-radius: 24px;
+    }
+
+    .modules-catalog {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .catalog-card {
+        padding: 12px;
+        border-radius: 24px;
+    }
+
+    .catalog-card__title {
+        font-size: 13px;
+    }
+
+    .catalog-card__desc {
+        font-size: 11px;
+    }
+
+    .no-modules-card {
+        min-height: 180px;
+        padding: 18px 12px;
+        border-radius: 24px;
+    }
+
+    .empty-title {
+        font-size: 13px;
+    }
+
+    .empty-desc {
+        font-size: 11px;
+    }
+
+    .module-fact {
+        padding: 3px 8px;
+        font-size: 10px;
+    }
+
+    .modules-content {
+        padding: 0 0 84px 0;
+    }
 }
 </style>

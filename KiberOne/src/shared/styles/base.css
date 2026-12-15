@@ -61,6 +61,10 @@ img {
     will-change: transform;
 }
 
+:where(.btn) {
+    color: inherit;
+}
+
 button,
 input,
 select,
@@ -290,14 +294,6 @@ hr {
     width: auto;
 }
 
-.scroll__y {
-    overflow-y: auto;
-}
-
-.scroll {
-    overflow-y: auto;
-}
-
 .large__font__24 {
     font-size: 24px;
 }
@@ -373,14 +369,40 @@ hr {
 }
 
 button[disabled],
-button.disabled {
+button.disabled,
+button[aria-disabled='true'],
+.btn.is-disabled,
+.btn[aria-disabled='true'] {
+    opacity: 0.5 !important;
     cursor: not-allowed !important;
     pointer-events: auto !important;
 }
 
 .close__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
     cursor: pointer;
     padding: 0;
+}
+
+.close__btn__cross {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
+    pointer-events: none;
+}
+
+.close__btn:hover .close__btn__cross,
+.close__btn:active .close__btn__cross,
+.close__btn:focus-visible .close__btn__cross {
+    transform: translate(-50%, -50%) rotate(180deg);
 }
 
 .radio__check input[type='radio']:checked + span::after {
@@ -1864,13 +1886,20 @@ label {
         padding: 0;
     }
 
-    .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) {
+    .form
+        label:not(
+            .checkbox-wrapper,
+            .btn-radio,
+            .app-input-field,
+            .app-select-label,
+            .textarea__cont
+        ) {
         min-height: 44px !important;
         height: 44px !important;
         padding: 0 var(--padding-12) !important;
     }
 
-    .form label:not(.app-input-field) input {
+    .form label:not(.app-input-field, .app-select-label) input {
         font-size: 15px !important;
     }
 
@@ -1942,6 +1971,7 @@ label {
         width: 100%;
         flex: 1 1 auto;
         min-height: 0;
+        max-height: 100%;
     }
 
     .table {
@@ -2000,7 +2030,6 @@ label {
     }
 }
 
-
 /* Global avatar normalize */
 .user-avatar-wrap,
 .app-avatar {
@@ -2021,11 +2050,30 @@ label {
     vertical-align: middle;
 }
 
-.app-avatar--sm { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
-.app-avatar--md { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-.app-avatar--lg { width: 64px; height: 64px; min-width: 64px; min-height: 64px; }
-.app-avatar--rounded { border-radius: var(--border-radius-12); }
-.app-avatar--square { border-radius: var(--border-radius-12); }
+.app-avatar--sm {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+}
+.app-avatar--md {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+}
+.app-avatar--lg {
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    min-height: 64px;
+}
+.app-avatar--rounded {
+    border-radius: var(--border-radius-12);
+}
+.app-avatar--square {
+    border-radius: var(--border-radius-12);
+}
 
 .app-avatar .user-avatar,
 .app-avatar img.app-avatar-img {
@@ -2071,4 +2119,84 @@ label {
     background: var(--status-success);
     box-shadow: 0 0 0 2px var(--surface-primary);
     pointer-events: none;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0 !important;
+    border-radius: var(--border-radius-50) !important;
+    cursor: pointer;
+    color: var(--white);
+    transition:
+        filter var(--motion-duration-standard) var(--motion-ease-standard),
+        background-color var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.action-btn:hover {
+    filter: brightness(1.05);
+}
+
+.action-btn.edit-btn {
+    background-color: var(--interactive-color);
+}
+
+.action-btn.open-btn {
+    background-color: var(--main-color);
+}
+
+.action-btn.reset-btn {
+    background-color: var(--red);
+}
+
+.action-btn.reset-btn:hover {
+    filter: brightness(1.08);
+}
+
+.action-btn.delete-btn {
+    background-color: var(--red);
+}
+
+@media (max-width: 768px) {
+    * {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    .pagination-page-btn {
+        display: none !important;
+    }
+}
+
+@media (max-width: 1040px) {
+    .staff-directory-shell {
+        box-sizing: border-box;
+        padding-bottom: 72px;
+    }
+
+    .filtered__mobile {
+        width: 100%;
+    }
+
+    .staff-directory-toolbar .app-search-bar,
+    .filtered__mobile .app-search-bar {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: none;
+    }
+
+    .pagination-container {
+        justify-content: flex-end !important;
+        padding: 0 var(--padding-12);
+    }
 }

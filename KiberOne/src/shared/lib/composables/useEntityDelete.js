@@ -42,8 +42,10 @@ export function useEntityDelete({
 
         const resolvedTitle = typeof title === 'function' ? title(entity) : title
         const resolvedMessage = typeof message === 'function' ? message(entity) : message
-        const resolvedSuccessTitle = typeof successTitle === 'function' ? successTitle(entity) : successTitle
-        const resolvedSuccessMessage = typeof successMessage === 'function' ? successMessage(entity) : successMessage
+        const resolvedSuccessTitle =
+            typeof successTitle === 'function' ? successTitle(entity) : successTitle
+        const resolvedSuccessMessage =
+            typeof successMessage === 'function' ? successMessage(entity) : successMessage
 
         return await confirmAction({
             title: resolvedTitle,
@@ -55,7 +57,8 @@ export function useEntityDelete({
                     const result = await deleteAction(id, entity)
                     const isSuccess =
                         result === true ||
-                        (result && (result.success === true || typeof result.success === 'undefined'))
+                        (result &&
+                            (result.success === true || typeof result.success === 'undefined'))
 
                     if (isSuccess) {
                         if (closeModalOnSuccess) {

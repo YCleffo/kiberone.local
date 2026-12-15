@@ -3,11 +3,27 @@
         <div class="loader-container f fdc g24 faic fjcc" v-if="loading">
             <div class="progress-wrapper">
                 <svg class="progress-ring" width="120" height="120">
-                    <circle class="progress-ring__circle-bg" stroke="var(--white-mutted-1)" stroke-width="8"
-                        fill="transparent" r="52" cx="60" cy="60" />
-                    <circle class="progress-ring__circle" stroke="var(--white)" stroke-width="8" fill="transparent"
-                        r="52" cx="60" cy="60" :stroke-dasharray="circumference" :stroke-dashoffset="strokeDashoffset"
-                        stroke-linecap="round" />
+                    <circle
+                        class="progress-ring__circle-bg"
+                        stroke="var(--white-mutted-1)"
+                        stroke-width="8"
+                        fill="transparent"
+                        r="52"
+                        cx="60"
+                        cy="60"
+                    />
+                    <circle
+                        class="progress-ring__circle"
+                        stroke="var(--white)"
+                        stroke-width="8"
+                        fill="transparent"
+                        r="52"
+                        cx="60"
+                        cy="60"
+                        :stroke-dasharray="circumference"
+                        :stroke-dashoffset="strokeDashoffset"
+                        stroke-linecap="round"
+                    />
                 </svg>
                 <div class="progress-text">{{ progress }}%</div>
             </div>

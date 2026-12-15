@@ -1,26 +1,58 @@
 <template>
     <section class="emoji-mart emoji-mart-static">
         <div class="emoji-mart-bar emoji-mart-bar-anchors" v-if="showCategories">
-            <anchors :data="data" :i18n="mergedI18n" :categories="view.allCategories"
-                :active-category="view.activeCategory" @click="onAnchorClick" />
+            <anchors
+                :data="data"
+                :i18n="mergedI18n"
+                :categories="view.allCategories"
+                :active-category="view.activeCategory"
+                @click="onAnchorClick"
+            />
             <skins-component v-if="showSkinTones" :skin="activeSkin" @change="onSkinChange" />
         </div>
 
-        <slot name="searchTemplate" :data="data" :i18n="i18n" :auto-focus="autoFocus" :on-search="onSearch">
-            <SearchComponent v-if="showSearch" ref="search" :data="data" :i18n="mergedI18n" :auto-focus="autoFocus"
-                :on-search="onSearch" @search="onSearch" @enter="onEnter" @select="onTextSelect" />
+        <slot
+            name="searchTemplate"
+            :data="data"
+            :i18n="i18n"
+            :auto-focus="autoFocus"
+            :on-search="onSearch"
+        >
+            <SearchComponent
+                v-if="showSearch"
+                ref="search"
+                :data="data"
+                :i18n="mergedI18n"
+                :auto-focus="autoFocus"
+                :on-search="onSearch"
+                @search="onSearch"
+                @enter="onEnter"
+                @select="onTextSelect"
+            />
         </slot>
 
         <div role="tabpanel" class="emoji-mart-scroll" ref="scroll" @scroll="onScroll">
-            <div id="emoji-mart-list" ref="scrollContent" :class="{
-                'emoji-mart-no-results': !hasResults
-            }">
+            <div
+                id="emoji-mart-list"
+                ref="scrollContent"
+                :class="{
+                    'emoji-mart-no-results': !hasResults
+                }"
+            >
                 <slot name="customCategory" />
 
-                <category v-for="(category, idx) in view.filteredCategories"
-                    v-show="infiniteScroll || category == view.activeCategory || isSearching" :ref="'categories_' + idx"
-                    :key="category.id" :data="data" :i18n="mergedI18n" :id="category.id" :name="category.name"
-                    :emojis="category.emojis" :emoji-props="emojiProps" />
+                <category
+                    v-for="(category, idx) in view.filteredCategories"
+                    v-show="infiniteScroll || category == view.activeCategory || isSearching"
+                    :ref="'categories_' + idx"
+                    :key="category.id"
+                    :data="data"
+                    :i18n="mergedI18n"
+                    :id="category.id"
+                    :name="category.name"
+                    :emojis="category.emojis"
+                    :emoji-props="emojiProps"
+                />
             </div>
         </div>
     </section>
@@ -127,8 +159,8 @@ export default {
                 schoolConsole.error(
                     'Недоступен preview emoji',
                     'Default preview emoji `' +
-                    this.emoji +
-                    '` недоступен, проверьте свойство Picker `emoji`',
+                        this.emoji +
+                        '` недоступен, проверьте свойство Picker `emoji`',
                     e
                 )
                 return this.data.firstEmoji()

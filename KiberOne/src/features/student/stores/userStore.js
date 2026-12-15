@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { unwrapApiData, isSuccessfulResponse, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import {
+    unwrapApiData,
+    isSuccessfulResponse,
+    getApiErrorMessage
+} from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'

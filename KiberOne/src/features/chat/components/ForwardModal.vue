@@ -43,18 +43,20 @@ async function forwardTo(chat) {
         <p class="forvard__message">{{ messagePreview }}</p>
 
         <h2 class="form__title">Выберите чат для пересылки</h2>
-        <div class="f fdc g12 over__a__y scroll">
-            <AppButton v-for="chat in chatStore.chats" :key="chat.id" variant="primary"
-                :disabled="isForwarding" class="h-44" @click="forwardTo(chat)">
+        <div class="f fdc g12 over__a__y scrollbar">
+            <AppButton
+                v-for="chat in chatStore.chats"
+                :key="chat.id"
+                variant="primary"
+                :disabled="isForwarding"
+                class="h-44"
+                @click="forwardTo(chat)"
+            >
                 {{ chat.name }}
             </AppButton>
         </div>
 
-        <AppFormActions
-            cancel-text="Отмена"
-            :submit-text="''"
-            @cancel="modalStore.closeModal()"
-        />
+        <AppFormActions cancel-text="Отмена" :submit-text="''" @cancel="modalStore.closeModal()" />
     </form>
 </template>
 <style scoped>

@@ -1,6 +1,10 @@
 <template>
-    <component :is="tag" class="admin-summary-card f fdc fjcsb u__s"
-        :class="[cardClass, { 'is-active': isActive, pointer: clickable }]" @click="handleClick">
+    <component
+        :is="tag"
+        class="admin-summary-card f fdc fjcsb u__s"
+        :class="[cardClass, { 'is-active': isActive, pointer: clickable }]"
+        @click="handleClick"
+    >
         <span class="admin-summary-card__label" :class="labelClass">
             <slot name="label">{{ label }}</slot>
         </span>
@@ -93,12 +97,21 @@ const handleClick = (event) => {
 
 @media screen and (max-width: 768px) {
     .admin-summary-card {
-        min-height: 76px;
-        padding: var(--padding-12);
+        min-height: 72px;
+        padding: 10px 12px;
+        gap: 4px;
+        border-radius: 24px;
+    }
+
+    .admin-summary-card span,
+    .admin-summary-card small {
+        font-size: 10.5px;
+        line-height: 1.2;
+        opacity: 0.88;
     }
 
     .admin-summary-card strong {
-        font-size: 28px;
+        font-size: 24px;
     }
 }
 </style>

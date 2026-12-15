@@ -13,14 +13,8 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
     const parentStore = useParentStore()
 
     const chatAuthUserId = ref(null)
-    const isConnected = ref(false)
-    const isConnecting = ref(false)
-    const isChatRealtimeActive = ref(false)
-    const isRealtimeInitialized = ref(false)
-    const retryCount = ref(0)
-    const nextRetrySeconds = ref(0)
-    const joinedRooms = ref(new Set())
-    const socket = { connected: false, active: false, emit: () => {}, disconnect: () => {} }
+    const isOnline = ref(false)
+    const isSessionInitialized = ref(false)
 
     const currentUser = computed(() => {
         if (authStore.account?.actor_type === 'parent')
@@ -44,31 +38,30 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         chatAuthUserId.value = normalized
     }
 
-    const subscribeToKnownChats = () => {}
-    const joinChatRoom = (chatId) => {
-        if (chatId) joinedRooms.value.add(String(chatId))
-    }
-
-    const setUserOnlineStatus = async (online) => {
-        isConnected.value = Boolean(online)
+    const updateOnlineStatus = async (online) => {
+        isOnline.value = Boolean(online)
         try {
-            await api.post(apiConfig.updateLastVisit, { online: Boolean(online) }, {
-                suppressErrorModal: true,
-                skipUnauthorizedLogout: true,
-                timeout: 5000
-            })
+            await api.post(
+                apiConfig.updateLastVisit,
+                { online: Boolean(online) },
+                {
+                    suppressErrorModal: true,
+                    skipUnauthorizedLogout: true,
+                    timeout: 5000
+                }
+            )
         } catch {
-            // Presence is best-effort; chat works over HTTP polling regardless.
+            // Best-effort presence update; chat still works via HTTP polling.
         }
     }
 
     let presenceTimer = null
     const startPresenceTracking = () => {
         if (presenceTimer) return
-        void setUserOnlineStatus(true)
+        void updateOnlineStatus(true)
         presenceTimer = setInterval(() => {
             if (typeof document !== 'undefined' && !document.hidden) {
-                void setUserOnlineStatus(true)
+                void updateOnlineStatus(true)
             }
         }, 30000)
     }
@@ -77,72 +70,39 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         presenceTimer = null
     }
 
-    const initializeRealtime = async ({ force = false } = {}) => {
+    const initializeChatSession = async ({ force = false } = {}) => {
         if (!getChatIdentityUserId()) return false
-        if (isRealtimeInitialized.value && !force) return true
-        isConnecting.value = true
+        if (isSessionInitialized.value && !force) return true
         try {
             const messagesStore = useChatMessagesStore()
             await messagesStore.fetchChats()
             startPresenceTracking()
-            isRealtimeInitialized.value = true
-            isConnected.value = true
-            nextRetrySeconds.value = 0
+            isSessionInitialized.value = true
+            isOnline.value = true
             return true
         } catch {
-            isConnected.value = false
+            isOnline.value = false
             return false
-        } finally {
-            isConnecting.value = false
         }
     }
 
-    const activateRealtime = () => { isChatRealtimeActive.value = true }
-    const deactivateRealtime = () => {
-        isChatRealtimeActive.value = false
-        stopPresenceTracking()
-    }
-    const initSocket = async () => {
-        const messagesStore = useChatMessagesStore()
-        await messagesStore.fetchChats()
-        return true
-    }
-    const reconnect = () => { void initializeRealtime({ force: true }) }
     const resetStore = () => {
         stopPresenceTracking()
         chatAuthUserId.value = null
-        isConnected.value = false
-        isConnecting.value = false
-        isChatRealtimeActive.value = false
-        isRealtimeInitialized.value = false
-        retryCount.value = 0
-        nextRetrySeconds.value = 0
-        joinedRooms.value.clear()
+        isOnline.value = false
+        isSessionInitialized.value = false
     }
 
     return {
         currentUser,
         chatAuthUserId,
-        isConnected,
-        isConnecting,
-        isChatRealtimeActive,
-        isRealtimeInitialized,
-        retryCount,
-        nextRetrySeconds,
-        joinedRooms,
-        socket,
+        isOnline,
         getChatIdentityUserId,
         applyChatIdentityUserId,
-        subscribeToKnownChats,
-        joinChatRoom,
-        initSocket,
-        initializeRealtime,
-        setUserOnlineStatus,
+        updateOnlineStatus,
         startPresenceTracking,
         stopPresenceTracking,
-        reconnect,
-        activateRealtime,
-        deactivateRealtime,
+        initializeChatSession,
         resetStore
     }
 })

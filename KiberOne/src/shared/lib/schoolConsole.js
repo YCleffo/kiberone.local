@@ -86,9 +86,7 @@ const sanitizeValue = (val, depth = 0) => {
 }
 
 const normalizePayload = (items) =>
-    items
-        .filter((item) => item !== undefined && item !== null)
-        .map((item) => sanitizeValue(item))
+    items.filter((item) => item !== undefined && item !== null).map((item) => sanitizeValue(item))
 
 const openGroup = (consoleApi, title, meta) => {
     const groupTitle = `%c${meta.icon} KIBERONE%c ${meta.label}%c ${title}`

@@ -545,7 +545,7 @@ final class ChatService
             'id' => $chat_user_id,
             'first_name' => $admin['first_name'] ?? '',
             'last_name' => $admin['last_name'] ?? '',
-            'avatar' => $admin['avatar'] ?? null,
+            'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($admin['avatar'] ?? null, 150),
             'group_id' => null,
             'email' => $admin['email'] ?? null,
             'last_visit' => $admin['last_visit'] ?? null,

@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SearchResultItem from '@/shared/ui/navigation/lists/SearchResultItem.vue'
-import { useSearchNavigation, getSearchResultTypeColor } from '@/shared/lib/composables/useSearchNavigation.js'
+import {
+    useSearchNavigation,
+    getSearchResultTypeColor
+} from '@/shared/lib/composables/useSearchNavigation.js'
 import { createRouterMock } from '@/tests/helpers'
 
 describe('useSearchNavigation', () => {

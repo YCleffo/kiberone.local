@@ -504,7 +504,6 @@ export const useModalStore = defineStore('modalStore', {
             })
         },
 
-
         playNotificationSound() {
             if (!this.isNotificationSoundEnabled) return
 

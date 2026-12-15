@@ -57,19 +57,25 @@ export const useModulesStore = defineStore('modulesStore', () => {
             }
             return result
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Не удалось обновить модуль.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось обновить модуль.')
+            }
         }
     }
 
     const removeModule = async (moduleId) => {
         try {
             const response = await api.delete(`${apiConfig.modules}/${moduleId}`)
-            if (response.data && (response.data.success !== false)) {
+            if (response.data && response.data.success !== false) {
                 await loadModules(true)
             }
             return response.data
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Не удалось удалить модуль.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось удалить модуль.')
+            }
         }
     }
 

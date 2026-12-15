@@ -55,7 +55,9 @@ export function scrollInputIntoView(element, { isChat = false, smooth = true } =
         // Дополнительно прокручиваем список сообщений вниз при открытии клавиатуры
         const chatWindow = element.closest?.('.chat__window')
         if (chatWindow) {
-            const messageList = chatWindow.querySelector?.('.message__list, .messages-list-container, .chat-messages')
+            const messageList = chatWindow.querySelector?.(
+                '.message__list, .messages-list-container, .chat-messages'
+            )
             if (messageList && typeof messageList.scrollTo === 'function') {
                 messageList.scrollTo({
                     top: messageList.scrollHeight,
@@ -96,7 +98,8 @@ export function setupVirtualKeyboard(options = {}) {
     }
 
     const isMobileDevice = () => {
-        const isTouch = 'ontouchstart' in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0)
+        const isTouch =
+            'ontouchstart' in window || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0)
         const isNarrow = window.innerWidth <= 1040
         return isTouch || isNarrow
     }
@@ -108,7 +111,9 @@ export function setupVirtualKeyboard(options = {}) {
     const updateViewport = () => {
         const visualViewport = window.visualViewport
         const currentInnerHeight = window.innerHeight
-        const currentHeight = visualViewport ? Math.round(visualViewport.height) : currentInnerHeight
+        const currentHeight = visualViewport
+            ? Math.round(visualViewport.height)
+            : currentInnerHeight
         const keyboardHeight = Math.max(0, currentInnerHeight - currentHeight)
         const activeEl = document.activeElement
         const hasFocusedInput = isEditableElement(activeEl)
@@ -132,7 +137,10 @@ export function setupVirtualKeyboard(options = {}) {
             root.style.setProperty('--app-height', `${currentHeight}px`)
             root.style.setProperty('--visual-viewport-height', `${currentHeight}px`)
             root.style.setProperty('--keyboard-height', `${keyboardHeight}px`)
-            root.style.setProperty('--keyboard-offset-top', `${Math.round(visualViewport?.offsetTop || 0)}px`)
+            root.style.setProperty(
+                '--keyboard-offset-top',
+                `${Math.round(visualViewport?.offsetTop || 0)}px`
+            )
 
             body?.classList.add('keyboard-open')
             root?.classList.add('keyboard-open')

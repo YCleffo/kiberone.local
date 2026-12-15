@@ -167,7 +167,9 @@ describe('viewportKeyboardPlugin', () => {
 
             // Проверяем вычисленные значения
             expect(document.documentElement.style.getPropertyValue('--app-height')).toBe('544px')
-            expect(document.documentElement.style.getPropertyValue('--keyboard-height')).toBe('300px')
+            expect(document.documentElement.style.getPropertyValue('--keyboard-height')).toBe(
+                '300px'
+            )
             expect(document.body.classList.contains('keyboard-open')).toBe(true)
 
             const { isKeyboardOpen, keyboardHeight, viewportHeight } = useVirtualKeyboard()

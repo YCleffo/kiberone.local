@@ -54,7 +54,7 @@ const getStatusText = (status) => {
 </script>
 
 <template>
-    <div class="submissions__container f fdc g24 scroll__y">
+    <div class="submissions__container f fdc g24 scrollbar">
         <div v-if="isLoading" class="f fjcc w-100 p-3">
             <p>Загрузка ответов...</p>
         </div>
@@ -71,14 +71,21 @@ const getStatusText = (status) => {
                 <div v-for="sub in submissions" :key="sub.id" class="submission__item f fdc g12">
                     <div class="f fjcsb faic w-100">
                         <strong>{{ sub.student?.first_name }} {{ sub.student?.last_name }}</strong>
-                        <AppBadge :variant="getStatusVariant(sub.status)" class="badge" :class="getStatusClass(sub.status)">
+                        <AppBadge
+                            :variant="getStatusVariant(sub.status)"
+                            class="badge"
+                            :class="getStatusClass(sub.status)"
+                        >
                             {{ getStatusText(sub.status) }}
                         </AppBadge>
                     </div>
                     <p class="submission__content"><strong>Ответ:</strong> {{ sub.content }}</p>
 
                     <div class="w-100">
-                        <HomeworkAttachments :attachments="sub.attachments" :attached-file="sub.attached_file" />
+                        <HomeworkAttachments
+                            :attachments="sub.attachments"
+                            :attached-file="sub.attached_file"
+                        />
                     </div>
 
                     <div v-if="sub.status === 'pending'" class="f fdc g12 w-100">
@@ -93,11 +100,18 @@ const getStatusText = (status) => {
                             aria-label="Комментарий к домашнему заданию"
                         />
                         <div class="f g12 w-100">
-                            <AppButton variant="primary" class="w-100 h-44"
-                                @click="gradeSub(sub.id, 'accepted')">
+                            <AppButton
+                                variant="primary"
+                                class="w-100 h-44"
+                                @click="gradeSub(sub.id, 'accepted')"
+                            >
                                 Принять
                             </AppButton>
-                            <AppButton variant="danger" class="w-100 h-44" @click="gradeSub(sub.id, 'rejected')">
+                            <AppButton
+                                variant="danger"
+                                class="w-100 h-44"
+                                @click="gradeSub(sub.id, 'rejected')"
+                            >
                                 На доработку
                             </AppButton>
                         </div>

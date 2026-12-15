@@ -1,20 +1,34 @@
 <template>
     <div class="custom-color-picker-modal f fdc g24">
         <div class="picker-tabs f faic g6 w-100">
-            <BubbleTabs :model-value="activeTab" :options="[
-                { value: 'palette', label: 'Палитра' },
-                { value: 'sliders', label: 'Слайдеры' },
-                { value: 'presets', label: 'Готовые цвета' }
-            ]" @update:model-value="(val) => (activeTab = val)" class="w-100" />
+            <BubbleTabs
+                :model-value="activeTab"
+                :options="[
+                    { value: 'palette', label: 'Палитра' },
+                    { value: 'sliders', label: 'Слайдеры' },
+                    { value: 'presets', label: 'Готовые цвета' }
+                ]"
+                @update:model-value="(val) => (activeTab = val)"
+                class="w-100"
+            />
         </div>
 
         <div class="tab-body f-g-1">
             <div v-show="activeTab === 'palette'" class="palette-container f m_g_12 fdc g12">
-                <div class="sv-board relative pointer u__s" ref="svBoardRef" :style="{ backgroundColor: hueColor }"
-                    @pointerdown="onSvPointerDown" @mousedown="onSvMouseDown" @touchstart="onSvTouchStart">
+                <div
+                    class="sv-board relative pointer u__s"
+                    ref="svBoardRef"
+                    :style="{ backgroundColor: hueColor }"
+                    @pointerdown="onSvPointerDown"
+                    @mousedown="onSvMouseDown"
+                    @touchstart="onSvTouchStart"
+                >
                     <div class="sv-white-overlay" />
                     <div class="sv-black-overlay" />
-                    <div class="sv-cursor" :style="{ left: svCursorPos.x + '%', top: svCursorPos.y + '%' }" />
+                    <div
+                        class="sv-cursor"
+                        :style="{ left: svCursorPos.x + '%', top: svCursorPos.y + '%' }"
+                    />
                 </div>
 
                 <div class="slider-container f fdc g6">
@@ -22,8 +36,13 @@
                         <span>Оттенок</span>
                         <span>{{ Math.round(hue) }}°</span>
                     </div>
-                    <div class="hue-slider relative pointer u__s" ref="hueSliderRef" @pointerdown="onHuePointerDown"
-                        @mousedown="onHueMouseDown" @touchstart="onHueTouchStart">
+                    <div
+                        class="hue-slider relative pointer u__s"
+                        ref="hueSliderRef"
+                        @pointerdown="onHuePointerDown"
+                        @mousedown="onHueMouseDown"
+                        @touchstart="onHueTouchStart"
+                    >
                         <div class="hue-cursor" :style="{ left: hueCursorPos + '%' }" />
                     </div>
                 </div>
@@ -35,48 +54,80 @@
                         <span class="color-red">Красный</span>
                         <span>{{ rgb.r }}</span>
                     </div>
-                    <input id="color-picker-red" name="color_picker_red" type="range" min="0" max="255"
-                        v-model.number="rgb.r" @input="updateFromRgb" aria-label="Красный канал"
-                        class="rgb-range-input red-slider" />
+                    <input
+                        id="color-picker-red"
+                        name="color_picker_red"
+                        type="range"
+                        min="0"
+                        max="255"
+                        v-model.number="rgb.r"
+                        @input="updateFromRgb"
+                        aria-label="Красный канал"
+                        class="rgb-range-input red-slider"
+                    />
                 </div>
                 <div class="rgb-slider-row f fdc g6">
                     <div class="slider-label f fjcsb">
                         <span class="color-green">Зеленый</span>
                         <span>{{ rgb.g }}</span>
                     </div>
-                    <input id="color-picker-green" name="color_picker_green" type="range" min="0" max="255"
-                        v-model.number="rgb.g" @input="updateFromRgb" aria-label="Зелёный канал"
-                        class="rgb-range-input green-slider" />
+                    <input
+                        id="color-picker-green"
+                        name="color_picker_green"
+                        type="range"
+                        min="0"
+                        max="255"
+                        v-model.number="rgb.g"
+                        @input="updateFromRgb"
+                        aria-label="Зелёный канал"
+                        class="rgb-range-input green-slider"
+                    />
                 </div>
                 <div class="rgb-slider-row f fdc g6">
                     <div class="slider-label f fjcsb">
                         <span class="color-blue">Синий</span>
                         <span>{{ rgb.b }}</span>
                     </div>
-                    <input id="color-picker-blue" name="color_picker_blue" type="range" min="0" max="255"
-                        v-model.number="rgb.b" @input="updateFromRgb" aria-label="Синий канал"
-                        class="rgb-range-input blue-slider" />
+                    <input
+                        id="color-picker-blue"
+                        name="color_picker_blue"
+                        type="range"
+                        min="0"
+                        max="255"
+                        v-model.number="rgb.b"
+                        @input="updateFromRgb"
+                        aria-label="Синий канал"
+                        class="rgb-range-input blue-slider"
+                    />
                 </div>
             </div>
 
-            <div v-show="activeTab === 'presets'" class="presets-container f fdc g12 scroll">
+            <div v-show="activeTab === 'presets'" class="presets-container f fdc g12 scrollbar">
                 <div class="presets-section f fdc g12">
                     <span class="presets-title">Основные цвета</span>
                     <div class="presets-grid">
-                        <div v-for="color in themePresets" :key="color" class="preset-box pointer"
+                        <div
+                            v-for="color in themePresets"
+                            :key="color"
+                            class="preset-box pointer"
                             :style="{ backgroundColor: color }"
                             :class="{ selected: hex.toLowerCase() === color.toLowerCase() }"
-                            @click="selectPreset(color)" />
+                            @click="selectPreset(color)"
+                        />
                     </div>
                 </div>
 
                 <div class="presets-section f fdc g12">
                     <span class="presets-title">Яркие неоновые</span>
                     <div class="presets-grid">
-                        <div v-for="color in neonPresets" :key="color" class="preset-box pointer"
+                        <div
+                            v-for="color in neonPresets"
+                            :key="color"
+                            class="preset-box pointer"
                             :style="{ backgroundColor: color }"
                             :class="{ selected: hex.toLowerCase() === color.toLowerCase() }"
-                            @click="selectPreset(color)" />
+                            @click="selectPreset(color)"
+                        />
                     </div>
                 </div>
             </div>
@@ -85,24 +136,47 @@
         <div class="picker-footer f fdc g12">
             <div class="preview-output-row f faic g12">
                 <div class="color-preview-block f faic g6">
-                    <div class="preview-circle original" :style="{ backgroundColor: initialColor }"
-                        title="Исходный цвет" />
+                    <div
+                        class="preview-circle original"
+                        :style="{ backgroundColor: initialColor }"
+                        title="Исходный цвет"
+                    />
                     <AppIcon name="arrow-down" class="rotated-right" size="14" />
-                    <div class="preview-circle current" :style="{ backgroundColor: hex }" title="Новый цвет" />
+                    <div
+                        class="preview-circle current"
+                        :style="{ backgroundColor: hex }"
+                        title="Новый цвет"
+                    />
                 </div>
 
                 <div class="inputs-block f-g-1 f faic g6">
                     <div class="input-wrapper f fdc g4">
                         <label class="input-lbl">HEX</label>
-                        <input id="color-picker-hex" name="color_picker_hex" type="text" v-model="hexInput"
-                            @input="updateFromHexInput" class="picker-text-input" placeholder="#FFFFFF"
-                            autocomplete="off" aria-label="HEX цвет" />
+                        <input
+                            id="color-picker-hex"
+                            name="color_picker_hex"
+                            type="text"
+                            v-model="hexInput"
+                            @input="updateFromHexInput"
+                            class="picker-text-input"
+                            placeholder="#FFFFFF"
+                            autocomplete="off"
+                            aria-label="HEX цвет"
+                        />
                     </div>
                     <div class="input-wrapper f fdc g4">
                         <label class="input-lbl">RGB</label>
-                        <input id="color-picker-rgb" name="color_picker_rgb" type="text" v-model="rgbInput"
-                            @input="updateFromRgbInput" class="picker-text-input" placeholder="255, 255, 255"
-                            autocomplete="off" aria-label="RGB цвет" />
+                        <input
+                            id="color-picker-rgb"
+                            name="color_picker_rgb"
+                            type="text"
+                            v-model="rgbInput"
+                            @input="updateFromRgbInput"
+                            class="picker-text-input"
+                            placeholder="255, 255, 255"
+                            autocomplete="off"
+                            aria-label="RGB цвет"
+                        />
                     </div>
                 </div>
             </div>
@@ -655,7 +729,9 @@ onBeforeUnmount(() => {
     width: 14px;
     height: 14px;
     border-radius: var(--border-radius-50);
-    box-shadow: inset 0 0 0 2px var(--white), 0 0 4px var(--black-solid-mutted-6);
+    box-shadow:
+        inset 0 0 0 2px var(--white),
+        0 0 4px var(--black-solid-mutted-6);
     transform: translate(-7px, -7px);
     pointer-events: none;
     transition: none;
@@ -671,14 +747,16 @@ onBeforeUnmount(() => {
 .hue-slider {
     height: 12px;
     border-radius: 6px;
-    background: linear-gradient(to right,
-            var(--spectrum-red),
-            var(--spectrum-yellow),
-            var(--spectrum-green),
-            var(--spectrum-cyan),
-            var(--spectrum-blue),
-            var(--spectrum-magenta),
-            var(--spectrum-red));
+    background: linear-gradient(
+        to right,
+        var(--spectrum-red),
+        var(--spectrum-yellow),
+        var(--spectrum-green),
+        var(--spectrum-cyan),
+        var(--spectrum-blue),
+        var(--spectrum-magenta),
+        var(--spectrum-red)
+    );
     box-shadow: 0 2px 4px var(--black-solid-mutted-1);
     touch-action: none;
 }
@@ -690,7 +768,9 @@ onBeforeUnmount(() => {
     height: 16px;
     border-radius: var(--border-radius-50);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 2px var(--white), 0 1px 4px var(--black-solid-mutted-5);
+    box-shadow:
+        inset 0 0 0 2px var(--white),
+        0 1px 4px var(--black-solid-mutted-5);
     transform: translate(-8px, -50%);
     pointer-events: none;
     transition: none;

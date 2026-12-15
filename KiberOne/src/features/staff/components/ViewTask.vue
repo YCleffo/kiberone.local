@@ -29,11 +29,10 @@ const translateTaskType = (type) => {
 const openChangeTaskModal = () => {
     const task = currentTask.value
     if (task) {
-        modalStore.openModal(
-            translateTaskType(task.title) + ' | Редактирование',
-            TaskForm,
-            { mode: 'edit', task }
-        )
+        modalStore.openModal(translateTaskType(task.title) + ' | Редактирование', TaskForm, {
+            mode: 'edit',
+            task
+        })
     }
 }
 
@@ -62,7 +61,9 @@ const formatTime = (time) => {
     <div class="view__modal f fdc g24 fjcs">
         <div class="view__task__item f falis w-100 g12">
             <p>Дата и время</p>
-            <span class="w-100 f fjcc">{{ formatDate(currentTask?.date) }} | {{ formatTime(currentTask?.time) }}</span>
+            <span class="w-100 f fjcc"
+                >{{ formatDate(currentTask?.date) }} | {{ formatTime(currentTask?.time) }}</span
+            >
         </div>
         <div class="view__task__item f falis w-100 g12">
             <p>Описание</p>

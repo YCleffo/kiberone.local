@@ -51,7 +51,9 @@ const errorModalStore = useErrorModalStore()
 
 // Cascading selectors if lesson_id is not passed directly
 const selectedGroupId = ref(props.group_id || modalStore.params?.group_id || null)
-const selectedGroupModuleId = ref(props.group_module_id || modalStore.params?.group_module_id || null)
+const selectedGroupModuleId = ref(
+    props.group_module_id || modalStore.params?.group_module_id || null
+)
 const selectedLessonId = ref(props.lesson_id || modalStore.params?.lesson_id || null)
 
 const newHw = ref({
@@ -89,7 +91,8 @@ const handleCustomBeforeClose = () => {
         if (attachments.value.length > 0) {
             confirmAction({
                 title: 'Прикрепленные файлы',
-                message: 'У вас есть прикрепленные файлы. Вы уверены, что хотите закрыть режим загрузки?',
+                message:
+                    'У вас есть прикрепленные файлы. Вы уверены, что хотите закрыть режим загрузки?',
                 variant: 'warning',
                 confirmText: 'Закрыть',
                 action: () => {
@@ -317,7 +320,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <form @submit.prevent="submitHomework" class="f fdc g24 form__container scroll__y form">
+    <form @submit.prevent="submitHomework" class="f fdc g24 form__container scrollbar form">
         <template v-if="!isFilesView">
             <div class="f fdc g12 falis w-100">
                 <span>Дедлайн</span>
@@ -363,7 +366,8 @@ onBeforeUnmount(() => {
                     v-if="selectedGroupModuleId && optionsLessons.length === 0"
                     class="p-12 br-8 bg-subtle text-muted f-s-13"
                 >
-                    В выбранном модуле ещё нет занятий. Создайте занятие во вкладке «Модули» или через посещаемость.
+                    В выбранном модуле ещё нет занятий. Создайте занятие во вкладке «Модули» или
+                    через посещаемость.
                 </div>
             </template>
 
@@ -390,8 +394,15 @@ onBeforeUnmount(() => {
             />
 
             <div class="f fdc g12 falis w-100">
-                <AppButton variant="primary" class="h-55 w-100 f faic fjcc" @click="isFilesView = true">
-                    <span v-if="attachments.length > 0" class="text-white font-weight-700 text-ellipsis px-12">
+                <AppButton
+                    variant="primary"
+                    class="h-55 w-100 f faic fjcc"
+                    @click="isFilesView = true"
+                >
+                    <span
+                        v-if="attachments.length > 0"
+                        class="text-white font-weight-700 text-ellipsis px-12"
+                    >
                         Файл: {{ attachments[0].name }}
                     </span>
                     <span v-else class="text-white font-weight-600"> Прикрепить файл </span>
@@ -406,6 +417,7 @@ onBeforeUnmount(() => {
 
             <AppFormActions
                 :loading="isUploading"
+                :sticky="false"
                 :submit-text="isUploading ? 'Отправка...' : 'Сохранить'"
             />
         </template>
@@ -426,7 +438,11 @@ onBeforeUnmount(() => {
                 />
             </div>
 
-            <AttachedFilesList :attachments="attachments" @remove="removeAttachment" @edit-image="openCropper" />
+            <AttachedFilesList
+                :attachments="attachments"
+                @remove="removeAttachment"
+                @edit-image="openCropper"
+            />
 
             <teleport to="body">
                 <CropImageModal

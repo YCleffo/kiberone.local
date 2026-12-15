@@ -10,9 +10,9 @@ import {
 
 describe('bulkHelpers', () => {
     it('parses filename from content-disposition header', () => {
-        expect(
-            parseFilenameFromContentDisposition('attachment; filename="students.csv"')
-        ).toBe('students.csv')
+        expect(parseFilenameFromContentDisposition('attachment; filename="students.csv"')).toBe(
+            'students.csv'
+        )
         expect(
             parseFilenameFromContentDisposition(
                 "attachment; filename*=UTF-8''%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%BA%D0%B8.csv"
@@ -20,7 +20,9 @@ describe('bulkHelpers', () => {
         ).toBe('ученики.csv')
         expect(parseFilenameFromContentDisposition('', 'fallback.csv')).toBe('fallback.csv')
         expect(
-            parseFilenameFromContentDisposition('attachment; filename="students-20261214-120000.xlsx"')
+            parseFilenameFromContentDisposition(
+                'attachment; filename="students-20261214-120000.xlsx"'
+            )
         ).toBe('students-20261214-120000.xlsx')
     })
 

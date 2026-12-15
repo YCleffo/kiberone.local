@@ -1,13 +1,15 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { unwrapApiData, isSuccessfulResponse, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import {
+    unwrapApiData,
+    isSuccessfulResponse,
+    getApiErrorMessage
+} from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { encryptText, decryptText } from '@/features/chat/lib/crypto.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore'
 import { useChatConnectivityStore } from './connectivityStore'
 import { useChatParticipantsStore } from './participantsStore'
 
@@ -177,8 +179,8 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             typeof serverText === 'string'
                 ? serverText
                 : encryptedText
-                    ? decryptText(encryptedText)
-                    : ''
+                  ? decryptText(encryptedText)
+                  : ''
         return parseDecryptedMessageText(decryptedText || '')
     }
 
@@ -281,14 +283,12 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             const rawChats = Array.isArray(payload)
                 ? payload
                 : Array.isArray(payload?.chats)
-                    ? payload.chats
-                    : null
+                  ? payload.chats
+                  : null
             if (!rawChats) return false
             const meIdFromResponse = Array.isArray(payload) ? payload[0]?.me_id : payload?.me_id
             if (meIdFromResponse) {
-                connectivityStore.applyChatIdentityUserId(meIdFromResponse, {
-                    reconnectIfConnected: true
-                })
+                connectivityStore.applyChatIdentityUserId(meIdFromResponse)
             }
             chats.value = rawChats.map((chat) => {
                 if (
@@ -301,7 +301,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                 }
                 return { ...chat, unread_count: Number(chat.unread_count || 0) }
             })
-            connectivityStore.subscribeToKnownChats()
             return true
         } catch (error) {
             if (!background && !signal?.aborted && version === chatListVersion) {
@@ -336,7 +335,8 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                 void participantsStore.fetchCompanionLastVisit(companionId)
             } else if (!chat.is_draft) {
                 void participantsStore.fetchChatParticipants(targetChatId).then((id) => {
-                    if (version !== selectionVersion || currentChat.value?.id !== targetChatId) return
+                    if (version !== selectionVersion || currentChat.value?.id !== targetChatId)
+                        return
                     participantsStore.companionId = id
                     return participantsStore.fetchCompanionLastVisit(id)
                 })
@@ -345,16 +345,17 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         if (chat.is_draft) return
 
         try {
-            const connectivityStore = useChatConnectivityStore()
             const initialMessages = await fetchMessagesFromServer(0, PAGE_SIZE)
-            if (version !== selectionVersion || currentChat.value?.id !== targetChatId || !initialMessages) {
+            if (
+                version !== selectionVersion ||
+                currentChat.value?.id !== targetChatId ||
+                !initialMessages
+            ) {
                 return
             }
             mergeMessages(initialMessages)
             hasMoreMessages.value = initialMessages.length === PAGE_SIZE
             afterMessageId = initialMessages.at(-1)?.id ?? 0
-
-            connectivityStore.joinChatRoom(chat.id)
         } finally {
             if (version === selectionVersion && currentChat.value?.id === targetChatId) {
                 isLoadingMessages.value = false
@@ -386,15 +387,24 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         const version = selectionVersion
         const cursor = polledChatId === chat.id ? afterMessageId : null
         let isSnapshot = cursor === null || refreshRecent
-        const knownIds = isSnapshot ? new Set(messages.value.map((message) => Number(message.id))) : null
+        const knownIds = isSnapshot
+            ? new Set(messages.value.map((message) => Number(message.id)))
+            : null
         const getMessages = async (snapshot) => {
-            const response = await api.get(snapshot ? apiConfig.getMessages : apiConfig.getMessagesAfter, {
-                params: { chat_id: chat.id, limit: PAGE_SIZE, ...(snapshot ? {} : { after_id: cursor }) },
-                signal,
-                timeout: 10000,
-                skipUnauthorizedLogout: true,
-                suppressErrorModal: true
-            })
+            const response = await api.get(
+                snapshot ? apiConfig.getMessages : apiConfig.getMessagesAfter,
+                {
+                    params: {
+                        chat_id: chat.id,
+                        limit: PAGE_SIZE,
+                        ...(snapshot ? {} : { after_id: cursor })
+                    },
+                    signal,
+                    timeout: 10000,
+                    skipUnauthorizedLogout: true,
+                    suppressErrorModal: true
+                }
+            )
             const messages = unwrapMessageList(response.data, null)
             if (messages === null) throw new Error('Некорректный ответ при обновлении чата')
             return messages
@@ -402,7 +412,9 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         try {
             let incoming = await getMessages(isSnapshot)
             if (
-                isSnapshot && cursor !== null && incoming.length === PAGE_SIZE &&
+                isSnapshot &&
+                cursor !== null &&
+                incoming.length === PAGE_SIZE &&
                 Number(incoming[0].id) > Number(cursor)
             ) {
                 // A full recent page can start after our cursor when catching up from a long pause.
@@ -410,7 +422,11 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                 if (signal.aborted || version !== selectionVersion) return false
                 incoming = await getMessages(false)
             }
-            if (signal.aborted || version !== selectionVersion || currentChat.value?.id !== chat.id) {
+            if (
+                signal.aborted ||
+                version !== selectionVersion ||
+                currentChat.value?.id !== chat.id
+            ) {
                 return false
             }
             polledChatId = chat.id
@@ -420,7 +436,12 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                 const firstId = incoming.length === PAGE_SIZE ? Number(incoming[0].id) : 1
                 messages.value = messages.value.filter((message) => {
                     const id = Number(message.id)
-                    return id < firstId || !knownIds.has(id) || receivedIds.has(id) || !Number.isFinite(id)
+                    return (
+                        id < firstId ||
+                        !knownIds.has(id) ||
+                        receivedIds.has(id) ||
+                        !Number.isFinite(id)
+                    )
                 })
                 messagesLoaded.value = messages.value.length
                 if (incoming.length < PAGE_SIZE) hasMoreMessages.value = false
@@ -435,11 +456,15 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             }
             return !isSnapshot && incoming.length === PAGE_SIZE
         } catch (error) {
-            if (signal.aborted || version !== selectionVersion || currentChat.value?.id !== chat.id) {
+            if (
+                signal.aborted ||
+                version !== selectionVersion ||
+                currentChat.value?.id !== chat.id
+            ) {
                 return false
             }
             if (error.response?.status === 403 || error.response?.status === 404) {
-                handleIncomingChatDeleted(chat.id)
+                handleChatDeleted(chat.id)
                 return false
             }
             throw error
@@ -606,10 +631,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         if (!encrypted) return null
 
         try {
-            if (chatId) {
-                connectivityStore.joinChatRoom(chatId)
-            }
-
             const response = await api.post(apiConfig.sendMessage, {
                 chat_id: chatId,
                 sender_id: connectivityStore.getChatIdentityUserId(),
@@ -807,18 +828,27 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         if (!messageIds.length) return []
         const version = selectionVersion
         try {
-            const response = await api.post(apiConfig.markAsRead,
+            const response = await api.post(
+                apiConfig.markAsRead,
                 { chat_id: chatId, message_ids: messageIds },
                 { suppressErrorModal: true, skipUnauthorizedLogout: true, timeout: 10000 }
             )
-            if (!isSuccessfulResponse(response) || version !== selectionVersion || currentChat.value?.id !== chatId) {
+            if (
+                !isSuccessfulResponse(response) ||
+                version !== selectionVersion ||
+                currentChat.value?.id !== chatId
+            ) {
                 return []
             }
             const confirmed = unwrapApiData(response)?.message_ids ?? []
             const ids = new Set(confirmed.map(Number))
             let markedCount = 0
             for (const message of messages.value) {
-                if (ids.has(Number(message.id)) && message.direction === 'from' && !message.read_by_me) {
+                if (
+                    ids.has(Number(message.id)) &&
+                    message.direction === 'from' &&
+                    !message.read_by_me
+                ) {
                     message.read_by_me = true
                     markedCount += 1
                 }
@@ -930,9 +960,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             }
             delete currentChat.value.is_draft
         }
-
-        const connectivityStore = useChatConnectivityStore()
-        connectivityStore.joinChatRoom(realChatId)
 
         return realChatId
     }
@@ -1068,233 +1095,12 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         }
     }
 
-    // Realtime handlers from socket events
-    const tryShowNativeNotification = ({ title, body, chatId, silent = false }) => {
-        if (typeof window === 'undefined' || typeof Notification === 'undefined') return
-        if (Notification.permission !== 'granted') return
-
-        const notification = new Notification(title, {
-            body,
-            icon: '/favicon.svg',
-            badge: '/favicon.svg',
-            tag: `chat-${chatId || 'message'}`,
-            silent: Boolean(silent),
-            requireInteraction: true
-        })
-
-        notification.onclick = () => {
-            try {
-                window.focus()
-            } catch (e) {
-                void e
-            }
-        }
-    }
-
-    const acknowledgeIncomingDelivery = () => {}
-
-    const handleIncomingNewMessage = (msg) => {
-        const connectivityStore = useChatConnectivityStore()
-        const senderId = msg.user_id || msg.sender_id
-        const isMe = senderId === connectivityStore.getChatIdentityUserId()
-        const normalizedMessage = normalizeMessage(msg)
-        const previewText = normalizedMessage.text
-        acknowledgeIncomingDelivery(msg, senderId, isMe)
-
-        lastMessages.value[msg.chat_id] = normalizedMessage
-
-        const chatInList = chats.value.find((c) => c.id === msg.chat_id)
-        if (chatInList) {
-            chatInList.last_message = normalizedMessage
-            sortChats()
-        }
-
-        if (msg.chat_id === currentChat.value?.id) {
-            const newMessage = { ...normalizedMessage, _pending: false }
-            let existingIndex = messages.value.findIndex(
-                (item) => String(item.id) === String(msg.id)
-            )
-
-            if (existingIndex === -1 && isMe) {
-                existingIndex = messages.value.findIndex(
-                    (item) =>
-                        (item._pending || item._failed || String(item.id).startsWith('temp_')) &&
-                        String(item.text).trim() === String(normalizedMessage.text).trim()
-                )
-            }
-
-            if (existingIndex !== -1) {
-                messages.value[existingIndex] = {
-                    ...messages.value[existingIndex],
-                    ...newMessage
-                }
-            } else {
-                messages.value.push(newMessage)
-            }
-
-            if (messages.value.length > MAX_MESSAGES) {
-                messages.value = messages.value.slice(-MAX_MESSAGES)
-            }
-        } else {
-            if (!isMe) {
-                if (chatInList) {
-                    chatInList.unread_count = (chatInList.unread_count || 0) + 1
-                }
-
-                try {
-                    const chatNotificationSettings = useChatNotificationSettingsStore()
-                    if (!chatNotificationSettings.shouldShowNotification(msg.chat_id)) return
-
-                    const toastStore = useToastStore()
-                    const modalStore = useModalStore()
-                    const chatName = chatInList?.name || 'Новое сообщение'
-                    const preview =
-                        previewText.length > 60 ? previewText.slice(0, 60) + '...' : previewText
-                    const shouldPlaySound =
-                        chatNotificationSettings.shouldPlaySound(msg.chat_id) &&
-                        modalStore.isNotificationSoundEnabled === true
-
-                    toastStore.addToast({
-                        groupKey: `chat:${msg.chat_id}`,
-                        message: `${chatName}: ${preview || 'Вложение'}`,
-                        formatMessage: (count) => {
-                            const extra = Math.max(0, count - 1)
-                            const suffix = extra > 0 ? ` (+${extra})` : ''
-                            return `${chatName}: ${preview || 'Вложение'}${suffix}`
-                        },
-                        duration: 2500
-                    })
-
-                    if (shouldPlaySound) {
-                        modalStore.playNotificationSound()
-                    }
-
-                    tryShowNativeNotification({
-                        title: chatName,
-                        body: preview || 'Вложение',
-                        chatId: msg.chat_id,
-                        silent: true
-                    })
-                } catch (e) {
-                    void e
-                }
-            }
-        }
-    }
-
-    const handleIncomingLastMessageUpdated = (msg) => {
-        if (!msg || !msg.chat_id) {
-            if (msg?.chat_id) {
-                lastMessages.value[msg.chat_id] = null
-            }
-            return
-        }
-        const updatedMessage = normalizeMessage(msg)
-        lastMessages.value[msg.chat_id] = updatedMessage
-    }
-
-    const handleIncomingMessagesRead = (chat_id, message_ids) => {
-        if (String(chat_id) === String(currentChat.value?.id)) {
-            message_ids.forEach((id) => {
-                const msg = messages.value.find((m) => String(m.id) === String(id))
-                if (msg) {
-                    msg.read = true
-                    msg.delivered = true
-                }
-            })
-        }
-        const chatId = String(chat_id)
-        const currentLast = lastMessages.value[chatId]
-        if (currentLast && message_ids.some((id) => String(id) === String(currentLast.id))) {
-            lastMessages.value[chatId] = {
-                ...currentLast,
-                read: true,
-                delivered: true
-            }
-        }
-    }
-
-    const handleIncomingMessagesDelivered = (chat_id, message_ids) => {
-        if (!Array.isArray(message_ids) || !message_ids.length) return
-
-        if (String(chat_id) === String(currentChat.value?.id)) {
-            message_ids.forEach((id) => {
-                const msg = messages.value.find((m) => String(m.id) === String(id))
-                if (msg && msg.direction === 'to' && !msg.read) {
-                    msg.delivered = true
-                }
-            })
-        }
-
-        const chatId = String(chat_id)
-        const currentLast = lastMessages.value[chatId]
-        const includesLast =
-            currentLast && message_ids.some((id) => String(id) === String(currentLast.id))
-        if (includesLast && !currentLast.read) {
-            lastMessages.value[chatId] = {
-                ...currentLast,
-                delivered: true
-            }
-        }
-    }
-
-    const handleIncomingMessagesDeleted = (deletedIds) => {
-        const chatId = currentChat.value?.id
-        if (!chatId) return
-        messages.value = messages.value.filter((msg) => !deletedIds.includes(msg.id))
-
-        const currentLast = lastMessages.value[chatId]
-        if (currentLast && deletedIds.includes(currentLast.id)) {
-            const msgs = messages.value.filter((m) => String(m.chat_id) === String(chatId))
-            if (msgs.length) {
-                const lastMsg = msgs.reduce((a, b) =>
-                    new Date(a.created_at) > new Date(b.created_at) ? a : b
-                )
-                const normalizedLastMessage = normalizeMessage(lastMsg)
-                lastMessages.value[chatId] = {
-                    ...normalizedLastMessage,
-                    date: lastMsg.created_at
-                        ? lastMsg.created_at.replace(' ', 'T')
-                        : new Date().toISOString()
-                }
-            } else {
-                delete lastMessages.value[chatId]
-            }
-        }
-    }
-
-    const handleIncomingChatHistoryCleared = (chat_id, message_ids = []) => {
+    const handleChatDeleted = (chat_id) => {
         const chatId = String(chat_id || '')
         if (!chatId) return
-
-        if (String(currentChat.value?.id) === chatId) {
-            messages.value = []
-            messagesLoaded.value = 0
-            hasMoreMessages.value = false
-            hasMoreNewMessages.value = true
-        } else if (Array.isArray(message_ids) && message_ids.length) {
-            messages.value = messages.value.filter((msg) => !message_ids.includes(msg.id))
-        }
-
-        const chat = chats.value.find((item) => String(item.id) === chatId)
-        if (chat) {
-            chat.last_message = null
-            chat.unread_count = 0
-        }
-        delete lastMessages.value[chatId]
-    }
-
-    const handleIncomingChatDeleted = (chat_id, for_user_id) => {
-        const connectivityStore = useChatConnectivityStore()
-        const chatId = String(chat_id || '')
-        if (!chatId) return
-
-        const myId = connectivityStore.getChatIdentityUserId()
-        if (for_user_id && myId && Number(for_user_id) !== Number(myId)) return
 
         chats.value = chats.value.filter((chat) => String(chat.id) !== chatId)
         delete lastMessages.value[chatId]
-        connectivityStore.joinedRooms.delete(chatId)
 
         if (String(currentChat.value?.id) === chatId) {
             resetChat()
@@ -1355,13 +1161,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         setDynamicRangeSelection,
         retrySendMessage,
         removeFailedMessage,
-        decryptMessageContent,
-        handleIncomingNewMessage,
-        handleIncomingLastMessageUpdated,
-        handleIncomingMessagesRead,
-        handleIncomingMessagesDelivered,
-        handleIncomingMessagesDeleted,
-        handleIncomingChatHistoryCleared,
-        handleIncomingChatDeleted
+        decryptMessageContent
     }
 })

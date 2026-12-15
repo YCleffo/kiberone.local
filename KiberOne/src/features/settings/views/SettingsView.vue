@@ -77,10 +77,43 @@ const activeMobileSubPage = computed({
 })
 const isTransitioning = ref(false)
 
+const canGoBackInSettings = () => {
+    if (typeof window === 'undefined') return false
+    const back = window.history.state?.back
+    return typeof back === 'string' && back.startsWith('/settings')
+}
+
+const closeQueryKey = (key, alsoSub = false) => {
+    if (route.query[key] && canGoBackInSettings()) {
+        router.back()
+        return
+    }
+    const query = { ...route.query }
+    delete query[key]
+    if (alsoSub) delete query.sub
+    router.replace({ name: 'settings', query })
+}
+
 const navigateCategory = (page) => {
     if (isTransitioning.value) return
+    if (page === activeCategoryPage.value) return
     isTransitioning.value = true
-    activeCategoryPage.value = page
+    if (!page) {
+        closeQueryKey('tab', true)
+    } else {
+        const query = { ...route.query, tab: page }
+        delete query.sub
+        router.push({ name: 'settings', query })
+    }
+    setTimeout(() => {
+        isTransitioning.value = false
+    }, 350)
+}
+
+const closeSubPage = () => {
+    if (isTransitioning.value) return
+    isTransitioning.value = true
+    closeQueryKey('sub')
     setTimeout(() => {
         isTransitioning.value = false
     }, 350)
@@ -88,8 +121,13 @@ const navigateCategory = (page) => {
 
 const navigateSubPage = (page) => {
     if (isTransitioning.value) return
+    if (!page) {
+        closeSubPage()
+        return
+    }
+    if (page === activeMobileSubPage.value) return
     isTransitioning.value = true
-    activeMobileSubPage.value = page
+    router.push({ name: 'settings', query: { ...route.query, sub: page } })
     setTimeout(() => {
         isTransitioning.value = false
     }, 350)
@@ -99,7 +137,7 @@ const chooseTheme = (themeName) => {
     if (isTransitioning.value) return
     isTransitioning.value = true
     changeTheme(themeName)
-    activeMobileSubPage.value = null
+    closeQueryKey('sub')
     setTimeout(() => {
         isTransitioning.value = false
     }, 350)
@@ -109,7 +147,7 @@ const chooseTransitionSpeed = (speed) => {
     if (isTransitioning.value) return
     isTransitioning.value = true
     setTransitionSpeed(speed)
-    activeMobileSubPage.value = null
+    closeQueryKey('sub')
     setTimeout(() => {
         isTransitioning.value = false
     }, 350)
@@ -119,7 +157,7 @@ const chooseNotificationDuration = (duration) => {
     if (isTransitioning.value) return
     isTransitioning.value = true
     modalStore.setNotificationDuration(duration)
-    activeMobileSubPage.value = null
+    closeQueryKey('sub')
     setTimeout(() => {
         isTransitioning.value = false
     }, 350)
@@ -603,16 +641,24 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="main-settings-container h-100 f fdc g24"
-        :class="[{ height__on__time: isHeadersControls }, { full__screen: isFullscreen }]">
-        <div class="settings-content-wrapper relative f-g-1 scroll">
-            <div class="settings-split-view" :class="{ 'has-active-category': Boolean(activeCategoryPage) }">
-
+    <div
+        class="main-settings-container h-100 f fdc g24"
+        :class="[{ height__on__time: isHeadersControls }, { full__screen: isFullscreen }]"
+    >
+        <div class="settings-content-wrapper relative f-g-1 scrollbar">
+            <div
+                class="settings-split-view"
+                :class="{ 'has-active-category': Boolean(activeCategoryPage) }"
+            >
                 <aside class="settings-master">
-                    <div class="settings-master-scroll scroll">
-                        <AppTabs :model-value="activeCategoryPage" :items="categories" class="mobile-settings-menu"
+                    <div class="settings-master-scroll scrollbar">
+                        <AppTabs
+                            :model-value="activeCategoryPage"
+                            :items="categories"
+                            class="mobile-settings-menu"
                             item-class="mobile-menu-item f faic fjcsb pointer u__s"
-                            @update:model-value="navigateCategory">
+                            @update:model-value="navigateCategory"
+                        >
                             <template #item="{ item }">
                                 <div class="item-left f faic g12">
                                     <AppIcon :name="item.icon" />
@@ -624,11 +670,13 @@ onMounted(async () => {
                     </div>
                 </aside>
 
-
                 <main class="settings-detail">
                     <div class="overlay-header settings-detail-header f faic">
-                        <AppButton v-if="!isDesktop" class="btn-back f faic g4 pointer u__s"
-                            @click="navigateCategory(null)">
+                        <AppButton
+                            v-if="!isDesktop"
+                            class="btn-back f faic g4 pointer u__s"
+                            @click="navigateCategory(null)"
+                        >
                             <AppIcon name="arrow-down" class="chevron-right rotated-left" />
                             <span>Назад</span>
                         </AppButton>
@@ -637,158 +685,268 @@ onMounted(async () => {
 
                     <div class="settings-detail-body">
                         <Transition name="fade-tab" mode="out-in">
-                            <div :key="activeCategoryPage || 'empty'" class="settings-tab-content scroll">
-
+                            <div
+                                :key="activeCategoryPage || 'empty'"
+                                class="settings-tab-content scrollbar"
+                            >
                                 <div v-if="activeCategoryPage === 'basic'">
-                                    <div class="overlay-section-title u__s">Внешний вид и поведение</div>
+                                    <div class="overlay-section-title u__s">
+                                        Внешний вид и поведение
+                                    </div>
                                     <div class="overlay-list no-box-shadow">
-                                        <SettingsRow v-for="(setting, idx) in basicSettings" :key="idx"
-                                            :type="setting.type" :label="setting.label"
-                                            :description="setting.description" :checked="setting.checked"
-                                            :value="setting.value" :min="setting.min" :max="setting.max"
-                                            :button-text="setting.buttonText" :icon="setting.icon"
-                                            @update:checked="setting.action" @update:value="setting.updateValue"
-                                            @action="setting.action" />
+                                        <SettingsRow
+                                            v-for="(setting, idx) in basicSettings"
+                                            :key="idx"
+                                            :type="setting.type"
+                                            :label="setting.label"
+                                            :description="setting.description"
+                                            :checked="setting.checked"
+                                            :value="setting.value"
+                                            :min="setting.min"
+                                            :max="setting.max"
+                                            :button-text="setting.buttonText"
+                                            :icon="setting.icon"
+                                            @update:checked="setting.action"
+                                            @update:value="setting.updateValue"
+                                            @action="setting.action"
+                                        />
                                     </div>
                                 </div>
-
 
                                 <div v-else-if="!isStudent && activeCategoryPage === 'typing'">
                                     <div class="overlay-section-title u__s">Параметры теста</div>
                                     <div class="overlay-list no-box-shadow">
-                                        <SettingsRow v-for="setting in typingSettings" :key="setting.key" type="switch"
+                                        <SettingsRow
+                                            v-for="setting in typingSettings"
+                                            :key="setting.key"
+                                            type="switch"
                                             :label="setting.label"
-                                            :description="setting.checked ? setting.descActive : setting.descInactive"
-                                            :checked="setting.checked" @update:checked="setting.action" />
+                                            :description="
+                                                setting.checked
+                                                    ? setting.descActive
+                                                    : setting.descInactive
+                                            "
+                                            :checked="setting.checked"
+                                            @update:checked="setting.action"
+                                        />
                                     </div>
                                 </div>
-
 
                                 <div v-else-if="activeCategoryPage === 'bg'">
                                     <div class="overlay-section-title u__s">Интерактивный фон</div>
                                     <div class="overlay-list no-box-shadow">
-                                        <SettingsRow type="switch" label="Анимированный видеофон" :description="isBackVideo
-                                            ? 'Отключить живой фон на страницах (Включен)'
-                                            : 'Включить живой фон на страницах (Отключен)'
-                                            " :checked="isBackVideo" @update:checked="toggleBackVideo" />
+                                        <SettingsRow
+                                            type="switch"
+                                            label="Анимированный видеофон"
+                                            :description="
+                                                isBackVideo
+                                                    ? 'Отключить живой фон на страницах (Включен)'
+                                                    : 'Включить живой фон на страницах (Отключен)'
+                                            "
+                                            :checked="isBackVideo"
+                                            @update:checked="toggleBackVideo"
+                                        />
 
-                                        <SettingsRow v-for="slider in bgSliders" :key="slider.key" type="slider"
-                                            :label="slider.label" :value="slider.value" :min="slider.min"
-                                            :max="slider.max" :step="slider.step" :value-label="slider.valueLabel"
-                                            :resettable="slider.isChanged" @reset="slider.reset"
+                                        <SettingsRow
+                                            v-for="slider in bgSliders"
+                                            :key="slider.key"
+                                            type="slider"
+                                            :label="slider.label"
+                                            :value="slider.value"
+                                            :min="slider.min"
+                                            :max="slider.max"
+                                            :step="slider.step"
+                                            :value-label="slider.valueLabel"
+                                            :resettable="slider.isChanged"
+                                            @reset="slider.reset"
                                             @update:value="slider.update"
-                                            :progress-style="{ '--progress': slider.progress }" />
+                                            :progress-style="{ '--progress': slider.progress }"
+                                        />
 
                                         <div class="settings-radio-row f fdc g6">
-                                            <BubbleTabs :model-value="modalStore.bgWaveColorType" :options="[
-                                                {
-                                                    value: 'theme',
-                                                    label: 'Цвет темы сайта'
-                                                },
-                                                { value: 'custom', label: 'Свой цвет волн' }
-                                            ]" @update:model-value="
-                                                (val) => {
-                                                    modalStore.bgWaveColorType = val
-                                                    modalStore.syncWithDatabase()
-                                                }
-                                            " />
+                                            <BubbleTabs
+                                                :model-value="modalStore.bgWaveColorType"
+                                                :options="[
+                                                    {
+                                                        value: 'theme',
+                                                        label: 'Цвет темы сайта'
+                                                    },
+                                                    { value: 'custom', label: 'Свой цвет волн' }
+                                                ]"
+                                                @update:model-value="
+                                                    (val) => {
+                                                        modalStore.bgWaveColorType = val
+                                                        modalStore.syncWithDatabase()
+                                                    }
+                                                "
+                                            />
                                         </div>
 
-                                        <SettingsRow v-if="modalStore.bgWaveColorType === 'custom'" type="color"
-                                            label="Выбор цвета волн" :value="modalStore.bgWaveCustomColor" :resettable="modalStore.bgWaveCustomColor?.toLowerCase() !== '#2260ff'
-                                                " @reset="
-                                                    modalStore.bgWaveCustomColor = '#2260ff';
+                                        <SettingsRow
+                                            v-if="modalStore.bgWaveColorType === 'custom'"
+                                            type="color"
+                                            label="Выбор цвета волн"
+                                            :value="modalStore.bgWaveCustomColor"
+                                            :resettable="
+                                                modalStore.bgWaveCustomColor?.toLowerCase() !==
+                                                '#2260ff'
+                                            "
+                                            @reset="
+                                                modalStore.bgWaveCustomColor = '#2260ff'
                                                 modalStore.syncWithDatabase()
-                                                    " @action="openCustomColorPicker" />
+                                            "
+                                            @action="openCustomColorPicker"
+                                        />
 
-                                        <SettingsRow type="color" label="Смена оттенка"
-                                            :value="modalStore.bgWaveColorCycle" :resettable="modalStore.bgWaveColorCycle?.toLowerCase() !== '#ffffff'
-                                                " @reset="
-                                                    modalStore.bgWaveColorCycle = '#ffffff';
+                                        <SettingsRow
+                                            type="color"
+                                            label="Смена оттенка"
+                                            :value="modalStore.bgWaveColorCycle"
+                                            :resettable="
+                                                modalStore.bgWaveColorCycle?.toLowerCase() !==
+                                                '#ffffff'
+                                            "
+                                            @reset="
+                                                modalStore.bgWaveColorCycle = '#ffffff'
                                                 modalStore.syncWithDatabase()
-                                                    " @action="openColorCyclePicker" />
+                                            "
+                                            @action="openColorCyclePicker"
+                                        />
 
-                                        <SettingsRow type="switch" label="Круг преломления курсора" :description="modalStore.bgRefractionEnabled
-                                            ? 'Отключить мягкое преломление вокруг курсора'
-                                            : 'Включить мягкое преломление вокруг курсора'
-                                            " :checked="modalStore.bgRefractionEnabled"
-                                            @update:checked="modalStore.toggleSetting('bgRefractionEnabled')" />
+                                        <SettingsRow
+                                            type="switch"
+                                            label="Круг преломления курсора"
+                                            :description="
+                                                modalStore.bgRefractionEnabled
+                                                    ? 'Отключить мягкое преломление вокруг курсора'
+                                                    : 'Включить мягкое преломление вокруг курсора'
+                                            "
+                                            :checked="modalStore.bgRefractionEnabled"
+                                            @update:checked="
+                                                modalStore.toggleSetting('bgRefractionEnabled')
+                                            "
+                                        />
 
                                         <div v-if="modalStore.bgRefractionEnabled">
-                                            <SettingsRow v-for="slider in refractionSliders" :key="slider.key"
-                                                type="slider" :label="slider.label" :value="slider.value"
-                                                :min="slider.min" :max="slider.max" :step="slider.step"
-                                                :value-label="slider.valueLabel" :resettable="slider.isChanged"
-                                                @reset="slider.reset" @update:value="slider.update"
-                                                :progress-style="{ '--progress': slider.progress }" />
+                                            <SettingsRow
+                                                v-for="slider in refractionSliders"
+                                                :key="slider.key"
+                                                type="slider"
+                                                :label="slider.label"
+                                                :value="slider.value"
+                                                :min="slider.min"
+                                                :max="slider.max"
+                                                :step="slider.step"
+                                                :value-label="slider.valueLabel"
+                                                :resettable="slider.isChanged"
+                                                @reset="slider.reset"
+                                                @update:value="slider.update"
+                                                :progress-style="{ '--progress': slider.progress }"
+                                            />
                                         </div>
 
-                                        <SettingsRow type="switch" label="Эффект тряски под басы"
+                                        <SettingsRow
+                                            type="switch"
+                                            label="Эффект тряски под басы"
                                             description="Деформировать и трясти фон в ритме низких частот"
                                             :checked="modalStore.bgVisBassShake"
-                                            @update:checked="modalStore.toggleSetting('bgVisBassShake')" />
+                                            @update:checked="
+                                                modalStore.toggleSetting('bgVisBassShake')
+                                            "
+                                        />
 
                                         <div v-if="modalStore.bgVisBassShake">
-                                            <SettingsRow type="slider" label="Интенсивность тряски"
-                                                :value="modalStore.bgVisBassIntensity" :min="2" :max="30" :step="1"
+                                            <SettingsRow
+                                                type="slider"
+                                                label="Интенсивность тряски"
+                                                :value="modalStore.bgVisBassIntensity"
+                                                :min="2"
+                                                :max="30"
+                                                :step="1"
                                                 :value-label="`${modalStore.bgVisBassIntensity}`"
-                                                :resettable="Number(modalStore.bgVisBassIntensity) !== 10" @reset="
-                                                    modalStore.bgVisBassIntensity = 10;
-                                                modalStore.syncWithDatabase()
-                                                    " @update:value="
-                                                        (val) => {
-                                                            modalStore.bgVisBassIntensity = val
-                                                            modalStore.syncWithDatabase()
-                                                        }
-                                                    " :progress-style="{
-                                                        '--progress': `${((modalStore.bgVisBassIntensity - 2) / (30 - 2)) * 100}%`
-                                                    }" />
+                                                :resettable="
+                                                    Number(modalStore.bgVisBassIntensity) !== 10
+                                                "
+                                                @reset="
+                                                    modalStore.bgVisBassIntensity = 10
+                                                    modalStore.syncWithDatabase()
+                                                "
+                                                @update:value="
+                                                    (val) => {
+                                                        modalStore.bgVisBassIntensity = val
+                                                        modalStore.syncWithDatabase()
+                                                    }
+                                                "
+                                                :progress-style="{
+                                                    '--progress': `${((modalStore.bgVisBassIntensity - 2) / (30 - 2)) * 100}%`
+                                                }"
+                                            />
                                         </div>
 
-                                        <SettingsRow v-for="(setting, idx) in bgButtons" :key="`bg-btn-${idx}`"
-                                            :type="setting.type" :label="setting.label"
-                                            :description="setting.description" :button-text="setting.buttonText"
-                                            :icon="setting.icon" @action="setting.action" />
+                                        <SettingsRow
+                                            v-for="(setting, idx) in bgButtons"
+                                            :key="`bg-btn-${idx}`"
+                                            :type="setting.type"
+                                            :label="setting.label"
+                                            :description="setting.description"
+                                            :button-text="setting.buttonText"
+                                            :icon="setting.icon"
+                                            @action="setting.action"
+                                        />
                                     </div>
                                 </div>
 
-
-                                <div v-else-if="activeCategoryPage === 'privacy'" class="scroll">
-                                    <div class="overlay-section-title u__s">Общение и видимость</div>
+                                <div v-else-if="activeCategoryPage === 'privacy'" class="scrollbar">
+                                    <div class="overlay-section-title u__s">
+                                        Общение и видимость
+                                    </div>
                                     <PrivacySettingsPanel />
                                 </div>
 
-
                                 <div v-else-if="activeCategoryPage === 'notifications'">
-                                    <div class="overlay-section-title u__s">Звуки, вибрация и уведомления</div>
-                                    <NotificationSettingsPanel @pick-duration="navigateSubPage('notificationDuration')" />
+                                    <div class="overlay-section-title u__s">
+                                        Звуки, вибрация и уведомления
+                                    </div>
+                                    <NotificationSettingsPanel
+                                        @pick-duration="navigateSubPage('notificationDuration')"
+                                    />
                                 </div>
 
                                 <div v-else-if="!isStudent && activeCategoryPage === 'security'">
-                                    <div class="overlay-section-title u__s">Безопасность аккаунта</div>
+                                    <div class="overlay-section-title u__s">
+                                        Безопасность аккаунта
+                                    </div>
                                     <TwoFactorSettingsPanel />
                                 </div>
                             </div>
                         </Transition>
                     </div>
 
-
                     <Transition name="slide-in-overlay">
-                        <ThemePickerOverlay v-if="activeMobileSubPage === 'theme'"
-                            :current-theme="themeStore.currentTheme" @select="chooseTheme"
-                            @close="navigateSubPage(null)" />
+                        <ThemePickerOverlay
+                            v-if="activeMobileSubPage === 'theme'"
+                            :current-theme="themeStore.currentTheme"
+                            @select="chooseTheme"
+                            @close="navigateSubPage(null)"
+                        />
                     </Transition>
 
                     <Transition name="slide-in-overlay">
-                        <TransitionSpeedPickerOverlay v-if="activeMobileSubPage === 'animations'"
-                            :current-speed="transitionSpeed" @select="chooseTransitionSpeed"
-                            @close="navigateSubPage(null)" />
+                        <TransitionSpeedPickerOverlay
+                            v-if="activeMobileSubPage === 'animations'"
+                            :current-speed="transitionSpeed"
+                            @select="chooseTransitionSpeed"
+                            @close="navigateSubPage(null)"
+                        />
                     </Transition>
 
                     <Transition name="slide-in-overlay">
-                        <NotificationDurationPickerOverlay v-if="activeMobileSubPage === 'notificationDuration'"
-                            :current-duration="notificationDuration" @select="chooseNotificationDuration"
-                            @close="navigateSubPage(null)" />
+                        <NotificationDurationPickerOverlay
+                            v-if="activeMobileSubPage === 'notificationDuration'"
+                            :current-duration="notificationDuration"
+                            @select="chooseNotificationDuration"
+                            @close="navigateSubPage(null)"
+                        />
                     </Transition>
                 </main>
             </div>
@@ -797,10 +955,12 @@ onMounted(async () => {
 </template>
 <style scoped>
 .settings-radio-row {
-    padding: var(--padding-12) var(--padding-24) !important;
-    box-shadow: inset 0 -1px 0 var(--divider-color) !important;
+    padding: 10px 12px !important;
+    border-radius: 20px !important;
+    background-color: var(--surface-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
     flex-direction: column;
-    gap: var(--gap-6);
+    gap: 6px;
 }
 </style>
 <style>
@@ -839,24 +999,23 @@ onMounted(async () => {
     background-color: var(--surface-primary) !important;
     border-radius: var(--border-radius-24) !important;
     padding: 0 !important;
-    margin-bottom: 20px;
+    margin-bottom: 10px;
     overflow: hidden;
-
-    box-shadow: 0 0 0 2px var(--divider-color);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .card-header {
-    padding: var(--padding-24) var(--padding-24) var(--padding-6) var(--padding-24) !important;
+    padding: 12px 14px 4px !important;
     background-color: var(--surface-primary);
 }
 
 .card-header h2 {
-    font-size: 13px !important;
+    font-size: 11px !important;
     text-transform: uppercase !important;
-    letter-spacing: 0.8px !important;
-    opacity: 0.8 !important;
+    letter-spacing: 0.6px !important;
+    opacity: 1 !important;
     font-weight: 700 !important;
-    color: var(--text-primary) !important;
+    color: var(--blue__white) !important;
 }
 
 .horizontal__line {
@@ -864,36 +1023,42 @@ onMounted(async () => {
 }
 
 .settings-row {
-    padding: var(--padding-12) var(--padding-24) !important;
-    border-radius: 0 !important;
-    background-color: var(--transparent) !important;
-    transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
+    padding: 10px 14px !important;
+    border-radius: var(--border-radius-24) !important;
+    background-color: var(--surface-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
 .settings-row:hover {
     background-color: var(--main-color-mutted-1) !important;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4) !important;
 }
 
 .settings-info {
     max-width: 100% !important;
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--gap-6);
+    gap: 4px;
 }
 
 .settings-label {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--text-primary);
+    line-height: 1.25;
+    color: var(--blue__white);
 }
 
 .settings-description {
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.3;
-    margin-top: 2px;
-    color: var(--text-secondary);
-    opacity: 0.6;
+    margin-top: 0;
+    color: var(--blue__white-mutted-7);
+    opacity: 1;
 }
 
 .switch {
@@ -935,12 +1100,12 @@ onMounted(async () => {
     border-radius: var(--border-radius-50);
 }
 
-input:checked+.slider {
+input:checked + .slider {
     background-color: var(--main-color-site);
     box-shadow: 0 0 0 2px var(--main-color-site) inset;
 }
 
-input:checked+.slider:before {
+input:checked + .slider:before {
     transform: translateX(24px);
     background-color: var(--surface-raised);
 }
@@ -976,11 +1141,13 @@ input:checked+.slider:before {
     height: 8px;
     border-radius: var(--border-radius-10);
     outline: none;
-    background: linear-gradient(to right,
-            var(--main-color-site) 0%,
-            var(--main-color-site) var(--progress, 0%),
-            var(--main-color-mutted-2) var(--progress, 0%),
-            var(--main-color-mutted-2) 100%);
+    background: linear-gradient(
+        to right,
+        var(--main-color-site) 0%,
+        var(--main-color-site) var(--progress, 0%),
+        var(--main-color-mutted-2) var(--progress, 0%),
+        var(--main-color-mutted-2) 100%
+    );
     cursor: pointer;
     box-shadow: none;
 }
@@ -1040,7 +1207,7 @@ input:checked+.slider:before {
 
 .settings-split-view {
     display: flex;
-    gap: var(--gap-24);
+    gap: var(--gap-12);
     width: 100%;
     height: 100%;
     min-height: 0;
@@ -1048,7 +1215,7 @@ input:checked+.slider:before {
 }
 
 .settings-master {
-    width: 320px;
+    width: 300px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -1072,14 +1239,16 @@ input:checked+.slider:before {
     flex-direction: column;
     background-color: var(--surface-primary);
     border-radius: var(--border-radius-30);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     overflow: hidden;
     position: relative;
 }
 
 .settings-detail-header {
-    height: 60px;
-    padding: 0 var(--padding-24);
+    height: 48px;
+    padding: 0 var(--padding-16);
     background-color: var(--surface-primary);
+    box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -1099,10 +1268,10 @@ input:checked+.slider:before {
 .settings-tab-content {
     flex: 1;
     overflow-y: auto;
-    padding: var(--padding-24) var(--padding-12);
+    padding: 12px 10px 24px;
     display: flex;
     flex-direction: column;
-    gap: var(--gap-12);
+    gap: 10px;
 }
 
 @media (min-width: 769px) {
@@ -1114,35 +1283,41 @@ input:checked+.slider:before {
 .mobile-settings-menu {
     display: flex;
     flex-direction: column;
-    gap: var(--gap-6);
+    gap: 8px;
     width: 100%;
 }
 
 .mobile-menu-item {
     width: 100%;
-    min-height: 64px;
-    background-color: var(--surface-primary);
-    border-radius: var(--border-radius-30);
-    padding: var(--padding-24) var(--padding-24);
-    box-shadow: 0 0 0 2px var(--divider-color) inset;
+    min-height: 52px !important;
+    gap: 10px;
+    background-color: var(--surface-primary) !important;
+    border-radius: var(--border-radius-30) !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard),
         opacity var(--app-transition-speed) var(--motion-ease-standard),
         transform var(--app-transition-speed) var(--motion-ease-standard);
-    color: var(--text-primary);
-    font-size: 16px;
-    font-weight: 600;
+    color: var(--blue__white) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    justify-content: space-between !important;
 }
 
 .mobile-menu-item:hover {
     background-color: var(--main-color-mutted-1) !important;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4) !important;
 }
 
 .mobile-menu-item.active {
     background-color: var(--main-color-mutted-1) !important;
-    box-shadow: 0 0 0 2px var(--interactive-color) inset !important;
+    box-shadow: inset 0 0 0 2px var(--interactive-color) !important;
     color: var(--interactive-color) !important;
 }
 
@@ -1151,16 +1326,29 @@ input:checked+.slider:before {
     color: var(--interactive-color);
 }
 
+.mobile-menu-item .item-left {
+    gap: 10px !important;
+    min-width: 0;
+}
+
+.mobile-menu-item .item-left span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .mobile-menu-item .item-left svg,
-.mobile-menu-item>svg {
-    width: 24px;
-    height: 24px;
+.mobile-menu-item > svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
 }
 
 .mobile-only-picker-link {
     display: flex !important;
     background-color: var(--surface-primary);
-    padding: var(--padding-6) var(--padding-12);
+    padding: 3px 8px;
     border-radius: var(--border-radius-10);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -1175,17 +1363,18 @@ input:checked+.slider:before {
 }
 
 .mobile-only-picker-link .current-value {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--interactive-color);
+    color: var(--blue__white);
 }
 
 .chevron-right {
     transform: rotate(-90deg);
-    width: 24px;
-    height: 24px;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
     opacity: 0.7;
-    color: var(--interactive-color);
+    color: var(--blue__white);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
@@ -1202,6 +1391,7 @@ input:checked+.slider:before {
     display: flex;
     flex-direction: column;
     background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     z-index: 1000;
     border-radius: var(--border-radius-30);
     overflow: hidden;
@@ -1220,32 +1410,34 @@ input:checked+.slider:before {
     z-index: 20;
     border-radius: var(--border-radius-30);
     background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .mobile-settings-overlay .overlay-header {
     position: relative;
-    height: 60px;
-    padding: 0 var(--padding-24);
+    height: 48px;
+    padding: 0 12px;
     background-color: var(--surface-primary);
+    box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
 
 .btn-back {
     position: absolute;
-    left: 24px;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
     background: var(--transparent);
     outline: none;
-    color: var(--interactive-color);
-    font-size: 16px;
+    color: var(--blue__white);
+    font-size: 13px;
     font-weight: 600;
-    gap: var(--gap-6);
+    gap: 4px;
 }
 
 .overlay-title {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--blue__white);
     text-align: center;
     flex: 1;
 }
@@ -1253,48 +1445,51 @@ input:checked+.slider:before {
 .overlay-content {
     flex: 1;
     overflow-y: auto;
-    padding: var(--padding-24) var(--padding-12);
+    padding: 12px 10px 24px;
     display: flex;
     flex-direction: column;
-    gap: var(--gap-12);
+    gap: 10px;
 }
 
 .overlay-section-title {
-    font-size: 12px;
+    font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text-secondary);
-    opacity: 0.6;
+    letter-spacing: 0.6px;
+    color: var(--blue__white-mutted-6);
+    opacity: 1;
     font-weight: 700;
-    padding-left: var(--padding-12);
+    padding-left: 6px;
 }
 
 .overlay-list {
     background-color: var(--surface-primary);
-    border-radius: var(--border-radius-20);
+    border-radius: var(--border-radius-24);
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 0 0 2px var(--divider-color);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .overlay-list.no-box-shadow {
     box-shadow: none !important;
     background-color: var(--transparent) !important;
+    gap: 6px;
+    border-radius: 0;
+    overflow: visible;
 }
 
 .overlay-item {
-    padding: var(--padding-12) var(--padding-24);
+    padding: 10px 14px;
     cursor: pointer;
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
     box-shadow: inset 0 -1px 0 var(--divider-color);
-    color: var(--text-primary);
-    font-size: 15px;
+    color: var(--blue__white);
+    font-size: 13px;
     font-weight: 500;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--gap-12);
+    gap: 10px;
 }
 
 .overlay-item:last-child {
@@ -1396,16 +1591,17 @@ input:checked+.slider:before {
     .mobile-settings-menu {
         display: flex !important;
         flex-direction: column !important;
-        gap: var(--gap-12) !important;
-        padding: var(--padding-6) 0 !important;
+        gap: 8px !important;
+        padding: 4px 0 !important;
     }
 
     .mobile-menu-item {
-        background-color: var(--surface-raised) !important;
+        background-color: var(--surface-primary) !important;
         border-radius: var(--border-radius-30) !important;
-        padding: var(--padding-24) var(--padding-24) !important;
+        padding: 10px 14px !important;
+        min-height: 52px !important;
         cursor: pointer !important;
-        box-shadow: 0 0 0 2px var(--white__gray) !important;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
         transition:
             background-color var(--app-transition-speed) var(--motion-ease-standard),
             box-shadow var(--app-transition-speed) var(--motion-ease-standard),
@@ -1416,30 +1612,37 @@ input:checked+.slider:before {
         align-items: center !important;
         justify-content: space-between !important;
         color: var(--blue__white) !important;
-        font-size: 16px !important;
+        font-size: 13px !important;
         font-weight: 600 !important;
+        line-height: 1.2 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        gap: 10px !important;
     }
 
     .mobile-menu-item:hover {
         background-color: var(--main-color-mutted-1) !important;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4) !important;
     }
 
     .mobile-menu-item.active {
         background-color: var(--main-color-mutted-1) !important;
-        box-shadow: 0 0 0 2px var(--interactive-color) !important;
+        box-shadow: inset 0 0 0 2px var(--interactive-color) !important;
         color: var(--interactive-color) !important;
     }
 
     .mobile-menu-item .item-left {
         display: flex !important;
         align-items: center !important;
-        gap: var(--gap-12) !important;
+        gap: 10px !important;
+        min-width: 0;
     }
 
     .mobile-menu-item .item-left svg,
-    .mobile-menu-item>svg {
-        width: 24px !important;
-        height: 24px !important;
+    .mobile-menu-item > svg {
+        width: 18px !important;
+        height: 18px !important;
+        flex: 0 0 18px;
     }
 
     .desktop-only-picker {
@@ -1467,9 +1670,9 @@ input:checked+.slider:before {
     }
 
     .mobile-only-picker-link .current-value {
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 600;
-        color: var(--main-color-site);
+        color: var(--blue__white);
     }
 
     .custom-duration-input {
@@ -1489,8 +1692,9 @@ input:checked+.slider:before {
 
     .chevron-right {
         transform: rotate(-90deg) !important;
-        width: 24px !important;
-        height: 24px !important;
+        width: 18px !important;
+        height: 18px !important;
+        flex: 0 0 18px;
         opacity: 0.7;
         color: var(--blue__white);
         transition: transform var(--app-transition-speed) var(--motion-ease-standard);
@@ -1501,26 +1705,27 @@ input:checked+.slider:before {
     }
 
     .settings-card {
-        background-color: var(--surface-raised) !important;
+        background-color: var(--surface-primary) !important;
         border-radius: var(--border-radius-24) !important;
         padding: 0 !important;
-        margin-bottom: 20px;
+        margin-bottom: 10px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     }
 
     .card-header {
-        padding: var(--padding-24) var(--padding-24) var(--padding-6) var(--padding-24) !important;
+        padding: 12px 14px 4px !important;
         background-color: var(--surface-primary);
-        box-shadow: inset 0 -1px 0 var(--white__gray);
+        box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
     }
 
     .card-header h2 {
-        font-size: 13px !important;
+        font-size: 11px !important;
         text-transform: uppercase !important;
-        letter-spacing: 0.8px !important;
-        opacity: 0.8 !important;
+        letter-spacing: 0.6px !important;
+        opacity: 1 !important;
         font-weight: 700 !important;
         color: var(--blue__white) !important;
     }
@@ -1534,6 +1739,7 @@ input:checked+.slider:before {
         background-color: var(--transparent) !important;
         display: flex;
         flex-direction: column;
+        gap: 6px;
     }
 
     .settings-row {
@@ -1541,39 +1747,43 @@ input:checked+.slider:before {
         flex-direction: row !important;
         justify-content: space-between !important;
         align-items: center !important;
-        padding: var(--padding-12) var(--padding-24) !important;
-        box-shadow: inset 0 -1px 0 var(--white__gray) !important;
-        border-radius: 0 !important;
-        background-color: var(--transparent) !important;
-        gap: var(--gap-12) !important;
+        padding: 10px 12px !important;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
+        border-radius: 20px !important;
+        background-color: var(--surface-primary) !important;
+        gap: 10px !important;
         cursor: pointer;
     }
 
     .settings-row:hover {
         background-color: var(--main-color-mutted-1) !important;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4) !important;
     }
 
     .settings-row.theme-row {
         flex-direction: row !important;
         align-items: center !important;
-        gap: var(--gap-12) !important;
+        gap: 10px !important;
     }
 
     .settings-info {
         max-width: 100% !important;
         flex: 1;
+        min-width: 0;
     }
 
     .settings-label {
-        font-size: 15px !important;
+        font-size: 12.5px !important;
         font-weight: 600 !important;
-        color: var(--blue__white);
+        color: var(--blue__white) !important;
     }
 
     .settings-description {
-        font-size: 12px !important;
+        font-size: 10.5px !important;
         line-height: 1.3 !important;
-        margin-top: 2px;
+        margin-top: 0 !important;
+        color: var(--blue__white-mutted-7) !important;
+        opacity: 1 !important;
     }
 
     .settings-split-view {
@@ -1631,18 +1841,18 @@ input:checked+.slider:before {
         bottom: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        background-color: var(--surface-raised) !important;
+        background-color: var(--surface-primary) !important;
         z-index: 20 !important;
         display: flex !important;
         flex-direction: column !important;
         border-radius: var(--border-radius-30) !important;
         overflow: hidden !important;
-        box-shadow: 0 0 0 2px var(--white__gray) !important;
+        box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2) !important;
     }
 
     .mobile-settings-overlay .overlay-header {
-        height: 60px !important;
-        padding: 0 var(--padding-24) !important;
+        height: 48px !important;
+        padding: 0 12px !important;
     }
 
     .mobile-settings-overlay .btn-back {
@@ -1656,29 +1866,63 @@ input:checked+.slider:before {
 
     .overlay-header {
         position: relative !important;
-        height: 60px;
-        padding: 0 var(--padding-24);
+        height: 48px;
+        padding: 0 12px;
         background-color: var(--surface-primary) !important;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: none !important;
+        box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1) !important;
+    }
+
+    .overlay-title {
+        font-size: 15px !important;
+        color: var(--blue__white) !important;
     }
 
     .btn-back {
         position: absolute !important;
-        left: 24px !important;
+        left: 12px !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
         background: var(--transparent);
         outline: none;
-        color: var(--main-color-site);
-        font-size: 16px;
+        color: var(--blue__white) !important;
+        font-size: 13px !important;
         font-weight: 600;
         cursor: pointer;
         display: flex;
         align-items: center;
-        gap: var(--gap-6);
+        gap: 4px !important;
+    }
+
+    .settings-tab-content {
+        padding: 10px 6px 24px !important;
+        gap: 10px !important;
+    }
+
+    .overlay-content {
+        padding: 10px 4px 24px !important;
+        gap: 8px !important;
+    }
+
+    .overlay-section-title {
+        font-size: 10px !important;
+        padding-left: 4px !important;
+    }
+
+    .overlay-list {
+        border-radius: 24px !important;
+    }
+
+    .overlay-item {
+        padding: 10px 12px !important;
+        font-size: 12.5px !important;
+    }
+
+    .check-icon {
+        width: 18px;
+        height: 18px;
     }
 
     .btn-back span {

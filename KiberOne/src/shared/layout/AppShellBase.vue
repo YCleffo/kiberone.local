@@ -10,13 +10,13 @@ import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import AppNavigation from '@/shared/layout/AppNavigation.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
 import { getRoleLabel, isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import AppSearchSpotlight from './AppSearchSpotlight.vue'
-import AppPageHeader from './AppPageHeader.vue'
 import LegalLinks from '@/features/legal/components/LegalLinks.vue'
 import { sharedHosting } from '@/app/sharedHosting.js'
 
@@ -38,6 +38,7 @@ const userStore = useUserStore()
 const parentStore = useParentStore()
 const studentDirectoryStore = useStudentDirectoryStore()
 const attendanceStore = useAttendanceStore()
+const groupsStore = useGroupsStore()
 const groupAllStudentCounts = computed(() => studentDirectoryStore.groupAllStudentCounts || 0)
 
 const isParent = computed(() => props.role === 'parent')
@@ -49,9 +50,7 @@ const isModalVisible = computed(() => modalStore.isModalVisible)
 
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
-const iscloseDatepicker = computed(() => modalStore.iscloseDatepicker)
 const isMobileHeadMenuOpen = computed(() => modalStore.isMobileHeadMenuOpen)
-const isRemovingClass = computed(() => modalStore.isRemovingClass)
 const areBothMenusOpen = computed(() => isMenuOpenRight.value && isMenuOpenLeft.value)
 
 const hiddenPages = [
@@ -120,28 +119,8 @@ const pageTitle = computed(() => {
     return title
 })
 
-const compactMobileTitle = (title) => {
-    const raw = String(title || '').trim()
-    const suffixMatch = raw.match(/\s*(?:—|-)\s*([0-9]+)\s*$/u)
-    const suffix = suffixMatch ? suffixMatch[1] : ''
-    const base = suffixMatch ? raw.slice(0, suffixMatch.index).trim() : raw
-
-    if (base.length <= 14) {
-        return suffix ? `${base} - ${suffix}` : base
-    }
-
-    const visibleLetters = suffix ? 4 : 8
-    const compact = `${base.slice(0, visibleLetters)}...`
-    return suffix ? `${compact} - ${suffix}` : compact
-}
-
-const mobilePageTitle = computed(() => compactMobileTitle(pageTitle.value))
-const pageSubtitle = computed(() => String(route.meta.subtitle || ''))
 const usesShellHeader = computed(
     () => route.meta.shellHeader !== false && isAuthenticated.value && !isOnLoginPage.value
-)
-const isShellHeaderVisible = computed(
-    () => usesShellHeader.value && !isFullscreen.value && !modalStore.resolvedHeadersControls
 )
 
 watch(
@@ -181,6 +160,7 @@ const handleLogout = () => {
     modalStore.closeSetting('isDatepickerOpen')
     modalStore.closeSetting('iscloseDatepicker')
     isOpenTwo.value = false
+    isOpen.value = true
     router.push({ name: 'login' })
 }
 
@@ -277,21 +257,22 @@ const isOpenTwo = ref(false)
 const isOpen = ref(true)
 
 const toggleDropdownTwo = () => {
-    isOpenTwo.value = !isOpenTwo.value
-    if (isOpenTwo.value) {
-        isOpen.value = false
-    }
+    if (isOpenTwo.value) return
+    isOpenTwo.value = true
+    isOpen.value = false
 }
 
 const toggleDropdown = () => {
-    isOpen.value = !isOpen.value
-    if (isOpen.value) {
-        isOpenTwo.value = false
-    }
+    if (isOpen.value) return
+    isOpen.value = true
+    isOpenTwo.value = false
 }
 
 const openTopMenu = () => {
     modalStore.toggleSetting('isMobileHeadMenuOpen')
+    if (modalStore.isMobileHeadMenuOpen && !isOpen.value && !isOpenTwo.value) {
+        isOpen.value = true
+    }
     modalStore.closeSetting('isMenuOpenRight')
     modalStore.closeSetting('isMenuOpenLeft')
     modalStore.closeSetting('isDatepickerOpen')
@@ -380,6 +361,9 @@ const startPollingIntervals = () => {
 
     if (userStore.isAuthenticated && isTutor.value) {
         attendanceStore.refreshNavigationStats()
+        void groupsStore.loadGroups().catch(() => {})
+        void studentDirectoryStore.loadStudents().catch(() => {})
+        void attendanceStore.loadTrainers().catch(() => {})
         statsInterval = setInterval(() => {
             if (userStore.isAuthenticated && isTutor.value) {
                 attendanceStore.refreshNavigationStats()
@@ -445,227 +429,332 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="mobile__btn__dot__logo f faic fjcc u__s" v-if="!iscloseDatepicker && isAuthenticated && !isOnLoginPage"
-        :class="[{ d__none__important: isFullscreen }]">
-        <div @click="openTopMenu" :class="[
-            'mobile__btn__head relative pointer f faic fjcc g12',
-            { open__left: isMenuOpenLeft }
-        ]">
-            <div class="f faic fjcc mobile__btn__head__img">
-                <AppIcon v-if="!isMobileHeadMenuOpen" name="menu-dots" size="36" />
-                <AppIcon v-if="isMobileHeadMenuOpen" name="menu-close" size="36" />
-            </div>
-            <span class="logo"> {{ mobilePageTitle }} </span>
-        </div>
-    </div>
+    <Transition name="mobile-menu">
+        <div
+            class="nav__mobile__head menu__open u__s scrollbar"
+            v-if="isAuthenticated && !isOnLoginPage && isMobileHeadMenuOpen"
+            :class="{ d__none__important: isFullscreen }"
+        >
+            <div class="nav__mobile__head__links f fdc fjce g6 relative scrollbar">
+                <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']">
+                    <div v-if="isOpen" class="dropdown__menu scrollbar">
+                        <div class="dropdown__menu__cont f fdc g6">
+                            <template v-if="isTutor">
+                                <RouterLink
+                                    to="/home"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Календарь</span>
+                                    <AppIcon name="calendar" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/attendance"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Посещаемость</span>
+                                    <AppIcon name="attendance" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/restorative"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Восстановительные — {{ absentCount }}</span>
+                                    <AppIcon name="restorative" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/students"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Ученики — {{ groupAllStudentCounts }}</span>
+                                    <AppIcon name="students" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/group"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Группы</span>
+                                    <AppIcon name="group" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/module"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Модули</span>
+                                    <AppIcon name="module" />
+                                </RouterLink>
 
-    <div class="nav__mobile__head u__s scroll" v-if="isAuthenticated && !isOnLoginPage" :class="{
-        menu__open: isMobileHeadMenuOpen,
-        menu__close: isRemovingClass,
-        d__none__important: isFullscreen
-    }">
-        <div class="nav__mobile__head__links f fdc fjce g6 relative scroll">
-            <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']">
-                <div v-if="isOpen" class="dropdown__menu scroll">
-                    <div class="dropdown__menu__cont f fdc g6">
-                        <template v-if="isTutor">
-                            <RouterLink to="/home" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Календарь</span>
-                                <AppIcon name="calendar" />
-                            </RouterLink>
-                            <RouterLink to="/attendance" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Посещаемость</span>
-                                <AppIcon name="attendance" />
-                            </RouterLink>
-                            <RouterLink to="/restorative" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Восстановительные — {{ absentCount }}</span>
-                                <AppIcon name="restorative" />
-                            </RouterLink>
-                            <RouterLink to="/students" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Ученики — {{ groupAllStudentCounts }}</span>
-                                <AppIcon name="students" />
-                            </RouterLink>
-                            <RouterLink to="/group" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Группы</span>
-                                <AppIcon name="group" />
-                            </RouterLink>
-                            <RouterLink to="/module" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Модули</span>
-                                <AppIcon name="module" />
-                            </RouterLink>
+                                <RouterLink
+                                    to="/homework-tutor"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>ДЗ</span>
+                                    <AppIcon name="homework" />
+                                </RouterLink>
 
-                            <RouterLink to="/homework-tutor" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>ДЗ</span>
-                                <AppIcon name="homework" />
-                            </RouterLink>
+                                <RouterLink
+                                    to="/chat"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Чат</span>
+                                    <AppIcon name="chat" />
+                                </RouterLink>
+                                <RouterLink
+                                    v-if="isStaffAdmin"
+                                    to="/administration/reports"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Отчёты</span>
+                                    <AppIcon name="module" />
+                                </RouterLink>
+                                <RouterLink
+                                    v-if="isStaffAdmin"
+                                    to="/administration/bulk"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Массовые операции</span>
+                                    <AppIcon name="students" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/notifications"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Уведомления</span>
+                                    <AppIcon name="notification" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/settings"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Настройки</span>
+                                    <AppIcon name="settings" />
+                                </RouterLink>
+                            </template>
 
-                            <RouterLink to="/chat" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Чат</span>
-                                <AppIcon name="chat" />
-                            </RouterLink>
-                            <RouterLink v-if="isStaffAdmin" to="/administration/reports"
-                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Отчёты</span>
-                                <AppIcon name="module" />
-                            </RouterLink>
-                            <RouterLink v-if="isStaffAdmin" to="/administration/bulk"
-                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Массовые операции</span>
-                                <AppIcon name="students" />
-                            </RouterLink>
-                            <RouterLink to="/notifications" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Уведомления</span>
-                                <AppIcon name="notification" />
-                            </RouterLink>
-                            <RouterLink to="/settings" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Настройки</span>
-                                <AppIcon name="settings" />
-                            </RouterLink>
-                        </template>
+                            <template v-else>
+                                <RouterLink
+                                    :to="isParent ? '/parent-home' : '/student-home'"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>{{ isParent ? 'Кабинет' : 'Сводка' }}</span>
+                                    <AppIcon name="calendar" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/progress"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Успеваемость</span>
+                                    <AppIcon name="module" />
+                                </RouterLink>
+                                <RouterLink
+                                    :to="isParent ? '/homework-parent' : '/homework-student'"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>ДЗ</span>
+                                    <AppIcon name="homework" />
+                                </RouterLink>
+                                <RouterLink
+                                    to="/notifications"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Уведомления</span>
+                                    <AppIcon name="notification" />
+                                </RouterLink>
 
-                        <template v-else>
-                            <RouterLink :to="isParent ? '/parent-home' : '/student-home'" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>{{ isParent ? 'Кабинет' : 'Сводка' }}</span>
-                                <AppIcon name="calendar" />
-                            </RouterLink>
-                            <RouterLink to="/progress" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Успеваемость</span>
-                                <AppIcon name="module" />
-                            </RouterLink>
-                            <RouterLink :to="isParent ? '/homework-parent' : '/homework-student'"
-                                class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>ДЗ</span>
-                                <AppIcon name="homework" />
-                            </RouterLink>
-                            <RouterLink to="/notifications" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Уведомления</span>
-                                <AppIcon name="notification" />
-                            </RouterLink>
-
-                            <RouterLink v-if="!isParent" to="/cyberon" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Кибероны</span>
-                                <AppIcon name="cyberon" />
-                            </RouterLink>
-                            <RouterLink v-if="!isParent" to="/chat" class="nav__link f faic fjcc" @click="closeMenusBeforeNavigation">
-                                <span>Чат</span>
-                                <AppIcon name="chat" />
-                            </RouterLink>
-                            <RouterLink v-if="!isParent" to="/settings" class="nav__link f faic fjcc"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Настройки</span>
-                                <AppIcon name="settings" />
-                            </RouterLink>
-                        </template>
+                                <RouterLink
+                                    v-if="!isParent"
+                                    to="/cyberon"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Кибероны</span>
+                                    <AppIcon name="cyberon" />
+                                </RouterLink>
+                                <RouterLink
+                                    v-if="!isParent"
+                                    to="/chat"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Чат</span>
+                                    <AppIcon name="chat" />
+                                </RouterLink>
+                                <RouterLink
+                                    v-if="!isParent"
+                                    to="/settings"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Настройки</span>
+                                    <AppIcon name="settings" />
+                                </RouterLink>
+                            </template>
+                        </div>
                     </div>
+                    <AppButton
+                        @click="toggleDropdown"
+                        class="dropdown__button f w-100 h-60 faic fjcsb"
+                    >
+                        <span>Меню</span>
+                        <AppIcon name="arrow-down" />
+                    </AppButton>
                 </div>
-                <AppButton @click="toggleDropdown" class="dropdown__button f w-100 h-60 faic fjcsb">
-                    <span>Меню</span>
-                    <AppIcon name="arrow-down" />
-                </AppButton>
-            </div>
 
-            <div :class="['dropdown', isOpenTwo ? 'dropdown__open' : 'dropdown__close']">
-                <div v-if="isOpenTwo" class="dropdown__menu scroll">
-                    <div class="dropdown__menu__cont f fdc g6">
-                        <template v-if="isTutor">
-                            <a v-if="isStaffAdmin" :href="backendURL" @click="closeMenusBeforeNavigation"
-                                class="nav__link f faic fjcc pointer">
-                                <span>Админ панель</span>
-                                <AppIcon name="admin-panel" />
-                            </a>
-                            <RouterLink to="/lk" class="nav__link f faic fjcc pointer"
-                                @click="closeMenusBeforeNavigation">
-                                <span>Личный кабинет</span>
-                                <AppIcon name="lk" />
-                            </RouterLink>
-                        </template>
-                        <template v-else>
-                            <RouterLink :to="isParent ? '/parent-home' : '/lk-student'"
-                                class="nav__link f faic fjcc pointer" @click="closeMenusBeforeNavigation">
-                                <span>Личный кабинет</span>
-                                <AppIcon name="lk" />
-                            </RouterLink>
-                        </template>
-                        <AppButton @click="handleLogout" class="nav__link f faic fjcc pointer">
-                            <span>Выход</span>
-                            <AppIcon name="logout" />
-                        </AppButton>
+                <div :class="['dropdown', isOpenTwo ? 'dropdown__open' : 'dropdown__close']">
+                    <div v-if="isOpenTwo" class="dropdown__menu scrollbar">
+                        <div class="dropdown__menu__cont f fdc g6">
+                            <template v-if="isTutor">
+                                <a
+                                    v-if="isStaffAdmin"
+                                    :href="backendURL"
+                                    @click="closeMenusBeforeNavigation"
+                                    class="nav__link f faic fjcc pointer"
+                                >
+                                    <span>Админ панель</span>
+                                    <AppIcon name="admin-panel" />
+                                </a>
+                                <RouterLink
+                                    to="/lk"
+                                    class="nav__link f faic fjcc pointer"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Личный кабинет</span>
+                                    <AppIcon name="lk" />
+                                </RouterLink>
+                            </template>
+                            <template v-else>
+                                <RouterLink
+                                    :to="isParent ? '/parent-home' : '/lk-student'"
+                                    class="nav__link f faic fjcc pointer"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Личный кабинет</span>
+                                    <AppIcon name="lk" />
+                                </RouterLink>
+                            </template>
+                            <AppButton @click="handleLogout" class="nav__link f faic fjcc pointer">
+                                <span>Выход</span>
+                                <AppIcon name="logout" />
+                            </AppButton>
+                        </div>
                     </div>
+                    <AppButton
+                        @click="toggleDropdownTwo"
+                        class="dropdown__button f w-100 h-60 faic fjcsb"
+                    >
+                        <div class="f g6 faic">
+                            <template v-if="avatars && !hasUserAvatarError">
+                                <img
+                                    :src="getAvatarUrl(avatars)"
+                                    alt="Аватар профиля"
+                                    class="avatar__circle pointer"
+                                    @error="hasUserAvatarError = true"
+                                />
+                            </template>
+                            <template v-else>
+                                <AppIcon
+                                    name="lk"
+                                    class="avatar__circle pointer"
+                                    size="100%"
+                                    color="var(--white)"
+                                    stroke-width="1.5"
+                                    viewBox="0 0 25 25"
+                                />
+                            </template>
+                            <span class="nav-user-name f fdc">
+                                <span>{{ userName }}</span>
+                                <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
+                            </span>
+                        </div>
+                        <AppIcon name="arrow-down" />
+                    </AppButton>
                 </div>
-                <AppButton @click="toggleDropdownTwo" class="dropdown__button f w-100 h-60 faic fjcsb">
-                    <div class="f g6 faic">
-                        <template v-if="avatars && !hasUserAvatarError">
-                            <img :src="getAvatarUrl(avatars)" alt="Аватар профиля" class="avatar__circle pointer"
-                                @error="hasUserAvatarError = true" />
-                        </template>
-                        <template v-else>
-                            <AppIcon name="lk" class="avatar__circle pointer" size="100%" color="var(--white)"
-                                stroke-width="1.5" viewBox="0 0 25 25" />
-                        </template>
-                        <span class="nav-user-name f fdc">
-                            <span>{{ userName }}</span>
-                            <small v-if="userRoleLabel">{{ userRoleLabel }}</small>
-                        </span>
-                    </div>
-                    <AppIcon name="arrow-down" />
-                </AppButton>
             </div>
         </div>
-    </div>
+    </Transition>
 
     <AppNavigation type="mobile" :role="role" v-if="isAuthenticated && !isOnLoginPage" />
 
-    <div :class="[
-        'f fdc app',
-        { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
-        { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
-        { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
-        { login__page: isOnLoginPage },
-        { guest__page: isGuestLayout }
-    ]">
-        <header id="header__app" v-if="isAuthenticated && !isOnLoginPage" :class="[
-            { open: isMenuOpenRight },
-            { open__left: isMenuOpenLeft },
-            { open__both: areBothMenusOpen },
-            { d__none__important: isFullscreen }
-        ]">
+    <div
+        :class="[
+            'f fdc app',
+            { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+            { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
+            { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
+            { login__page: isOnLoginPage },
+            { guest__page: isGuestLayout }
+        ]"
+    >
+        <header
+            id="header__app"
+            v-if="isAuthenticated && !isOnLoginPage"
+            :class="[
+                { open: isMenuOpenRight },
+                { open__left: isMenuOpenLeft },
+                { open__both: areBothMenusOpen },
+                { d__none__important: isFullscreen }
+            ]"
+        >
             <nav class="nav f fjcsb u__s">
                 <template v-if="isTutor">
-                    <div :class="[
-                        'nav__left__box nav__left__box--notifications relative',
-                        { open__left: isMenuOpenLeft },
-                        { open__mob__menu: isMobileHeadMenuOpen }
-                    ]" style="color: var(--interactive-color)">
-                        <div class="nav-left-brand f faic g12" :class="{ pointer: hasSettings }"
-                            @click="hasSettings && openLeftMenu()">
+                    <div
+                        :class="[
+                            'nav__left__box nav__left__box--notifications relative',
+                            { open__left: isMenuOpenLeft },
+                            { open__mob__menu: isMobileHeadMenuOpen }
+                        ]"
+                        style="color: var(--interactive-color)"
+                    >
+                        <div
+                            class="nav-left-brand f faic g12"
+                            :class="{ pointer: hasSettings }"
+                            @click="hasSettings && openLeftMenu()"
+                        >
                             <span class="logo">KiberOne</span>
                             <AppIcon v-if="hasSettings" name="settings" size="24" />
                         </div>
 
-                        <div ref="notificationsContainer"
+                        <div
+                            ref="notificationsContainer"
                             class="notifications-container notifications-container--left relative f faic g12"
-                            @click.stop>
-                            <AppButton aria-label="Поиск" @click="toggleSearch"
-                                class="notifications-bell f faic fjcc relative pointer">
+                            @click.stop
+                        >
+                            <AppButton
+                                aria-label="Поиск"
+                                @click="toggleSearch"
+                                class="notifications-bell f faic fjcc relative pointer"
+                            >
                                 <AppIcon name="search" size="24" />
                             </AppButton>
-                            <AppButton aria-label="Уведомления" @click="toggleNotifications"
-                                class="notifications-bell f faic fjcc relative pointer" :class="{
+                            <AppButton
+                                aria-label="Уведомления"
+                                @click="toggleNotifications"
+                                class="notifications-bell f faic fjcc relative pointer"
+                                :class="{
                                     'has-unread': notificationsStore.unreadCount > 0
-                                }">
+                                }"
+                            >
                                 <AppIcon name="notification" size="24" />
 
-                                <span v-if="notificationsStore.unreadCount > 0" class="notifications-badge f faic fjcc">
+                                <span
+                                    v-if="notificationsStore.unreadCount > 0"
+                                    class="notifications-badge f faic fjcc"
+                                >
                                     {{ notificationsStore.unreadCount }}
                                 </span>
                             </AppButton>
@@ -685,11 +774,14 @@ onUnmounted(() => {
                 </template>
 
                 <template v-else>
-                    <div @click="hasSettings && openLeftMenu()" :class="[
-                        'nav__left__box relative',
-                        { open__left: isMenuOpenLeft },
-                        { pointer: hasSettings }
-                    ]">
+                    <div
+                        @click="hasSettings && openLeftMenu()"
+                        :class="[
+                            'nav__left__box relative',
+                            { open__left: isMenuOpenLeft },
+                            { pointer: hasSettings }
+                        ]"
+                    >
                         <span class="logo"> {{ isParent ? 'KiberParent' : 'KiberStudent' }} </span>
                         <AppIcon v-if="hasSettings" name="settings" size="20" />
                     </div>
@@ -698,14 +790,25 @@ onUnmounted(() => {
                 <AppNavigation type="pc" :role="role" />
 
                 <div class="f faic g12 header-right-section">
-                    <div v-if="!isTutor" ref="notificationsContainer"
-                        class="notifications-container relative f faic g12" @click.stop>
-                        <AppButton aria-label="Уведомления" @click="toggleNotifications"
-                            class="notifications-bell f faic fjcc relative pointer" :class="{
+                    <div
+                        v-if="!isTutor"
+                        ref="notificationsContainer"
+                        class="notifications-container relative f faic g12"
+                        @click.stop
+                    >
+                        <AppButton
+                            aria-label="Уведомления"
+                            @click="toggleNotifications"
+                            class="notifications-bell f faic fjcc relative pointer"
+                            :class="{
                                 'has-unread': notificationsStore.unreadCount > 0
-                            }">
+                            }"
+                        >
                             <AppIcon name="notification" size="24" />
-                            <span v-if="notificationsStore.unreadCount > 0" class="notifications-badge f faic fjcc">
+                            <span
+                                v-if="notificationsStore.unreadCount > 0"
+                                class="notifications-badge f faic fjcc"
+                            >
                                 {{ notificationsStore.unreadCount }}
                             </span>
                         </AppButton>
@@ -721,18 +824,31 @@ onUnmounted(() => {
                             />
                         </Transition>
                     </div>
-                    <div @click="openRightMenu" :class="[
-                        'nav__right__box relative pointer pointer',
-                        { open: isMenuOpenRight },
-                        isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
-                    ]" style="color: var(--interactive-color)">
+                    <div
+                        @click="openRightMenu"
+                        :class="[
+                            'nav__right__box relative pointer pointer',
+                            { open: isMenuOpenRight },
+                            isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
+                        ]"
+                        style="color: var(--interactive-color)"
+                    >
                         <template v-if="avatars && !hasUserAvatarError">
-                            <img :src="getAvatarUrl(avatars)" alt="Аватар профиля" class="avatar__circle pointer"
-                                @error="hasUserAvatarError = true" />
+                            <img
+                                :src="getAvatarUrl(avatars)"
+                                alt="Аватар профиля"
+                                class="avatar__circle pointer"
+                                @error="hasUserAvatarError = true"
+                            />
                         </template>
                         <template v-else>
-                            <AppIcon name="lk" class="avatar__circle pointer" size="100%"
-                                stroke-width="1.5" viewBox="0 0 25 25" />
+                            <AppIcon
+                                name="lk"
+                                class="avatar__circle pointer"
+                                size="100%"
+                                stroke-width="1.5"
+                                viewBox="0 0 25 25"
+                            />
                         </template>
                         <span class="nav-user-name pointer f fdc">
                             <span>{{ userName }}</span>
@@ -746,15 +862,19 @@ onUnmounted(() => {
             </nav>
         </header>
 
-        <div :class="[
-            'app__container__menu f g24 h-100',
-            { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
-            { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
-            { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
-            { guest__page: isGuestLayout }
-        ]">
-            <div :class="['left__menu f fdc fjcsb g24', { open__left: isMenuOpenLeft }]"
-                v-if="isAuthenticated && !isOnLoginPage">
+        <div
+            :class="[
+                'app__container__menu f g24 h-100',
+                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
+                { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
+                { guest__page: isGuestLayout }
+            ]"
+        >
+            <div
+                :class="['left__menu f fdc fjcsb g24', { open__left: isMenuOpenLeft }]"
+                v-if="isAuthenticated && !isOnLoginPage"
+            >
                 <div id="left-menu-content" class="f fdc g12" />
             </div>
 
@@ -762,76 +882,82 @@ onUnmounted(() => {
                 <template v-if="Component">
                     <Suspense>
                         <template #default>
-                            <main v-if="usesShellHeader" :class="[
-                                'main app-page-shell f fdc g24',
-                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
-                                {
-                                    open__left:
-                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
-                                },
-                                {
-                                    open__both:
-                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
-                                },
-                                { log__in: isGuestLayout },
-                                isTutor
-                                    ? {
-                                        open__mob__menu:
-                                            isMobileHeadMenuOpen &&
-                                            isAuthenticated &&
-                                            !isOnLoginPage
-                                    }
-                                    : {}
-                            ]">
-                                <AppPageHeader v-if="isShellHeaderVisible" :title="pageTitle"
-                                    :subtitle="pageSubtitle"
-                                    :class="{ 'attendance-page-header': route.name === 'attendance' }" />
+                            <main
+                                v-if="usesShellHeader"
+                                :class="[
+                                    'main app-page-shell f fdc g24',
+                                    { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                    {
+                                        open__left:
+                                            isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                    },
+                                    {
+                                        open__both:
+                                            areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                    },
+                                    { log__in: isGuestLayout },
+                                    isTutor
+                                        ? {
+                                              open__mob__menu:
+                                                  isMobileHeadMenuOpen &&
+                                                  isAuthenticated &&
+                                                  !isOnLoginPage
+                                          }
+                                        : {}
+                                ]"
+                            >
                                 <component :is="Component" class="app-page-content" />
                             </main>
-                            <component v-else :is="Component" :class="[
-                                'main',
-                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
-                                {
-                                    open__left:
-                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
-                                },
-                                {
-                                    open__both:
-                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
-                                },
-                                { log__in: isGuestLayout },
-                                isTutor
-                                    ? {
-                                        open__mob__menu:
-                                            isMobileHeadMenuOpen &&
-                                            isAuthenticated &&
-                                            !isOnLoginPage
-                                    }
-                                    : {}
-                            ]" />
+                            <component
+                                v-else
+                                :is="Component"
+                                :class="[
+                                    'main',
+                                    { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                    {
+                                        open__left:
+                                            isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                    },
+                                    {
+                                        open__both:
+                                            areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                    },
+                                    { log__in: isGuestLayout },
+                                    isTutor
+                                        ? {
+                                              open__mob__menu:
+                                                  isMobileHeadMenuOpen &&
+                                                  isAuthenticated &&
+                                                  !isOnLoginPage
+                                          }
+                                        : {}
+                                ]"
+                            />
                         </template>
                         <template #fallback>
-                            <main :class="[
-                                'main skeleton-main f faic fjcc',
-                                { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
-                                {
-                                    open__left:
-                                        isMenuOpenLeft && isAuthenticated && !isOnLoginPage
-                                },
-                                {
-                                    open__both:
-                                        areBothMenusOpen && isAuthenticated && !isOnLoginPage
-                                },
-                                { log__in: isGuestLayout },
-                                isTutor
-                                    ? {
-                                        open__mob__menu:
-                                            isMobileHeadMenuOpen &&
-                                            isAuthenticated &&
-                                            !isOnLoginPage
-                                    }
-                                    : {}
-                            ]">
+                            <main
+                                :class="[
+                                    'main skeleton-main f faic fjcc',
+                                    { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
+                                    {
+                                        open__left:
+                                            isMenuOpenLeft && isAuthenticated && !isOnLoginPage
+                                    },
+                                    {
+                                        open__both:
+                                            areBothMenusOpen && isAuthenticated && !isOnLoginPage
+                                    },
+                                    { log__in: isGuestLayout },
+                                    isTutor
+                                        ? {
+                                              open__mob__menu:
+                                                  isMobileHeadMenuOpen &&
+                                                  isAuthenticated &&
+                                                  !isOnLoginPage
+                                          }
+                                        : {}
+                                ]"
+                            >
                                 <AppSpinner />
                             </main>
                         </template>
@@ -839,84 +965,146 @@ onUnmounted(() => {
                 </template>
             </RouterView>
 
-            <div :class="[
-                'right__menu f fdc fjcsb g24',
-                { open: isMenuOpenRight },
-                { 'on-lk-page': isOnLkPage }
-            ]" v-if="isAuthenticated && !isOnLoginPage">
+            <div
+                :class="[
+                    'right__menu f fdc fjcsb g24',
+                    { open: isMenuOpenRight },
+                    { 'on-lk-page': isOnLkPage }
+                ]"
+                v-if="isAuthenticated && !isOnLoginPage"
+            >
                 <div class="f fdc g12">
                     <template v-if="isTutor">
-                        <AppButton to="/lk" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/lk"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Личный кабинет
                             <AppIcon name="lk" />
                         </AppButton>
-                        <AppButton to="/students" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/students"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Ученики — {{ groupAllStudentCounts }}
                             <AppIcon name="students" />
                         </AppButton>
-                        <AppButton to="/group" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/group"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Группы
                             <AppIcon name="group" />
                         </AppButton>
-                        <AppButton to="/module" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/module"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Модули
                             <AppIcon name="module" />
                         </AppButton>
 
-                        <AppButton to="/settings" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/settings"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Настройки
                             <AppIcon name="settings" />
                         </AppButton>
-                        <AppButton v-if="isStaffAdmin" :href="backendURL" variant="primary"
-                            @click="closeMenusBeforeNavigation" class="w-100 h-55 f faic fjcsb g12" target="_blank"
-                            rel="noopener noreferrer">
+                        <AppButton
+                            v-if="isStaffAdmin"
+                            :href="backendURL"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
                             Админ панель
                             <AppIcon name="admin-panel" />
                         </AppButton>
                     </template>
                     <template v-else>
-                        <AppButton :to="isParent ? '/parent-home' : '/lk-student'" variant="primary"
-                            @click="closeMenusBeforeNavigation" class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            :to="isParent ? '/parent-home' : '/lk-student'"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Личный кабинет
                             <AppIcon name="lk" />
                         </AppButton>
-                        <AppButton to="/progress" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/progress"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Успеваемость
                             <AppIcon name="module" />
                         </AppButton>
-                        <AppButton to="/notifications" variant="primary" @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12">
+                        <AppButton
+                            to="/notifications"
+                            variant="primary"
+                            @click="closeMenusBeforeNavigation"
+                            class="w-100 h-55 f faic fjcsb g12"
+                        >
                             Уведомления
                             <AppIcon name="notification" />
                         </AppButton>
 
-                        <div v-if="isParent && parentStore.children.length > 0"
-                            class="f fdc g6 child-selector-right mt-3">
+                        <div
+                            v-if="isParent && parentStore.children.length > 0"
+                            class="f fdc g6 child-selector-right mt-3"
+                        >
                             <span class="child-selector-title">Выбор ребенка:</span>
-                            <AppButton v-for="child in parentStore.children" :key="child.id" variant="primary"
-                                @click="selectChild(child)" class="w-100 h-50 f faic fjcsb g12 child-selector-btn"
+                            <AppButton
+                                v-for="child in parentStore.children"
+                                :key="child.id"
+                                variant="primary"
+                                @click="selectChild(child)"
+                                class="w-100 h-50 f faic fjcsb g12 child-selector-btn"
                                 :class="{
                                     'child-selector-btn--active':
                                         parentStore.selectedChild?.id === child.id
-                                }">
+                                }"
+                            >
                                 <div class="f faic g6">
-                                    <template v-if="child.avatar && !failedChildAvatars.has(child.id)">
-                                        <img :src="getAvatarUrl(child.avatar)" @error="handleChildAvatarError(child.id)"
-                                            class="avatar-mini" />
+                                    <template
+                                        v-if="child.avatar && !failedChildAvatars.has(child.id)"
+                                    >
+                                        <img
+                                            :src="getAvatarUrl(child.avatar)"
+                                            @error="handleChildAvatarError(child.id)"
+                                            class="avatar-mini"
+                                        />
                                     </template>
                                     <template v-else>
-                                        <AppIcon name="lk" class="avatar-mini" size="100%" color="var(--white)"
-                                            stroke-width="1.5" viewBox="0 0 25 25" />
+                                        <AppIcon
+                                            name="lk"
+                                            class="avatar-mini"
+                                            size="100%"
+                                            color="var(--white)"
+                                            stroke-width="1.5"
+                                            viewBox="0 0 25 25"
+                                        />
                                     </template>
                                     <span>{{ child.first_name }}</span>
                                 </div>
-                                <span v-if="parentStore.selectedChild?.id === child.id" class="check-dot" />
+                                <span
+                                    v-if="parentStore.selectedChild?.id === child.id"
+                                    class="check-dot"
+                                />
                             </AppButton>
                         </div>
                     </template>
@@ -924,8 +1112,11 @@ onUnmounted(() => {
 
                 <div class="f fdc g12 w-100">
                     <LegalLinks @click="closeMenusBeforeNavigation" />
-                    <AppButton variant="primary" @click="handleLogout"
-                        class="w-100 f h-55 g12 faic fjcsb log__out log__out__area">
+                    <AppButton
+                        variant="primary"
+                        @click="handleLogout"
+                        class="w-100 f h-55 g12 faic fjcsb log__out log__out__area"
+                    >
                         Выход
 
                         <AppIcon name="logout" />
@@ -957,6 +1148,7 @@ onUnmounted(() => {
 .app-page-content {
     min-width: 0;
     min-height: 0;
+    max-height: 100%;
 }
 
 .app__container__menu {
@@ -998,12 +1190,12 @@ onUnmounted(() => {
     transform: translateX(-50px);
 }
 
-.nav__left__box>svg:nth-child(2) {
+.nav__left__box > svg:nth-child(2) {
     position: absolute;
     transform: rotate(45deg);
 }
 
-.nav__left__box.open__left>svg:nth-child(2) {
+.nav__left__box.open__left > svg:nth-child(2) {
     transform: rotate(90deg);
 }
 
@@ -1063,7 +1255,8 @@ onUnmounted(() => {
     justify-content: space-between;
 }
 
-.mobile__btn__dot__logo {
+.mobile__btn__dot__logo,
+.mobile-menu-toggle {
     display: none;
 }
 
@@ -1104,11 +1297,6 @@ onUnmounted(() => {
 
 #header__app {
     flex: 0 0 auto;
-}
-
-.attendance-page-header :deep(.app-page-header__heading),
-.attendance-page-header :deep(.clock__date) {
-    color: var(--attendance-main-color, var(--main-color));
 }
 
 #except {
@@ -1189,7 +1377,6 @@ onUnmounted(() => {
 }
 
 @media all and (max-width: 768px) {
-
     .nav__mobile,
     .right__menu,
     .left__menu,
@@ -1201,30 +1388,69 @@ onUnmounted(() => {
         gap: var(--gap-6);
         padding: var(--padding-6);
         border-radius: var(--border-radius-30);
-        margin: 0 6px;
+        margin: 6px;
         width: auto !important;
         flex: 1 1 auto;
         min-height: 0;
+        max-height: 100%;
+    }
+
+    .mobile-menu-toggle {
+        display: flex;
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+        padding: 0 !important;
+        border-radius: var(--border-radius-50);
+        background-color: var(--interactive-color);
+        color: var(--white);
+        box-shadow: 0 2px 8px 0 var(--black-mutted-4);
+        z-index: 10000001;
     }
 
     .nav__mobile__head.menu__open {
         display: grid;
-        overflow: auto;
+        overflow: hidden;
         position: fixed;
-        inset: 60px 6px 6px;
+        inset: 6px;
         margin: 0;
         width: auto;
         height: auto;
         background-color: var(--surface-primary);
-        padding: var(--padding-6);
-        border-radius: var(--border-radius-30);
-        z-index: 9999999;
-        align-items: end;
+        padding: 56px 4px 68px;
+        border-radius: var(--border-radius-12) !important;
+        z-index: 9000;
+        align-items: stretch;
     }
 
     .nav__mobile__head__links {
         width: 100%;
         height: 100%;
+        min-height: 0;
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        justify-content: flex-start !important;
+        border-radius: 0;
+        padding-bottom: 0;
+        gap: 4px !important;
+    }
+
+    .nav__mobile__head__links > :first-child {
+        margin-top: auto;
+    }
+
+    .mobile-menu-enter-active,
+    .mobile-menu-leave-active {
+        transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
+    }
+
+    .mobile-menu-enter-from,
+    .mobile-menu-leave-to {
+        opacity: 0;
     }
 
     .nav__mobile__head__links .nav__link.router-link-active {
@@ -1234,22 +1460,56 @@ onUnmounted(() => {
 
     .nav__mobile__head__links .nav__link {
         background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--border-radius-12);
         width: 100%;
-        height: 50px;
+        height: 42px;
         color: var(--blue__white);
         display: flex;
-        gap: var(--gap-12);
-        padding: 0 var(--padding-24);
+        gap: 8px;
+        padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
-        font-size: 14px;
+        font-size: 12px;
         transition: background-color var(--app-transition-speed);
+    }
+
+    .nav__mobile__head__links .nav__link svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .nav__mobile__head__links .dropdown__button {
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 0 var(--padding-12) !important;
+        border-radius: var(--border-radius-12) !important;
+        font-size: 12px;
+    }
+
+    .nav__mobile__head__links .dropdown__menu {
+        border-radius: var(--border-radius-12) !important;
+        padding: 4px !important;
+    }
+
+    .nav__mobile__head__links .dropdown__menu__cont {
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .nav__mobile__head__links .dropdown {
+        width: 100%;
+    }
+
+    .nav__mobile__head__links {
+        gap: 4px !important;
+        padding-bottom: var(--padding-4);
     }
 
     .mobile__btn__dot__logo {
         display: flex;
-        margin-top: 6px;
+        margin-top: 0;
+        position: relative;
+        z-index: 10000000;
     }
 
     .mobile__btn__head {
@@ -1350,8 +1610,8 @@ onUnmounted(() => {
         transition: all var(--app-transition-speed);
     }
 
-    .dropdown__open .dropdown__button>svg:nth-last-child(1),
-    .dropdown__open .dropdown__button> :last-child>svg:nth-last-child(1) {
+    .dropdown__open .dropdown__button > svg:nth-last-child(1),
+    .dropdown__open .dropdown__button > :last-child > svg:nth-last-child(1) {
         transform: none;
     }
 
@@ -1359,8 +1619,8 @@ onUnmounted(() => {
         box-shadow: none;
     }
 
-    .dropdown__button>svg:nth-last-child(1),
-    .dropdown__button> :last-child>svg:nth-last-child(1) {
+    .dropdown__button > svg:nth-last-child(1),
+    .dropdown__button > :last-child > svg:nth-last-child(1) {
         transform: scale(1, -1);
     }
 
@@ -1431,6 +1691,8 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: var(--gap-12);
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .nav__right__box .avatar__circle,
@@ -1455,12 +1717,24 @@ onUnmounted(() => {
 
 .nav-left-brand {
     min-width: 0;
+    flex: 0 1 auto;
 }
 
 .nav-left-brand .logo {
+    display: block;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.nav-left-brand > svg {
+    flex-shrink: 0;
+}
+
+.nav__right__box > div.pointer {
+    display: flex;
+    flex-shrink: 0;
 }
 
 .notifications-container {
@@ -1509,6 +1783,17 @@ onUnmounted(() => {
 .nav-user-name {
     line-height: 1.1;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nav-user-name > span,
+.nav-user-name > small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .nav-user-name small {
@@ -1541,27 +1826,37 @@ onUnmounted(() => {
 
     .nav__mobile__head.menu__open {
         display: grid !important;
-        overflow: auto;
+        overflow: hidden;
         position: fixed;
-        inset: 66px 12px 12px;
+        inset: 6px;
         margin: 0;
         width: auto;
         height: auto;
         background-color: var(--surface-primary);
         box-shadow: 0 -1px 0 0 var(--main-color);
-        padding: var(--padding-6);
-        border-radius: var(--border-no-up-right-radius-30);
-        z-index: 9999999;
-        align-items: end;
+        padding: 56px 4px 68px;
+        border-radius: var(--border-radius-12) !important;
+        z-index: 9000;
+        align-items: stretch;
     }
 
     .nav__mobile__head__links {
+        height: 100%;
+        min-height: 0;
         max-height: 100%;
         width: 100%;
         overflow-y: auto;
-        display: grid;
-        grid-template-columns: 1fr;
-        border-radius: var(--border-radius-30);
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start !important;
+        border-radius: 0;
+        padding-bottom: 0;
+        gap: 4px !important;
+    }
+
+    .nav__mobile__head__links > :first-child {
+        margin-top: auto;
     }
 
     .nav__mobile__head__links .nav__link.router-link-active {
@@ -1575,17 +1870,49 @@ onUnmounted(() => {
 
     .nav__mobile__head__links .nav__link {
         background-color: var(--surface-primary);
-        border-radius: var(--border-radius-30);
+        border-radius: var(--border-radius-12);
         width: 100%;
-        height: 50px;
+        height: 42px;
         color: var(--blue__white);
         display: flex;
-        gap: var(--gap-12);
-        padding: 0 var(--padding-24);
+        gap: 8px;
+        padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
-        font-size: 14px;
+        font-size: 12px;
         transition: background-color var(--app-transition-speed);
+    }
+
+    .nav__mobile__head__links .nav__link svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .nav__mobile__head__links .dropdown__button {
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 0 var(--padding-12) !important;
+        border-radius: var(--border-radius-12) !important;
+        font-size: 12px;
+    }
+
+    .nav__mobile__head__links .dropdown__menu {
+        border-radius: var(--border-radius-12) !important;
+        padding: 4px !important;
+    }
+
+    .nav__mobile__head__links .dropdown__menu__cont {
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .nav__mobile__head__links .dropdown {
+        width: 100%;
+    }
+
+    .nav__mobile__head__links {
+        gap: 4px !important;
+        padding-bottom: var(--padding-4);
     }
 
     .nav__mobile__head__links .nav__link path {

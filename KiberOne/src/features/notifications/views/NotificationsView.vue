@@ -61,24 +61,42 @@ onMounted(() => {
 
 <style scoped>
 .notifications-page {
+    height: 100%;
+    min-height: 0;
     color: var(--blue__white);
 }
 
 .notifications-state {
-    flex: 1;
-    min-height: 320px;
+    flex: 1 1 auto;
+    min-height: 220px;
+    padding: 16px;
+    border-radius: var(--border-radius-30);
     text-align: center;
     color: var(--blue__white);
 }
 
 .notifications-state h3 {
     margin: 0;
-    font-size: 22px;
+    font-size: 14px;
     font-weight: 700;
+    color: var(--blue__white);
 }
 
 .notifications-history {
-    overflow: auto;
-    padding-right: var(--padding-6);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 8px;
+    padding: 0 4px 84px 0;
+}
+
+@media all and (max-width: 768px) {
+    .notifications-page {
+        gap: var(--gap-12);
+    }
+
+    .notifications-state {
+        border-radius: 24px;
+    }
 }
 </style>

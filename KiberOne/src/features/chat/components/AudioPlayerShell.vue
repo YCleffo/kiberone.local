@@ -15,12 +15,18 @@ defineProps({
 </script>
 
 <template>
-    <div v-bind="$attrs" class="audio-player-shell"
-        :class="{ 'audio-player-shell--compact': compact, 'audio-player-shell--global': global }">
+    <div
+        v-bind="$attrs"
+        class="audio-player-shell"
+        :class="{ 'audio-player-shell--compact': compact, 'audio-player-shell--global': global }"
+    >
         <div class="audio-player-shell__main f faic g6">
             <slot name="leading" />
             <div class="audio-meta min-w-0">
-                <p class="audio-title text-ellipsis m-0" :title="artist ? `${artist} — ${title}` : title">
+                <p
+                    class="audio-title text-ellipsis m-0"
+                    :title="artist ? `${artist} — ${title}` : title"
+                >
                     {{ title }}
                 </p>
                 <p v-if="artist && !global" class="audio-author text-ellipsis m-0">{{ artist }}</p>

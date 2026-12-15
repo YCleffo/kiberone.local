@@ -18,10 +18,10 @@ jobs:
       VITE_SHARED_HOSTING: "true"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
@@ -80,7 +80,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -113,6 +113,38 @@ jobs:
           sed -i "s|^CHAT_KEY_ENCRYPTION_KEY=.*|CHAT_KEY_ENCRYPTION_KEY=base64:$(openssl rand -base64 32)|" .env
           sed -i 's|^SMTP_USE_FILE_TRANSPORT=.*|SMTP_USE_FILE_TRANSPORT=true|' .env
 
+      - name: Prepare Yii configuration
+        run: |
+          cp ../scripts/shared-hosting/config/yii yii
+          chmod +x yii
+          cp ../scripts/shared-hosting/config/common/config/params-local.php common/config/params-local.php
+          cp ../scripts/shared-hosting/config/console/config/main-local.php console/config/main-local.php
+          cp ../scripts/shared-hosting/config/console/config/params-local.php console/config/params-local.php
+          cp ../scripts/shared-hosting/config/backend/config/main-local.php backend/config/main-local.php
+          cp ../scripts/shared-hosting/config/backend/config/params-local.php backend/config/params-local.php
+          cat > common/config/main-local.php <<'PHP'
+          <?php
+
+          return [
+              'components' => [
+                  'db' => [
+                      'class' => \yii\db\Connection::class,
+                      'dsn' => getenv('DB_DSN'),
+                      'username' => getenv('DB_USERNAME'),
+                      'password' => getenv('DB_PASSWORD'),
+                      'charset' => 'utf8mb4',
+                      'enableLogging' => false,
+                      'enableProfiling' => false,
+                  ],
+                  'mailer' => [
+                      'class' => \yii\symfonymailer\Mailer::class,
+                      'viewPath' => '@common/mail',
+                      'useFileTransport' => true,
+                  ],
+              ],
+          ];
+          PHP
+
       - name: Run migrations
         run: php yii migrate --interactive=0
 
@@ -125,4 +157,4 @@ jobs:
         run: php scripts/db_schema_smoke.php
 
       - name: PHPUnit
-        run: php vendor/bin/phpunit -c phpunit.xml --do-not-cache-result
+        run: php vendor/bin/phpunit --bootstrap backend/tests/bootstrap.php --do-not-cache-result backend/tests

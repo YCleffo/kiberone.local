@@ -46,10 +46,26 @@ const saveNewName = (fileObj) => {
         <div class="f faic fjcsb w-100 mb-4">
             <span class="text-white-mutted f-s-14">Выбранные файлы ({{ fileItems.length }}):</span>
         </div>
-        <FileItemsView :files="fileItems" view-mode="list" tone="attached" :selectable="false" :previewable="false"
-            :downloadable="false" editable deletable retryable image-editable :editing-id="editingNameId"
-            :edit-name="tempFileName" @start-edit="startRename" @update:edit-name="tempFileName = $event"
-            @save-edit="saveNewName" @cancel-edit="editingNameId = null" @remove="emit('remove', $event.id)"
-            @retry="emit('retry', $event.id)" @edit-image="emit('edit-image', $event)" />
+        <FileItemsView
+            :files="fileItems"
+            view-mode="list"
+            tone="attached"
+            :selectable="false"
+            :previewable="false"
+            :downloadable="false"
+            editable
+            deletable
+            retryable
+            image-editable
+            :editing-id="editingNameId"
+            :edit-name="tempFileName"
+            @start-edit="startRename"
+            @update:edit-name="tempFileName = $event"
+            @save-edit="saveNewName"
+            @cancel-edit="editingNameId = null"
+            @remove="emit('remove', $event.id)"
+            @retry="emit('retry', $event.id)"
+            @edit-image="emit('edit-image', $event)"
+        />
     </div>
 </template>

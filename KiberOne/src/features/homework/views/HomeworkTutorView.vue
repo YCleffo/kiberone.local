@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
@@ -47,36 +47,127 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
 </script>
 
 <template>
-    <div class="f fdc g24">
-        <AppLoading v-if="homeworkStore.isLoading" text="Загрузка заданий..." class="f fjcc" />
+    <div class="homework-tutor-page f fdc g12 h-100">
+        <div class="homework-tutor-scroll scrollbar f fdc g12 f-g-1">
+            <AppLoading v-if="homeworkStore.isLoading" text="Загрузка заданий..." class="f fjcc" />
 
-        <div v-else class="table-wrapper f fdc fjcsb f1">
-            <HomeworkList :homeworks="homeworks" :card-props="homeworkCardProps">
-                <template #actions="{ homework: hw }">
-                    <div class="f faic g6 hom__btn__anim">
-                        <AppButton variant="secondary" class="p-0 w-44 h-44" hint-u="Проверить ответы"
-                            aria-label="Проверить ответы" @click="openSubmissions(hw)">
-                            <AppIcon name="eye" color="var(--main-color)" size="18" />
-                        </AppButton>
-                        <AppButton variant="danger" class="f faic fjcc p-0 w-44 h-44" hint-u="Удалить задание"
-                            aria-label="Удалить задание" @click="confirmDeleteHomework(hw)">
-                            <AppIcon name="close-small" color="var(--white)" size="18" />
-                        </AppButton>
-                    </div>
-                </template>
-                <template #empty>
-                    <div class="f faic fjcc w-100 fdc g24 h-100">
-                        <h3>Вы пока не выдавали домашних заданий.</h3>
-                        <AppButton variant="primary" @click="modalStore.openModal('Новое задание', HomeworkForm)">
-                            Добавить задание
-                        </AppButton>
-                    </div>
-                </template>
-            </HomeworkList>
-            <AppButton v-if="homeworks.length > 0" variant="primary" class="w-100 h-80"
-                @click="modalStore.openModal('Новое задание', HomeworkForm)">
-                Добавить задание
-            </AppButton>
+            <template v-else>
+                <HomeworkList :homeworks="homeworks" :card-props="homeworkCardProps">
+                    <template #actions="{ homework: hw }">
+                        <div class="f faic g6">
+                            <AppButton
+                                variant="secondary"
+                                class="p-0 w-44 h-44"
+                                hint-u="Проверить ответы"
+                                aria-label="Проверить ответы"
+                                @click="openSubmissions(hw)"
+                            >
+                                <AppIcon name="eye" color="var(--main-color)" size="18" />
+                            </AppButton>
+                            <AppButton
+                                variant="danger"
+                                class="f faic fjcc p-0 w-44 h-44"
+                                hint-u="Удалить задание"
+                                aria-label="Удалить задание"
+                                @click="confirmDeleteHomework(hw)"
+                            >
+                                <AppIcon name="close-small" color="var(--white)" size="18" />
+                            </AppButton>
+                        </div>
+                    </template>
+                    <template #empty>
+                        <div class="homework-empty f fdc faic fjcc w-100 g12">
+                            <AppIcon name="files" size="40" color="var(--blue__white-mutted-4)" />
+                            <h3>Вы пока не выдавали домашних заданий</h3>
+                            <AppButton
+                                variant="primary"
+                                class="h-44 px-24 f-s-12"
+                                @click="modalStore.openModal('Новое задание', HomeworkForm)"
+                            >
+                                Добавить задание
+                            </AppButton>
+                        </div>
+                    </template>
+                </HomeworkList>
+                <AppButton
+                    v-if="homeworks.length > 0"
+                    variant="primary"
+                    class="homework-add-btn h-44 px-24 f-s-12"
+                    @click="modalStore.openModal('Новое задание', HomeworkForm)"
+                >
+                    + Добавить задание
+                </AppButton>
+            </template>
         </div>
     </div>
 </template>
+
+<style scoped>
+.homework-tutor-page {
+    min-height: 0;
+    color: var(--blue__white);
+}
+
+.homework-tutor-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 4px 84px 0;
+}
+
+.homework-empty {
+    min-height: 220px;
+    padding: 24px 16px;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.homework-empty h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--blue__white);
+    text-align: center;
+}
+
+.homework-add-btn {
+    align-self: flex-end;
+    min-width: 200px;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 20px !important;
+    font-size: 11px !important;
+    border-radius: 999px !important;
+}
+
+@media all and (max-width: 768px) {
+    .homework-tutor-page {
+        gap: 8px;
+    }
+
+    .homework-tutor-scroll {
+        padding: 0 0 84px 0;
+    }
+
+    .homework-empty {
+        min-height: 180px;
+        padding: 18px 12px;
+        border-radius: 24px;
+    }
+
+    .homework-empty h3 {
+        font-size: 12.5px;
+    }
+
+    .homework-add-btn {
+        align-self: stretch;
+        width: 100%;
+        min-width: 0;
+        min-height: 40px !important;
+        height: 40px !important;
+        font-size: 10.5px !important;
+    }
+}
+</style>

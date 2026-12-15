@@ -119,7 +119,7 @@ for (const file of readdirSync(frontendFonts)) {
 }
 
 for (const writable of [join(yiiRoot, 'backend', 'runtime'), join(yiiRoot, 'console', 'runtime'),
-    join(webRoot, 'backend', 'assets'), join(webRoot, 'backend', 'uploads')]) {
+join(webRoot, 'backend', 'assets'), join(webRoot, 'backend', 'uploads')]) {
     mkdirSync(writable, { recursive: true })
 }
 

@@ -90,13 +90,23 @@ defineExpose({
 
 <template>
     <div>
-        <AppButton type="button" class="emoji-button pointer f faic fjcc" @mousemove="emit('mouse-move')"
-            @mouseleave="emit('mouse-leave')" @click="toggleEmoji">
+        <AppButton
+            type="button"
+            class="emoji-button pointer f faic fjcc"
+            @mousemove="emit('mouse-move')"
+            @mouseleave="emit('mouse-leave')"
+            @click="toggleEmoji"
+        >
             <AppIcon name="smiley" />
         </AppButton>
         <transition name="move__bottom">
-            <div v-if="pickerMounted" v-show="showPicker" class="emoji-picker" @mousemove="emit('mouse-move-picker')"
-                @mouseleave="emit('mouse-leave-picker')">
+            <div
+                v-if="pickerMounted"
+                v-show="showPicker"
+                class="emoji-picker"
+                @mousemove="emit('mouse-move-picker')"
+                @mouseleave="emit('mouse-leave-picker')"
+            >
                 <EmojiPickerPanel @select="handleSelect" />
             </div>
         </transition>

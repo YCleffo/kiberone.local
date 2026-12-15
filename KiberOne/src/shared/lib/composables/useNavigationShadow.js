@@ -1,61 +1,58 @@
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 
+const MARKER_SIZE_RATIO = 0.64
+const HOVER_PREVIEW_DELAY_MS = 80
+
 export function useNavigationShadow() {
     const route = useRoute()
     const moveX = ref(null)
     const moveY = ref(null)
     const isVisible = ref(false)
+    const isPreview = ref(false)
+    const isPressed = ref(false)
     const shadowWidth = ref('80px')
     const shadowWidthMobile = ref('60px')
-    let shadowTimer = null
+    let hoverTimer = null
 
-    const clearShadowTimer = () => {
-        if (!shadowTimer) return
-        clearTimeout(shadowTimer)
-        shadowTimer = null
+    const clearHoverTimer = () => {
+        if (!hoverTimer) return
+        clearTimeout(hoverTimer)
+        hoverTimer = null
     }
 
-    const getCollapsedSize = (size) => `${Math.min(20, Math.max(1, size))}px`
+    const getMarkerBox = (length) => {
+        const size = length * MARKER_SIZE_RATIO
+        return {
+            size,
+            offset: (length - size) / 2
+        }
+    }
 
-    const setDesktopShadow = (target, compact = false) => {
+    const setDesktopShadow = (target) => {
         if (!target) return
-        const width = target.offsetWidth
-        const collapsedWidth = parseFloat(getCollapsedSize(width))
-        const left = compact ? target.offsetLeft + (width - collapsedWidth) / 2 : target.offsetLeft
+        const { size, offset } = getMarkerBox(target.offsetWidth)
 
-        moveX.value = `${left}px`
-        shadowWidth.value = compact ? `${collapsedWidth}px` : `${width}px`
+        moveX.value = `${target.offsetLeft + offset}px`
+        shadowWidth.value = `${size}px`
         isVisible.value = true
     }
 
-    const setMobileShadow = (target, compact = false) => {
+    const setMobileShadow = (target) => {
         if (!target) return
-        const height = target.offsetHeight
-        const collapsedHeight = parseFloat(getCollapsedSize(height))
-        const top = compact ? target.offsetTop + (height - collapsedHeight) / 2 : target.offsetTop
+        const { size, offset } = getMarkerBox(target.offsetHeight)
 
-        moveY.value = `${top}px`
-        shadowWidthMobile.value = compact ? `${collapsedHeight}px` : `${height}px`
+        moveY.value = `${target.offsetTop + offset}px`
+        shadowWidthMobile.value = `${size}px`
         isVisible.value = true
-    }
-
-    const expandShadow = (target, isMobile) => {
-        clearShadowTimer()
-        shadowTimer = setTimeout(() => {
-            if (isMobile) {
-                setMobileShadow(target)
-            } else {
-                setDesktopShadow(target)
-            }
-            shadowTimer = null
-        }, 300)
     }
 
     const resetShadow = async () => {
+        clearHoverTimer()
+        isPreview.value = false
+        isPressed.value = false
         await nextTick()
-        clearShadowTimer()
-        const isMobile = window.innerWidth <= 1440
+        const isMobile = window.innerWidth <= 1122
         const selector = isMobile ? '.nav__link__a__mob' : '.nav__link__a__pc'
         const links = document.querySelectorAll(selector)
 
@@ -75,33 +72,46 @@ export function useNavigationShadow() {
         isVisible.value = found
     }
 
+    const schedulePreview = (event, update) => {
+        const target = event?.currentTarget
+        if (!target) return
+        clearHoverTimer()
+        hoverTimer = setTimeout(() => {
+            hoverTimer = null
+            isPreview.value = true
+            update(target)
+        }, HOVER_PREVIEW_DELAY_MS)
+    }
+
     const updateShadow = (event) => {
-        const target = event.currentTarget
-        setDesktopShadow(target, true)
-        expandShadow(target, false)
+        schedulePreview(event, setDesktopShadow)
     }
 
     const updateShadowMobile = (event) => {
-        const target = event.currentTarget
-        setMobileShadow(target, true)
-        expandShadow(target, true)
+        schedulePreview(event, setMobileShadow)
     }
 
     const clickShadow = (event) => {
-        clearShadowTimer()
-        setDesktopShadow(event.currentTarget, true)
+        clearHoverTimer()
+        isPreview.value = true
+        isPressed.value = true
+        setDesktopShadow(event.currentTarget)
     }
 
     const clickShadowUp = (event) => {
+        isPressed.value = false
         setDesktopShadow(event.currentTarget)
     }
 
     const clickShadowMobile = (event) => {
-        clearShadowTimer()
-        setMobileShadow(event.currentTarget, true)
+        clearHoverTimer()
+        isPreview.value = true
+        isPressed.value = true
+        setMobileShadow(event.currentTarget)
     }
 
     const clickShadowUpMobile = (event) => {
+        isPressed.value = false
         setMobileShadow(event.currentTarget)
     }
 
@@ -113,7 +123,7 @@ export function useNavigationShadow() {
     })
 
     onBeforeUnmount(() => {
-        clearShadowTimer()
+        clearHoverTimer()
         window.removeEventListener('resize', handleResize)
     })
 
@@ -126,6 +136,8 @@ export function useNavigationShadow() {
         moveX,
         moveY,
         isVisible,
+        isPreview,
+        isPressed,
         shadowWidth,
         shadowWidthMobile,
         resetShadow,

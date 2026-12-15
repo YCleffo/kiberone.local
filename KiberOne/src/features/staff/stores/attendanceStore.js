@@ -61,7 +61,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
             }
             const response = await api.put(apiConfig.saveLessonAttendance(lessonId), payload)
             const result = response.data
-            if (result && (result.success !== false)) {
+            if (result && result.success !== false) {
                 await loadLessonAttendance(lessonId).catch(() => {})
             }
             return {
@@ -70,7 +70,10 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
                 data: result.data?.data ?? result.data
             }
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Ошибка сохранения посещаемости.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Ошибка сохранения посещаемости.')
+            }
         }
     }
 
@@ -91,8 +94,8 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
             attendance.value = Array.isArray(data)
                 ? data
                 : data && Array.isArray(data.data)
-                    ? data.data
-                    : []
+                  ? data.data
+                  : []
             userGroup.value = data?.group ?? response.data?.group ?? null
         } catch (error) {
             void error
@@ -104,14 +107,26 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
             const response = await api.post(apiConfig.addRestorative, payload)
             const data = unwrapApiData(response)?.data
             if (!response.data?.success || !Array.isArray(data)) {
-                return { success: false, message: 'Не удалось сохранить восстановительные занятия.' }
+                return {
+                    success: false,
+                    message: 'Не удалось сохранить восстановительные занятия.'
+                }
             }
 
             const saved = new Map(data.map((record) => [Number(record.id), record]))
-            attendance.value = attendance.value.map((record) => ({ ...record, ...saved.get(Number(record.id)) }))
+            attendance.value = attendance.value.map((record) => ({
+                ...record,
+                ...saved.get(Number(record.id))
+            }))
             return { success: true, savedIds: Array.from(saved.keys()) }
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Не удалось сохранить восстановительные занятия.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(
+                    error,
+                    'Не удалось сохранить восстановительные занятия.'
+                )
+            }
         }
     }
 
@@ -154,7 +169,11 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         }
 
         lastFetchTime.value = now
-        await loadAttendance(true)
+        try {
+            await loadAttendance(true)
+        } catch {
+            // Network errors are handled by the API layer; navigation stats are best-effort
+        }
     }
 
     const resetLocalState = () => {

@@ -159,19 +159,33 @@ onMounted(loadSessions)
 </script>
 
 <template>
-    <section class="active-sessions-panel f fdc g12" :class="{ 'active-sessions-panel--modal': isModalMode }">
-        <div class="active-sessions-header f faic fjcsb g12" :class="{ 'active-sessions-header--modal': isModalMode }">
+    <section
+        class="active-sessions-panel f fdc g12"
+        :class="{ 'active-sessions-panel--modal': isModalMode }"
+    >
+        <div
+            class="active-sessions-header f faic fjcsb g12"
+            :class="{ 'active-sessions-header--modal': isModalMode }"
+        >
             <div class="active-sessions-heading f fdc g4">
                 <h4>Активные сессии</h4>
                 <span>Управление устройствами, где выполнен вход в аккаунт</span>
             </div>
             <div class="active-sessions-actions f faic g6">
-                <AppButton class="session-icon-btn f faic fjcc pointer" :disabled="isLoading"
-                    title="Обновить" @click="loadSessions">
+                <AppButton
+                    class="session-icon-btn f faic fjcc pointer"
+                    :disabled="isLoading"
+                    title="Обновить"
+                    @click="loadSessions"
+                >
                     <AppIcon name="refresh" color="var(--white)" />
                 </AppButton>
-                <AppButton variant="primary" class="session-bulk-btn f faic fjcc g6 pointer"
-                    :disabled="!hasOtherSessions || isRevokingOthers" @click="confirmRevokeOtherSessions">
+                <AppButton
+                    variant="primary"
+                    class="session-bulk-btn f faic fjcc g6 pointer"
+                    :disabled="!hasOtherSessions || isRevokingOthers"
+                    @click="confirmRevokeOtherSessions"
+                >
                     <span>{{ isRevokingOthers ? 'Завершаем...' : 'Завершить остальные' }}</span>
                     <AppIcon name="logout" color="var(--white)" />
                 </AppButton>
@@ -180,9 +194,17 @@ onMounted(loadSessions)
 
         <AppLoading v-if="isLoading && !hasSessions" text="Загрузка..." class="sessions-empty" />
 
-        <AppEmptyState v-else-if="loadError && !hasSessions" :title="loadError" class="sessions-empty" />
+        <AppEmptyState
+            v-else-if="loadError && !hasSessions"
+            :title="loadError"
+            class="sessions-empty"
+        />
 
-        <AppEmptyState v-else-if="!hasSessions" title="Нет активных сессий" class="sessions-empty" />
+        <AppEmptyState
+            v-else-if="!hasSessions"
+            title="Нет активных сессий"
+            class="sessions-empty"
+        />
 
         <div v-else class="sessions-list f fdc g12">
             <div v-if="currentSession" class="session-section f fdc g6">
@@ -199,7 +221,9 @@ onMounted(loadSessions)
                         <div class="session-meta f fw g12">
                             <span>{{ deviceCaption(currentSession) }}</span>
                             <span>{{ deviceLocation(currentSession) }}</span>
-                            <span>Активность: {{ formatDate(currentSession.last_activity_at) }}</span>
+                            <span
+                                >Активность: {{ formatDate(currentSession.last_activity_at) }}</span
+                            >
                             <span>Вход: {{ formatDate(currentSession.created_at) }}</span>
                         </div>
                     </div>
@@ -207,8 +231,14 @@ onMounted(loadSessions)
             </div>
 
             <div v-if="otherSessions.length" class="session-section f fdc g6">
-                <span class="session-section-title">Другие подключения · {{ otherSessions.length }}</span>
-                <article v-for="session in otherSessions" :key="session.id" class="session-row f faic fjcsb g12">
+                <span class="session-section-title"
+                    >Другие подключения · {{ otherSessions.length }}</span
+                >
+                <article
+                    v-for="session in otherSessions"
+                    :key="session.id"
+                    class="session-row f faic fjcsb g12"
+                >
                     <div class="session-device-icon f faic fjcc">
                         <AppIcon name="lk" color="var(--blue__white)" />
                     </div>
@@ -224,9 +254,12 @@ onMounted(loadSessions)
                         </div>
                     </div>
 
-                    <AppButton class="session-kill-btn f faic fjcc pointer"
-                        :disabled="busySessionId === session.id" title="Завершить сессию"
-                        @click="confirmRevokeSession(session)">
+                    <AppButton
+                        class="session-kill-btn f faic fjcc pointer"
+                        :disabled="busySessionId === session.id"
+                        title="Завершить сессию"
+                        @click="confirmRevokeSession(session)"
+                    >
                         <span>{{
                             busySessionId === session.id ? 'Завершаем...' : 'Завершить'
                         }}</span>
@@ -385,7 +418,6 @@ onMounted(loadSessions)
 }
 
 @media (max-width: 700px) {
-
     .active-sessions-header,
     .active-sessions-actions,
     .session-row {

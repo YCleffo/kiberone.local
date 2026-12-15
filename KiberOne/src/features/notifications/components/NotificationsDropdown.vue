@@ -29,7 +29,10 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 </script>
 
 <template>
-    <div class="notifications-dropdown f fdc" :class="{ 'notifications-dropdown--left': align === 'left' }">
+    <div
+        class="notifications-dropdown f fdc"
+        :class="{ 'notifications-dropdown--left': align === 'left' }"
+    >
         <div class="header-title f fjcsb faic">
             <h4>Уведомления</h4>
             <AppButton v-if="unreadCount > 0" class="mark-all-btn" @click="emit('mark-all')">
@@ -37,7 +40,7 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
             </AppButton>
         </div>
 
-        <div v-if="notifications.length > 0" class="notifications-list scroll">
+        <div v-if="notifications.length > 0" class="notifications-list scrollbar">
             <NotificationCard
                 v-for="item in previewNotifications"
                 :key="item.id"
@@ -53,7 +56,11 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
         </div>
 
         <div v-if="notifications.length > 0" class="notifications-footer">
-            <AppButton variant="primary" class="notifications-view-all w-100" @click="emit('view-all')">
+            <AppButton
+                variant="primary"
+                class="notifications-view-all w-100"
+                @click="emit('view-all')"
+            >
                 Смотреть всё
             </AppButton>
         </div>

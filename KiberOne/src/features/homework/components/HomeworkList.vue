@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import HomeworkCard from './HomeworkCard.vue'
 
 defineProps({
@@ -23,7 +23,12 @@ defineProps({
 
 <template>
     <div v-if="homeworks.length > 0" class="table__group__grid grid homework-list__grid">
-        <HomeworkCard v-for="homework in homeworks" :key="homework.id" :homework="homework" v-bind="cardProps">
+        <HomeworkCard
+            v-for="homework in homeworks"
+            :key="homework.id"
+            :homework="homework"
+            v-bind="cardProps"
+        >
             <template #actions="slotProps">
                 <slot name="actions" v-bind="slotProps" />
             </template>
@@ -45,19 +50,22 @@ defineProps({
 <style scoped>
 .homework-list__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 680px));
-    justify-content: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
-    gap: var(--gap-24);
+    gap: 12px;
     width: 100%;
-    padding: 0 0 var(--padding-24);
+    padding: 0 0 12px;
+}
+
+.homework-list__grid:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .homework-list__empty {
     display: flex;
     justify-content: center;
     width: 100%;
-    padding: var(--padding-24) 0;
+    padding: 24px 0;
 }
 
 .homework-list__empty-inner {
@@ -66,15 +74,15 @@ defineProps({
     justify-content: center;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--gap-12);
-        padding-bottom: var(--padding-12);
+        gap: 10px;
+        padding-bottom: 12px;
     }
 
     .homework-list__empty {
-        padding: var(--padding-12) 0;
+        padding: 12px 0;
     }
 }
 </style>

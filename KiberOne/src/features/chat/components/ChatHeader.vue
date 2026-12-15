@@ -58,8 +58,6 @@ const chatPlayerContainerRef = ref(null)
 const messages = computed(() => chatStore.messages)
 const isSelected = computed(() => messages.value.filter((m) => m.isSelected))
 
-
-
 const chatNotificationStatus = computed(() => {
     const chatId = chatStore.currentChat?.id
     return chatId ? chatNotificationSettingsStore.getStatusLabel(chatId) : ''
@@ -87,7 +85,6 @@ const openCurrentChatProfile = () => {
         query: chatStore.currentChat?.id ? { fromChat: chatStore.currentChat.id } : {}
     })
 }
-
 
 const formatLastVisitForChat = (value) => {
     if (!value) return ''
@@ -215,7 +212,8 @@ const deleteChat = async () => {
     if (!chatId) return
 
     await confirmAction({
-        message: 'Вы уверены, что хотите удалить чат? Это действие необратимо, вместе с историей сообщений.',
+        message:
+            'Вы уверены, что хотите удалить чат? Это действие необратимо, вместе с историей сообщений.',
         action: async () => {
             await chatStore.deleteChat(chatId)
             emit('come-back')
@@ -264,17 +262,32 @@ onMounted(() => {
     <div class="chat__head f fdc g6 u__s">
         <div class="chat__head-main f fjcsb faic">
             <div class="f faic fjcc g12">
-                <AppButton v-if="isMobileTrue" type="button"
+                <AppButton
+                    v-if="isMobileTrue"
+                    type="button"
                     class="chat__back chat-header-plain-btn h-44 f faic fjcc pointer"
-                    aria-label="Вернуться к списку чатов" @click="$emit('come-back')">
+                    aria-label="Вернуться к списку чатов"
+                    @click="$emit('come-back')"
+                >
                     <AppIcon name="back-arrow" />
                 </AppButton>
-                <ChatIdentityHeader v-if="chatStore.currentChat.type === 'dialog'" direction="row"
-                    :is-interactive="!!chatProfileTargetId" :avatar-src="chatStore.currentChat?.icon"
-                    :show-presence="true" :is-online="companionLastVisit?.is_online" :name="chatStore.currentChat.name"
-                    class="chat-profile-open titles__chat" hint-u="Открыть профиль"
-                    aria-label="Открыть профиль участника" @click="openCurrentChatProfile">
-                    <template v-if="companionLastVisit?.last_visit || companionLastVisit?.is_online" #subtitle>
+                <ChatIdentityHeader
+                    v-if="chatStore.currentChat.type === 'dialog'"
+                    direction="row"
+                    :is-interactive="!!chatProfileTargetId"
+                    :avatar-src="chatStore.currentChat?.icon"
+                    :show-presence="true"
+                    :is-online="companionLastVisit?.is_online"
+                    :name="chatStore.currentChat.name"
+                    class="chat-profile-open titles__chat"
+                    hint-u="Открыть профиль"
+                    aria-label="Открыть профиль участника"
+                    @click="openCurrentChatProfile"
+                >
+                    <template
+                        v-if="companionLastVisit?.last_visit || companionLastVisit?.is_online"
+                        #subtitle
+                    >
                         <span v-if="companionLastVisit?.is_online">В сети</span>
                         <span v-else>{{
                             formatLastVisitForChat(companionLastVisit?.last_visit) ||
@@ -288,17 +301,25 @@ onMounted(() => {
             </div>
             <div class="f faic fjcc g12">
                 <transition name="move__left__pos">
-                    <AppButton type="button" class="message__select__reset chat-header-plain-btn pointer f faic fjcc g6"
-                        aria-label="Сбросить выделение сообщений" @click="resetSelection"
-                        v-if="messages.filter((m) => m.isSelected).length > 0">
+                    <AppButton
+                        type="button"
+                        class="message__select__reset chat-header-plain-btn pointer f faic fjcc g6"
+                        aria-label="Сбросить выделение сообщений"
+                        @click="resetSelection"
+                        v-if="messages.filter((m) => m.isSelected).length > 0"
+                    >
                         <p>{{ isSelected.length }}</p>
                         <AppIcon name="back-arrow" />
                     </AppButton>
                 </transition>
                 <transition name="move__left">
-                    <AppButton type="button" class="message__del chat-header-plain-btn pointer"
-                        aria-label="Удалить выбранные сообщения" v-if="messages.filter((m) => m.isSelected).length > 0"
-                        @click="deleteMessages">
+                    <AppButton
+                        type="button"
+                        class="message__del chat-header-plain-btn pointer"
+                        aria-label="Удалить выбранные сообщения"
+                        v-if="messages.filter((m) => m.isSelected).length > 0"
+                        @click="deleteMessages"
+                    >
                         <AppIcon name="trash" />
                     </AppButton>
                 </transition>
@@ -306,32 +327,55 @@ onMounted(() => {
                     <transition name="move__left">
                         <div class="chat__search" v-if="isSearchVisible">
                             <label>
-                                <input id="chat-message-search" :value="searchQuery" name="chat_message_search"
-                                    type="search" autocomplete="off" aria-label="Поиск сообщений и файлов"
-                                    placeholder="Поиск сообщений и файлов" @input="handleSearchInput"
-                                    @keydown.enter.prevent="$emit('go-to-search-result', 1)" />
+                                <input
+                                    id="chat-message-search"
+                                    :value="searchQuery"
+                                    name="chat_message_search"
+                                    type="search"
+                                    autocomplete="off"
+                                    aria-label="Поиск сообщений и файлов"
+                                    placeholder="Поиск сообщений и файлов"
+                                    @input="handleSearchInput"
+                                    @keydown.enter.prevent="$emit('go-to-search-result', 1)"
+                                />
                                 <span class="chat__search__status">{{ searchStatusText }}</span>
-                                <AppButton type="button" class="chat__search__nav chat__search__nav--up pointer"
-                                    :disabled="!searchResultsCount" @click="$emit('go-to-search-result', -1)">
+                                <AppButton
+                                    type="button"
+                                    class="chat__search__nav chat__search__nav--up pointer"
+                                    :disabled="!searchResultsCount"
+                                    @click="$emit('go-to-search-result', -1)"
+                                >
                                     <AppIcon name="arrow-down" :size="16" />
                                 </AppButton>
-                                <AppButton type="button" class="chat__search__nav pointer"
-                                    :disabled="!searchResultsCount" @click="$emit('go-to-search-result', 1)">
+                                <AppButton
+                                    type="button"
+                                    class="chat__search__nav pointer"
+                                    :disabled="!searchResultsCount"
+                                    @click="$emit('go-to-search-result', 1)"
+                                >
                                     <AppIcon name="arrow-down" :size="16" />
                                 </AppButton>
                             </label>
                         </div>
                     </transition>
-                    <AppButton type="button" class="chat__search__btn chat-header-plain-btn pointer"
+                    <AppButton
+                        type="button"
+                        class="chat__search__btn chat-header-plain-btn pointer"
                         :aria-label="isSearchVisible ? 'Закрыть поиск' : 'Открыть поиск'"
-                        @click="$emit('toggle-search')">
+                        @click="$emit('toggle-search')"
+                    >
                         <AppIcon v-if="isSearchVisible" name="search-close" />
                         <AppIcon v-else name="search" />
                     </AppButton>
                 </div>
-                <AppDropdownMenu :items="chatMenuItems" align="right" aria-label="Открыть действия чата"
-                    trigger-icon="menu-dots" trigger-class="chat__options__btn chat-header-plain-btn"
-                    menu-class="chat__options--wide" />
+                <AppDropdownMenu
+                    :items="chatMenuItems"
+                    align="right"
+                    aria-label="Открыть действия чата"
+                    trigger-icon="menu-dots"
+                    trigger-class="chat__options__btn chat-header-plain-btn"
+                    menu-class="chat__options--wide"
+                />
             </div>
         </div>
         <div id="chat-player-container" ref="chatPlayerContainerRef" />
@@ -348,32 +392,5 @@ onMounted(() => {
 .chat-header-plain-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-}
-
-.chat__call__btn {
-    color: var(--interactive-color);
-    background: var(--surface-raised);
-    border-radius: var(--border-radius-100);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition:
-        transform var(--motion-duration-quick) var(--motion-ease-standard),
-        background-color var(--motion-duration-quick) var(--motion-ease-standard),
-        color var(--motion-duration-quick) var(--motion-ease-standard),
-        opacity var(--motion-duration-quick) var(--motion-ease-standard);
-    width: 44px;
-    height: 44px;
-}
-
-.chat__call__btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.chat__call__btn:focus-visible {
-    outline: 2px solid var(--school-blue);
-    outline-offset: 3px;
 }
 </style>

@@ -1,6 +1,10 @@
 <template>
     <div class="restore-page f faic fjcc">
-        <form class="restore-card f fdc g24 w-100" :aria-labelledby="titleId" @submit.prevent="emit('submit', $event)">
+        <form
+            class="restore-card f fdc g24 w-100"
+            :aria-labelledby="titleId"
+            @submit.prevent="emit('submit', $event)"
+        >
             <div class="restore-heading f fdc g6">
                 <span v-if="kicker" class="restore-kicker">{{ kicker }}</span>
                 <h2 :id="titleId">{{ title }}</h2>
@@ -13,8 +17,12 @@
                 <p v-if="mismatch" class="restore-message restore-message-error" role="alert">
                     {{ mismatchText }}
                 </p>
-                <p v-if="error" class="restore-message restore-message-error" role="alert">{{ error }}</p>
-                <p v-if="success" class="restore-message restore-message-success" role="status">{{ success }}</p>
+                <p v-if="error" class="restore-message restore-message-error" role="alert">
+                    {{ error }}
+                </p>
+                <p v-if="success" class="restore-message restore-message-success" role="status">
+                    {{ success }}
+                </p>
             </slot>
 
             <div class="restore-actions f fdc g12">
@@ -78,7 +86,9 @@ const titleId = useId()
     padding: clamp(16px, 4vw, 34px);
     border-radius: var(--border-radius-24);
     background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--border-color-card), var(--shadow-elevation-medium);
+    box-shadow:
+        inset 0 0 0 1px var(--border-color-card),
+        var(--shadow-elevation-medium);
 }
 
 .restore-kicker {

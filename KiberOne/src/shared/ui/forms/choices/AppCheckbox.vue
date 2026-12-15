@@ -38,12 +38,24 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 
 <template>
     <label :for="checkboxId" class="checkbox-wrapper pointer u__s" :class="{ disabled }">
-        <input type="checkbox" :id="checkboxId" :name="checkboxName" :aria-label="ariaLabel" :checked="modelValue"
-            :disabled="disabled" @change="$emit('update:modelValue', $event.target.checked)" class="hidden-checkbox" />
+        <input
+            type="checkbox"
+            :id="checkboxId"
+            :name="checkboxName"
+            :aria-label="ariaLabel"
+            :checked="modelValue"
+            :disabled="disabled"
+            @change="$emit('update:modelValue', $event.target.checked)"
+            class="hidden-checkbox"
+        />
         <div class="checkbox-container pointer relative f faic fjcc">
             <AppIcon name="checkbox-frame" size="24" :color="strokeColor" />
-            <AppIcon name="checkbox-check" size="24" :class="['checkbox-active', modelValue ? 'active' : '']"
-                :color="strokeColor" />
+            <AppIcon
+                name="checkbox-check"
+                size="24"
+                :class="['checkbox-active', modelValue ? 'active' : '']"
+                :color="strokeColor"
+            />
         </div>
     </label>
 </template>

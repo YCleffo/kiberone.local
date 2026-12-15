@@ -371,9 +371,8 @@ const router = createRouter({
     routes
 })
 
-
 router.beforeEach(async (to, from) => {
-    const isRealNavigation = Boolean(from && from.name && to.name && (to.fullPath !== from.fullPath))
+    const isRealNavigation = Boolean(from && from.name && to.name && to.fullPath !== from.fullPath)
     if (isRealNavigation && hasUnsavedChanges()) {
         const confirmed = await confirmDiscardUnsavedChanges()
         if (!confirmed) return false
@@ -398,7 +397,6 @@ router.beforeEach(async (to, from) => {
             return accessResult
         }
     }
-
 
     let title = to.meta.title || 'Страница'
 

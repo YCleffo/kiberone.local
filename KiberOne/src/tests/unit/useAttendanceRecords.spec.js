@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useAttendanceRecords, formatTrainerOption } from '../../features/staff/composables/useAttendanceRecords.js'
+import {
+    useAttendanceRecords,
+    formatTrainerOption
+} from '../../features/staff/composables/useAttendanceRecords.js'
 import { useAttendanceStore } from '../../features/staff/stores/attendanceStore.js'
 import { ref } from 'vue'
 
@@ -18,10 +21,12 @@ describe('useAttendanceRecords', () => {
         })
 
         it('formats trainer with first_name and last_name', () => {
-            expect(formatTrainerOption({ id: 2, first_name: 'Иван', last_name: 'Иванов' })).toEqual({
-                label: 'Иван Иванов',
-                value: 2
-            })
+            expect(formatTrainerOption({ id: 2, first_name: 'Иван', last_name: 'Иванов' })).toEqual(
+                {
+                    label: 'Иван Иванов',
+                    value: 2
+                }
+            )
         })
 
         it('falls back to default label if name is missing', () => {
@@ -63,9 +68,10 @@ describe('useAttendanceRecords', () => {
                 'user-1': {
                     'trainer-1': {
                         data: {
-                            '60': {
+                            all: {
+                                typing_time: '45',
                                 typing_speed: '120',
-                                typing_time: '60'
+                                typing_accuracy: '95.5'
                             }
                         }
                     }
@@ -76,16 +82,48 @@ describe('useAttendanceRecords', () => {
                 {
                     user_id: 'user-1',
                     selected_trainer: 'trainer-1',
-                    typing_time: '60',
-                    typing_speed: '150'
+                    typing_time: '30',
+                    typing_speed: '150',
+                    typing_accuracy: '95'
                 }
             ])
 
-            const { safeGetRecord, isRecordBroken, hasAnyRecordBroken } = useAttendanceRecords(values)
+            const { safeGetRecord, isRecordBroken, hasAnyRecordBroken } =
+                useAttendanceRecords(values)
 
             expect(safeGetRecord('user-1', 'trainer-1', 'typing_speed')).toBe('120')
+            expect(safeGetRecord('user-1', 'trainer-1', 'typing_time')).toBe('45')
             expect(isRecordBroken(0, 'typing_speed')).toBe(true)
+            expect(isRecordBroken(0, 'typing_time')).toBe(true)
+            expect(isRecordBroken(0, 'typing_accuracy')).toBe(false)
             expect(hasAnyRecordBroken(0)).toBe(true)
+        })
+
+        it('treats a longer typing time as a non-broken record', () => {
+            const attendanceStore = useAttendanceStore()
+            attendanceStore.records = {
+                'user-1': {
+                    'trainer-1': {
+                        all: {
+                            typing_time: '45',
+                            typing_speed: '120'
+                        }
+                    }
+                }
+            }
+
+            const values = ref([
+                {
+                    user_id: 'user-1',
+                    selected_trainer: 'trainer-1',
+                    typing_time: '60',
+                    typing_speed: '100'
+                }
+            ])
+
+            const { isRecordBroken } = useAttendanceRecords(values)
+            expect(isRecordBroken(0, 'typing_time')).toBe(false)
+            expect(isRecordBroken(0, 'typing_speed')).toBe(false)
         })
     })
 })

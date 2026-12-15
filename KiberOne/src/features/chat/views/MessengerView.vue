@@ -18,7 +18,9 @@ const route = useRoute()
 const router = useRouter()
 const activeChatId = computed(() => {
     const chat = currentChat.value
-    return chat && !chat.is_draft && String(chat.id) === String(route.params.chatId) ? chat.id : null
+    return chat && !chat.is_draft && String(chat.id) === String(route.params.chatId)
+        ? chat.id
+        : null
 })
 const { connectionInterrupted } = useChatPolling(chatStore, activeChatId)
 
@@ -54,10 +56,7 @@ onMounted(() => {
     if (!chatStore.chats.length) void chatStore.fetchChats()
 })
 
-watch(
-    () => [route.params.chatId, chatStore.chats],
-    syncChatFromRoute
-)
+watch(() => [route.params.chatId, chatStore.chats], syncChatFromRoute)
 </script>
 <template>
     <div class="messenger-layout">
@@ -92,6 +91,15 @@ watch(
     padding: 6px 12px;
     color: var(--status-warning-text);
     background: var(--surface-primary);
+}
+
+@media all and (max-width: 768px) {
+    .messenger-layout {
+        height: auto;
+        max-height: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
 }
 
 @media all and (max-width: 1440px) {

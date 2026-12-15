@@ -3,7 +3,7 @@ import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 
 const mocks = vi.hoisted(() => ({
     routerReplace: vi.fn(),
-    disconnectRealtime: vi.fn(),
+    stopPresenceTracking: vi.fn(),
     resetStore: vi.fn(),
     resetUser: vi.fn(),
     resetParent: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('@/app/router', () => ({
 
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => ({
-        disconnectRealtime: mocks.disconnectRealtime,
+        stopPresenceTracking: mocks.stopPresenceTracking,
         resetStore: mocks.resetStore
     })
 }))
@@ -251,7 +251,7 @@ describe('authStore session validation', () => {
             {},
             { skipUnauthorizedLogout: true }
         )
-        expect(mocks.disconnectRealtime).not.toHaveBeenCalled()
+        expect(mocks.stopPresenceTracking).toHaveBeenCalledTimes(1)
         expect(mocks.resetStore).toHaveBeenCalledTimes(1)
         expect(mocks.resetUser).toHaveBeenCalledTimes(1)
         expect(mocks.resetParent).toHaveBeenCalledTimes(1)

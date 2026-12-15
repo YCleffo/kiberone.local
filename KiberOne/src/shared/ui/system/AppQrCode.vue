@@ -39,13 +39,7 @@ const viewBox = computed(() => (qr.value ? getQrViewBox(qr.value.size) : '0 0 1 
             aria-hidden="true"
             focusable="false"
         >
-            <rect
-                x="-4"
-                y="-4"
-                :width="qr.size + 8"
-                :height="qr.size + 8"
-                fill="#ffffff"
-            />
+            <rect x="-4" y="-4" :width="qr.size + 8" :height="qr.size + 8" fill="#ffffff" />
             <path :d="qr.path" fill="#000000" />
         </svg>
         <span v-else class="app-qr-code__error">Не удалось построить QR-код</span>

@@ -58,7 +58,14 @@ export function parseTimeToMinutes(timeStr) {
     const parts = timeStr.toString().split(/[:.-]/)
     const hours = Number.parseInt(parts[0], 10)
     const minutes = Number.parseInt(parts[1], 10)
-    if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    if (
+        !Number.isInteger(hours) ||
+        !Number.isInteger(minutes) ||
+        hours < 0 ||
+        hours > 23 ||
+        minutes < 0 ||
+        minutes > 59
+    ) {
         return null
     }
     return hours * 60 + minutes

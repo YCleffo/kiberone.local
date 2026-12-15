@@ -130,7 +130,7 @@ class SearchController extends BaseStaffApiController
                 'subtitle' => implode(' | ', $subtitle),
                 'phone' => $row['phone'],
                 'email' => $row['email'],
-                'avatar' => $row['avatar'],
+                'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'is_online' => false,
             ];
         }
@@ -180,7 +180,7 @@ class SearchController extends BaseStaffApiController
                 'subtitle' => (string)($row['email'] ?? ''),
                 'phone' => null,
                 'email' => $row['email'],
-                'avatar' => $row['avatar'],
+                'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'roleLabel' => self::ROLE_LABELS[$role] ?? 'Сотрудник',
                 'last_visit' => $row['last_visit'],
                 'is_online' => (int)$row['online'] === 1,

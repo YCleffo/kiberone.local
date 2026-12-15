@@ -16,14 +16,10 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const router = useRouter()
-const {
-    query,
-    results,
-    hasMore,
-    isLoading,
-    errorMessage,
-    reset
-} = useStaffSearch({ debounceMs: 200, cacheTtlMs: 30000 })
+const { query, results, hasMore, isLoading, errorMessage, reset } = useStaffSearch({
+    debounceMs: 200,
+    cacheTtlMs: 30000
+})
 const selectedIndex = ref(-1)
 const inputRef = ref(null)
 const pointerStartedOnBackdrop = ref(false)
@@ -135,7 +131,12 @@ onUnmounted(() => {
             >
                 <div class="search-spotlight-container f fdc" @click.stop>
                     <div class="search-spotlight-header f faic g12">
-                        <AppIcon name="search" size="24" color="var(--blue__white)" class="blue-white" />
+                        <AppIcon
+                            name="search"
+                            size="24"
+                            color="var(--blue__white)"
+                            class="blue-white"
+                        />
                         <input
                             ref="inputRef"
                             v-model="query"
@@ -149,8 +150,17 @@ onUnmounted(() => {
                             autocapitalize="off"
                             spellcheck="false"
                         />
-                        <AppButton @click="close" class="close__btn f faic fjcc" aria-label="Закрыть окно">
-                            <AppIcon name="close-frame" size="36" color="var(--blue__white)" viewBox="0 0 36 36" />
+                        <AppButton
+                            @click="close"
+                            class="close__btn f faic fjcc"
+                            aria-label="Закрыть окно"
+                        >
+                            <AppIcon
+                                name="close-frame"
+                                size="36"
+                                color="var(--blue__white)"
+                                viewBox="0 0 36 36"
+                            />
                             <AppIcon
                                 name="close-cross"
                                 size="18"

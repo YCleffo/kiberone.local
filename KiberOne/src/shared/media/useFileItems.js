@@ -44,9 +44,9 @@ export const getFileItemId = (file, fallbackIndex = 0) => {
     const url = getFileItemRawUrl(file)
     return String(
         file?.id ||
-        file?.media_id ||
-        file?.asset_id ||
-        `${getFileItemName(file, fallbackIndex)}-${url}-${fallbackIndex}`
+            file?.media_id ||
+            file?.asset_id ||
+            `${getFileItemName(file, fallbackIndex)}-${url}-${fallbackIndex}`
     )
 }
 

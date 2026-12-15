@@ -565,6 +565,7 @@
 }
 
 .dropdown-fade-leave-active {
+    overflow: hidden !important;
     transition:
         opacity var(--motion-duration-quick) var(--motion-ease-out),
         transform var(--motion-duration-quick) var(--motion-ease-out);
@@ -771,4 +772,3 @@
         scroll-behavior: auto !important;
     }
 }
-

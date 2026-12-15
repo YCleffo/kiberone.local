@@ -88,7 +88,9 @@ let debounceTimer = null
 
 const randomId = 'search-input-' + Math.random().toString(36).slice(2, 9)
 const computedId = computed(() => props.id || randomId)
-const computedName = computed(() => props.name || (props.id ? props.id.replaceAll('-', '_') : undefined))
+const computedName = computed(
+    () => props.name || (props.id ? props.id.replaceAll('-', '_') : undefined)
+)
 const computedAriaLabel = computed(() => props.ariaLabel || props.placeholder || 'Поиск')
 const hasValue = computed(() => String(localValue.value ?? '').length > 0)
 
@@ -155,23 +157,50 @@ defineExpose({
 </script>
 
 <template>
-    <label class="app-search-bar relative w-100 f faic" :class="[
-        containerClass,
-        disabled ? 'app-search-bar--disabled' : ''
-    ]">
+    <label
+        class="app-search-bar relative w-100 f faic"
+        :class="[containerClass, disabled ? 'app-search-bar--disabled' : '']"
+    >
         <slot name="prefix">
             <AppSpinner v-if="loading" :size="iconSize" class="app-search-bar__icon" />
-            <AppIcon v-else name="search" :size="iconSize" class="app-search-bar__icon" color="var(--blue__white)" />
+            <AppIcon
+                v-else
+                name="search"
+                :size="iconSize"
+                class="app-search-bar__icon"
+                color="var(--blue__white)"
+            />
         </slot>
 
-        <input :id="computedId" ref="inputRef" :value="localValue" :name="computedName" type="search"
-            :placeholder="placeholder" :aria-label="computedAriaLabel" :disabled="disabled" :readonly="readonly"
-            :autocomplete="autocomplete" :autofocus="autofocus" :maxlength="maxlength"
-            class="app-search-bar__input input" :class="inputClass" @input="handleInput" @keydown="handleKeydown"
-            @focus="emit('focus', $event)" @blur="emit('blur', $event)" />
+        <input
+            :id="computedId"
+            ref="inputRef"
+            :value="localValue"
+            :name="computedName"
+            type="search"
+            :placeholder="placeholder"
+            :aria-label="computedAriaLabel"
+            :disabled="disabled"
+            :readonly="readonly"
+            :autocomplete="autocomplete"
+            :autofocus="autofocus"
+            :maxlength="maxlength"
+            class="app-search-bar__input input"
+            :class="inputClass"
+            @input="handleInput"
+            @keydown="handleKeydown"
+            @focus="emit('focus', $event)"
+            @blur="emit('blur', $event)"
+        />
 
-        <button v-if="clearable && hasValue && !disabled && !readonly" type="button" class="clear-btn pointer"
-            title="Очистить поиск" aria-label="Очистить поиск" @click="handleClear">
+        <button
+            v-if="clearable && hasValue && !disabled && !readonly"
+            type="button"
+            class="clear-btn pointer"
+            title="Очистить поиск"
+            aria-label="Очистить поиск"
+            @click="handleClear"
+        >
             <slot name="clear-icon">
                 <AppIcon name="cross" color="var(--blue__white)" :size="clearIconSize" />
             </slot>
@@ -197,7 +226,7 @@ defineExpose({
 
 .app-search-bar input::placeholder {
     color: var(--blue__white);
-    opacity: .7;
+    opacity: 0.7;
 }
 
 .app-search-bar:focus-within {
@@ -235,4 +264,3 @@ defineExpose({
     display: none;
 }
 </style>
-

@@ -1,5 +1,6 @@
 <script setup>
 import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
+import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
 
 defineProps({
     currentDate: { type: Date, required: true },
@@ -14,7 +15,8 @@ defineProps({
     isSelected: { type: Function, required: true },
     isToday: { type: Function, required: true },
     dayClass: { type: Function, default: () => ({}) },
-    dayStyle: { type: Function, default: () => ({}) }
+    dayStyle: { type: Function, default: () => ({}) },
+    dayTooltip: { type: Boolean, default: false }
 })
 
 defineEmits([
@@ -34,76 +36,179 @@ defineEmits([
 </script>
 
 <template>
-    <div class="f fdc calendar-picker-panel">
+    <div class="f fdc calendar-picker-panel g12">
         <div class="header f faic fjcsb">
             <div class="header-title f faic g6">
                 <template v-if="viewMode === 'days'">
-                    <AppButton class="month-btn pointer" data-btn-anim-skip="true"
-                        @click="$emit('update:viewMode', 'months')">
-                        {{ currentMonthName }}
-                    </AppButton>
-                    <AppButton class="year-btn pointer" data-btn-anim-skip="true"
-                        @click="$emit('update:viewMode', 'years')">
+                    <AppTooltip text="Выбрать месяц" size="sm">
+                        <AppButton
+                            class="month-btn pointer"
+                            data-btn-anim-skip="true"
+                            @click="$emit('update:viewMode', 'months')"
+                        >
+                            {{ currentMonthName }}
+                        </AppButton>
+                    </AppTooltip>
+                    <AppTooltip text="Выбрать год" size="sm">
+                        <AppButton
+                            class="year-btn pointer"
+                            data-btn-anim-skip="true"
+                            @click="$emit('update:viewMode', 'years')"
+                        >
+                            {{ currentYear }}
+                        </AppButton>
+                    </AppTooltip>
+                </template>
+                <AppTooltip v-else-if="viewMode === 'months'" text="Выбрать год" size="sm">
+                    <AppButton
+                        class="year-btn pointer"
+                        data-btn-anim-skip="true"
+                        @click="$emit('update:viewMode', 'years')"
+                    >
                         {{ currentYear }}
                     </AppButton>
-                </template>
-                <AppButton v-else-if="viewMode === 'months'" class="year-btn pointer" data-btn-anim-skip="true"
-                    @click="$emit('update:viewMode', 'years')">
-                    {{ currentYear }}
-                </AppButton>
+                </AppTooltip>
                 <span v-else class="decade-title">{{ yearsRangeTitle }}</span>
             </div>
             <div class="f faic g24">
                 <slot name="actions" />
-                <AppButton class="prev__btn pointer" data-btn-anim-skip="true" title="Предыдущий месяц"
-                    aria-label="Предыдущий период" @click="$emit('previous')">
-                    <svg width="24" height="25" viewBox="0 0 24 25" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M11.19 8.44L8.56999 11.06C7.79999 11.83 7.79999 13.09 8.56999 13.86L15.09 20.38"
-                            stroke="white" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round"
-                            stroke-linejoin="round" />
-                        <path d="M15.09 4.54001L14.05 5.58001" stroke="white" stroke-width="1.5" stroke-miterlimit="10"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </AppButton>
-                <AppButton class="next__btn pointer" data-btn-anim-skip="true" title="Следующий месяц"
-                    aria-label="Следующий период" @click="$emit('next')">
-                    <svg width="24" height="25" viewBox="0 0 24 25" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12.9 8.44L15.52 11.06C16.29 11.83 16.29 13.09 15.52 13.86L9 20.37" stroke="white"
-                            stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round" />
-                        <path d="M9 4.54001L10.04 5.58001" stroke="white" stroke-width="1.5" stroke-miterlimit="10"
-                            stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </AppButton>
+                <AppTooltip
+                    :text="
+                        viewMode === 'days'
+                            ? 'Предыдущий месяц'
+                            : viewMode === 'months'
+                              ? 'Предыдущий год'
+                              : 'Предыдущий период'
+                    "
+                    size="sm"
+                >
+                    <AppButton
+                        class="prev__btn pointer"
+                        data-btn-anim-skip="true"
+                        :aria-label="viewMode === 'days' ? 'Предыдущий месяц' : 'Предыдущий период'"
+                        @click="$emit('previous')"
+                    >
+                        <svg
+                            width="24"
+                            height="25"
+                            viewBox="0 0 24 25"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M11.19 8.44L8.56999 11.06C7.79999 11.83 7.79999 13.09 8.56999 13.86L15.09 20.38"
+                                stroke="white"
+                                stroke-width="1.5"
+                                stroke-miterlimit="10"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                            <path
+                                d="M15.09 4.54001L14.05 5.58001"
+                                stroke="white"
+                                stroke-width="1.5"
+                                stroke-miterlimit="10"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </AppButton>
+                </AppTooltip>
+                <AppTooltip
+                    :text="
+                        viewMode === 'days'
+                            ? 'Следующий месяц'
+                            : viewMode === 'months'
+                              ? 'Следующий год'
+                              : 'Следующий период'
+                    "
+                    size="sm"
+                >
+                    <AppButton
+                        class="next__btn pointer"
+                        data-btn-anim-skip="true"
+                        :aria-label="viewMode === 'days' ? 'Следующий месяц' : 'Следующий период'"
+                        @click="$emit('next')"
+                    >
+                        <svg
+                            width="24"
+                            height="25"
+                            viewBox="0 0 24 25"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M12.9 8.44L15.52 11.06C16.29 11.83 16.29 13.09 15.52 13.86L9 20.37"
+                                stroke="white"
+                                stroke-width="1.5"
+                                stroke-miterlimit="10"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                            <path
+                                d="M9 4.54001L10.04 5.58001"
+                                stroke="white"
+                                stroke-width="1.5"
+                                stroke-miterlimit="10"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </AppButton>
+                </AppTooltip>
             </div>
         </div>
 
         <div class="date-picker-container">
             <div v-if="viewMode === 'days'" class="days-view-container">
-                <CalendarGrid :dates="dates" :localized-days-of-week="localizedDaysOfWeek" :is-selected="isSelected"
-                    :is-today="isToday" :day-class="dayClass" :day-style="dayStyle"
+                <CalendarGrid
+                    :dates="dates"
+                    :localized-days-of-week="localizedDaysOfWeek"
+                    :is-selected="isSelected"
+                    :is-today="isToday"
+                    :day-class="dayClass"
+                    :day-style="dayStyle"
+                    :day-tooltip="dayTooltip"
                     @select="$emit('select-date', $event)"
                     @mouseenter="(date, event) => $emit('day-mouseenter', date, event)"
                     @mouseleave="(date, event) => $emit('day-mouseleave', date, event)"
-                    @mousemove="(date, event) => $emit('day-mousemove', date, event)" />
+                    @mousemove="(date, event) => $emit('day-mousemove', date, event)"
+                />
             </div>
             <div v-else-if="viewMode === 'months'" class="months-grid">
-                <AppButton v-for="(monthName, index) in localizedMonths" :key="monthName" class="month-cell"
-                    data-btn-anim-skip="true" :class="{
+                <AppButton
+                    v-for="(monthName, index) in localizedMonths"
+                    :key="monthName"
+                    class="month-cell"
+                    data-btn-anim-skip="true"
+                    :hint-u="'Выбрать ' + monthName"
+                    :class="{
                         active: currentDate.getMonth() === index,
                         current:
                             new Date().getMonth() === index &&
                             new Date().getFullYear() === currentDate.getFullYear()
-                    }" @click="$emit('select-month', index)" @mouseenter="$emit('month-mouseenter', index, $event)"
+                    }"
+                    @click="$emit('select-month', index)"
+                    @mouseenter="$emit('month-mouseenter', index, $event)"
                     @mouseleave="$emit('month-mouseleave', index, $event)"
-                    @mousemove="$emit('month-mousemove', index, $event)">
+                    @mousemove="$emit('month-mousemove', index, $event)"
+                >
                     {{ monthName }}
                 </AppButton>
             </div>
             <div v-else class="years-grid">
-                <AppButton v-for="year in years" :key="year" class="year-cell" data-btn-anim-skip="true" :class="{
-                    active: currentDate.getFullYear() === year,
-                    current: new Date().getFullYear() === year
-                }" @click="$emit('select-year', year)">
+                <AppButton
+                    v-for="year in years"
+                    :key="year"
+                    class="year-cell"
+                    data-btn-anim-skip="true"
+                    :hint-u="'Выбрать ' + year"
+                    :class="{
+                        active: currentDate.getFullYear() === year,
+                        current: new Date().getFullYear() === year
+                    }"
+                    @click="$emit('select-year', year)"
+                >
                     {{ year }}
                 </AppButton>
             </div>
@@ -128,7 +233,6 @@ defineEmits([
 .date__picker__wraper .next__btn:hover {
     transform: translateX(3px);
 }
-
 
 .date-picker-dropdown .dropdown__button.h-80 {
     height: 80px;
@@ -159,14 +263,49 @@ defineEmits([
     font: inherit;
     text-transform: capitalize;
     transition:
-        opacity var(--app-transition-speed), transform var(--app-transition-speed);
+        opacity var(--app-transition-speed),
+        transform var(--app-transition-speed);
 }
 
-.calendar-picker-panel>.header {
+.calendar-picker-panel > .header {
     color: var(--white);
     font-size: 20px;
     text-transform: capitalize;
-    padding: var(--padding-12) var(--padding-12) 0;
+    padding: var(--padding-12) var(--padding-24) var(--padding-6);
+    gap: var(--gap-12);
+}
+
+.calendar-picker-panel > .header .month-btn,
+.calendar-picker-panel > .header .year-btn {
+    padding: var(--padding-6) var(--padding-12);
+    border-radius: var(--border-radius-30);
+    background: var(--white-mutted-2);
+    color: var(--white);
+    cursor: pointer;
+    transition:
+        background-color var(--app-transition-speed),
+        opacity var(--app-transition-speed);
+}
+
+.calendar-picker-panel > .header .month-btn:hover,
+.calendar-picker-panel > .header .year-btn:hover {
+    background: var(--white-mutted-4);
+    opacity: 1;
+}
+
+.calendar-picker-panel > .header .prev__btn,
+.calendar-picker-panel > .header .next__btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--border-radius-50);
+    background: var(--white-mutted-2);
+    cursor: pointer;
+    transition: background-color var(--app-transition-speed);
+}
+
+.calendar-picker-panel > .header .prev__btn:hover,
+.calendar-picker-panel > .header .next__btn:hover {
+    background: var(--white-mutted-4);
 }
 
 .date-picker-container {
@@ -326,7 +465,10 @@ defineEmits([
     box-shadow: 0 0 0 2px var(--white);
 }
 
-.date-picker-dropdown .calendar-grid .day:hover:not(.selected):not(.prev):not(.next):not(.today) .day__cell::before {
+.date-picker-dropdown
+    .calendar-grid
+    .day:hover:not(.selected):not(.prev):not(.next):not(.today)
+    .day__cell::before {
     box-shadow: 0 0 0 2px var(--white);
 }
 
@@ -353,11 +495,61 @@ defineEmits([
 }
 
 @media all and (max-width: 768px) {
-
     .date-picker-dropdown .month-cell::after,
     .date-picker-dropdown .year-cell::after,
     .date-picker-dropdown .calendar-grid .day__cell::after {
         display: none !important;
+    }
+
+    .calendar-picker-panel > .header,
+    .date-picker-dropdown .header {
+        font-size: 16px;
+        padding: var(--padding-6) var(--padding-12) var(--padding-4);
+        gap: var(--gap-6);
+    }
+
+    .calendar-picker-panel > .header .month-btn,
+    .calendar-picker-panel > .header .year-btn {
+        font-size: 14px;
+        padding: var(--padding-4) var(--padding-10);
+        border-radius: var(--border-radius-12);
+    }
+
+    .calendar-picker-panel > .header .prev__btn,
+    .calendar-picker-panel > .header .next__btn {
+        width: 30px;
+        height: 30px;
+    }
+
+    .months-grid,
+    .years-grid {
+        gap: var(--gap-6);
+        padding: var(--padding-6) 0;
+    }
+
+    .month-cell,
+    .year-cell {
+        height: 38px;
+        font-size: 13px;
+        border-radius: var(--border-radius-12);
+    }
+
+    .date-picker-dropdown .calendar-grid.days {
+        row-gap: 2px;
+    }
+
+    .date-picker-dropdown .calendar-grid .day__cell {
+        height: 34px;
+        width: 34px;
+    }
+
+    .date-picker-dropdown .calendar-grid .day__number {
+        font-size: 14px;
+    }
+
+    .date-picker-dropdown .calendar-grid .weekday {
+        font-size: 12px;
+        height: 30px;
     }
 }
 
@@ -367,12 +559,21 @@ defineEmits([
 }
 
 @media all and (max-width: 1440px) {
-
-    .calendar-picker-panel>.header,
+    .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         text-transform: capitalize;
         font-size: 20px;
-        padding: var(--padding-12) var(--padding-12) 0;
+        padding: var(--padding-12) var(--padding-24) var(--padding-6);
+        gap: var(--gap-12);
+    }
+}
+
+@media all and (max-width: 768px) {
+    .calendar-picker-panel > .header,
+    .date-picker-dropdown .header {
+        font-size: 16px;
+        padding: var(--padding-6) var(--padding-12) var(--padding-4);
+        gap: var(--gap-6);
     }
 }
 </style>

@@ -28,7 +28,9 @@ const router = useRouter()
 const unreadChatsCount = computed(() => chatStore.unreadChatsCount)
 
 const absentCount = computed(() => {
-    return attendanceStore.attendance?.filter((r) => r.absent === 1 && r.restorative === 0).length || 0
+    return (
+        attendanceStore.attendance?.filter((r) => r.absent === 1 && r.restorative === 0).length || 0
+    )
 })
 
 const isFullscreen = computed(() => modalStore.isFullScreen)
@@ -37,6 +39,8 @@ const {
     moveX,
     moveY,
     isVisible,
+    isPreview,
+    isPressed,
     shadowWidth,
     shadowWidthMobile,
     updateShadow,
@@ -139,49 +143,96 @@ defineEmits(['open-top-menu'])
 </script>
 
 <template>
-    <div v-if="type === 'pc' && !isFullscreen" class="nav__links f relative u__s">
-        <AppTooltip v-for="item in navItems" :key="item.to" :text="item.text"
-            class="nav__link nav__link__a__pc f faic fjcc" @mouseup="clickShadowUp" @mousedown="clickShadow"
+    <div
+        v-if="type === 'pc' && !isFullscreen"
+        class="nav__links f relative u__s"
+        @mouseleave="resetShadow"
+    >
+        <AppTooltip
+            v-for="item in navItems"
+            :key="item.to"
+            :text="item.text"
+            class="nav__link nav__link__a__pc f faic fjcc"
+            @mouseup="clickShadowUp"
+            @mousedown="clickShadow"
+            @mouseleave="resetShadow"
             @mouseenter="
                 (e) => {
                     updateShadow(e)
                     if (item.onMouseEnter) item.onMouseEnter()
                 }
-            " @mouseleave="resetShadow">
-            <RouterLink :to="item.to" class="nav__link__a f faic fjcc h-100" @click="navigateTo(item.to, $event)">
+            "
+        >
+            <RouterLink
+                :to="item.to"
+                class="nav__link__a f faic fjcc h-100"
+                @click="navigateTo(item.to, $event)"
+            >
                 <div class="nav-icon-wrap">
                     <AppIcon :name="item.icon" size="36" stroke-width="1" />
-                    <span v-if="item.to === '/chat' && unreadChatsCount > 0" class="nav-chat-badge f faic fjcc">
+                    <span
+                        v-if="item.to === '/chat' && unreadChatsCount > 0"
+                        class="nav-chat-badge f faic fjcc"
+                    >
                         {{ unreadChatsCount }}
                     </span>
                 </div>
             </RouterLink>
         </AppTooltip>
-        <span class="nav__shadow" :class="{ nav__shadow__visible: !isVisible }"
-            :style="{ left: moveX, width: shadowWidth }" />
+        <span
+            class="nav__shadow"
+            :class="{
+                nav__shadow__visible: !isVisible,
+                'nav__shadow--preview': isPreview,
+                'nav__shadow--pressed': isPressed
+            }"
+            :style="{ left: moveX, width: shadowWidth }"
+        />
     </div>
 
     <div v-if="type === 'mobile' && !isFullscreen" class="nav__mobile f faic u__s">
-        <div class="nav__mobile__links f fdc faic fjcc relative">
-            <AppTooltip v-for="item in navItems" :key="item.to" :text="item.text" placement="right"
-                class="nav__link nav__link__a__mob f faic fjcc" @mouseenter="
+        <div class="nav__mobile__links f fdc faic fjcc relative" @mouseleave="resetShadow">
+            <AppTooltip
+                v-for="item in navItems"
+                :key="item.to"
+                :text="item.text"
+                placement="right"
+                class="nav__link nav__link__a__mob f faic fjcc"
+                @mouseleave="resetShadow"
+                @mouseenter="
                     (e) => {
                         updateShadowMobile(e)
                         if (item.onMouseEnter) item.onMouseEnter()
                     }
-                " @mouseleave="resetShadow" @mousedown="clickShadowMobile" @mouseup="clickShadowUpMobile">
-                <RouterLink :to="item.to" class="nav__link__a f faic fjcc h-100 w-100"
-                    @click="navigateTo(item.to, $event)">
+                "
+                @mousedown="clickShadowMobile"
+                @mouseup="clickShadowUpMobile"
+            >
+                <RouterLink
+                    :to="item.to"
+                    class="nav__link__a f faic fjcc h-100 w-100"
+                    @click="navigateTo(item.to, $event)"
+                >
                     <div class="nav-icon-wrap">
                         <AppIcon :name="item.iconMobile || item.icon" />
-                        <span v-if="item.to === '/chat' && unreadChatsCount > 0" class="nav-chat-badge f faic fjcc">
+                        <span
+                            v-if="item.to === '/chat' && unreadChatsCount > 0"
+                            class="nav-chat-badge f faic fjcc"
+                        >
                             {{ unreadChatsCount }}
                         </span>
                     </div>
                 </RouterLink>
             </AppTooltip>
-            <span class="nav__shadow__mobile" :class="{ nav__shadow__visible: !isVisible }"
-                :style="{ top: moveY, height: shadowWidthMobile }" />
+            <span
+                class="nav__shadow__mobile"
+                :class="{
+                    nav__shadow__visible: !isVisible,
+                    'nav__shadow--preview': isPreview,
+                    'nav__shadow--pressed': isPressed
+                }"
+                :style="{ top: moveY, height: shadowWidthMobile }"
+            />
         </div>
     </div>
 </template>

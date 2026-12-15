@@ -36,7 +36,7 @@ const emit = defineEmits(['files-dropped'])
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.drag-drop-zone>* {
+.drag-drop-zone > * {
     pointer-events: none;
 }
 

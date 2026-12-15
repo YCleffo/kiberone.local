@@ -38,9 +38,7 @@ let searchGeneration = 0
 
 const messageListRef = ref(null)
 const messageInputRef = ref(null)
-const canSendMessages = computed(
-    () => chatStore.currentChat?.permissions?.allow_messages !== false
-)
+const canSendMessages = computed(() => chatStore.currentChat?.permissions?.allow_messages !== false)
 
 const pendingInitialScrollChatId = ref(null)
 const pendingInitialScrollSawLoading = ref(false)
@@ -415,11 +413,11 @@ watch(
         if (!lastMessage) return ''
         const attachmentsState = Array.isArray(lastMessage.attachments)
             ? lastMessage.attachments
-                .map(
-                    (item) =>
-                        `${item.id || item.media_id || ''}:${item.status || ''}:${item.progress ?? ''}:${item.url || ''}`
-                )
-                .join('|')
+                  .map(
+                      (item) =>
+                          `${item.id || item.media_id || ''}:${item.status || ''}:${item.progress ?? ''}:${item.url || ''}`
+                  )
+                  .join('|')
             : ''
         return `${lastMessage.id}:${lastMessage._pending ? 1 : 0}:${lastMessage._failed ? 1 : 0}:${attachmentsState}`
     },
@@ -481,15 +479,34 @@ onMounted(async () => {
             </div>
         </transition>
         <div class="f fdc fjcsb g6 h-100" v-if="chatStore.currentChat">
-            <ChatHeader :is-mobile-true="isMobileTrue" v-model:is-search-visible="isSearchVisible"
-                v-model:search-query="searchQuery" :search-status-text="searchStatusText"
-                :search-results-count="searchResultsCount" @toggle-search="toggleSearch"
-                @go-to-search-result="goToSearchResult" @come-back="comeBack" />
-            <MessageList ref="messageListRef" :search-result-ids="searchResultIds"
-                :active-search-result-id="activeSearchResult?.message_id" @reply-to-message="replyToMessage" />
-            <MessageInput v-if="canSendMessages" :reply-to="chatStore.replyToMessage" ref="messageInputRef" @send="sendToMessage"
-                @layout-change="handleInputLayoutChange" />
-            <AppEmptyState v-else title="Личные сообщения отключены" description="Собеседник запретил отправку личных сообщений." />
+            <ChatHeader
+                :is-mobile-true="isMobileTrue"
+                v-model:is-search-visible="isSearchVisible"
+                v-model:search-query="searchQuery"
+                :search-status-text="searchStatusText"
+                :search-results-count="searchResultsCount"
+                @toggle-search="toggleSearch"
+                @go-to-search-result="goToSearchResult"
+                @come-back="comeBack"
+            />
+            <MessageList
+                ref="messageListRef"
+                :search-result-ids="searchResultIds"
+                :active-search-result-id="activeSearchResult?.message_id"
+                @reply-to-message="replyToMessage"
+            />
+            <MessageInput
+                v-if="canSendMessages"
+                :reply-to="chatStore.replyToMessage"
+                ref="messageInputRef"
+                @send="sendToMessage"
+                @layout-change="handleInputLayoutChange"
+            />
+            <AppEmptyState
+                v-else
+                title="Личные сообщения отключены"
+                description="Собеседник запретил отправку личных сообщений."
+            />
         </div>
         <div v-else class="f fdc faic fjcc h-100 u__s g12">
             <p v-if="chatStore.chats.length > 0">Выберите чат для начала общения</p>

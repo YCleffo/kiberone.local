@@ -35,7 +35,11 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
             try {
                 const response = await api.get(apiConfig.groupModules(gid))
                 const data = unwrapApiData(response, response?.data?.data || [])
-                const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : [])
+                const list = Array.isArray(data)
+                    ? data
+                    : data && Array.isArray(data.data)
+                      ? data.data
+                      : []
                 groupModulesByGroup.value[gid] = list
 
                 if (!currentGroupModule.value || currentGroupModule.value.group_id === gid) {
@@ -65,7 +69,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
                 module_id: Number(module_id),
                 position: Number(position)
             })
-            if (response.data && (response.data.success !== false)) {
+            if (response.data && response.data.success !== false) {
                 await loadGroupModules(gid, true)
             }
             return response.data
@@ -78,7 +82,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
     const activateGroupModule = async (groupModuleId, groupId = null) => {
         try {
             const response = await api.post(apiConfig.activateGroupModule(groupModuleId))
-            if (response.data && (response.data.success !== false)) {
+            if (response.data && response.data.success !== false) {
                 const gid = groupId || currentGroupModule.value?.group_id
                 if (gid) {
                     await loadGroupModules(gid, true)
@@ -94,7 +98,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
     const completeGroupModule = async (groupModuleId, groupId = null) => {
         try {
             const response = await api.post(apiConfig.completeGroupModule(groupModuleId))
-            if (response.data && (response.data.success !== false)) {
+            if (response.data && response.data.success !== false) {
                 const gid = groupId || currentGroupModule.value?.group_id
                 if (gid) {
                     await loadGroupModules(gid, true)

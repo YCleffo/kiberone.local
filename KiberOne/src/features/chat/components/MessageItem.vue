@@ -151,35 +151,56 @@ function getMessageReferenceText(reference) {
 </script>
 
 <template>
-    <div :data-message-id="message.id" class="message__item__content f w-100" :class="[
-        message.isSelected ? 'selected' : '',
-        message.direction === 'from' ? 'received' : 'sent',
-        isMediaOnlyMessage(message) ? 'message__item__content--media-only' : '',
-        isSearchResultMessage ? 'message__item__content--search-result' : '',
-        isActiveSearchMessage ? 'message__item__content--search-active' : ''
-    ]" :style="getMessageSelectionStyle(message)">
-        <div class="message__item f fdc g6" :class="[
+    <div
+        :data-message-id="message.id"
+        class="message__item__content f w-100"
+        :class="[
+            message.isSelected ? 'selected' : '',
             message.direction === 'from' ? 'received' : 'sent',
-            isMediaOnlyMessage(message) ? 'message__item--media-only' : ''
-        ]">
+            isMediaOnlyMessage(message) ? 'message__item__content--media-only' : '',
+            isSearchResultMessage ? 'message__item__content--search-result' : '',
+            isActiveSearchMessage ? 'message__item__content--search-active' : ''
+        ]"
+        :style="getMessageSelectionStyle(message)"
+    >
+        <div
+            class="message__item f fdc g6"
+            :class="[
+                message.direction === 'from' ? 'received' : 'sent',
+                isMediaOnlyMessage(message) ? 'message__item--media-only' : ''
+            ]"
+        >
             <div class="checkbox__input">
-                <input type="checkbox" :id="'checkbox-' + message.id" :name="'chat_message_selected_' + message.id"
-                    :checked="message.isSelected" @change="chatStore.toggleSelection(message.id)"
-                    aria-label="Выбрать сообщение" hidden />
+                <input
+                    type="checkbox"
+                    :id="'checkbox-' + message.id"
+                    :name="'chat_message_selected_' + message.id"
+                    :checked="message.isSelected"
+                    @change="chatStore.toggleSelection(message.id)"
+                    aria-label="Выбрать сообщение"
+                    hidden
+                />
                 <label :for="'checkbox-' + message.id" class="checkbox__stock">
                     <div class="checkbox checkbox__inactive relative f faic fjcc">
                         <AppIcon name="square-checkbox" />
-                        <AppIcon :class="[
-                            'checkbox',
-                            'checkbox__active',
-                            message.isSelected ? 'active' : ''
-                        ]" name="check-circle" />
+                        <AppIcon
+                            :class="[
+                                'checkbox',
+                                'checkbox__active',
+                                message.isSelected ? 'active' : ''
+                            ]"
+                            name="check-circle"
+                        />
                     </div>
                 </label>
             </div>
             <template>
-                <AppButton v-if="message.reply_to" type="button" class="message-quote message-quote--button"
-                    @click.stop="emit('scroll-to-message', message.reply_to.id)">
+                <AppButton
+                    v-if="message.reply_to"
+                    type="button"
+                    class="message-quote message-quote--button"
+                    @click.stop="emit('scroll-to-message', message.reply_to.id)"
+                >
                     <span class="message-quote__label">Ответ</span>
                     <span class="message-quote__author">{{
                         message.reply_to.author || 'Участник'
@@ -198,23 +219,41 @@ function getMessageReferenceText(reference) {
                     }}</span>
                 </div>
 
-                <div v-if="getMessageAttachments(message).length > 0" class="message-attachments-container"
-                    :class="getMediaGridClass(message)" :style="getAttachmentsContainerStyle(message)">
-                    <MessageMediaTile v-for="(att, idx) in getMessageAttachments(message)"
-                        :key="`${message.id}-att-${idx}`" :message="message" :att="att" :idx="idx"
-                        @media-loaded="emit('media-loaded')" @reply-to-message="emit('reply-to-message', $event)" />
+                <div
+                    v-if="getMessageAttachments(message).length > 0"
+                    class="message-attachments-container"
+                    :class="getMediaGridClass(message)"
+                    :style="getAttachmentsContainerStyle(message)"
+                >
+                    <MessageMediaTile
+                        v-for="(att, idx) in getMessageAttachments(message)"
+                        :key="`${message.id}-att-${idx}`"
+                        :message="message"
+                        :att="att"
+                        :idx="idx"
+                        @media-loaded="emit('media-loaded')"
+                        @reply-to-message="emit('reply-to-message', $event)"
+                    />
 
-                    <div v-if="shouldOverlayMessageMeta(message)" class="message-media-meta f faic g4" :class="message.direction === 'to'
-                        ? 'message-media-meta--sent'
-                        : 'message-media-meta--received'
-                        ">
+                    <div
+                        v-if="shouldOverlayMessageMeta(message)"
+                        class="message-media-meta f faic g4"
+                        :class="
+                            message.direction === 'to'
+                                ? 'message-media-meta--sent'
+                                : 'message-media-meta--received'
+                        "
+                    >
                         <span>{{ formatDate(message.date) }}</span>
-                        <span v-if="message.direction === 'to' && !message._failed"
-                            :key="`message-status-overlay-${message.id}-${getMessageDeliveryState(message)}`" :class="[
+                        <span
+                            v-if="message.direction === 'to' && !message._failed"
+                            :key="`message-status-overlay-${message.id}-${getMessageDeliveryState(message)}`"
+                            :class="[
                                 'message__item__content__check',
                                 'message__item__content__check--overlay',
                                 getMessageDeliveryState(message)
-                            ]">
+                            ]"
+                        >
                             <template v-if="getMessageDeliveryState(message) === 'pending'">
                                 <AppIcon name="clock" :size="13" />
                             </template>
@@ -231,13 +270,21 @@ function getMessageReferenceText(reference) {
                 <p v-if="shouldShowMessageText(message)" class="message__item__content__text">
                     {{ getMessageText(message) }}
                 </p>
-                <div v-if="!shouldOverlayMessageMeta(message)" class="f g6 w-100 message__item__footer">
-                    <p class="message__item__time w-100 f" :class="[message.direction === 'to' ? 'fjce' : 'fjcs']">
+                <div
+                    v-if="!shouldOverlayMessageMeta(message)"
+                    class="f g6 w-100 message__item__footer"
+                >
+                    <p
+                        class="message__item__time w-100 f"
+                        :class="[message.direction === 'to' ? 'fjce' : 'fjcs']"
+                    >
                         {{ formatDate(message.date) }}
                     </p>
-                    <div v-if="message.direction === 'to' && !message._failed"
+                    <div
+                        v-if="message.direction === 'to' && !message._failed"
                         :key="`message-status-${message.id}-${getMessageDeliveryState(message)}`"
-                        :class="['message__item__content__check', getMessageDeliveryState(message)]">
+                        :class="['message__item__content__check', getMessageDeliveryState(message)]"
+                    >
                         <template v-if="getMessageDeliveryState(message) === 'pending'">
                             <AppIcon name="clock" :size="14" />
                         </template>
@@ -251,13 +298,19 @@ function getMessageReferenceText(reference) {
                 </div>
                 <div v-if="message._failed" class="f faic g12 mt-4 failed-message-options">
                     <span class="failed-message-text">Не отправлено</span>
-                    <AppButton type="button" class="btn-retry-msg f faic g4 pointer"
-                        @click="chatStore.retrySendMessage(message)">
+                    <AppButton
+                        type="button"
+                        class="btn-retry-msg f faic g4 pointer"
+                        @click="chatStore.retrySendMessage(message)"
+                    >
                         <AppIcon name="refresh" size="14" />
                         <span>Повторить</span>
                     </AppButton>
-                    <AppButton type="button" class="btn-remove-msg f faic g4 pointer"
-                        @click="chatStore.removeFailedMessage(message.id)">
+                    <AppButton
+                        type="button"
+                        class="btn-remove-msg f faic g4 pointer"
+                        @click="chatStore.removeFailedMessage(message.id)"
+                    >
                         <AppIcon name="cross" size="14" />
                         <span>Удалить</span>
                     </AppButton>

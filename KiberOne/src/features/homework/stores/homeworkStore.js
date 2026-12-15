@@ -6,7 +6,11 @@ import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
-import { unwrapApiData, isSuccessfulResponse, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import {
+    unwrapApiData,
+    isSuccessfulResponse,
+    getApiErrorMessage
+} from '@/shared/lib/http/apiHelpers.js'
 
 const submissionLabels = {
     not_submitted: '',
@@ -67,7 +71,7 @@ export const useHomeworkStore = defineStore('homework', () => {
             if (isSuccessfulResponse(response)) {
                 const list = Array.isArray(payload)
                     ? payload
-                    : (payload?.homeworks || response?.data?.homeworks || [])
+                    : payload?.homeworks || response?.data?.homeworks || []
                 homeworks.value = list.map(normalizeHomework)
             }
         } catch (error) {
@@ -89,9 +93,7 @@ export const useHomeworkStore = defineStore('homework', () => {
                 fetchHomeworks(true)
                 return true
             } else {
-                errorModalStore.openErrorModal(
-                    getApiErrorMessage(response, 'Ошибка создания ДЗ')
-                )
+                errorModalStore.openErrorModal(getApiErrorMessage(response, 'Ошибка создания ДЗ'))
                 return false
             }
         } catch (error) {
@@ -115,9 +117,7 @@ export const useHomeworkStore = defineStore('homework', () => {
                 fetchHomeworks(true)
                 return true
             } else {
-                errorModalStore.openErrorModal(
-                    getApiErrorMessage(response, 'Ошибка отправки')
-                )
+                errorModalStore.openErrorModal(getApiErrorMessage(response, 'Ошибка отправки'))
                 return false
             }
         } catch (error) {
@@ -150,9 +150,7 @@ export const useHomeworkStore = defineStore('homework', () => {
                 successModalStore.opensuccessModal('Оценка сохранена!')
                 return true
             } else {
-                errorModalStore.openErrorModal(
-                    getApiErrorMessage(response, 'Ошибка сохранения')
-                )
+                errorModalStore.openErrorModal(getApiErrorMessage(response, 'Ошибка сохранения'))
                 return false
             }
         } catch (error) {

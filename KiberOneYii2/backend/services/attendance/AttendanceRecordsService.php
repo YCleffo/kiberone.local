@@ -105,42 +105,27 @@ final class AttendanceRecordsService
         }
 
         $result = $this->query->getRecordsForTrainerAndUser((string)$form->trainerId, $userId);
-        $records = $result['records'];
         $globalRecord = $result['global'];
 
-        if (empty($records) && !$this->hasTypingAggregate($globalRecord)) {
+        if (!$this->hasTypingAggregate($globalRecord)) {
             return [
                 'success' => false,
                 'message' => 'Рекорды не найдены (пустая посещаемость)',
             ];
         }
 
-        $indexedRecords = [];
-        foreach ($records as $r) {
-            $time = trim((string)$r['typing_time']);
-            if ($time !== '') {
-                $indexedRecords[$time] = [
-                    'typing_time' => $time,
-                    'typing_speed' => $r['max_speed'] ?? 0,
-                    'typing_accuracy' => $r['max_accuracy'] ?? 0,
-                    'typing_typed' => $r['max_typed'] ?? 0,
-                    'typed_word' => $r['max_words'] ?? 0,
-                ];
-            }
-        }
-
-        $indexedRecords['all'] = [
-            'typing_time' => 'all',
-            'typing_speed' => $globalRecord['max_speed'] ?? 0,
-            'typing_accuracy' => $globalRecord['max_accuracy'] ?? 0,
-            'typing_typed' => $globalRecord['max_typed'] ?? 0,
-            'typed_word' => $globalRecord['max_words'] ?? 0,
-            'user_id' => $userId,
-        ];
-
         return [
             'success' => true,
-            'data' => $indexedRecords,
+            'data' => [
+                'all' => [
+                    'user_id' => $userId,
+                    'typing_time' => $this->formatMetric($globalRecord['min_time'] ?? null),
+                    'typing_speed' => $this->formatMetric($globalRecord['max_speed'] ?? null),
+                    'typing_accuracy' => $this->formatMetric($globalRecord['max_accuracy'] ?? null),
+                    'typing_typed' => $this->formatMetric($globalRecord['max_typed'] ?? null),
+                    'typed_word' => $this->formatMetric($globalRecord['max_words'] ?? null),
+                ],
+            ],
         ];
     }
 
@@ -153,13 +138,31 @@ final class AttendanceRecordsService
             return false;
         }
 
-        foreach (['max_speed', 'max_accuracy', 'max_typed', 'max_words'] as $field) {
-            if (!empty($record[$field])) {
+        foreach (['min_time', 'max_speed', 'max_accuracy', 'max_typed', 'max_words'] as $field) {
+            if (isset($record[$field]) && $record[$field] !== null && $record[$field] !== '') {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function formatMetric(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $number = (float) $value;
+        if (!is_finite($number)) {
+            return '';
+        }
+
+        if (abs($number - round($number)) < 0.00001) {
+            return (string) (int) round($number);
+        }
+
+        return rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
     }
 
     /**

@@ -13,9 +13,19 @@ defineEmits(['seek', 'interaction-start', 'interaction-end'])
 
 <template>
     <div class="audio-timeline">
-        <MediaProgress :id="id" :name="id.replaceAll('-', '_')" :model-value="currentTime" min="0" :max="duration || 0"
-            step="0.1" input-class="timeline-range" aria-label="Позиция трека" :progress="progress"
-            @input="$emit('seek', $event)" @interaction-start="$emit('interaction-start')"
-            @interaction-end="$emit('interaction-end')" />
+        <MediaProgress
+            :id="id"
+            :name="id.replaceAll('-', '_')"
+            :model-value="currentTime"
+            min="0"
+            :max="duration || 0"
+            step="0.1"
+            input-class="timeline-range"
+            aria-label="Позиция трека"
+            :progress="progress"
+            @input="$emit('seek', $event)"
+            @interaction-start="$emit('interaction-start')"
+            @interaction-end="$emit('interaction-end')"
+        />
     </div>
 </template>

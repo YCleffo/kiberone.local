@@ -69,8 +69,8 @@ export const useAuditLogStore = defineStore('auditLogStore', {
                 this.logs = Array.isArray(data.items)
                     ? data.items
                     : Array.isArray(response?.data?.items)
-                        ? response.data.items
-                        : []
+                      ? response.data.items
+                      : []
                 this.total = Number(data.total ?? response?.data?.total ?? this.logs.length)
                 this.page = Number(data.page ?? response?.data?.page ?? this.page)
                 this.pageSize = Number(data.pageSize ?? response?.data?.pageSize ?? this.pageSize)
@@ -78,7 +78,7 @@ export const useAuditLogStore = defineStore('auditLogStore', {
                 return this.logs
             } catch (err) {
                 this.error = getApiErrorMessage(err, 'Не удалось загрузить журнал активности.')
-                throw err
+                return []
             } finally {
                 this.isLoading = false
             }

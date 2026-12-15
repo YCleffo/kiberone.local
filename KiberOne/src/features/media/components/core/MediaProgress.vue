@@ -49,8 +49,22 @@ const handleInput = (event) => {
 </script>
 
 <template>
-    <input v-bind="$attrs" :id="id" :name="name" type="range" :min="min" :max="max" :step="step" :value="modelValue"
-        :class="inputClass" :aria-label="ariaLabel" :style="progress !== null ? { '--progress': `${progress}%` } : null"
-        @input="handleInput" @mousedown="emit('interaction-start')" @mouseup="emit('interaction-end')"
-        @touchstart="emit('interaction-start')" @touchend="emit('interaction-end')" />
+    <input
+        v-bind="$attrs"
+        :id="id"
+        :name="name"
+        type="range"
+        :min="min"
+        :max="max"
+        :step="step"
+        :value="modelValue"
+        :class="inputClass"
+        :aria-label="ariaLabel"
+        :style="progress !== null ? { '--progress': `${progress}%` } : null"
+        @input="handleInput"
+        @mousedown="emit('interaction-start')"
+        @mouseup="emit('interaction-end')"
+        @touchstart="emit('interaction-start')"
+        @touchend="emit('interaction-end')"
+    />
 </template>

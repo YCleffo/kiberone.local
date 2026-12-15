@@ -21,12 +21,16 @@ async function login(page, role, email, password) {
 
 async function ensureAttendanceTable(page) {
     await expect(page.locator('.attendance__container')).toBeVisible()
-    await page.waitForFunction(() => {
-        const top = document.querySelector('.attendance-top-dropdown__button')
-        const table = document.querySelector('.table__grid')
-        const floating = document.querySelector('.attendance-floating-select')
-        return Boolean(top || table || floating)
-    }, null, { timeout: 25000 })
+    await page.waitForFunction(
+        () => {
+            const top = document.querySelector('.attendance-top-dropdown__button')
+            const table = document.querySelector('.table__grid')
+            const floating = document.querySelector('.attendance-floating-select')
+            return Boolean(top || table || floating)
+        },
+        null,
+        { timeout: 25000 }
+    )
 
     const topGroupButton = page.locator('.attendance-top-dropdown__button').first()
     const topVisible = await topGroupButton.isVisible().catch(() => false)
@@ -63,7 +67,10 @@ async function ensureAttendanceTable(page) {
             .first()
         await expect(changeGroupButton).toBeVisible()
         await changeGroupButton.click()
-        const option = page.locator('.attendance-floating-group-option').filter({ hasText: config.groupName }).first()
+        const option = page
+            .locator('.attendance-floating-group-option')
+            .filter({ hasText: config.groupName })
+            .first()
         await expect(option).toBeVisible()
         await option.click()
     }
@@ -110,7 +117,9 @@ test.describe('KiberOne UI regressions', () => {
         await ensureAttendanceTable(page)
         await makeAttendanceDirty(page)
 
-        const homeworkLink = page.locator('.nav__links a.nav__link__a[href="/homework-tutor"]').first()
+        const homeworkLink = page
+            .locator('.nav__links a.nav__link__a[href="/homework-tutor"]')
+            .first()
         await expect(homeworkLink).toBeVisible()
         await homeworkLink.click()
 
@@ -134,7 +143,9 @@ test.describe('KiberOne UI regressions', () => {
         await page.waitForTimeout(400)
         expect(new URL(page.url()).pathname).toBe('/attendance')
 
-        const firstRow = page.locator('.table__grid .table__grid__row:not(.attendance-table-header)').first()
+        const firstRow = page
+            .locator('.table__grid .table__grid__row:not(.attendance-table-header)')
+            .first()
         await expect(
             firstRow.locator('.attendance-status-option--absent input.attendance-status-radio')
         ).toBeChecked()
@@ -177,7 +188,11 @@ test.describe('KiberOne UI regressions', () => {
         const domOrder = await page.evaluate(() => {
             const table = document.querySelector('.table__grid')
             const bulk = document.querySelector('.attendance-bulk-toolbar')
-            return Boolean(table && bulk && table.compareDocumentPosition(bulk) & Node.DOCUMENT_POSITION_FOLLOWING)
+            return Boolean(
+                table &&
+                bulk &&
+                table.compareDocumentPosition(bulk) & Node.DOCUMENT_POSITION_FOLLOWING
+            )
         })
         expect(domOrder).toBe(true)
 
@@ -197,7 +212,9 @@ test.describe('KiberOne UI regressions', () => {
         await page.locator('label[for="attendance-bulk-select-all"]').click()
         await expect(counter).toHaveText(`Выбрано: ${rowCount}`)
         await expect(page.locator('#attendance-bulk-select-all')).toBeChecked()
-        await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(rowCount)
+        await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(
+            rowCount
+        )
         await expect(btnPresent).toBeEnabled()
         await expect(btnAbsent).toBeEnabled()
         await expect(btnClear).toBeEnabled()
@@ -214,7 +231,9 @@ test.describe('KiberOne UI regressions', () => {
 
         await btnPresent.click()
         await expect(confirmDialog).toBeVisible()
-        await expect(confirmDialog.locator('.app-confirm-dialog__title')).toHaveText('Изменить посещаемость?')
+        await expect(confirmDialog.locator('.app-confirm-dialog__title')).toHaveText(
+            'Изменить посещаемость?'
+        )
         await expect(confirmDialog.locator('.app-confirm-dialog__btn-confirm')).toHaveText('Были')
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
         await expect(confirmDialog).toHaveCount(0)
@@ -225,12 +244,16 @@ test.describe('KiberOne UI regressions', () => {
             .poll(() => absentRadios.evaluateAll((els) => els.every((el) => !el.checked)))
             .toBe(true)
         await expect(
-            page.locator('.table__grid .table__grid__row:not(.attendance-table-header) .attendance-status-option--present')
+            page.locator(
+                '.table__grid .table__grid__row:not(.attendance-table-header) .attendance-status-option--present'
+            )
         ).toHaveCount(rowCount)
 
         await btnAbsent.click()
         await expect(confirmDialog).toBeVisible()
-        await expect(confirmDialog.locator('.app-confirm-dialog__btn-confirm')).toHaveText('Не были')
+        await expect(confirmDialog.locator('.app-confirm-dialog__btn-confirm')).toHaveText(
+            'Не были'
+        )
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
         await expect(confirmDialog).toHaveCount(0)
         await expect
@@ -251,7 +274,9 @@ test.describe('KiberOne UI regressions', () => {
             const minWidthRaw =
                 style.getPropertyValue('--attendance-table-min-width').trim() ||
                 el.style.getPropertyValue('--attendance-table-min-width')
-            const headerCells = [...el.querySelectorAll('.attendance-table-header .table__grid__cell')]
+            const headerCells = [
+                ...el.querySelectorAll('.attendance-table-header .table__grid__cell')
+            ]
             const row = el.querySelector('.table__grid__row:not(.attendance-table-header)')
             return {
                 minWidth: Number.parseFloat(minWidthRaw) || 0,
@@ -343,7 +368,9 @@ test.describe('KiberOne UI regressions', () => {
         expect(layout.docScrollWidth).toBeLessThanOrEqual(layout.docClientWidth + 1)
     })
 
-    test('student homework page shows assignment card, answer textarea and submit button', async ({ page }) => {
+    test('student homework page shows assignment card, answer textarea and submit button', async ({
+        page
+    }) => {
         test.skip(
             !config.studentEmail || !config.studentPassword,
             'Set E2E_STUDENT_EMAIL, E2E_STUDENT_PASSWORD (see e2e/README.md)'
@@ -359,7 +386,10 @@ test.describe('KiberOne UI regressions', () => {
 
         const cards = page.locator('.grid__item.homework-card')
         if ((await cards.count()) === 0) {
-            test.skip(true, 'No homework fixtures for the seeded student; skipping homework layout check')
+            test.skip(
+                true,
+                'No homework fixtures for the seeded student; skipping homework layout check'
+            )
         }
 
         let card = config.homeworkTitle
@@ -374,7 +404,10 @@ test.describe('KiberOne UI regressions', () => {
         expect(cardBox).not.toBeNull()
         expect(cardBox.width).toBeGreaterThanOrEqual(300)
 
-        if (config.homeworkTitle && (await cards.filter({ hasText: config.homeworkTitle }).count()) > 0) {
+        if (
+            config.homeworkTitle &&
+            (await cards.filter({ hasText: config.homeworkTitle }).count()) > 0
+        ) {
             await expect(card.locator('.homework-card__title')).toContainText(config.homeworkTitle)
         }
 
@@ -398,10 +431,14 @@ test.describe('KiberOne UI regressions', () => {
         expect(formCardBox.width).toBeGreaterThanOrEqual(300)
         await expect(card.locator('textarea[aria-label="Ответ на домашнее задание"]')).toBeVisible()
         await expect(card.getByRole('button', { name: 'Отправить решение' })).toBeVisible()
-        const textareaBox = await card.locator('textarea[aria-label="Ответ на домашнее задание"]').boundingBox()
+        const textareaBox = await card
+            .locator('textarea[aria-label="Ответ на домашнее задание"]')
+            .boundingBox()
         expect(textareaBox).not.toBeNull()
         expect(textareaBox.width).toBeGreaterThanOrEqual(200)
-        const buttonBox = await card.getByRole('button', { name: 'Отправить решение' }).boundingBox()
+        const buttonBox = await card
+            .getByRole('button', { name: 'Отправить решение' })
+            .boundingBox()
         expect(buttonBox).not.toBeNull()
         expect(buttonBox.width).toBeGreaterThanOrEqual(120)
     })

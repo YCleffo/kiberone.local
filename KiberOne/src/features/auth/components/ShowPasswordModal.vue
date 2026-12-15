@@ -31,18 +31,22 @@ const close = () => {
         </p>
         <div class="password-box-container f faic fjcsb p-12">
             <span class="password-text">{{ generatedPassword }}</span>
-            <AppButton type="button" @click="copyToClipboard" class="copy-password-btn f faic fjcc pointer" title="Скопировать">
+            <AppButton
+                type="button"
+                @click="copyToClipboard"
+                class="copy-password-btn f faic fjcc pointer"
+                title="Скопировать"
+            >
                 <AppIcon name="edit" size="18" color="var(--white)" />
             </AppButton>
         </div>
-        <p class="password-modal-warning" style="color: var(--blue__white); font-size: 13px; line-height: 1.4">
+        <p
+            class="password-modal-warning"
+            style="color: var(--blue__white); font-size: 13px; line-height: 1.4"
+        >
             * Этот пароль больше не будет показан. Пожалуйста, убедитесь, что вы его сохранили или
             передали получателю.
         </p>
-        <AppFormActions
-            submit-text="Закрыть"
-            submit-type="button"
-            @submit="close"
-        />
+        <AppFormActions submit-text="Закрыть" submit-type="button" @submit="close" />
     </div>
 </template>

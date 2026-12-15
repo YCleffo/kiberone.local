@@ -78,15 +78,23 @@ onMounted(async () => {
 <template>
     <section class="profile-group-members f fdc g12">
         <div v-if="groups.length > 1" class="profile-group-switcher f g6">
-            <AppButton v-for="item in groups" :key="item.group_id ?? item.id"
+            <AppButton
+                v-for="item in groups"
+                :key="item.group_id ?? item.id"
                 class="profile-group-switch-btn pointer"
-                :class="{ active: Number(item.group_id ?? item.id) === groupId }" @click="selectedGroup = item">
+                :class="{ active: Number(item.group_id ?? item.id) === groupId }"
+                @click="selectedGroup = item"
+            >
                 {{ item.group_name || item.name }}
             </AppButton>
         </div>
         <AppModalHeader
             :title="groupName"
-            :subtitle="groupTeacher ? `${members.length} учеников · преподаватель ${groupTeacher}` : `${members.length} учеников`"
+            :subtitle="
+                groupTeacher
+                    ? `${members.length} учеников · преподаватель ${groupTeacher}`
+                    : `${members.length} учеников`
+            "
             :show-close="false"
             :sticky="false"
             header-class="p-0 mb-3 bg-transparent"
@@ -110,15 +118,24 @@ onMounted(async () => {
             :title="searchQuery ? 'Ученики не найдены' : 'В этой группе пока нет учеников'"
             class="profile-group-empty"
         />
-        <div v-else class="profile-group-list f fdc g12 scroll">
-            <article v-for="student in members" :key="student.id" class="profile-group-student f faic g12">
+        <div v-else class="profile-group-list f fdc g12 scrollbar">
+            <article
+                v-for="student in members"
+                :key="student.id"
+                class="profile-group-student f faic g12"
+            >
                 <span class="profile-group-avatar f faic fjcc">{{ studentInitials(student) }}</span>
                 <span class="profile-group-student-main f fdc g4 min-w-0">
                     <strong class="text-truncate">{{ studentName(student) }}</strong>
-                    <small class="text-truncate">{{ student.email || 'Эл. почта не указана' }}</small>
+                    <small class="text-truncate">{{
+                        student.email || 'Эл. почта не указана'
+                    }}</small>
                 </span>
-                <AppButton variant="primary" class="profile-group-profile-btn f faic fjcc"
-                    @click="openStudentProfile(student)">
+                <AppButton
+                    variant="primary"
+                    class="profile-group-profile-btn f faic fjcc"
+                    @click="openStudentProfile(student)"
+                >
                     Открыть профиль
                 </AppButton>
             </article>

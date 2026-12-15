@@ -8,7 +8,10 @@ defineProps({
 </script>
 
 <template>
-    <span class="app-spinner skeleton-spinner" :style="size ? { width: `${size}px`, height: `${size}px` } : undefined" />
+    <span
+        class="app-spinner skeleton-spinner"
+        :style="size ? { width: `${size}px`, height: `${size}px` } : undefined"
+    />
 </template>
 
 <style scoped></style>

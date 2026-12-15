@@ -15,14 +15,13 @@ const extractListPayload = (body) => {
             unreadCount: Number(body.unreadCount ?? body.unread_count ?? 0)
         }
     }
-    const list =
-        Array.isArray(payload?.notifications)
-            ? payload.notifications
-            : Array.isArray(payload?.items)
-              ? payload.items
-              : Array.isArray(payload?.list)
-                ? payload.list
-                : null
+    const list = Array.isArray(payload?.notifications)
+        ? payload.notifications
+        : Array.isArray(payload?.items)
+          ? payload.items
+          : Array.isArray(payload?.list)
+            ? payload.list
+            : null
     if (list) {
         return {
             notifications: list,

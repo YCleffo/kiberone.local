@@ -1,4 +1,4 @@
-import { fileURLToPath, URL } from 'node:url'
+﻿import { fileURLToPath, URL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -45,7 +45,9 @@ export default defineConfig(({ mode }) => ({
             '@homework': fileURLToPath(new URL('./src/features/homework', import.meta.url)),
             '@legal': fileURLToPath(new URL('./src/features/legal', import.meta.url)),
             '@media': fileURLToPath(new URL('./src/features/media', import.meta.url)),
-            '@notifications': fileURLToPath(new URL('./src/features/notifications', import.meta.url)),
+            '@notifications': fileURLToPath(
+                new URL('./src/features/notifications', import.meta.url)
+            ),
             '@student': fileURLToPath(new URL('./src/features/student', import.meta.url)),
             '@parent': fileURLToPath(new URL('./src/features/parent', import.meta.url)),
             '@profile': fileURLToPath(new URL('./src/features/profile', import.meta.url)),
@@ -68,7 +70,12 @@ export default defineConfig(({ mode }) => ({
         rollupOptions: {
             onwarn(warning, warn) {
                 if (warning.code === 'CIRCULAR_DEPENDENCY') return
-                if (warning.message?.includes('dynamic import will not move module into another chunk')) return
+                if (
+                    warning.message?.includes(
+                        'dynamic import will not move module into another chunk'
+                    )
+                )
+                    return
                 warn(warning)
             },
             output: {

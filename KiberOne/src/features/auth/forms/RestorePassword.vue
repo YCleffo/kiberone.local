@@ -89,16 +89,30 @@ const goLogin = () => {
 </script>
 
 <template>
-    <AuthCardShell :title="isResetMode ? 'Новый пароль' : 'Восстановление пароля'" :description="isResetMode
-        ? 'Задайте новый пароль. После сохранения старые сессии будут завершены.'
-        : 'Введите почту аккаунта, и мы отправим ссылку для сброса пароля.'
-        " :error="error" :success="success" :mismatch="passwordsMismatch" @submit="submit">
+    <AuthCardShell
+        :title="isResetMode ? 'Новый пароль' : 'Восстановление пароля'"
+        :description="
+            isResetMode
+                ? 'Задайте новый пароль. После сохранения старые сессии будут завершены.'
+                : 'Введите почту аккаунта, и мы отправим ссылку для сброса пароля.'
+        "
+        :error="error"
+        :success="success"
+        :mismatch="passwordsMismatch"
+        @submit="submit"
+    >
         <template v-if="isResetMode">
-            <PasswordConfirmFields v-model:new-password="newPassword" v-model:confirm-password="confirmPassword"
-                new-password-id="restore-new-password" confirm-password-id="restore-confirm-password"
-                new-password-name="newPassword" confirm-password-name="confirmPassword"
-                confirm-password-label="Повторите пароль" confirm-password-placeholder="***"
-                :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''" />
+            <PasswordConfirmFields
+                v-model:new-password="newPassword"
+                v-model:confirm-password="confirmPassword"
+                new-password-id="restore-new-password"
+                confirm-password-id="restore-confirm-password"
+                new-password-name="newPassword"
+                confirm-password-name="confirmPassword"
+                confirm-password-label="Повторите пароль"
+                confirm-password-placeholder="***"
+                :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''"
+            />
         </template>
 
         <template v-else>
@@ -115,17 +129,25 @@ const goLogin = () => {
                 class="restore-field"
             />
 
-            <AppRadioGroup v-model="accountType" :options="accountOptions" name="restore-account-type"
-                class="restore-account-types" aria-label="Тип аккаунта" :disabled="isSubmitting" />
+            <AppRadioGroup
+                v-model="accountType"
+                :options="accountOptions"
+                name="restore-account-type"
+                class="restore-account-types"
+                aria-label="Тип аккаунта"
+                :disabled="isSubmitting"
+            />
         </template>
 
         <template #actions>
-            <AppButton type="submit" variant="primary" class="w-100 h-55" :disabled="passwordsMismatch" :loading="isSubmitting">
-                {{
-                    isResetMode
-                        ? 'Сохранить пароль'
-                        : 'Отправить ссылку'
-                }}
+            <AppButton
+                type="submit"
+                variant="primary"
+                class="w-100 h-55"
+                :disabled="passwordsMismatch"
+                :loading="isSubmitting"
+            >
+                {{ isResetMode ? 'Сохранить пароль' : 'Отправить ссылку' }}
             </AppButton>
             <AppButton variant="secondary" class="f-s-14 w-100 h-55" @click="goLogin">
                 Авторизация

@@ -170,26 +170,28 @@ const handleLinkClick = () => {
 }
 
 .history-item__link {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     color: var(--interactive-color);
     text-decoration: underline;
 }
 
 .history-item.unread .history-item__link {
-    color: var(--white);
+    color: var(--interactive-color);
 }
 
 .history-item {
     width: 100%;
-    min-height: 82px;
-    padding: var(--padding-12) var(--padding-12);
+    min-height: 64px;
+    padding: 10px 12px;
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--white-mutted-1) inset;
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     color: var(--blue__white);
     cursor: pointer;
     text-align: left;
+    align-items: center;
+    gap: 12px;
     transition:
         background-color var(--app-transition-speed),
         box-shadow var(--app-transition-speed),
@@ -197,88 +199,113 @@ const handleLinkClick = () => {
 }
 
 .history-item:hover {
-    background: var(--surface-primary);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    background: var(--main-color-mutted-1);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
 }
 
 .history-item.unread {
-    background: var(--main-color);
-    color: var(--white);
-    box-shadow: none;
+    background: var(--main-color-mutted-1);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 2px var(--blue__white);
 }
 
 .history-item.unread:hover {
-    background: var(--main-color);
-    box-shadow: 0 0 0 2px var(--white) inset;
+    background: var(--main-color-mutted-2);
+    box-shadow: inset 0 0 0 2px var(--blue__white);
 }
 
 .history-item__main {
     min-width: 0;
+    flex: 1 1 auto;
+    gap: 10px;
 }
 
 .history-item__icon {
-    width: 42px;
-    height: 42px;
+    width: 36px;
+    height: 36px;
     border-radius: var(--border-radius-50);
     flex-shrink: 0;
-    background: var(--white-mutted-1);
+    background: var(--main-color-mutted-1);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .history-item.unread .history-item__icon {
-    background: var(--white-mutted-3);
+    background: var(--interactive-color);
+    color: var(--white);
 }
 
 .history-item__text {
     min-width: 0;
+    gap: 2px;
 }
 
 .history-item__type {
-    font-size: 12px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 700;
     text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--blue__white-mutted-7);
 }
 
 .history-item__message {
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1.35;
+    font-weight: 600;
     overflow-wrap: anywhere;
+    color: var(--blue__white);
 }
 
 .history-item__meta {
     flex-shrink: 0;
-    min-width: 132px;
+    min-width: 0;
+    align-items: flex-end;
+    gap: 4px;
     text-align: right;
 }
 
 .history-item__time {
-    font-size: 12px;
-    opacity: 0.72;
+    font-size: 10.5px;
+    color: var(--blue__white-mutted-6);
+    opacity: 1;
+    white-space: nowrap;
 }
 
 .history-item__badge {
-    height: 24px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background: var(--surface-primary);
-    color: var(--blue__white);
-    font-size: 11px;
-    font-weight: 800;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--interactive-color);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
     align-items: center;
     justify-content: center;
 }
 
 @media all and (max-width: 768px) {
     .history-item {
+        padding: 10px 12px;
+        gap: 8px;
+        align-items: center;
+        border-radius: 24px;
+    }
+
+    .history-item__main {
         align-items: flex-start;
-        flex-direction: column;
-        gap: var(--gap-12);
+    }
+
+    .history-item__icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .history-item__message {
+        font-size: 12px;
     }
 
     .history-item__meta {
-        width: 100%;
-        min-width: 0;
-        align-items: flex-start;
-        text-align: left;
+        align-items: flex-end;
     }
 }
 </style>

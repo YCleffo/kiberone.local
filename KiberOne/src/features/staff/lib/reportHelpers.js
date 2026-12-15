@@ -292,7 +292,11 @@ const normalizeHomeworkSource = (value) => {
     const rows = toRows(value)
     if (rows.length > 0) return rows.map(normalizeHomeworkRow)
     const normalized = normalizeHomeworkRow(value, 0)
-    const hasMetrics = normalized.total > 0 || normalized.checked > 0 || normalized.pending > 0 || normalized.overdue > 0
+    const hasMetrics =
+        normalized.total > 0 ||
+        normalized.checked > 0 ||
+        normalized.pending > 0 ||
+        normalized.overdue > 0
     return hasMetrics ? [normalized] : []
 }
 
@@ -311,9 +315,14 @@ export const normalizeReportPayload = (input) => {
         }
     }
 
-    const attendanceSource = root.attendance && typeof root.attendance === 'object' ? root.attendance : {}
+    const attendanceSource =
+        root.attendance && typeof root.attendance === 'object' ? root.attendance : {}
     const attendanceByGroups = toRows(
-        pickCollection(root, ['attendance_by_groups', 'attendanceByGroups', 'attendance_by_group']) ??
+        pickCollection(root, [
+            'attendance_by_groups',
+            'attendanceByGroups',
+            'attendance_by_group'
+        ]) ??
             attendanceSource.by_groups ??
             attendanceSource.groups
     ).map(normalizeAttendanceRow)
@@ -349,13 +358,14 @@ export const normalizeReportPayload = (input) => {
             (Array.isArray(root.modules) ? root.modules : null)
     ).map(normalizeCompletionRow)
 
-    const homeworkSource = pickCollection(root, [
-        'homework',
-        'homework_stats',
-        'homeworkStats',
-        'homework_summary',
-        'homeworks'
-    ]) ?? (root.summary && typeof root.summary === 'object' ? root.summary.homework : null)
+    const homeworkSource =
+        pickCollection(root, [
+            'homework',
+            'homework_stats',
+            'homeworkStats',
+            'homework_summary',
+            'homeworks'
+        ]) ?? (root.summary && typeof root.summary === 'object' ? root.summary.homework : null)
     const homework = normalizeHomeworkSource(homeworkSource)
 
     const stuckReviews = toRows(
@@ -384,14 +394,12 @@ export const normalizeReportPayload = (input) => {
             ),
             attendancePresentSum > 0 ? attendancePresentSum : null,
             attendanceTotalSum > 0 ? attendanceTotalSum : null
-        ) ??
-        (firstAttendance ? firstAttendance.rate : 0)
+        ) ?? (firstAttendance ? firstAttendance.rate : 0)
 
     const completionAvg =
         moduleCompletion.length > 0
             ? Math.round(
-                  moduleCompletion.reduce((sum, row) => sum + row.rate, 0) /
-                      moduleCompletion.length
+                  moduleCompletion.reduce((sum, row) => sum + row.rate, 0) / moduleCompletion.length
               )
             : 0
     const moduleCompletionRate =
@@ -423,40 +431,44 @@ export const normalizeReportPayload = (input) => {
         summarySource.homework && typeof summarySource.homework === 'object'
             ? summarySource.homework
             : {}
-    const homeworkTotal = pickNumber(
-        summarySource.homework_total,
-        root.homework_total,
-        homeworkSourceObject.total,
-        homeworkSourceObject.total_count,
-        homeworkSourceObject.assigned,
-        summaryHomeworkObject.total,
-        summaryHomeworkObject.assigned,
-        homeworkFromRows.total
-    ) ?? 0
-    const homeworkChecked = pickNumber(
-        summarySource.homework_checked,
-        root.homework_checked,
-        homeworkSourceObject.checked,
-        homeworkSourceObject.accepted,
-        homeworkSourceObject.graded,
-        homeworkSourceObject.reviewed,
-        summaryHomeworkObject.checked,
-        summaryHomeworkObject.accepted,
-        homeworkFromRows.checked
-    ) ?? 0
-    const homeworkPending = pickNumber(
-        summarySource.homework_pending,
-        homeworkSourceObject.pending,
-        summaryHomeworkObject.pending,
-        homeworkFromRows.pending
-    ) ?? 0
-    const homeworkOverdue = pickNumber(
-        summarySource.homework_overdue,
-        homeworkSourceObject.overdue,
-        summaryHomeworkObject.overdue,
-        homeworkFromRows.overdue,
-        stuckReviews.length
-    ) ?? 0
+    const homeworkTotal =
+        pickNumber(
+            summarySource.homework_total,
+            root.homework_total,
+            homeworkSourceObject.total,
+            homeworkSourceObject.total_count,
+            homeworkSourceObject.assigned,
+            summaryHomeworkObject.total,
+            summaryHomeworkObject.assigned,
+            homeworkFromRows.total
+        ) ?? 0
+    const homeworkChecked =
+        pickNumber(
+            summarySource.homework_checked,
+            root.homework_checked,
+            homeworkSourceObject.checked,
+            homeworkSourceObject.accepted,
+            homeworkSourceObject.graded,
+            homeworkSourceObject.reviewed,
+            summaryHomeworkObject.checked,
+            summaryHomeworkObject.accepted,
+            homeworkFromRows.checked
+        ) ?? 0
+    const homeworkPending =
+        pickNumber(
+            summarySource.homework_pending,
+            homeworkSourceObject.pending,
+            summaryHomeworkObject.pending,
+            homeworkFromRows.pending
+        ) ?? 0
+    const homeworkOverdue =
+        pickNumber(
+            summarySource.homework_overdue,
+            homeworkSourceObject.overdue,
+            summaryHomeworkObject.overdue,
+            homeworkFromRows.overdue,
+            stuckReviews.length
+        ) ?? 0
     const homeworkRate =
         percentage(
             pickNumber(
@@ -475,54 +487,59 @@ export const normalizeReportPayload = (input) => {
 
     const summary = {
         attendanceRate: attendanceRate ?? 0,
-        attendanceTotal: pickNumber(
-            summarySource.attendance_total,
-            summarySource.total_lessons,
-            summarySource.lessons_total,
-            root.attendance_total,
-            root.total_lessons,
-            attendanceTotalSum > 0 ? attendanceTotalSum : null
-        ) ?? 0,
-        attendancePresent: pickNumber(
-            summarySource.present,
-            summarySource.attended,
-            attendancePresentSum > 0 ? attendancePresentSum : null
-        ) ?? 0,
-        attendanceAbsent: pickNumber(
-            summarySource.absent,
-            summarySource.missed,
-            attendanceAbsentSum > 0 ? attendanceAbsentSum : null
-        ) ?? 0,
+        attendanceTotal:
+            pickNumber(
+                summarySource.attendance_total,
+                summarySource.total_lessons,
+                summarySource.lessons_total,
+                root.attendance_total,
+                root.total_lessons,
+                attendanceTotalSum > 0 ? attendanceTotalSum : null
+            ) ?? 0,
+        attendancePresent:
+            pickNumber(
+                summarySource.present,
+                summarySource.attended,
+                attendancePresentSum > 0 ? attendancePresentSum : null
+            ) ?? 0,
+        attendanceAbsent:
+            pickNumber(
+                summarySource.absent,
+                summarySource.missed,
+                attendanceAbsentSum > 0 ? attendanceAbsentSum : null
+            ) ?? 0,
         moduleCompletionRate,
-        modulesCount: pickNumber(
-            summarySource.modules_count,
-            summarySource.modules_total,
-            root.modules_count,
-            moduleCompletion.length > 0 ? moduleCompletion.length : null
-        ) ?? 0,
+        modulesCount:
+            pickNumber(
+                summarySource.modules_count,
+                summarySource.modules_total,
+                root.modules_count,
+                moduleCompletion.length > 0 ? moduleCompletion.length : null
+            ) ?? 0,
         homeworkTotal,
         homeworkChecked,
         homeworkPending,
         homeworkOverdue,
         homeworkRate,
-        stuckReviewsCount: pickNumber(
-            summarySource.stuck_reviews_count,
-            summarySource.stuck_count,
-            root.stuck_reviews_count,
-            stuckReviews.length
-        ) ?? 0,
+        stuckReviewsCount:
+            pickNumber(
+                summarySource.stuck_reviews_count,
+                summarySource.stuck_count,
+                root.stuck_reviews_count,
+                stuckReviews.length
+            ) ?? 0,
         groupsCount: pickNumber(summarySource.groups_count, attendanceByGroups.length) ?? 0
     }
 
     const hasContent = Boolean(
         attendanceByGroups.length > 0 ||
-            attendanceByModules.length > 0 ||
-            attendanceByTutors.length > 0 ||
-            moduleCompletion.length > 0 ||
-            homework.length > 0 ||
-            stuckReviews.length > 0 ||
-            summary.attendanceTotal > 0 ||
-            summary.homeworkTotal > 0
+        attendanceByModules.length > 0 ||
+        attendanceByTutors.length > 0 ||
+        moduleCompletion.length > 0 ||
+        homework.length > 0 ||
+        stuckReviews.length > 0 ||
+        summary.attendanceTotal > 0 ||
+        summary.homeworkTotal > 0
     )
 
     return {

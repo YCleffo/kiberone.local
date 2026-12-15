@@ -157,9 +157,20 @@ defineExpose({
             </span>
         </template>
 
-        <div class="relative textarea__cont__container w-100 app-textarea-field" :class="fieldClass">
-            <label :for="computedId" class="textarea__cont w-100 relative" :class="{ 'has-value': hasValue }">
-                <i v-if="effectivePlaceholder" class="app-textarea-floating-placeholder" aria-hidden="true">
+        <div
+            class="relative textarea__cont__container w-100 app-textarea-field"
+            :class="fieldClass"
+        >
+            <label
+                :for="computedId"
+                class="textarea__cont w-100 relative"
+                :class="{ 'has-value': hasValue }"
+            >
+                <i
+                    v-if="effectivePlaceholder"
+                    class="app-textarea-floating-placeholder"
+                    aria-hidden="true"
+                >
                     {{ effectivePlaceholder }}
                 </i>
                 <textarea
@@ -179,7 +190,7 @@ defineExpose({
                     :aria-label="ariaLabel || label || effectivePlaceholder"
                     :aria-invalid="error ? 'true' : undefined"
                     :aria-describedby="error ? errorId : hint ? hintId : undefined"
-                    :class="['input w-100 scroll has-floating-placeholder', textareaClass]"
+                    :class="['input w-100 scrollbar has-floating-placeholder', textareaClass]"
                     v-bind="forwardedAttrs"
                     @input="handleInput"
                 />

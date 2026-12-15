@@ -45,7 +45,12 @@ onMounted(() => {
                 autofocus
             >
                 <template #prefix>
-                    <AppIcon name="search" size="24" color="var(--blue__white)" class="text-blue-white" />
+                    <AppIcon
+                        name="search"
+                        size="24"
+                        color="var(--blue__white)"
+                        class="text-blue-white"
+                    />
                 </template>
             </AppInput>
         </div>

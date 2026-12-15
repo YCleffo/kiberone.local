@@ -141,7 +141,9 @@ function copyCode() {
     const code = `navigator.vibrate([${patternSteps.value.join(', ')}])`
     navigator.clipboard?.writeText(code).then(() => {
         copySuccess.value = true
-        setTimeout(() => { copySuccess.value = false }, 2000)
+        setTimeout(() => {
+            copySuccess.value = false
+        }, 2000)
     })
 }
 
@@ -263,7 +265,7 @@ class AudioHapticDriver {
 
 const audioHaptic = new AudioHapticDriver()
 const audioPower = ref(0.03) // 3% default
-const audioFreq = ref(75)    // 75 Hz
+const audioFreq = ref(75) // 75 Hz
 
 function playAudioClick(powerOverride = null) {
     const p = powerOverride !== null ? powerOverride : audioPower.value
@@ -289,7 +291,8 @@ function playChokedMotor(pauseMs) {
         const codeStr = `navigator.vibrate([${pattern.join(', ')}])`
         lastSentCode.value = `${codeStr} // Задавленный моторчик`
         lastTriggered.value = {
-            name: pauseMs === 0 ? '⚡ Сырой 1мс (без глушения)' : `⚡ Задавленный [1, ${pauseMs}, 1]`,
+            name:
+                pauseMs === 0 ? '⚡ Сырой 1мс (без глушения)' : `⚡ Задавленный [1, ${pauseMs}, 1]`,
             duration: `${pattern.reduce((a, b) => a + b, 0)} мс`,
             delay: `Пауза ${pauseMs} мс`,
             type: pauseMs === 0 ? 'Сырой импульс' : 'Встречный фазовый удар',
@@ -303,24 +306,25 @@ function playChokedMotor(pauseMs) {
 
 <template>
     <div class="haptic-lab-container" data-vibrate-ignore="true">
-        <div class="scroll h-100">
-            
+        <div class="scrollbar h-100">
             <header class="card status-bar">
                 <div class="f faic fjcsb flex-wrap g8">
                     <div class="f faic g8">
                         <span class="status-dot active" />
                         <strong>{{ deviceInfo.family }}</strong>
-                        <span class="badge-brand">{{ deviceInfo.isXiaomi ? 'Xiaomi / MIUI' : deviceInfo.family }}</span>
+                        <span class="badge-brand">{{
+                            deviceInfo.isXiaomi ? 'Xiaomi / MIUI' : deviceInfo.family
+                        }}</span>
                     </div>
                     <div class="status-meta">
-                        <span>vibrate: <b>{{ deviceInfo.hasVibrator ? 'Да' : 'Нет' }}</b></span>
+                        <span
+                            >vibrate: <b>{{ deviceInfo.hasVibrator ? 'Да' : 'Нет' }}</b></span
+                        >
                     </div>
                 </div>
             </header>
 
-            
             <main class="card main-station-card">
-                
                 <div class="f faic fjcsb flex-wrap g10 station-header">
                     <div>
                         <h1 class="station-title">Конструктор паттернов вибрации</h1>
@@ -329,12 +333,16 @@ function playChokedMotor(pauseMs) {
                         </p>
                     </div>
                     <label class="live-badge pointer f faic g6" for="vibration-live-preview-check">
-                        <input id="vibration-live-preview-check" name="vibration_live_preview" type="checkbox" v-model="livePreview" />
+                        <input
+                            id="vibration-live-preview-check"
+                            name="vibration_live_preview"
+                            type="checkbox"
+                            v-model="livePreview"
+                        />
                         <span>⚡ <b>Live preview</b> (вибрация при клике + / -)</span>
                     </label>
                 </div>
 
-                
                 <AppButton
                     type="button"
                     class="mobile-test-btn f fdc faic fjcc g6"
@@ -343,11 +351,11 @@ function playChokedMotor(pauseMs) {
                 >
                     <span class="btn-main-text">💥 ВОСПРОИЗВЕСТИ ПАТТЕРН</span>
                     <span class="btn-sub-text">
-                        Всего: {{ totalDuration }} мс ({{ impulsesCount }} имп. / {{ pausesCount }} пауз)
+                        Всего: {{ totalDuration }} мс ({{ impulsesCount }} имп. /
+                        {{ pausesCount }} пауз)
                     </span>
                 </AppButton>
 
-                
                 <div class="code-banner f faic fjcsb flex-wrap g8">
                     <div class="f faic g6 flex-wrap">
                         <span class="banner-badge">Код паттерна:</span>
@@ -363,32 +371,18 @@ function playChokedMotor(pauseMs) {
                     </AppButton>
                 </div>
 
-                
                 <div class="builder-actions f faic flex-wrap g8">
-                    <AppButton
-                        type="button"
-                        class="act-btn btn-add-pair"
-                        @click="addStepPair"
-                    >
+                    <AppButton type="button" class="act-btn btn-add-pair" @click="addStepPair">
                         ➕ Пауза + Импульс
                     </AppButton>
-                    <AppButton
-                        type="button"
-                        class="act-btn"
-                        @click="addSingleStep"
-                    >
+                    <AppButton type="button" class="act-btn" @click="addSingleStep">
                         ➕ Добавить 1 шаг
                     </AppButton>
-                    <AppButton
-                        type="button"
-                        class="act-btn btn-reset"
-                        @click="resetPattern"
-                    >
+                    <AppButton type="button" class="act-btn btn-reset" @click="resetPattern">
                         ↺ Сброс к [1, 40, 1, 24, 1, 12, 1]
                     </AppButton>
                 </div>
 
-                
                 <div class="steps-list f fdc g8">
                     <div
                         v-for="(step, idx) in patternSteps"
@@ -412,9 +406,7 @@ function playChokedMotor(pauseMs) {
                             </AppButton>
                         </div>
 
-                        
                         <div class="step-controls f faic fjcsb g6">
-                            
                             <div class="f faic g4">
                                 <AppButton
                                     type="button"
@@ -434,7 +426,6 @@ function playChokedMotor(pauseMs) {
                                 </AppButton>
                             </div>
 
-                            
                             <div class="step-val-display f faic g4">
                                 <input
                                     :id="`vibration-step-input-${idx}`"
@@ -449,7 +440,6 @@ function playChokedMotor(pauseMs) {
                                 <span class="step-unit">мс</span>
                             </div>
 
-                            
                             <div class="f faic g4">
                                 <AppButton
                                     type="button"
@@ -472,7 +462,6 @@ function playChokedMotor(pauseMs) {
                     </div>
                 </div>
 
-                
                 <div v-if="lastTriggered" class="result-card">
                     <div class="f faic fjcsb flex-wrap g6">
                         <div>
@@ -487,61 +476,88 @@ function playChokedMotor(pauseMs) {
                 </div>
             </main>
 
-            
             <section class="card muffling-card">
                 <div class="anim-header">
-                    <h2 class="anim-title">🔇 Приглушение 1мс: Задавленный моторчик vs Акустический щелчок</h2>
+                    <h2 class="anim-title">
+                        🔇 Приглушение 1мс: Задавленный моторчик vs Акустический щелчок
+                    </h2>
                     <p class="anim-subtitle">
                         Два реальных способа сделать отклик мягче минимального 1мс импульса мотора
                     </p>
                 </div>
 
-                
                 <div class="muffle-block">
                     <div class="f faic fjcsb flex-wrap g6 muffle-block-header">
-                        <strong class="muffle-block-title">⚡ Вариант 1: Задавленный моторчик (Встречный фазовый удар)</strong>
+                        <strong class="muffle-block-title"
+                            >⚡ Вариант 1: Задавленный моторчик (Встречный фазовый удар)</strong
+                        >
                         <span class="muffle-tag">navigator.vibrate</span>
                     </div>
                     <p class="muffle-desc">
-                        Второй микро-импульс 1мс бьёт маховик навстречу через N мс, приглушая разгон до появления дребезга:
+                        Второй микро-импульс 1мс бьёт маховик навстречу через N мс, приглушая разгон
+                        до появления дребезга:
                     </p>
                     <div class="muffle-btn-grid">
-                        <AppButton type="button" class="choke-btn choke-raw f fdc faic g6" @click="playChokedMotor(0)">
+                        <AppButton
+                            type="button"
+                            class="choke-btn choke-raw f fdc faic g6"
+                            @click="playChokedMotor(0)"
+                        >
                             <strong>[1]</strong>
                             <small>Сырой 1мс (без глушения)</small>
                         </AppButton>
-                        <AppButton type="button" class="choke-btn f fdc faic g6" @click="playChokedMotor(5)">
+                        <AppButton
+                            type="button"
+                            class="choke-btn f fdc faic g6"
+                            @click="playChokedMotor(5)"
+                        >
                             <strong>[1, 5, 1]</strong>
                             <small>Глушение 5мс (быстрое)</small>
                         </AppButton>
-                        <AppButton type="button" class="choke-btn highlight f fdc faic g6" @click="playChokedMotor(8)">
+                        <AppButton
+                            type="button"
+                            class="choke-btn highlight f fdc faic g6"
+                            @click="playChokedMotor(8)"
+                        >
                             <strong>[1, 8, 1]</strong>
                             <small>Глушение 8мс (оптимально)</small>
                         </AppButton>
-                        <AppButton type="button" class="choke-btn f fdc faic g6" @click="playChokedMotor(12)">
+                        <AppButton
+                            type="button"
+                            class="choke-btn f fdc faic g6"
+                            @click="playChokedMotor(12)"
+                        >
                             <strong>[1, 12, 1]</strong>
                             <small>Глушение 12мс</small>
                         </AppButton>
-                        <AppButton type="button" class="choke-btn f fdc faic g6" @click="playChokedMotor(16)">
+                        <AppButton
+                            type="button"
+                            class="choke-btn f fdc faic g6"
+                            @click="playChokedMotor(16)"
+                        >
                             <strong>[1, 16, 1]</strong>
                             <small>Противофаза 16мс</small>
                         </AppButton>
                     </div>
                 </div>
 
-                
                 <div class="muffle-block audio-muffle-block">
                     <div class="f faic fjcsb flex-wrap g6 muffle-block-header">
-                        <strong class="muffle-block-title">🔊 Вариант 2: Акустико-механический щелчок (Web Audio)</strong>
+                        <strong class="muffle-block-title"
+                            >🔊 Вариант 2: Акустико-механический щелчок (Web Audio)</strong
+                        >
                         <span class="muffle-tag audio-tag">Плавная сила: 1% — 20%</span>
                     </div>
                     <p class="muffle-desc">
-                        Магнит нижнего динамика толкает корпус телефона низкочастотным импульсом (75 Гц). Звук почти неслышен, а в руку отдаёт бархатный щелчок шторки:
+                        Магнит нижнего динамика толкает корпус телефона низкочастотным импульсом (75
+                        Гц). Звук почти неслышен, а в руку отдаёт бархатный щелчок шторки:
                     </p>
 
                     <div class="audio-controls-row f faic fjcsb flex-wrap g8">
                         <div class="f faic g8 flex-1">
-                            <span class="audio-slider-label">Сила: <b>{{ Math.round(audioPower * 100) }}%</b></span>
+                            <span class="audio-slider-label"
+                                >Сила: <b>{{ Math.round(audioPower * 100) }}%</b></span
+                            >
                             <input
                                 id="vibration-audio-power-range"
                                 name="vibration_audio_power"
@@ -560,37 +576,49 @@ function playChokedMotor(pauseMs) {
                     </div>
 
                     <div class="audio-presets f faic flex-wrap g6">
-                        <AppButton type="button" class="audio-preset-chip" @click="playAudioClick(0.01)">
+                        <AppButton
+                            type="button"
+                            class="audio-preset-chip"
+                            @click="playAudioClick(0.01)"
+                        >
                             1% (Шепот)
                         </AppButton>
-                        <AppButton type="button" class="audio-preset-chip active-preset" @click="playAudioClick(0.03)">
+                        <AppButton
+                            type="button"
+                            class="audio-preset-chip active-preset"
+                            @click="playAudioClick(0.03)"
+                        >
                             3% (Шторка Android)
                         </AppButton>
-                        <AppButton type="button" class="audio-preset-chip" @click="playAudioClick(0.06)">
+                        <AppButton
+                            type="button"
+                            class="audio-preset-chip"
+                            @click="playAudioClick(0.06)"
+                        >
                             6% (Мягкий клик)
                         </AppButton>
-                        <AppButton type="button" class="audio-preset-chip" @click="playAudioClick(0.12)">
+                        <AppButton
+                            type="button"
+                            class="audio-preset-chip"
+                            @click="playAudioClick(0.12)"
+                        >
                             12% (Плотный клик)
                         </AppButton>
                     </div>
                 </div>
             </section>
 
-            
             <section class="card animations-card">
                 <div class="anim-header">
                     <h2 class="anim-title">🎬 Готовые тактильные анимации</h2>
                     <p class="anim-subtitle">
-                        Нажмите «Тест» для проверки или «Загрузить в конструктор» для редактирования шагов
+                        Нажмите «Тест» для проверки или «Загрузить в конструктор» для редактирования
+                        шагов
                     </p>
                 </div>
 
                 <div class="anim-grid">
-                    <div
-                        v-for="anim in hapticAnimations"
-                        :key="anim.id"
-                        class="anim-item f fdc g6"
-                    >
+                    <div v-for="anim in hapticAnimations" :key="anim.id" class="anim-item f fdc g6">
                         <div class="f faic fjcsb g6">
                             <strong class="anim-item-name">{{ anim.name }}</strong>
                         </div>
@@ -630,7 +658,7 @@ function playChokedMotor(pauseMs) {
     box-sizing: border-box;
 }
 
-.scroll {
+.scrollbar {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 }

@@ -18,7 +18,8 @@ const buildStudentGroupPayload = (student, groupId) => ({
     first_name: student.first_name || '',
     last_name: student.last_name || '',
     birthdate: student.birthdate || '',
-    group_id: Number(groupId) > 0 ? Number(groupId) : (Number(student.current_membership?.group_id) || 0),
+    group_id:
+        Number(groupId) > 0 ? Number(groupId) : Number(student.current_membership?.group_id) || 0,
     status: student.status || '',
     contract: student.contract || '',
     full_name_of_parents: student.full_name_of_parents || '',
@@ -133,7 +134,13 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
             const results = await Promise.all(
                 targetStudents.map((student) =>
                     updateStudent(
-                        { ...buildStudentGroupPayload(student, student.current_membership?.group_id), ...patch },
+                        {
+                            ...buildStudentGroupPayload(
+                                student,
+                                student.current_membership?.group_id
+                            ),
+                            ...patch
+                        },
                         student.id,
                         { reload: false }
                     )
@@ -162,10 +169,12 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         try {
             await Promise.all(
                 ids.map((id) =>
-                    api.post(apiConfig.transferStudent, {
-                        student_id: id,
-                        to_group_id: Number(groupId)
-                    }).catch(() => null)
+                    api
+                        .post(apiConfig.transferStudent, {
+                            student_id: id,
+                            to_group_id: Number(groupId)
+                        })
+                        .catch(() => null)
                 )
             )
             await loadStudents(true)

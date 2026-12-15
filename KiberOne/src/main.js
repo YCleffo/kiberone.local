@@ -36,15 +36,15 @@ import { installAudioUnlockListeners } from '@/features/settings/lib/systemAudio
 
 const _suspenseFilter =
     (orig) =>
-        (...args) => {
-            if (
-                typeof args[0] === 'string' &&
-                args[0].includes('Suspense') &&
-                args[0].includes('experimental')
-            )
-                return
-            orig.apply(console, args)
-        }
+    (...args) => {
+        if (
+            typeof args[0] === 'string' &&
+            args[0].includes('Suspense') &&
+            args[0].includes('experimental')
+        )
+            return
+        orig.apply(console, args)
+    }
 console.warn = _suspenseFilter(console.warn)
 console.info = _suspenseFilter(console.info)
 console.log = _suspenseFilter(console.log)

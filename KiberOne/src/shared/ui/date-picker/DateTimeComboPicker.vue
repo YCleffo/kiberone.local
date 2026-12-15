@@ -18,6 +18,14 @@ const props = defineProps({
     showToday: {
         type: Boolean,
         default: false
+    },
+    dateOnly: {
+        type: Boolean,
+        default: false
+    },
+    absoluteMenu: {
+        type: Boolean,
+        default: false
     }
 })
 const emit = defineEmits(['update:modelValue'])
@@ -65,6 +73,9 @@ const {
 const selectDate = (dateObj) => {
     selectedDate.value = dateObj.date
     emitValue()
+    if (props.dateOnly) {
+        isOpen.value = false
+    }
 }
 
 const isSelected = (dateObj) => {
@@ -75,40 +86,56 @@ const isSelected = (dateObj) => {
     )
 }
 
+const parseDateValue = (value) => {
+    if (props.dateOnly) {
+        const datePart = String(value).slice(0, 10)
+        const [year, month, day] = datePart.split('-').map(Number)
+        if (!year || !month || !day) return null
+        const parsed = new Date(year, month - 1, day)
+        return Number.isNaN(parsed.getTime()) ? null : parsed
+    }
+    let normalized = String(value).replace(' ', 'T')
+    if (normalized.length > 16) {
+        normalized = normalized.substring(0, 16)
+    }
+    const parsed = new Date(normalized)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 const emitValue = () => {
     if (selectedDate.value) {
         const d = selectedDate.value
         const year = d.getFullYear()
         const month = String(d.getMonth() + 1).padStart(2, '0')
         const day = String(d.getDate()).padStart(2, '0')
-        const dateTimeStr = `${year}-${month}-${day}T${selectedTime.value}`
-        emit('update:modelValue', dateTimeStr)
+        if (props.dateOnly) {
+            emit('update:modelValue', `${year}-${month}-${day}`)
+        } else {
+            emit('update:modelValue', `${year}-${month}-${day}T${selectedTime.value}`)
+        }
     } else {
         emit('update:modelValue', '')
     }
 }
 
 watch(selectedTime, () => {
-    emitValue()
+    if (!props.dateOnly) emitValue()
 })
 
 watch(
     () => props.modelValue,
     (newVal) => {
         if (newVal) {
-            // Expected format: YYYY-MM-DDTHH:MM or YYYY-MM-DD HH:MM:00
-            let normalized = newVal.replace(' ', 'T')
-            if (normalized.length > 16) {
-                normalized = normalized.substring(0, 16)
-            }
-            const parsed = new Date(normalized)
-            if (!isNaN(parsed)) {
+            const parsed = parseDateValue(newVal)
+            if (parsed) {
                 selectedDate.value = parsed
                 currentDate.value = new Date(parsed)
-
-                const parts = normalized.split('T')
-                if (parts.length > 1) {
-                    selectedTime.value = parts[1].substring(0, 5)
+                if (!props.dateOnly) {
+                    const normalized = String(newVal).replace(' ', 'T')
+                    const parts = normalized.split('T')
+                    if (parts.length > 1) {
+                        selectedTime.value = parts[1].substring(0, 5)
+                    }
                 }
             }
         } else {
@@ -137,55 +164,94 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <AppDropdown v-model="isOpen" :absolute="false" class="date-picker-dropdown">
+    <AppDropdown
+        v-model="isOpen"
+        :absolute="absoluteMenu"
+        :menu-class="dateOnly ? 'date-picker-menu' : ''"
+        class="date-picker-dropdown"
+    >
         <template #header="{ isOpen }">
-            <span class="dropdown__button f-s-16 w-100 f faic fjcsb"
-                :class="{ active: isOpen, 'h-80': showToday, 'h-55': !showToday }">
+            <span
+                class="dropdown__button f-s-16 w-100 f faic fjcsb"
+                :class="{
+                    active: isOpen,
+                    'h-80': showToday,
+                    'h-55': !showToday,
+                    'date-only-trigger': dateOnly
+                }"
+            >
                 <div class="task__date" v-if="showToday">
                     {{
                         selectedDate
                             ? 'Выбранная дата: ' +
-                            selectedDate.toLocaleDateString('ru-RU', {
-                                weekday: 'long',
-                                day: 'numeric',
-                                month: 'long'
-                            }) +
-                            ' | Время: ' +
-                            selectedTime
+                              selectedDate.toLocaleDateString('ru-RU', {
+                                  weekday: 'long',
+                                  day: 'numeric',
+                                  month: 'long'
+                              }) +
+                              ' | Время: ' +
+                              selectedTime
                             : placeholder
                     }}
                     | Сегодня: <span>{{ todayDateFormatted }}&nbsp;| Время: {{ currentTime }}</span>
+                </div>
+                <div class="task__date" v-else-if="dateOnly">
+                    {{
+                        selectedDate
+                            ? selectedDate.toLocaleDateString('ru-RU', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  year: 'numeric'
+                              })
+                            : placeholder
+                    }}
                 </div>
                 <div class="task__date" v-else>
                     {{
                         selectedDate
                             ? selectedDate.toLocaleDateString('ru-RU', {
-                                weekday: 'long',
-                                day: 'numeric',
-                                month: 'long',
-                                year: 'numeric'
-                            }) +
-                            ' | Время: ' +
-                            selectedTime
+                                  weekday: 'long',
+                                  day: 'numeric',
+                                  month: 'long',
+                                  year: 'numeric'
+                              }) +
+                              ' | Время: ' +
+                              selectedTime
                             : placeholder
                     }}
                 </div>
-                <AppIcon name="arrow-down" :style="{
-                    transform: isOpen ? 'scaleY(-1)' : 'none',
-                    transition: 'transform var(--app-transition-speed, 0.3s)'
-                }" />
+                <AppIcon
+                    name="arrow-down"
+                    :style="{
+                        transform: isOpen ? 'scaleY(-1)' : 'none',
+                        transition: 'transform var(--app-transition-speed, 0.3s)'
+                    }"
+                />
             </span>
         </template>
 
         <div class="f fdc g24">
-            <CalendarPickerPanel :current-date="currentDate" :view-mode="viewMode"
-                :current-month-name="currentMonthName" :current-year="currentYear" :years-range-title="yearsRangeTitle"
-                :localized-months="localizedMonths" :localized-days-of-week="localizedDaysOfWeek" :dates="dates"
-                :years="years" :is-selected="isSelected" :is-today="isToday" @update:view-mode="viewMode = $event"
-                @select-date="selectDate" @select-month="selectMonth" @select-year="selectYear"
-                @previous="prevBtnAction" @next="nextBtnAction" />
+            <CalendarPickerPanel
+                :current-date="currentDate"
+                :view-mode="viewMode"
+                :current-month-name="currentMonthName"
+                :current-year="currentYear"
+                :years-range-title="yearsRangeTitle"
+                :localized-months="localizedMonths"
+                :localized-days-of-week="localizedDaysOfWeek"
+                :dates="dates"
+                :years="years"
+                :is-selected="isSelected"
+                :is-today="isToday"
+                @update:view-mode="viewMode = $event"
+                @select-date="selectDate"
+                @select-month="selectMonth"
+                @select-year="selectYear"
+                @previous="prevBtnAction"
+                @next="nextBtnAction"
+            />
 
-            <div class="f fdc g12" style="padding: 0 16px 16px">
+            <div v-if="!dateOnly" class="f fdc g12" style="padding: 0 16px 16px">
                 <span class="f faic">Время</span>
                 <AppTimePicker v-model="selectedTime" />
             </div>

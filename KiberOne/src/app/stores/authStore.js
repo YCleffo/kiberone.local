@@ -349,50 +349,80 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const resetAccountScopedStores = async () => {
-        await resetStoreAction(() => import('@/features/chat/stores/chatStore.js'), 'useChatStore', ['resetStore'])
-        await resetStoreAction(() => import('@/features/student/stores/userStore.js'), 'useUserStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/parent/stores/parentStore.js'), 'useParentStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/staff/stores/groupsStore.js'), 'useGroupsStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/staff/stores/studentDirectoryStore.js'), 'useStudentDirectoryStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/staff/stores/modulesStore.js'), 'useModulesStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/staff/stores/attendanceStore.js'), 'useAttendanceStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/homework/stores/homeworkStore.js'), 'useHomeworkStore', [
-            'resetLocalState'
-        ])
-        await resetStoreAction(() => import('@/features/staff/stores/taskStore.js'), 'useTaskStore', ['resetLocalState'])
-        await resetStoreAction(() => import('@/features/chat/stores/chatGlobalAudioStore.js'), 'useChatGlobalAudioStore', [
-            'resetOnLogout',
-            'close'
-        ])
-        await resetStoreAction(() => import('@/app/stores/interface/toastStore.js'), 'useToastStore', ['resetStore'])
+        await resetStoreAction(
+            () => import('@/features/chat/stores/chatStore.js'),
+            'useChatStore',
+            ['resetStore']
+        )
+        await resetStoreAction(
+            () => import('@/features/student/stores/userStore.js'),
+            'useUserStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/parent/stores/parentStore.js'),
+            'useParentStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/staff/stores/groupsStore.js'),
+            'useGroupsStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/staff/stores/studentDirectoryStore.js'),
+            'useStudentDirectoryStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/staff/stores/modulesStore.js'),
+            'useModulesStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/staff/stores/attendanceStore.js'),
+            'useAttendanceStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/homework/stores/homeworkStore.js'),
+            'useHomeworkStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/staff/stores/taskStore.js'),
+            'useTaskStore',
+            ['resetLocalState']
+        )
+        await resetStoreAction(
+            () => import('@/features/chat/stores/chatGlobalAudioStore.js'),
+            'useChatGlobalAudioStore',
+            ['resetOnLogout', 'close']
+        )
+        await resetStoreAction(
+            () => import('@/app/stores/interface/toastStore.js'),
+            'useToastStore',
+            ['resetStore']
+        )
     }
 
-    const stopRealtimeBeforeLogout = async () => {
+    const stopChatSessionBeforeLogout = async () => {
         try {
             const { useChatStore } = await import('@/features/chat/stores/chatStore.js')
             const chatStore = useChatStore()
 
-            chatStore.deactivateRealtime?.()
+            chatStore.stopPresenceTracking?.()
         } catch (error) {
             void error
         }
-
     }
 
-    const performLogout = async ({
-        silent = false,
-        callServer = true,
-        reason = 'manual'
-    } = {}) => {
-        await stopRealtimeBeforeLogout()
+    const performLogout = async ({ silent = false, callServer = true, reason = 'manual' } = {}) => {
+        await stopChatSessionBeforeLogout()
 
         try {
             if (callServer && (getToken() || account.value || hasPresentationSessionCache())) {
-                await api.post(
-                    apiConfig.authLogoutV1,
-                    {},
-                    { skipUnauthorizedLogout: true }
-                )
+                await api.post(apiConfig.authLogoutV1, {}, { skipUnauthorizedLogout: true })
             }
         } catch (error) {
             void error
@@ -415,7 +445,8 @@ export const useAuthStore = defineStore('auth', () => {
 
             if (!silent && reason === 'manual') {
                 try {
-                    const { useSuccessModalStore } = await import('@/app/stores/interface/successModalStore.js')
+                    const { useSuccessModalStore } =
+                        await import('@/app/stores/interface/successModalStore.js')
                     useSuccessModalStore().opensuccessModal('Выход успешно выполнен')
                 } catch (error) {
                     void error

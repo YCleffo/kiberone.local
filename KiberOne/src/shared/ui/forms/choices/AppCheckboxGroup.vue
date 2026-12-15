@@ -83,7 +83,14 @@ const getItemValue = (item, index) => {
 
 const getItemLabel = (item, index) => {
     if (typeof item === 'string' || typeof item === 'number') return String(item)
-    return item?.[props.labelKey] ?? item?.label ?? item?.name ?? item?.title ?? item?.text ?? String(getItemValue(item, index))
+    return (
+        item?.[props.labelKey] ??
+        item?.label ??
+        item?.name ??
+        item?.title ??
+        item?.text ??
+        String(getItemValue(item, index))
+    )
 }
 
 const isItemDisabled = (item) => {
@@ -144,7 +151,9 @@ const toggleSelectAll = () => {
     let newSelected
     if (isAllSelected.value) {
         // Deselect all currently filtered items
-        const toRemove = new Set(selectableItems.map((item, idx) => String(getItemValue(item, idx))))
+        const toRemove = new Set(
+            selectableItems.map((item, idx) => String(getItemValue(item, idx)))
+        )
         newSelected = (props.modelValue || []).filter((v) => !toRemove.has(String(v)))
     } else {
         // Select all filtered items
@@ -169,10 +178,7 @@ const resolveStrokeColor = (item, index) => {
 <template>
     <div
         class="app-checkbox-group f fdc g12 w-100"
-        :class="[
-            `app-checkbox-group--${layout}`,
-            { 'app-checkbox-group--disabled': disabled }
-        ]"
+        :class="[`app-checkbox-group--${layout}`, { 'app-checkbox-group--disabled': disabled }]"
     >
         <slot name="header" :query="searchQuery" :filtered-items="filteredItems" />
 
@@ -209,10 +215,7 @@ const resolveStrokeColor = (item, index) => {
 
         <div
             class="app-checkbox-group__list w-100"
-            :class="[
-                layout === 'wrap' ? 'f fw g12' : 'f fdc g6',
-                'groups__checkbox'
-            ]"
+            :class="[layout === 'wrap' ? 'f fw g12' : 'f fdc g6', 'groups__checkbox']"
         >
             <div
                 v-for="(item, index) in filteredItems"
@@ -228,7 +231,6 @@ const resolveStrokeColor = (item, index) => {
                 ]"
                 @click="toggleItem(item, index)"
             >
-                
                 <div
                     v-if="checkboxPosition === 'left'"
                     class="checkbox-control app-checkbox-group__checkbox"
@@ -259,7 +261,6 @@ const resolveStrokeColor = (item, index) => {
                     </span>
                 </slot>
 
-                
                 <div
                     v-if="checkboxPosition === 'right'"
                     class="checkbox-control app-checkbox-group__checkbox"
@@ -276,15 +277,10 @@ const resolveStrokeColor = (item, index) => {
             </div>
 
             <slot v-if="filteredItems.length === 0" name="empty">
-                <AppEmptyState
-                    :title="emptyTitle"
-                    class="app-checkbox-group__empty w-100"
-                />
+                <AppEmptyState :title="emptyTitle" class="app-checkbox-group__empty w-100" />
             </slot>
         </div>
     </div>
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

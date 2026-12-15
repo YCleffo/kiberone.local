@@ -11,7 +11,6 @@
             }
         ]"
     >
-        
         <input
             :id="inputId"
             ref="fileInputRef"
@@ -25,11 +24,7 @@
             @change="onFileInputChange"
         />
 
-        
-        <div
-            v-if="variant === 'compact'"
-            class="app-file-dropzone__compact f faic fjcsb g12"
-        >
+        <div v-if="variant === 'compact'" class="app-file-dropzone__compact f faic fjcsb g12">
             <div class="f faic g10 min-w-0 flex-1">
                 <AppButton
                     type="button"
@@ -43,11 +38,21 @@
                     <span>{{ computedTitle }}</span>
                 </AppButton>
 
-                <div v-if="filesList.length > 0" class="app-file-dropzone__compact-info f faic g8 min-w-0">
+                <div
+                    v-if="filesList.length > 0"
+                    class="app-file-dropzone__compact-info f faic g8 min-w-0"
+                >
                     <span class="app-file-dropzone__compact-name text-truncate">
-                        {{ filesList.length === 1 ? filesList[0].name : `Выбрано файлов: ${filesList.length}` }}
+                        {{
+                            filesList.length === 1
+                                ? filesList[0].name
+                                : `Выбрано файлов: ${filesList.length}`
+                        }}
                     </span>
-                    <span v-if="filesList.length === 1 && filesList[0].size" class="app-file-dropzone__compact-size">
+                    <span
+                        v-if="filesList.length === 1 && filesList[0].size"
+                        class="app-file-dropzone__compact-size"
+                    >
                         ({{ formatSize(filesList[0].size) }})
                     </span>
                     <AppButton
@@ -67,7 +72,6 @@
             </div>
         </div>
 
-        
         <div
             v-else
             tabindex="0"
@@ -100,13 +104,11 @@
             </span>
         </div>
 
-        
         <div v-if="displayError" class="app-file-dropzone__error f faic g6 mt-2">
             <AppIcon name="cross" size="14" color="var(--main-color-red)" />
             <span>{{ displayError }}</span>
         </div>
 
-        
         <div
             v-if="showPreview && variant !== 'compact' && filesList.length > 0"
             class="app-file-dropzone__previews f fdc g8 mt-3"
@@ -117,7 +119,6 @@
                 class="app-file-dropzone__card f faic fjcsb g12"
             >
                 <div class="f faic g12 min-w-0 flex-1">
-                    
                     <div class="app-file-dropzone__thumb f faic fjcc flex-shrink-0">
                         <img
                             v-if="fileItem.previewUrl"
@@ -129,7 +130,10 @@
                     </div>
 
                     <div class="f fdc min-w-0 flex-1">
-                        <span class="app-file-dropzone__card-name text-truncate" :title="fileItem.name">
+                        <span
+                            class="app-file-dropzone__card-name text-truncate"
+                            :title="fileItem.name"
+                        >
                             {{ fileItem.name }}
                         </span>
                         <span v-if="fileItem.size" class="app-file-dropzone__card-size">
@@ -233,13 +237,7 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits([
-    'update:modelValue',
-    'change',
-    'files-dropped',
-    'error',
-    'remove'
-])
+const emit = defineEmits(['update:modelValue', 'change', 'files-dropped', 'error', 'remove'])
 
 const fileInputRef = ref(null)
 const isDragActive = ref(false)
@@ -397,7 +395,9 @@ const processSelectedFiles = (fileList) => {
     if (props.multiple) {
         const currentList = Array.isArray(props.modelValue)
             ? [...props.modelValue]
-            : (props.modelValue ? [props.modelValue] : [])
+            : props.modelValue
+              ? [props.modelValue]
+              : []
 
         const remainingSlots = Math.max(0, props.maxFiles - currentList.length)
         if (remainingSlots <= 0) {

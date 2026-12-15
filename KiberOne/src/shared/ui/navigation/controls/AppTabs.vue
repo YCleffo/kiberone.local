@@ -148,6 +148,10 @@ const selectTab = (item, index) => {
 
 <style scoped>
 .app-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-6);
     min-width: 0;
 }
 
@@ -157,7 +161,7 @@ const selectTab = (item, index) => {
     align-items: center;
     justify-content: center;
     gap: var(--gap-6);
-    color: var(--text-primary);
+    color: var(--interactive-color);
     font: inherit;
     cursor: pointer;
 }
@@ -165,5 +169,70 @@ const selectTab = (item, index) => {
 :where(.app-tabs__item:disabled) {
     cursor: not-allowed;
     opacity: 0.55;
+}
+
+.app-tabs__item {
+    min-height: 40px;
+    padding: 0 14px;
+    border: none;
+    border-radius: var(--border-radius-30);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    color: var(--interactive-color);
+    font-family: var(--kiberone-font-family);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.app-tabs__item:hover {
+    background-color: var(--main-color-mutted-1);
+}
+
+.app-tabs__item--active,
+.app-tabs__item.active {
+    background-color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
+    color: var(--white);
+}
+
+.app-tabs__item--active:hover,
+.app-tabs__item.active:hover {
+    background-color: var(--interactive-color);
+}
+
+.app-tabs__icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+}
+
+.app-tabs__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-tabs__badge {
+    flex: 0 0 auto;
+}
+
+.app-tabs--sm .app-tabs__item {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+.app-tabs--lg .app-tabs__item {
+    min-height: 46px;
+    padding: 0 18px;
+    font-size: 13px;
 }
 </style>

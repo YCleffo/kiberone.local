@@ -1,5 +1,9 @@
 import { clampUnit } from '@/shared/lib/math/number.js'
-import { normalizeUnitArray, interpolateArray, peakSampleArray } from '@/shared/ui/controls/lib/canvasSlider.js'
+import {
+    normalizeUnitArray,
+    interpolateArray,
+    peakSampleArray
+} from '@/shared/ui/controls/lib/canvasSlider.js'
 
 export async function decodePeaksFromSource(url, signal) {
     const resp = await fetch(url, { signal })

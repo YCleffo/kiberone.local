@@ -155,7 +155,9 @@ describe('student email onboarding helpers', () => {
                 response: { status: 422, data: { error: { code: 'email_taken' } } }
             })
         ).toBe('Эта почта уже используется другим аккаунтом.')
-        expect(resolveEmailApiErrorMessage({ response: { status: 429 } })).toContain('Слишком много')
+        expect(resolveEmailApiErrorMessage({ response: { status: 429 } })).toContain(
+            'Слишком много'
+        )
     })
 })
 
@@ -314,7 +316,9 @@ describe('ForcePasswordChange student onboarding', () => {
         expect(wrapper.text()).toContain('повторно отправлен')
 
         await wrapper.find('#onboarding-email-change').trigger('click')
-        expect(wrapper.find('#onboarding-email-input').element.value).toBe('new.student@example.com')
+        expect(wrapper.find('#onboarding-email-input').element.value).toBe(
+            'new.student@example.com'
+        )
     })
 
     it('returns to ask stage from email stage', async () => {

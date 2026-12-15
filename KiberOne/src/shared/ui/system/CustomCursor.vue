@@ -1,8 +1,6 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import {
-    getAdaptivePointerColor
-} from '@/shared/lib/utils/adaptivePointerColor.js'
+import { getAdaptivePointerColor } from '@/shared/lib/utils/adaptivePointerColor.js'
 const cursor = ref(null)
 const cursor_2 = ref(null)
 const hintEl = ref(null)
@@ -87,7 +85,15 @@ const matchesAny = (target, selectors) => {
     if (!isElement(target)) return false
     return selectors.some((selector) => Boolean(target.closest(selector)))
 }
-const getHintTarget = (target) => closest(target, '[hint-u]')
+const getHintTarget = (target) => {
+    const hintTarget = closest(target, '[hint-u]')
+    if (!hintTarget) return null
+    if (hintTarget.closest('#app-floating-actions')) return null
+    if (hintTarget.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled')) {
+        return null
+    }
+    return hintTarget
+}
 const readHint = (target) =>
     String(target?.getAttribute('hint-u') || target?.getAttribute('aria-label') || '').trim()
 const updateHoverState = (target) => {
@@ -114,7 +120,6 @@ const positionHint = () => {
     let targetCenterX = rect.left + rect.width / 2
     let left = targetCenterX
     left = Math.max(edge + tipWidth / 2, Math.min(left, window.innerWidth - edge - tipWidth / 2))
-    let arrowOffset = targetCenterX - left
     let top = rect.bottom + gap
     let placement = 'bottom'
     if (top + tipHeight > window.innerHeight - edge) {
@@ -128,8 +133,7 @@ const positionHint = () => {
     hintPlacement.value = placement
     hintStyle.value = {
         left: `${Math.round(left)}px`,
-        top: `${Math.round(top)}px`,
-        '--arrow-offset': `${arrowOffset}px`
+        top: `${Math.round(top)}px`
     }
 }
 const showHintForTarget = async (target) => {
@@ -237,11 +241,32 @@ const handleFocusOut = (event) => {
         hideHint()
     }
 }
+let pointerRefreshRaf = null
+const refreshHoverAtPointer = () => {
+    pointerRefreshRaf = null
+    if (!pc__active.value || !hasMoved.value || !isTabFocused.value) return
+    const x = targetPosition.value.x
+    const y = targetPosition.value.y
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+    const target = document.elementFromPoint(x, y)
+    if (!target) return
+    updateHoverState(target)
+    if (hintVisible.value || getHintTarget(target)) {
+        refreshHintForTarget(target)
+    } else if (activeHintTarget.value) {
+        hideHint()
+    }
+}
+const schedulePointerRefresh = () => {
+    if (pointerRefreshRaf !== null) return
+    pointerRefreshRaf = requestAnimationFrame(refreshHoverAtPointer)
+}
 const handleScrollOrResize = () => {
     checkPointerSupport()
     if (hintVisible.value) {
         positionHint()
     }
+    schedulePointerRefresh()
 }
 const handleMouseDown = () => {
     isClicked.value = true
@@ -275,7 +300,8 @@ const handleVisibilityChange = () => {
     }
 }
 const checkPointerSupport = () => {
-    const hasFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true
+    const hasFinePointer =
+        window.matchMedia?.('(min-width: 1041px) and (pointer: fine)').matches ?? true
     const shouldBeActive = hasFinePointer
     if (shouldBeActive !== pc__active.value) {
         pc__active.value = shouldBeActive
@@ -362,6 +388,10 @@ onMounted(() => {
     window.addEventListener('focus', handleWindowFocus)
 })
 onUnmounted(() => {
+    if (pointerRefreshRaf !== null) {
+        cancelAnimationFrame(pointerRefreshRaf)
+        pointerRefreshRaf = null
+    }
     document.removeEventListener('mouseover', handleMouseOver, true)
     document.removeEventListener('mouseout', handleMouseOut, true)
     document.removeEventListener('focusin', handleFocusIn, true)
@@ -382,24 +412,40 @@ onUnmounted(() => {
 <template>
     <teleport to="body">
         <transition name="scale-0">
-            <div v-if="pc__active" ref="cursor" class="custom-cursor" :class="[
-                { 'pointered-1': isHovered },
-                { pointered__none: isHoveredImpo },
-                { cursor__clicked: isClicked },
-                { 'cursor-hidden': !hasMoved || !isTabFocused },
-                { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
-            ]" />
+            <div
+                v-if="pc__active"
+                ref="cursor"
+                class="custom-cursor"
+                :class="[
+                    { 'pointered-1': isHovered },
+                    { pointered__none: isHoveredImpo },
+                    { cursor__clicked: isClicked },
+                    { 'cursor-hidden': !hasMoved || !isTabFocused },
+                    { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
+                ]"
+            />
         </transition>
         <transition name="scale-0">
-            <div v-if="pc__active" ref="cursor_2" class="custom-cursor custom-cursor-secondary" :class="[
-                { pointered: isHovered },
-                { pointered__none: isHoveredImpo },
-                { 'cursor-hidden': !hasMoved || !isTabFocused },
-                { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
-            ]" />
+            <div
+                v-if="pc__active"
+                ref="cursor_2"
+                class="custom-cursor custom-cursor-secondary"
+                :class="[
+                    { pointered: isHovered },
+                    { pointered__none: isHoveredImpo },
+                    { 'cursor-hidden': !hasMoved || !isTabFocused },
+                    { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
+                ]"
+            />
         </transition>
-        <div v-show="pc__active && hintVisible" ref="hintEl" class="custom-cursor-hint u__s"
-            :class="`custom-cursor-hint--${hintPlacement}`" :style="hintStyle" aria-hidden="true">
+        <div
+            v-if="pc__active && hintVisible"
+            ref="hintEl"
+            class="custom-cursor-hint u__s"
+            :class="`custom-cursor-hint--${hintPlacement}`"
+            :style="hintStyle"
+            aria-hidden="true"
+        >
             {{ hintText }}
         </div>
     </teleport>
@@ -494,55 +540,5 @@ onUnmounted(() => {
     -ms-user-select: none;
     user-select: none;
     transform: translateX(-50%);
-}
-
-.custom-cursor-hint::before,
-.custom-cursor-hint::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    pointer-events: none;
-    transform:
-        translateX(-50%) translateX(var(--arrow-offset, 0px));
-}
-
-.custom-cursor-hint--bottom::before {
-    top: -9px;
-    width: 16px;
-    height: 9px;
-    background: var(--blue__white-mutted-2);
-    clip-path: polygon(50% 0,
-            100% 100%,
-            0 100%);
-}
-
-.custom-cursor-hint--bottom::after {
-    top: -7px;
-    width: 14px;
-    height: 8px;
-    background: var(--surface-primary);
-    clip-path: polygon(50% 0,
-            100% 100%,
-            0 100%);
-}
-
-.custom-cursor-hint--top::before {
-    bottom: -9px;
-    width: 16px;
-    height: 9px;
-    background: var(--blue__white-mutted-2);
-    clip-path: polygon(0 0,
-            100% 0,
-            50% 100%);
-}
-
-.custom-cursor-hint--top::after {
-    bottom: -7px;
-    width: 14px;
-    height: 8px;
-    background: var(--surface-primary);
-    clip-path: polygon(0 0,
-            100% 0,
-            50% 100%);
 }
 </style>

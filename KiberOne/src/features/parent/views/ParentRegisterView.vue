@@ -31,12 +31,14 @@ const isPendingScreen = ref(false)
 const linkMethod = ref('code') // 'code', 'search', 'skip'
 const searchQuery = ref('')
 
-const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } = useDirtySnapshot(() => ({
-    form: form.value,
-    confirmPassword: confirmPassword.value,
-    linkMethod: linkMethod.value,
-    searchQuery: searchQuery.value
-}))
+const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } = useDirtySnapshot(
+    () => ({
+        form: form.value,
+        confirmPassword: confirmPassword.value,
+        linkMethod: linkMethod.value,
+        searchQuery: searchQuery.value
+    })
+)
 useFormSafety(isParentRegisterDirty)
 
 const searchResults = ref([])
@@ -187,7 +189,12 @@ const handleRegister = async () => {
         const payload = data?.data || data
 
         if (data.success) {
-            resetParentRegisterDirty({ form: form.value, confirmPassword: confirmPassword.value, linkMethod: linkMethod.value, searchQuery: searchQuery.value })
+            resetParentRegisterDirty({
+                form: form.value,
+                confirmPassword: confirmPassword.value,
+                linkMethod: linkMethod.value,
+                searchQuery: searchQuery.value
+            })
             isPendingScreen.value = true
         } else {
             errorModalStore.openErrorModal(
@@ -237,56 +244,128 @@ const handleRegister = async () => {
             </div>
 
             <div class="parent-register-row f g12">
-                <AppInput id="parent-first-name" v-model="form.first_name" name="parent_first_name" type="text"
-                    placeholder="Имя" autocomplete="given-name" aria-label="Имя родителя" required
-                    class="parent-field w-100" />
-                <AppInput id="parent-last-name" v-model="form.last_name" name="parent_last_name" type="text"
-                    placeholder="Фамилия" autocomplete="family-name" aria-label="Фамилия родителя" required
-                    class="parent-field w-100" />
+                <AppInput
+                    id="parent-first-name"
+                    v-model="form.first_name"
+                    name="parent_first_name"
+                    type="text"
+                    placeholder="Имя"
+                    autocomplete="given-name"
+                    aria-label="Имя родителя"
+                    required
+                    class="parent-field w-100"
+                />
+                <AppInput
+                    id="parent-last-name"
+                    v-model="form.last_name"
+                    name="parent_last_name"
+                    type="text"
+                    placeholder="Фамилия"
+                    autocomplete="family-name"
+                    aria-label="Фамилия родителя"
+                    required
+                    class="parent-field w-100"
+                />
             </div>
 
             <div class="parent-register-row f g12">
-                <AppInput id="parent-email" v-model="form.email" name="parent_email" type="email"
-                    placeholder="Эл. почта" required autocomplete="email" aria-label="Эл. почта родителя"
-                    class="parent-field w-100" />
-                <AppInput id="parent-phone" v-model="form.phone" name="parent_phone" type="tel" placeholder="Телефон"
-                    required autocomplete="tel" aria-label="Телефон родителя" class="parent-field w-100" />
+                <AppInput
+                    id="parent-email"
+                    v-model="form.email"
+                    name="parent_email"
+                    type="email"
+                    placeholder="Эл. почта"
+                    required
+                    autocomplete="email"
+                    aria-label="Эл. почта родителя"
+                    class="parent-field w-100"
+                />
+                <AppInput
+                    id="parent-phone"
+                    v-model="form.phone"
+                    name="parent_phone"
+                    type="tel"
+                    placeholder="Телефон"
+                    required
+                    autocomplete="tel"
+                    aria-label="Телефон родителя"
+                    class="parent-field w-100"
+                />
             </div>
 
-            <AppInput id="parent-password" v-model="form.password" name="parent_password" type="password"
-                placeholder="***" required autocomplete="new-password" aria-label="Пароль родителя"
-                class="parent-field parent-password-field" />
+            <AppInput
+                id="parent-password"
+                v-model="form.password"
+                name="parent_password"
+                type="password"
+                placeholder="***"
+                required
+                autocomplete="new-password"
+                aria-label="Пароль родителя"
+                class="parent-field parent-password-field"
+            />
 
-            <AppInput id="parent-confirm-password" v-model="confirmPassword" name="parent_confirm_password"
-                type="password" placeholder="***" required autocomplete="new-password"
-                aria-label="Подтверждение пароля" class="parent-field parent-password-field" />
+            <AppInput
+                id="parent-confirm-password"
+                v-model="confirmPassword"
+                name="parent_confirm_password"
+                type="password"
+                placeholder="***"
+                required
+                autocomplete="new-password"
+                aria-label="Подтверждение пароля"
+                class="parent-field parent-password-field"
+            />
 
             <div class="parent-link-section f fdc g12">
                 <h3>Привязка к ученику</h3>
                 <AppRadioGroup v-model="linkMethod" :options="linkOptions" />
 
                 <div v-if="linkMethod === 'code'" class="f fdc g12">
-                    <AppInput id="parent-invite-code" v-model="form.inviteCode" name="parent_invite_code" type="text"
-                        placeholder="Введите код (например, KIB-1234)" autocomplete="off"
-                        aria-label="Код привязки ребёнка" class="parent-field" />
+                    <AppInput
+                        id="parent-invite-code"
+                        v-model="form.inviteCode"
+                        name="parent_invite_code"
+                        type="text"
+                        placeholder="Введите код (например, KIB-1234)"
+                        autocomplete="off"
+                        aria-label="Код привязки ребёнка"
+                        class="parent-field"
+                    />
                     <p class="parent-register-hint">Код можно запросить у тьютора</p>
                 </div>
 
                 <div v-if="linkMethod === 'search'" class="f fdc g12">
                     <div class="parent-register-row f g12">
-                        <AppInput id="parent-child-search" v-model="searchQuery" name="parent_child_search"
-                            type="search" placeholder="ФИО ребёнка (минимум 3 буквы)" autocomplete="off"
-                            aria-label="Поиск ребёнка" class="parent-field w-100" @keyup.enter="handleSearchChild" />
-                        <AppButton variant="primary" class="parent-search-btn" @click="handleSearchChild"
-                            :disabled="isSearching">
+                        <AppInput
+                            id="parent-child-search"
+                            v-model="searchQuery"
+                            name="parent_child_search"
+                            type="search"
+                            placeholder="ФИО ребёнка (минимум 3 буквы)"
+                            autocomplete="off"
+                            aria-label="Поиск ребёнка"
+                            class="parent-field w-100"
+                            @keyup.enter="handleSearchChild"
+                        />
+                        <AppButton
+                            variant="primary"
+                            class="parent-search-btn"
+                            @click="handleSearchChild"
+                            :disabled="isSearching"
+                        >
                             Найти
                         </AppButton>
                     </div>
 
                     <div v-if="searchResults.length > 0" class="parent-search-results f fdc g6">
-                        <div v-for="student in searchResults" :key="student.id"
+                        <div
+                            v-for="student in searchResults"
+                            :key="student.id"
                             class="parent-student-item f fjcsb faic g12 pointer"
-                            :class="{ active: selectedStudent?.id === student.id }" @click="selectStudent(student)">
+                            :class="{ active: selectedStudent?.id === student.id }"
+                            @click="selectStudent(student)"
+                        >
                             <span>{{ student.first_name }} {{ student.last_name }}</span>
                             <span>Группа: {{ student.group || '—' }}</span>
                         </div>
@@ -301,8 +380,14 @@ const handleRegister = async () => {
             <div class="parent-captcha-section f fdc g12">
                 <div class="parent-captcha-header f fjcsb faic g12">
                     <h3>Проверка безопасности</h3>
-                    <AppButton type="button" variant="secondary" size="sm" aria-label="Обновить вопрос"
-                        :disabled="isCaptchaLoading || isSubmitting || isSearching" @click="fetchCaptcha">
+                    <AppButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-label="Обновить вопрос"
+                        :disabled="isCaptchaLoading || isSubmitting || isSearching"
+                        @click="fetchCaptcha"
+                    >
                         Обновить вопрос
                     </AppButton>
                 </div>
@@ -312,27 +397,55 @@ const handleRegister = async () => {
                 </p>
                 <template v-else-if="captchaError">
                     <p class="parent-captcha-error" role="alert">{{ captchaError }}</p>
-                    <AppButton type="button" variant="secondary" size="sm"
-                        :disabled="isCaptchaLoading" @click="fetchCaptcha">
+                    <AppButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        :disabled="isCaptchaLoading"
+                        @click="fetchCaptcha"
+                    >
                         Повторить
                     </AppButton>
                 </template>
                 <p v-else class="parent-captcha-question">{{ captchaQuestion }}</p>
 
-                <AppInput id="parent-captcha-answer" v-model="captchaAnswer" name="captcha_answer" type="text"
-                    inputmode="numeric" label="Ответ на защитный вопрос" placeholder="Введите ответ"
-                    autocomplete="off" required :disabled="isCaptchaLoading || isSubmitting"
-                    :error="captchaAnswerError" class="parent-field" />
+                <AppInput
+                    id="parent-captcha-answer"
+                    v-model="captchaAnswer"
+                    name="captcha_answer"
+                    type="text"
+                    inputmode="numeric"
+                    label="Ответ на защитный вопрос"
+                    placeholder="Введите ответ"
+                    autocomplete="off"
+                    required
+                    :disabled="isCaptchaLoading || isSubmitting"
+                    :error="captchaAnswerError"
+                    class="parent-field"
+                />
 
-                <input id="parent-honeypot-website" v-model="website" name="website" type="text" tabindex="-1"
-                    autocomplete="off" aria-hidden="true" class="parent-honeypot" />
+                <input
+                    id="parent-honeypot-website"
+                    v-model="website"
+                    name="website"
+                    type="text"
+                    tabindex="-1"
+                    autocomplete="off"
+                    aria-hidden="true"
+                    class="parent-honeypot"
+                />
             </div>
 
-            <AppButton type="submit" variant="primary" class="w-100 h-55"
-                :disabled="isSubmitting || isCaptchaLoading">
+            <AppButton
+                type="submit"
+                variant="primary"
+                class="w-100 h-55"
+                :disabled="isSubmitting || isCaptchaLoading"
+            >
                 {{ isSubmitting ? 'Отправка...' : 'Зарегистрироваться' }}
             </AppButton>
-            <AppButton to="/login" variant="danger" class="f faic fjcc w-100">Уже есть аккаунт? Войти
+            <AppButton to="/login" variant="danger" class="f faic fjcc w-100"
+                >Уже есть аккаунт? Войти
             </AppButton>
         </form>
     </div>
@@ -370,9 +483,9 @@ const handleRegister = async () => {
     text-align: left;
 }
 
-.parent-register-card>h2,
-.parent-register-card .parent-register-icon+h2,
-.parent-register-card>p {
+.parent-register-card > h2,
+.parent-register-card .parent-register-icon + h2,
+.parent-register-card > p {
     text-align: center;
 }
 

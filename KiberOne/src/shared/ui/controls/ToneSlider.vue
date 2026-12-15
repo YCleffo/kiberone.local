@@ -142,8 +142,8 @@ function sampleBars(list, targetCount) {
         return source.length === targetCount
             ? source
             : buildProfileBars(targetCount, props.profile).map(
-                (fallback, index) => source[index] ?? fallback
-            )
+                  (fallback, index) => source[index] ?? fallback
+              )
     }
     return peakSampleArray(source, targetCount, { clampToUnit: true })
 }
@@ -304,23 +304,50 @@ function onModelUpdate(value) {
 </script>
 
 <template>
-    <CanvasRangeBase class="tone-slider" :class="[
-        `tone-slider--${profile}`,
-        {
-            'tone-slider--hint-enabled': showValueHint,
-            'tone-slider--vertical': isVertical
-        }
-    ]" :style="barsStyle" :model-value="visualModelValue" :min="min" :max="max" :step="step" :disabled="disabled"
-        :orientation="orientation" :aria-label="ariaLabel || undefined" :aria-value-text="ariaValueText || undefined"
-        :wheel-step="wheelStep" :reset-value="resetValue" :inset-x-var="'--tone-rail-inset-x'"
-        :inset-y-var="'--tone-rail-inset-y'" :default-inset-x="8" :default-inset-y="4" canvas-class="tone-slider-canvas"
-        :draw-fn="drawToneBars" :draw-deps="[profile, barCount, bars]" @update:model-value="onModelUpdate"
-        @interaction-start="onInteractionStart" @interaction-end="onInteractionEnd">
+    <CanvasRangeBase
+        class="tone-slider"
+        :class="[
+            `tone-slider--${profile}`,
+            {
+                'tone-slider--hint-enabled': showValueHint,
+                'tone-slider--vertical': isVertical
+            }
+        ]"
+        :style="barsStyle"
+        :model-value="visualModelValue"
+        :min="min"
+        :max="max"
+        :step="step"
+        :disabled="disabled"
+        :orientation="orientation"
+        :aria-label="ariaLabel || undefined"
+        :aria-value-text="ariaValueText || undefined"
+        :wheel-step="wheelStep"
+        :reset-value="resetValue"
+        :inset-x-var="'--tone-rail-inset-x'"
+        :inset-y-var="'--tone-rail-inset-y'"
+        :default-inset-x="8"
+        :default-inset-y="4"
+        canvas-class="tone-slider-canvas"
+        :draw-fn="drawToneBars"
+        :draw-deps="[profile, barCount, bars]"
+        @update:model-value="onModelUpdate"
+        @interaction-start="onInteractionStart"
+        @interaction-end="onInteractionEnd"
+    >
         <template #default="{ trackRect, visualRatio }">
-            <span v-if="showPlayhead" class="tone-slider-playhead"
-                :style="resolvePlayheadStyle(trackRect, visualRatio, isVertical)" aria-hidden="true" />
-            <span v-if="showValueHint" class="tone-slider-value-hint"
-                :style="resolvePlayheadStyle(trackRect, visualRatio, isVertical)" aria-hidden="true">
+            <span
+                v-if="showPlayhead"
+                class="tone-slider-playhead"
+                :style="resolvePlayheadStyle(trackRect, visualRatio, isVertical)"
+                aria-hidden="true"
+            />
+            <span
+                v-if="showValueHint"
+                class="tone-slider-value-hint"
+                :style="resolvePlayheadStyle(trackRect, visualRatio, isVertical)"
+                aria-hidden="true"
+            >
                 {{ resolveHintText(numericValue, visualUnitToActualUnit(visualRatio)) }}
             </span>
         </template>

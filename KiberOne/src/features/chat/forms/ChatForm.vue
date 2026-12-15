@@ -228,8 +228,8 @@ const uploadIconIfNeeded = async () => {
         if (!response.data?.success || (!payload?.url && !payload?.asset_id)) {
             throw new Error(
                 response.data?.error?.message ||
-                response.data?.message ||
-                'Не удалось загрузить иконку чата.'
+                    response.data?.message ||
+                    'Не удалось загрузить иконку чата.'
             )
         }
 
@@ -353,29 +353,44 @@ onBeforeUnmount(() => {
                 class="w-100 search-wrapper"
             />
 
-            <div class="f fdc g6 w-100 over__a__y scroll border__radius__30">
+            <div class="f fdc g6 w-100 over__a__y scrollbar border__radius__30">
                 <AppLoading v-if="isLoadingUsers" text="Загрузка..." class="users-placeholder" />
 
                 <template v-else>
-                    <div v-for="student in students" :key="student.id"
+                    <div
+                        v-for="student in students"
+                        :key="student.id"
                         class="f fjcsb faic g12 w-100 checkBoxActive groups__checkbox__item pointer"
                         :class="[isGroupComputed && isSelected(student.id) ? 'active' : '']"
-                        @click="isGroupComputed ? toggleStudent(student.id) : selectDirectCompanion(student)">
+                        @click="
+                            isGroupComputed
+                                ? toggleStudent(student.id)
+                                : selectDirectCompanion(student)
+                        "
+                    >
                         <div class="f faic g12 user-info-block">
                             <AppAvatar
                                 :src="student.avatar"
-                                :name="`${student.first_name || ''} ${student.last_name || ''}`.trim()"
+                                :name="
+                                    `${student.first_name || ''} ${student.last_name || ''}`.trim()
+                                "
                                 :size="38"
                                 avatar-class="user-avatar-img"
                                 class="f faic fjcc"
                             />
                             <div class="f fdc g2 user-text-block">
-                                <span class="user-full-name">{{ student.first_name + ' ' + student.last_name }}</span>
+                                <span class="user-full-name">{{
+                                    student.first_name + ' ' + student.last_name
+                                }}</span>
                                 <div class="f faic g6 user-meta">
                                     <AppBadge
                                         v-if="roleLabel(student)"
                                         size="sm"
-                                        :variant="student.chat_role === 'teacher' ? 'primary' : 'secondary'"
+                                        :variant="
+                                            student.chat_role === 'teacher'
+                                                ? 'primary'
+                                                : 'secondary'
+                                        "
                                         class="role-badge"
                                     >
                                         {{ roleLabel(student) }}
@@ -388,9 +403,14 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div v-if="isGroupComputed" class="checkbox-control" @click.stop>
-                            <AppCheckbox :id="'student-' + student.id" :model-value="isSelected(student.id)"
-                                :stroke-color="isSelected(student.id) ? 'var(--white)' : 'var(--main-color)'
-                                    " @update:model-value="setStudentSelection(student.id, $event)" />
+                            <AppCheckbox
+                                :id="'student-' + student.id"
+                                :model-value="isSelected(student.id)"
+                                :stroke-color="
+                                    isSelected(student.id) ? 'var(--white)' : 'var(--main-color)'
+                                "
+                                @update:model-value="setStudentSelection(student.id, $event)"
+                            />
                         </div>
                     </div>
 
@@ -418,9 +438,16 @@ onBeforeUnmount(() => {
                 class="f-s-16"
             />
 
-            <input id="chat-icon-file" ref="iconInputRef" type="file" name="chat_icon"
-                accept="image/png,image/jpeg,image/webp" class="d__none__important" aria-label="Иконка беседы"
-                @change="onIconPicked" />
+            <input
+                id="chat-icon-file"
+                ref="iconInputRef"
+                type="file"
+                name="chat_icon"
+                accept="image/png,image/jpeg,image/webp"
+                class="d__none__important"
+                aria-label="Иконка беседы"
+                @change="onIconPicked"
+            />
 
             <div class="f faic g12 icon-row">
                 <div class="chat-icon-preview f faic fjcc" :class="{ empty: !iconPreviewUrl }">
@@ -432,7 +459,12 @@ onBeforeUnmount(() => {
                     <AppButton variant="primary" class="h-55" @click="openIconPicker">
                         Выбрать фото
                     </AppButton>
-                    <AppButton v-if="iconPreviewUrl" variant="secondary" class="h-55" @click="clearIcon">
+                    <AppButton
+                        v-if="iconPreviewUrl"
+                        variant="secondary"
+                        class="h-55"
+                        @click="clearIcon"
+                    >
                         Убрать
                     </AppButton>
                 </div>
@@ -443,11 +475,19 @@ onBeforeUnmount(() => {
             v-if="isGroupComputed"
             actions-class="wizard-actions"
             :loading="isSubmitting"
-            :submit-text="step === 1 ? `Далее${selectedStudents.length ? ' (' + selectedStudents.length + ')' : ''}` : 'Создать беседу'"
-            :disabled="step === 1 ? !canGoDetails : (isUploadingIcon || isSubmitting)"
+            :submit-text="
+                step === 1
+                    ? `Далее${selectedStudents.length ? ' (' + selectedStudents.length + ')' : ''}`
+                    : 'Создать беседу'
+            "
+            :disabled="step === 1 ? !canGoDetails : isUploadingIcon || isSubmitting"
         >
             <template v-if="step === 2" #prepend>
-                <AppButton variant="secondary" class="f-s-16 h-80 w-100" @click="backToParticipants">
+                <AppButton
+                    variant="secondary"
+                    class="f-s-16 h-80 w-100"
+                    @click="backToParticipants"
+                >
                     Назад
                 </AppButton>
             </template>
@@ -464,7 +504,7 @@ onBeforeUnmount(() => {
     min-height: 430px;
 }
 
-.chat-wizard .scroll {
+.chat-wizard .scrollbar {
     height: auto;
     max-height: none;
     flex: 1 1 auto;

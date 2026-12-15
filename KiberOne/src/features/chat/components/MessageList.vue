@@ -130,7 +130,7 @@ const handleWrapperContextMenu = (event) => {
                     minute: '2-digit'
                 })
                 const textToCopy = `${username} [${formattedDate}]:\n${message.text}`
-                navigator.clipboard.writeText(textToCopy).catch(() => { })
+                navigator.clipboard.writeText(textToCopy).catch(() => {})
             }
         },
         {
@@ -238,8 +238,8 @@ function handleTouchMove(event) {
     autoScrollDirection = above
         ? -getScrollSpeed(clientY - top)
         : below
-            ? getScrollSpeed(bottom - clientY)
-            : null
+          ? getScrollSpeed(bottom - clientY)
+          : null
 
     if (autoScrollDirection !== null && autoScrollInterval === null) {
         autoScrollFrameId = requestAnimationFrame(doAutoScroll)
@@ -313,8 +313,8 @@ function handleMouseMove(e) {
     autoScrollDirection = above
         ? -getScrollSpeed(clientY - top)
         : below
-            ? getScrollSpeed(bottom - clientY)
-            : null
+          ? getScrollSpeed(bottom - clientY)
+          : null
 
     if (autoScrollDirection !== null && autoScrollInterval === null) {
         autoScrollInterval = setInterval(() => {
@@ -339,8 +339,8 @@ function handleMouseLeave(e) {
     autoScrollDirection = above
         ? -getScrollSpeed(y - top)
         : below
-            ? getScrollSpeed(bottom - y)
-            : null
+          ? getScrollSpeed(bottom - y)
+          : null
 
     if (autoScrollDirection !== null && autoScrollFrameId === null) {
         autoScrollFrameId = requestAnimationFrame(doAutoScroll)
@@ -575,7 +575,8 @@ const observeMessageVisibility = () => {
     observer?.disconnect()
     const chatBody = chatBodyRef.value
     const chatId = chatStore.currentChat?.id
-    if (!chatBody || !chatId || document.hidden || typeof IntersectionObserver === 'undefined') return
+    if (!chatBody || !chatId || document.hidden || typeof IntersectionObserver === 'undefined')
+        return
 
     observer = new IntersectionObserver(
         (entries) => {
@@ -585,7 +586,11 @@ const observeMessageVisibility = () => {
                     const messageId = parseInt(entry.target.dataset.messageId)
                     const message = chatStore.messages.find((msg) => msg.id === messageId)
 
-                    if (message?.direction === 'from' && !(message.read_by_me ?? message.read) && !readingIds.has(messageId)) {
+                    if (
+                        message?.direction === 'from' &&
+                        !(message.read_by_me ?? message.read) &&
+                        !readingIds.has(messageId)
+                    ) {
                         pendingReadIds.add(messageId)
                         scheduleMarkAsRead()
                     }
@@ -696,7 +701,9 @@ onBeforeUnmount(() => {
 })
 
 watch(() => chatStore.currentChat?.id, clearPendingReads, { flush: 'sync' })
-watch(() => chatStore.messages.map((message) => message.id), observeMessageVisibility, { flush: 'post' })
+watch(() => chatStore.messages.map((message) => message.id), observeMessageVisibility, {
+    flush: 'post'
+})
 
 // Expose public methods to the parent
 defineExpose({
@@ -708,13 +715,24 @@ defineExpose({
 </script>
 
 <template>
-    <div ref="chatBodyRef" class="chat__body message__date__group f fdc fjcs g6 relative scroll"
-        @scroll.passive="handleChatScroll" @mouseup="handleMouseUp" @mouseleave="handleMouseLeave"
-        @contextmenu="handleWrapperContextMenu($event)" @touchmove.passive="handleTouchMove" @touchend="handleTouchEnd"
-        @touchcancel="handleTouchEnd">
+    <div
+        ref="chatBodyRef"
+        class="chat__body message__date__group f fdc fjcs g6 relative scrollbar"
+        @scroll.passive="handleChatScroll"
+        @mouseup="handleMouseUp"
+        @mouseleave="handleMouseLeave"
+        @contextmenu="handleWrapperContextMenu($event)"
+        @touchmove.passive="handleTouchMove"
+        @touchend="handleTouchEnd"
+        @touchcancel="handleTouchEnd"
+    >
         <ContextMenu />
         <transition name="move__left">
-            <div class="message__to__bottom pointer f faic fjcc" @click="scrollToBottom" v-if="showScrollToBottomBtn">
+            <div
+                class="message__to__bottom pointer f faic fjcc"
+                @click="scrollToBottom"
+                v-if="showScrollToBottomBtn"
+            >
                 <AppIcon name="arrow-down" />
             </div>
         </transition>
@@ -723,26 +741,42 @@ defineExpose({
                 <p>Загрузка сообщений...</p>
             </div>
         </transition>
-        <AppEmptyState v-if="chatStore.messages.length === 0" title="Сообщений пока нет"
-            class="h-100 u__s chat-messages-empty" />
+        <AppEmptyState
+            v-if="chatStore.messages.length === 0"
+            title="Сообщений пока нет"
+            class="h-100 u__s chat-messages-empty"
+        />
         <div v-else>
             <div class="day-separator-sticky-wrapper">
-                <div class="day-separator-sticky f fjcc u__s" :class="{
-                    'day-separator-sticky--visible': isScrollingUp && currentFloatingDate
-                }">
+                <div
+                    class="day-separator-sticky f fjcc u__s"
+                    :class="{
+                        'day-separator-sticky--visible': isScrollingUp && currentFloatingDate
+                    }"
+                >
                     <p v-if="currentFloatingDate">{{ currentFloatingDate }}</p>
                 </div>
             </div>
-            <div v-for="dayGroup in messagesByDay" :key="dayGroup.formatted" class="day-group f fdc g6">
+            <div
+                v-for="dayGroup in messagesByDay"
+                :key="dayGroup.formatted"
+                class="day-group f fdc g6"
+            >
                 <div class="day-separator f fjcc u__s">
                     <p>{{ dayGroup.formatted }}</p>
                 </div>
-                <MessageItem v-for="message in dayGroup.messages" :key="message.id" :message="message"
+                <MessageItem
+                    v-for="message in dayGroup.messages"
+                    :key="message.id"
+                    :message="message"
                     :is-search-result-message="searchResultIds.has(message.id)"
                     :is-active-search-message="activeSearchResultId === message.id"
-                    @mousedown="handleMouseDown($event, message.id)" @touchstart="handleTouchStart(message.id)"
-                    @media-loaded="scrollToBottom(900)" @reply-to-message="emit('reply-to-message', $event)"
-                    @scroll-to-message="scrollToMessage($event)" />
+                    @mousedown="handleMouseDown($event, message.id)"
+                    @touchstart="handleTouchStart(message.id)"
+                    @media-loaded="scrollToBottom(900)"
+                    @reply-to-message="emit('reply-to-message', $event)"
+                    @scroll-to-message="scrollToMessage($event)"
+                />
             </div>
         </div>
     </div>

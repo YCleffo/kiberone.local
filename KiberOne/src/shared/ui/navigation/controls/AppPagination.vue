@@ -1,20 +1,48 @@
 <template>
-    <div v-if="totalPages > 1" class="pagination-container f faic fjcc g6 u__s" role="navigation"
-        aria-label="Пагинация">
-        <AppButton class="pagination-btn pointer" :disabled="currentPage <= 1"
-            aria-label="Предыдущая страница" @click="goToPage(currentPage - 1)">
-            <AppIcon name="arrow-down" size="20" color="currentColor" style="transform: rotate(90deg)" />
+    <div
+        v-if="totalPages > 1"
+        class="pagination-container f faic fjcc g6 u__s"
+        role="navigation"
+        aria-label="Пагинация"
+    >
+        <AppButton
+            class="pagination-btn pointer"
+            :disabled="currentPage <= 1"
+            aria-label="Предыдущая страница"
+            @click="goToPage(currentPage - 1)"
+        >
+            <AppIcon
+                name="arrow-down"
+                size="20"
+                color="currentColor"
+                style="transform: rotate(90deg)"
+            />
         </AppButton>
 
-        <AppButton v-for="(page, idx) in pages" :key="idx" class="pagination-btn pointer"
-            :class="{ active: currentPage === page, disabled: page === '...' }" :disabled="page === '...'"
-            :aria-current="currentPage === page ? 'page' : undefined" @click="handlePageClick(page)">
+        <AppButton
+            v-for="(page, idx) in pages"
+            :key="idx"
+            class="pagination-btn pagination-page-btn pointer"
+            :class="{ active: currentPage === page, disabled: page === '...' }"
+            :disabled="page === '...'"
+            :aria-current="currentPage === page ? 'page' : undefined"
+            @click="handlePageClick(page)"
+        >
             {{ page }}
         </AppButton>
 
-        <AppButton class="pagination-btn pointer" :disabled="currentPage >= totalPages"
-            aria-label="Следующая страница" @click="goToPage(currentPage + 1)">
-            <AppIcon name="arrow-down" size="20" color="currentColor" style="transform: rotate(-90deg)" />
+        <AppButton
+            class="pagination-btn pointer"
+            :disabled="currentPage >= totalPages"
+            aria-label="Следующая страница"
+            @click="goToPage(currentPage + 1)"
+        >
+            <AppIcon
+                name="arrow-down"
+                size="20"
+                color="currentColor"
+                style="transform: rotate(-90deg)"
+            />
         </AppButton>
     </div>
 </template>

@@ -63,10 +63,7 @@ export const useProgressStore = defineStore('progress', () => {
         } catch (err) {
             if (requestId !== activeRequestId) return progress.value
             progress.value = null
-            error.value = getApiErrorMessage(
-                err,
-                'Не удалось загрузить данные об успеваемости.'
-            )
+            error.value = getApiErrorMessage(err, 'Не удалось загрузить данные об успеваемости.')
             return null
         } finally {
             if (requestId === activeRequestId) {

@@ -100,7 +100,8 @@ describe('AppDropdownMenu.vue', () => {
     it('supports custom trigger slot', async () => {
         const wrapper = mount(AppDropdownMenu, {
             slots: {
-                trigger: '<button class="my-custom-btn" @click="params.toggle">Кастомная кнопка</button>'
+                trigger:
+                    '<button class="my-custom-btn" @click="params.toggle">Кастомная кнопка</button>'
             }
         })
 

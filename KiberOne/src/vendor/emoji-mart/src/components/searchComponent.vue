@@ -1,8 +1,19 @@
 <template>
     <div class="emoji-mart-search">
-        <input id="emoji-mart-search" name="emoji_mart_search" type="search" :placeholder="i18n.search" role="textbox"
-            autocomplete="off" aria-autocomplete="list" aria-owns="emoji-mart-list" aria-label="Поиск эмодзи"
-            aria-describedby="emoji-mart-search-description" @keydown.enter="() => $emit('enter')" v-model="value" />
+        <input
+            id="emoji-mart-search"
+            name="emoji_mart_search"
+            type="search"
+            :placeholder="i18n.search"
+            role="textbox"
+            autocomplete="off"
+            aria-autocomplete="list"
+            aria-owns="emoji-mart-list"
+            aria-label="Поиск эмодзи"
+            aria-describedby="emoji-mart-search-description"
+            @keydown.enter="() => $emit('enter')"
+            v-model="value"
+        />
     </div>
 </template>
 

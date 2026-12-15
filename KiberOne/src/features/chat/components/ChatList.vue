@@ -207,16 +207,29 @@ onBeforeUnmount(() => {
         <div class="f fjcsb faic relative">
             <h1 class="chat-list-title f faic g6">
                 Чаты
-                <span v-if="chatStore.unreadChatsCount > 0" class="chat-list-unread-count f faic fjcc">
+                <span
+                    v-if="chatStore.unreadChatsCount > 0"
+                    class="chat-list-unread-count f faic fjcc"
+                >
                     {{ chatStore.unreadChatsCount }}
                 </span>
             </h1>
-            <AppButton class="add__chat f faic fjcc" :class="{ active: addChatView }" ref="toggleButtonRef"
-                :aria-expanded="addChatView" aria-label="Создать чат" @click="toggleAddChat">
+            <AppButton
+                class="add__chat f faic fjcc"
+                :class="{ active: addChatView }"
+                ref="toggleButtonRef"
+                :aria-expanded="addChatView"
+                aria-label="Создать чат"
+                @click="toggleAddChat"
+            >
                 <AppIcon :name="addChatView ? 'cross' : 'chat-add'" />
             </AppButton>
             <transition name="move__bottom">
-                <div v-if="addChatView" ref="addChatInputRef" class="add__chat__input f fdc g6 faic fjcc">
+                <div
+                    v-if="addChatView"
+                    ref="addChatInputRef"
+                    class="add__chat__input f fdc g6 faic fjcc"
+                >
                     <AppButton variant="primary" class="f-s-14 w-100 h-55" @click="openChatForm(1)">
                         Групповой чат
                     </AppButton>
@@ -227,19 +240,17 @@ onBeforeUnmount(() => {
             </transition>
         </div>
 
-        <div v-if="hasChats" class="f fdc g6 w-100 chat-list-scroll scroll">
-            <div v-for="chat in visibleChats" :key="chat.id"
-                @contextmenu.prevent="handleChatContextMenu($event, chat)">
+        <div v-if="hasChats" class="f fdc g6 w-100 chat-list-scroll scrollbar">
+            <div
+                v-for="chat in visibleChats"
+                :key="chat.id"
+                @contextmenu.prevent="handleChatContextMenu($event, chat)"
+            >
                 <ChatItem :chat="chat" @select="selectChat" />
             </div>
         </div>
 
-        <AppEmptyState
-            v-else
-            icon="chat"
-            title="Чатов пока нет"
-            class="chat-empty u__s h-100"
-        />
+        <AppEmptyState v-else icon="chat" title="Чатов пока нет" class="chat-empty u__s h-100" />
 
         <ContextMenu v-if="!chatStore.currentChat" />
     </div>

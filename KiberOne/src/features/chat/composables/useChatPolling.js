@@ -11,8 +11,7 @@ export function useChatPolling(chatStore, activeChatId) {
     let chatListDueAt = 0
     let retryDelay = 0
 
-    const canPoll = () =>
-        chatStore.currentUser && !document.hidden && navigator.onLine !== false
+    const canPoll = () => chatStore.currentUser && !document.hidden && navigator.onLine !== false
 
     const pause = () => {
         clearTimeout(timer)
@@ -38,7 +37,7 @@ export function useChatPolling(chatStore, activeChatId) {
                 chatListDueAt = Date.now() + CHAT_LIST_INTERVAL
                 refreshedList = true
             }
-            if (activeChatId.value && await chatStore.pollCurrentChat(signal, refreshedList)) {
+            if (activeChatId.value && (await chatStore.pollCurrentChat(signal, refreshedList))) {
                 delay = 1000
             }
             if (signal.aborted) return
@@ -46,7 +45,10 @@ export function useChatPolling(chatStore, activeChatId) {
             connectionInterrupted.value = false
         } catch {
             if (signal.aborted) return
-            retryDelay = Math.min(MAX_RETRY_INTERVAL, retryDelay ? retryDelay * 2 : MESSAGE_INTERVAL)
+            retryDelay = Math.min(
+                MAX_RETRY_INTERVAL,
+                retryDelay ? retryDelay * 2 : MESSAGE_INTERVAL
+            )
             delay = retryDelay
             connectionInterrupted.value = true
         } finally {
@@ -70,10 +72,13 @@ export function useChatPolling(chatStore, activeChatId) {
         void refresh()
     }
 
-    watch(() => chatStore.currentUser, () => {
-        pause()
-        resume()
-    })
+    watch(
+        () => chatStore.currentUser,
+        () => {
+            pause()
+            resume()
+        }
+    )
     watch(activeChatId, () => {
         if (!retryDelay) void refresh()
     })

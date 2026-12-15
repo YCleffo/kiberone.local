@@ -123,7 +123,7 @@ class AuditEventsController extends BaseStaffApiController
                     'id' => (int)$adm->id,
                     'name' => $adm->fullName ?: $adm->email,
                     'role' => $adm->isSuperAdmin() ? 'Суперадмин' : ($adm->role ?: 'Сотрудник'),
-                    'avatar' => $adm->avatar ?? null,
+                    'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($adm->avatar, 150),
                 ];
             }
         }
@@ -136,7 +136,7 @@ class AuditEventsController extends BaseStaffApiController
                     'id' => (int)$u->id,
                     'name' => $u->fullName ?: $u->email,
                     'role' => 'Ученик',
-                    'avatar' => $u->avatar ?? null,
+                    'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($u->avatar, 150),
                 ];
             }
         }

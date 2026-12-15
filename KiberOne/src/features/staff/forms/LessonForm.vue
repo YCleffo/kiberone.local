@@ -61,12 +61,8 @@ const formatForPicker = (value) => {
     return String(value).replace(' ', 'T').slice(0, 16)
 }
 
-const startsAt = ref(
-    props.mode === 'edit' ? formatForPicker(props.lesson?.starts_at) : ''
-)
-const endsAt = ref(
-    props.mode === 'edit' ? formatForPicker(props.lesson?.ends_at) : ''
-)
+const startsAt = ref(props.mode === 'edit' ? formatForPicker(props.lesson?.starts_at) : '')
+const endsAt = ref(props.mode === 'edit' ? formatForPicker(props.lesson?.ends_at) : '')
 const status = ref(props.lesson?.status || 'scheduled')
 
 const statusOptions = [
@@ -206,9 +202,10 @@ const submit = async () => {
             ends_at: endsAt.value ? toBackendDate(endsAt.value) : null,
             status: status.value
         }
-        const result = props.mode === 'edit' && props.lesson?.id
-            ? await lessonsStore.updateLesson(props.lesson.id, payload, groupModuleId.value)
-            : await lessonsStore.createLesson(groupModuleId.value, payload)
+        const result =
+            props.mode === 'edit' && props.lesson?.id
+                ? await lessonsStore.updateLesson(props.lesson.id, payload, groupModuleId.value)
+                : await lessonsStore.createLesson(groupModuleId.value, payload)
 
         if (result && result.success !== false) {
             if (props.mode === 'edit' && result.success !== false) {
@@ -291,7 +288,7 @@ const close = () => {
                 :disabled="isSaving || isRescheduling || isCancelling"
                 @click="submit"
             >
-                {{ isSaving ? 'Сохранение...' : (mode === 'edit' ? 'Сохранить' : 'Создать занятие') }}
+                {{ isSaving ? 'Сохранение...' : mode === 'edit' ? 'Сохранить' : 'Создать занятие' }}
             </AppButton>
             <AppButton
                 v-if="mode === 'edit'"
@@ -313,7 +310,12 @@ const close = () => {
             >
                 Отменить занятие
             </AppButton>
-            <AppButton variant="outline" class="h-45 px-20" :disabled="isSaving || isRescheduling" @click="close">
+            <AppButton
+                variant="outline"
+                class="h-45 px-20"
+                :disabled="isSaving || isRescheduling"
+                @click="close"
+            >
                 Закрыть
             </AppButton>
         </div>

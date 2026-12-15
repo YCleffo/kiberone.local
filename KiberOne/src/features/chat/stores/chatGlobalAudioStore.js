@@ -221,8 +221,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     const maxPositiveEqDb = computed(() => {
         const positiveBands = eqBandsEnabled.value
             ? eqBandGains.value
-                .map((item) => Math.max(0, Number(item || 0)))
-                .filter((item) => item > 0)
+                  .map((item) => Math.max(0, Number(item || 0)))
+                  .filter((item) => item > 0)
             : []
         const bandsPeak = positiveBands.length ? Math.max(...positiveBands) : 0
         const bandsMean = positiveBands.length

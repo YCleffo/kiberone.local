@@ -37,9 +37,13 @@ const { selectResult, quickAction } = useSearchNavigation({
 </script>
 
 <template>
-    <div class="search-spotlight-results scroll">
+    <div class="search-spotlight-results scrollbar">
         <AppLoading v-if="isLoading" text="Поиск..." class="search-spotlight-loading p-24" />
-        <AppEmptyState v-else-if="errorMessage" :title="errorMessage" class="search-spotlight-empty p-24" />
+        <AppEmptyState
+            v-else-if="errorMessage"
+            :title="errorMessage"
+            class="search-spotlight-empty p-24"
+        />
         <template v-else>
             <SearchResultItem
                 v-for="(item, index) in results"

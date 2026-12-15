@@ -50,8 +50,10 @@ watch(
                         </h2>
                         <p v-if="selectedChild" class="parent-page-subtitle">
                             Ученик:
-                            <strong>{{ selectedChild.first_name }}
-                                {{ selectedChild.last_name }}</strong>
+                            <strong
+                                >{{ selectedChild.first_name }}
+                                {{ selectedChild.last_name }}</strong
+                            >
                         </p>
                     </div>
                     <AppButton to="/parent-home" class="parent-back-btn f faic fjcc g6">
@@ -60,7 +62,11 @@ watch(
                     </AppButton>
                 </div>
 
-                <AppLoading v-if="homeworkStore.isLoading" class="parent-loading" spinner-class="parent-spinner" />
+                <AppLoading
+                    v-if="homeworkStore.isLoading"
+                    class="parent-loading"
+                    spinner-class="parent-spinner"
+                />
 
                 <div v-else class="parent-homework-wrap">
                     <HomeworkList

@@ -29,7 +29,9 @@ describe('EmojiMart Enhanced & Optimization Tests', () => {
             expect(runnerRight.skin_variations).toBeDefined()
             expect(runnerRight.skin_variations['1F3FB']).toBeDefined()
             expect(runnerRight.skin_variations['1F3FF']).toBeDefined()
-            expect(runnerRight.skin_variations['1F3FB'].unified.toLowerCase()).toBe('1f3c3-1f3fb-200d-27a1-fe0f')
+            expect(runnerRight.skin_variations['1F3FB'].unified.toLowerCase()).toBe(
+                '1f3c3-1f3fb-200d-27a1-fe0f'
+            )
         })
 
         it('includes skin tone swatches and hair style components', () => {
@@ -46,7 +48,9 @@ describe('EmojiMart Enhanced & Optimization Tests', () => {
             expect(thumbsUp).toBeDefined()
 
             const defaultSkin = thumbsUp.getSkin(1)
-            expect(defaultSkin.unified.toLowerCase()).toBe('+1' in allData.aliases ? allData.aliases['+1'] : thumbsUp.unified.toLowerCase())
+            expect(defaultSkin.unified.toLowerCase()).toBe(
+                '+1' in allData.aliases ? allData.aliases['+1'] : thumbsUp.unified.toLowerCase()
+            )
 
             const lightSkin = thumbsUp.getSkin(2)
             expect(lightSkin.unified.toLowerCase()).toBe('1f44d-1f3fb')

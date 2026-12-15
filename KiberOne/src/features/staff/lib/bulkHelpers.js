@@ -53,7 +53,12 @@ const toNumber = (value) => {
 
 export const defaultExportFilename = (type, format = 'csv') => {
     const prefix = type === 'groups' ? 'groups' : 'students'
-    const extension = String(format || 'csv').trim().toLowerCase() === 'xlsx' ? 'xlsx' : 'csv'
+    const extension =
+        String(format || 'csv')
+            .trim()
+            .toLowerCase() === 'xlsx'
+            ? 'xlsx'
+            : 'csv'
     return `${prefix}.${extension}`
 }
 
@@ -107,11 +112,7 @@ export const normalizeCredentials = (input) => {
                 : []
 
     const sourceList =
-        list.length > 0
-            ? list
-            : root.email || root.tempPassword || root.temp_password
-              ? [root]
-              : []
+        list.length > 0 ? list : root.email || root.tempPassword || root.temp_password ? [root] : []
 
     return sourceList.map((item, index) => {
         const source = item && typeof item === 'object' ? item : {}
@@ -197,10 +198,10 @@ export const normalizeImportResult = (input) => {
 
     const isPreview = Boolean(
         data.dry_run === true ||
-            data.dryRun === true ||
-            data.preview !== undefined ||
-            previewSource !== null ||
-            data.is_preview === true
+        data.dryRun === true ||
+        data.preview !== undefined ||
+        previewSource !== null ||
+        data.is_preview === true
     )
 
     const errorsSource =
@@ -222,11 +223,7 @@ export const normalizeImportResult = (input) => {
           : []
     const errors = rawErrors.map(formatImportError).filter(Boolean)
 
-    const message = firstText(
-        data.message,
-        previewSource?.message,
-        statsSource?.message
-    )
+    const message = firstText(data.message, previewSource?.message, statsSource?.message)
 
     const previewCreated = toNumber(statsSource.would_create)
     const previewUpdated = toNumber(statsSource.would_update)

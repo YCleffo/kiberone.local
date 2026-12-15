@@ -481,16 +481,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <CanvasRangeBase class="media-timeline-slider" :class="[
-        isWaveformMode ? 'waveform-seekbar' : 'video-range-seekbar',
-        !isWaveformMode && visibleTimelineLabels.length ? 'has-timeline-labels' : ''
-    ]" :model-value="modelValueSec" :min="0" :max="inputMax" :step="step" :disabled="inputDisabled"
-        :aria-label="ariaLabel" :aria-value-text="formatClock(modelValueSec)" :hover-enabled="true"
-        :animate-when-playing="true" :is-playing="isPlaying" :playback-rate="playbackRate" :keyboard-interaction="true"
-        :keyboard-step="keyboardSeekStep" :page-step="pageStepValue" :sync-drift-sec="0.08" :reset-value="resetValue"
-        :hint-u="hint || undefined" :interaction-mode="'free'" :thumb-hit-radius="16"
-        :canvas-width="isWaveformMode ? 1280 : 900" :canvas-height="isWaveformMode ? 72 : 28" :default-inset-x="12"
-        :default-inset-y="2" :draw-fn="drawTimeline" :draw-deps="[
+    <CanvasRangeBase
+        class="media-timeline-slider"
+        :class="[
+            isWaveformMode ? 'waveform-seekbar' : 'video-range-seekbar',
+            !isWaveformMode && visibleTimelineLabels.length ? 'has-timeline-labels' : ''
+        ]"
+        :model-value="modelValueSec"
+        :min="0"
+        :max="inputMax"
+        :step="step"
+        :disabled="inputDisabled"
+        :aria-label="ariaLabel"
+        :aria-value-text="formatClock(modelValueSec)"
+        :hover-enabled="true"
+        :animate-when-playing="true"
+        :is-playing="isPlaying"
+        :playback-rate="playbackRate"
+        :keyboard-interaction="true"
+        :keyboard-step="keyboardSeekStep"
+        :page-step="pageStepValue"
+        :sync-drift-sec="0.08"
+        :reset-value="resetValue"
+        :hint-u="hint || undefined"
+        :interaction-mode="'free'"
+        :thumb-hit-radius="16"
+        :canvas-width="isWaveformMode ? 1280 : 900"
+        :canvas-height="isWaveformMode ? 72 : 28"
+        :default-inset-x="12"
+        :default-inset-y="2"
+        :draw-fn="drawTimeline"
+        :draw-deps="[
             resolvedPeaks,
             isWaveformMode,
             minVisualBars,
@@ -498,41 +519,77 @@ onBeforeUnmount(() => {
             playedValueSec,
             bufferedValueSec,
             visibleTimelineLabels
-        ]" @update:model-value="onModelUpdate" @interaction-start="emit('interaction-start')"
-        @interaction-end="emit('interaction-end')" @hover-change="onHoverChange">
-        <template #default="{
-            visualValue,
-            isDragging,
-            trackRect,
-            hoverActive: hActive,
-            hoverRatio: hRatio,
-            hoverValue: hValue
-        }">
-            
-            <input v-if="!isWaveformMode" :id="proxyInputId" :name="proxyInputName"
-                class="video-range-seekbar-input video-range-seekbar-input--proxy" type="range" :min="0" :max="inputMax"
-                :step="step" :value="visualValue" :disabled="inputDisabled" :aria-label="ariaLabel"
-                @input="onModelUpdate($event.target.value)" />
+        ]"
+        @update:model-value="onModelUpdate"
+        @interaction-start="emit('interaction-start')"
+        @interaction-end="emit('interaction-end')"
+        @hover-change="onHoverChange"
+    >
+        <template
+            #default="{
+                visualValue,
+                isDragging,
+                trackRect,
+                hoverActive: hActive,
+                hoverRatio: hRatio,
+                hoverValue: hValue
+            }"
+        >
+            <input
+                v-if="!isWaveformMode"
+                :id="proxyInputId"
+                :name="proxyInputName"
+                class="video-range-seekbar-input video-range-seekbar-input--proxy"
+                type="range"
+                :min="0"
+                :max="inputMax"
+                :step="step"
+                :value="visualValue"
+                :disabled="inputDisabled"
+                :aria-label="ariaLabel"
+                @input="onModelUpdate($event.target.value)"
+            />
 
-            
-            <div v-if="!isWaveformMode && (hoverActive || (isDragging && safeDurationSec > 0))"
-                class="video-range-hover-hint" :style="{
+            <div
+                v-if="!isWaveformMode && (hoverActive || (isDragging && safeDurationSec > 0))"
+                class="video-range-hover-hint"
+                :style="{
                     left: `${trackRect.x}px`,
                     transform: `translateX(${(Number(hRatio) * trackRect.width).toFixed(4)}px) translateX(-50%)`
-                }">
-                <img v-if="hoverThumbnailUrl" class="video-range-hover-preview" :src="hoverThumbnailUrl" loading="lazy"
-                    decoding="async" alt="" />
-                <video v-else-if="hoverPreviewVideoSource" :key="hoverPreviewVideoSource" ref="hoverPreviewVideoRef"
-                    class="video-range-hover-preview" :src="hoverPreviewVideoSource" muted playsinline preload="auto"
-                    @loadedmetadata="onHoverPreviewVideoReady" @loadeddata="onHoverPreviewVideoReady"
-                    @canplay="onHoverPreviewVideoReady" @seeked="onHoverPreviewVideoReady" />
+                }"
+            >
+                <img
+                    v-if="hoverThumbnailUrl"
+                    class="video-range-hover-preview"
+                    :src="hoverThumbnailUrl"
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                />
+                <video
+                    v-else-if="hoverPreviewVideoSource"
+                    :key="hoverPreviewVideoSource"
+                    ref="hoverPreviewVideoRef"
+                    class="video-range-hover-preview"
+                    :src="hoverPreviewVideoSource"
+                    muted
+                    playsinline
+                    preload="auto"
+                    @loadedmetadata="onHoverPreviewVideoReady"
+                    @loadeddata="onHoverPreviewVideoReady"
+                    @canplay="onHoverPreviewVideoReady"
+                    @seeked="onHoverPreviewVideoReady"
+                />
                 <div v-else class="video-range-hover-preview-placeholder" aria-hidden="true">
                     <span class="video-range-hover-dot video-range-hover-dot--1" />
                     <span class="video-range-hover-dot video-range-hover-dot--2" />
                     <span class="video-range-hover-dot video-range-hover-dot--3" />
                 </div>
-                <div v-if="hoverPreviewLoading && !hoverPreviewVideoSource" class="video-range-hover-preview-loading"
-                    aria-hidden="true">
+                <div
+                    v-if="hoverPreviewLoading && !hoverPreviewVideoSource"
+                    class="video-range-hover-preview-loading"
+                    aria-hidden="true"
+                >
                     <span class="video-range-hover-dot video-range-hover-dot--1" />
                     <span class="video-range-hover-dot video-range-hover-dot--2" />
                     <span class="video-range-hover-dot video-range-hover-dot--3" />
@@ -540,23 +597,34 @@ onBeforeUnmount(() => {
                 <span class="video-range-hover-time">{{ formatClock(hoverSec) }}</span>
             </div>
 
-            <div v-if="!isWaveformMode && visibleTimelineLabels.length" class="video-range-chapters" :style="{
-                left: `${trackRect.x}px`,
-                width: `${trackRect.width}px`
-            }">
-                <span v-for="chapter in visibleTimelineLabels" :key="chapter.id" class="video-range-chapter-label"
+            <div
+                v-if="!isWaveformMode && visibleTimelineLabels.length"
+                class="video-range-chapters"
+                :style="{
+                    left: `${trackRect.x}px`,
+                    width: `${trackRect.width}px`
+                }"
+            >
+                <span
+                    v-for="chapter in visibleTimelineLabels"
+                    :key="chapter.id"
+                    class="video-range-chapter-label"
                     :style="{ left: `${(chapter.ratio * 100).toFixed(4)}%` }"
-                    :title="`${chapter.timeLabel} - ${chapter.label}`">
+                    :title="`${chapter.timeLabel} - ${chapter.label}`"
+                >
                     <span class="video-range-chapter-tick" aria-hidden="true" />
                     <span class="video-range-chapter-text">{{ chapter.label }}</span>
                 </span>
             </div>
 
-            
-            <div v-if="isWaveformMode && hActive && hValue !== null" class="waveform-hover-hint" :style="{
-                left: `${trackRect.x}px`,
-                transform: `translateX(${(Number(hRatio) * trackRect.width).toFixed(4)}px) translateX(-50%)`
-            }">
+            <div
+                v-if="isWaveformMode && hActive && hValue !== null"
+                class="waveform-hover-hint"
+                :style="{
+                    left: `${trackRect.x}px`,
+                    transform: `translateX(${(Number(hRatio) * trackRect.width).toFixed(4)}px) translateX(-50%)`
+                }"
+            >
                 {{ formatClock(hValue) }}
             </div>
         </template>

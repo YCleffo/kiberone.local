@@ -25,7 +25,9 @@ describe('unsavedChanges registry', () => {
 
     it('ignores clean entries and broken getters', () => {
         registerUnsavedChanges(() => false)
-        registerUnsavedChanges(() => { throw new Error('broken') })
+        registerUnsavedChanges(() => {
+            throw new Error('broken')
+        })
         expect(hasUnsavedChanges()).toBe(false)
     })
 

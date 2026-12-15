@@ -1,8 +1,11 @@
 <template>
-    <section ref="category" :class="{
-        'emoji-mart-category': true,
-        'emoji-mart-no-results': !hasResults
-    }">
+    <section
+        ref="category"
+        :class="{
+            'emoji-mart-category': true,
+            'emoji-mart-no-results': !hasResults
+        }"
+    >
         <div class="emoji-mart-category-label">
             <h3 class="emoji-mart-category-label">{{ i18n.categories[id] }}</h3>
         </div>
@@ -12,10 +15,21 @@
         </div>
 
         <template v-for="emoji in emojiObjects">
-            <button v-if="emoji.canRender" :key="emoji.key" class="emoji-mart-emoji" :aria-label="emoji.ariaLabel"
-                @click="onEmojiClick(emoji.targetEmoji)">
-                <img v-if="shouldShowImages" :src="`${basePath}/img/emoji/${emoji.unified}.png`" width="24" height="24"
-                    loading="lazy" decoding="async" />
+            <button
+                v-if="emoji.canRender"
+                :key="emoji.key"
+                class="emoji-mart-emoji"
+                :aria-label="emoji.ariaLabel"
+                @click="onEmojiClick(emoji.targetEmoji)"
+            >
+                <img
+                    v-if="shouldShowImages"
+                    :src="`${basePath}/img/emoji/${emoji.unified}.png`"
+                    width="24"
+                    height="24"
+                    loading="lazy"
+                    decoding="async"
+                />
             </button>
         </template>
     </section>
@@ -46,7 +60,7 @@ const emojiObjects = computed(() => {
             targetEmoji: skinned,
             unified,
             canRender: !!unified,
-            ariaLabel: skinned.short_names ? skinned.short_names.join(', ') : (skinned.id || '')
+            ariaLabel: skinned.short_names ? skinned.short_names.join(', ') : skinned.id || ''
         }
     })
 })

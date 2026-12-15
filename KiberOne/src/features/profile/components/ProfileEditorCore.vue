@@ -67,7 +67,6 @@ const handleAvatarLoadError = () => {
     hasAvatarError.value = true
 }
 
-
 const imageUrl = ref(null)
 const croppedImage = ref(null)
 const imageRef = ref(null)
@@ -278,7 +277,6 @@ const { getAvatarUrl } = useAvatarUrl()
 // Groups logic
 const groupsStore = useGroupsStore()
 const selectedGroups = ref([])
-
 
 // Calendar picker logic
 const selectedDate = ref(null)
@@ -514,7 +512,6 @@ watch(
     { immediate: true }
 )
 
-
 const handleFileUpload = (event) => {
     const file = event.target.files[0]
     if (!file) return
@@ -740,23 +737,38 @@ defineExpose({
 </script>
 
 <template>
-    <form v-if="selectedField" @submit.prevent="onSubmit"
-        class="form f fdc faic g24 w-100 fjcc user__info__change__form over__a__y">
+    <form
+        v-if="selectedField"
+        @submit.prevent="onSubmit"
+        class="form f fdc faic g24 w-100 fjcc user__info__change__form over__a__y"
+    >
         <template v-if="selectedField === 'role'">
             <div class="f fdc g6 w-100 falis">
                 <span>Выберите роль</span>
-                <AppActionSelect v-model="selectedRole" :options="roleOptions" :user-id="dummyUserId"
-                    label="Выберите роль" />
+                <AppActionSelect
+                    v-model="selectedRole"
+                    :options="roleOptions"
+                    :user-id="dummyUserId"
+                    label="Выберите роль"
+                />
             </div>
         </template>
 
         <template v-else-if="selectedField === 'birthdate'">
             <div class="date-picker-container w-100">
                 <div class="header f faic fjcsb">
-                    <span v-if="viewMode === 'days'" @click="toggleViewMode('months')" class="pointer">
+                    <span
+                        v-if="viewMode === 'days'"
+                        @click="toggleViewMode('months')"
+                        class="pointer"
+                    >
                         Выбранная дата: {{ currentYear }} {{ currentMonthName }} {{ formattedDay }}
                     </span>
-                    <span v-else-if="viewMode === 'months'" @click="toggleViewMode('years')" class="pointer">
+                    <span
+                        v-else-if="viewMode === 'months'"
+                        @click="toggleViewMode('years')"
+                        class="pointer"
+                    >
                         Выбранный год: {{ currentYear }}
                     </span>
                     <span v-else> Выберите год </span>
@@ -765,23 +777,42 @@ defineExpose({
                             <AppIcon name="arrow-down" color="var(--white)" class="rotate-90" />
                         </span>
                         <span @click="next" class="next__btn pointer" title="Вперед">
-                            <AppIcon name="arrow-down" color="var(--white)" class="rotate-minus-90" />
+                            <AppIcon
+                                name="arrow-down"
+                                color="var(--white)"
+                                class="rotate-minus-90"
+                            />
                         </span>
                     </div>
                 </div>
-                <div v-if="viewMode === 'days'" class="date-picker-container__scroll scroll">
-                    <CalendarGrid :dates="dates" :localized-days-of-week="localizedDaysOfWeek" :is-selected="isSelected"
-                        :is-today="isToday" @select="selectDate" />
+                <div v-if="viewMode === 'days'" class="date-picker-container__scroll scrollbar">
+                    <CalendarGrid
+                        :dates="dates"
+                        :localized-days-of-week="localizedDaysOfWeek"
+                        :is-selected="isSelected"
+                        :is-today="isToday"
+                        @select="selectDate"
+                    />
                 </div>
                 <div v-else-if="viewMode === 'months'" class="months-grid">
-                    <div v-for="(month, index) in localizedMonths" :key="index" class="month-cell"
-                        :class="{ current: currentDate.getMonth() === index }" @click="selectMonth(index)">
+                    <div
+                        v-for="(month, index) in localizedMonths"
+                        :key="index"
+                        class="month-cell"
+                        :class="{ current: currentDate.getMonth() === index }"
+                        @click="selectMonth(index)"
+                    >
                         {{ month }}
                     </div>
                 </div>
                 <div v-else-if="viewMode === 'years'" class="years-grid">
-                    <div v-for="year in years" :key="year" class="year-cell"
-                        :class="{ current: currentDate.getFullYear() === year }" @click="selectYear(year)">
+                    <div
+                        v-for="year in years"
+                        :key="year"
+                        class="year-cell"
+                        :class="{ current: currentDate.getFullYear() === year }"
+                        @click="selectYear(year)"
+                    >
                         {{ year }}
                     </div>
                 </div>
@@ -791,7 +822,9 @@ defineExpose({
         <template v-else-if="selectedField === 'groups'">
             <div class="f fdc g6 w-100 falis">
                 <span>Выберите группы</span>
-                <div class="f fdc g6 w-100 over__a__y scroll border__radius__30 groups__lk__height">
+                <div
+                    class="f fdc g6 w-100 over__a__y scrollbar border__radius__30 groups__lk__height"
+                >
                     <AppCheckboxGroup
                         v-model="selectedGroups"
                         :items="groupsStore.groups"
@@ -855,9 +888,13 @@ defineExpose({
                     aria-label="Новая эл. почта"
                     required
                 />
-                <AppButton variant="secondary" class="h-55 w-100"
-                    :disabled="emailCodeCooldown > 0" :loading="isEmailCodeSending"
-                    @click="triggerSendCode">
+                <AppButton
+                    variant="secondary"
+                    class="h-55 w-100"
+                    :disabled="emailCodeCooldown > 0"
+                    :loading="isEmailCodeSending"
+                    @click="triggerSendCode"
+                >
                     {{
                         emailCodeCooldown > 0
                             ? `Повтор через ${emailCodeCooldown}с`
@@ -891,11 +928,20 @@ defineExpose({
                     <div class="avatar-preview-surface f faic fjcc">
                         <img v-if="croppedImage" :src="croppedImage" class="final-avatar" />
                         <template v-else-if="initialValue && !hasAvatarError">
-                            <img :src="getAvatarUrl(initialValue)" class="avatar-preview-img"
-                                @error="handleAvatarLoadError" />
+                            <img
+                                :src="getAvatarUrl(initialValue)"
+                                class="avatar-preview-img"
+                                @error="handleAvatarLoadError"
+                            />
                         </template>
                         <div v-else class="avatar-placeholder f fdc faic fjcc g6">
-                            <AppIcon name="lk" size="76" color="var(--white)" stroke-width="1.5" viewBox="0 0 25 25" />
+                            <AppIcon
+                                name="lk"
+                                size="76"
+                                color="var(--white)"
+                                stroke-width="1.5"
+                                viewBox="0 0 25 25"
+                            />
                             <span>Фото не загружено</span>
                         </div>
                     </div>
@@ -911,58 +957,112 @@ defineExpose({
                     <label for="avatar" class="avatar-upload-zone pointer w-100">
                         <span class="avatar-file-name">{{
                             avatar ? avatar.name : 'Выберите файл'
-                            }}</span>
+                        }}</span>
                         <span class="avatar-file-action">{{
                             avatar ? 'Заменить' : 'Загрузить'
-                            }}</span>
-                        <input id="avatar" name="avatar" @change="handleFileUpload" type="file" accept="image/*"
-                            aria-label="Аватар" required class="d__none__important" />
+                        }}</span>
+                        <input
+                            id="avatar"
+                            name="avatar"
+                            @change="handleFileUpload"
+                            type="file"
+                            accept="image/*"
+                            aria-label="Аватар"
+                            required
+                            class="d__none__important"
+                        />
                     </label>
                     <span v-if="avatarValidationError" class="field-error avatar-error">{{
                         avatarValidationError
-                        }}</span>
+                    }}</span>
                 </div>
 
                 <teleport to="body">
                     <transition name="scale-2">
-                <div v-if="imageUrl" class="f image__crop_wrapper image__crop"
-                    :style="{ '--cropper-filter': filterStyle, zIndex: 2147483000, position: 'fixed' }">
+                        <div
+                            v-if="imageUrl"
+                            class="f image__crop_wrapper image__crop"
+                            :style="{
+                                '--cropper-filter': filterStyle,
+                                zIndex: 2147483000,
+                                position: 'fixed'
+                            }"
+                        >
                             <div class="crop-editor-layout">
                                 <div class="crop-editor-topbar f fjcsb faic">
                                     <div class="f fdc">
                                         <h3>Редактирование аватарки</h3>
-                                        <span>Перетащите кадр, настройте изображение и нажмите
-                                            «Обрезать».</span>
+                                        <span
+                                            >Перетащите кадр, настройте изображение и нажмите
+                                            «Обрезать».</span
+                                        >
                                     </div>
-                                    <AppButton type="button" @click="endCrop" class="crop-close-btn f faic fjcc pointer">
+                                    <AppButton
+                                        type="button"
+                                        @click="endCrop"
+                                        class="crop-close-btn f faic fjcc pointer"
+                                    >
                                         <AppIcon name="cross" size="22" color="var(--white)" />
                                     </AppButton>
                                 </div>
 
                                 <div class="crop-editor-preview-pane">
                                     <div class="cropper-container">
-                                        <img ref="imageRef" :src="imageUrl" class="cropper-image" @load="initCropper" />
+                                        <img
+                                            ref="imageRef"
+                                            :src="imageUrl"
+                                            class="cropper-image"
+                                            @load="initCropper"
+                                        />
                                     </div>
 
                                     <div class="f faic fjcc g12">
-                                        <AppButton type="button" variant="ghost" size="sm"
+                                        <AppButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
                                             class="pointer f faic fjcc g6 rotate-btn"
-                                            @click="rotateImage(-90)" title="Повернуть против часовой">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                stroke-linejoin="round">
-                                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                            @click="rotateImage(-90)"
+                                            title="Повернуть против часовой"
+                                        >
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <path
+                                                    d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+                                                />
                                                 <path d="M3 3v5h5" />
                                             </svg>
                                             <span>-90°</span>
                                         </AppButton>
-                                        <AppButton type="button" variant="ghost" size="sm"
+                                        <AppButton
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
                                             class="pointer f faic fjcc g6 rotate-btn"
-                                            @click="rotateImage(90)" title="Повернуть по часовой">
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                                stroke-linejoin="round">
-                                                <path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                                            @click="rotateImage(90)"
+                                            title="Повернуть по часовой"
+                                        >
+                                            <svg
+                                                width="18"
+                                                height="18"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <path
+                                                    d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+                                                />
                                                 <path d="M21 3v5h-5" />
                                             </svg>
                                             <span>+90°</span>
@@ -970,17 +1070,25 @@ defineExpose({
                                     </div>
                                 </div>
 
-                                <div class="crop-editor-side-panel scroll">
+                                <div class="crop-editor-side-panel scrollbar">
                                     <h4>Редактирование</h4>
 
                                     <div class="f fdc g12 editor-section-divider">
                                         <span class="editor-section-title">Фильтры (Пресеты)</span>
                                         <div class="presets-grid">
-                                            <AppButton v-for="preset in presets" :key="preset.name" type="button"
-                                                size="sm" class="pointer preset-btn" :variant="activePreset === preset.name
+                                            <AppButton
+                                                v-for="preset in presets"
+                                                :key="preset.name"
+                                                type="button"
+                                                size="sm"
+                                                class="pointer preset-btn"
+                                                :variant="
+                                                    activePreset === preset.name
                                                         ? 'outline'
                                                         : 'primary'
-                                                    " @click="applyPreset(preset)">
+                                                "
+                                                @click="applyPreset(preset)"
+                                            >
                                                 <span>{{ preset.label }}</span>
                                             </AppButton>
                                         </div>
@@ -994,9 +1102,16 @@ defineExpose({
                                                 <span class="slider-label">Яркость</span>
                                                 <span class="slider-value">{{ brightness }}%</span>
                                             </div>
-                                            <input id="avatar-brightness" name="avatar_brightness" type="range"
-                                                v-model.number="brightness" min="50" max="150"
-                                                aria-label="Яркость аватарки" class="settings-slider-input w-100" />
+                                            <input
+                                                id="avatar-brightness"
+                                                name="avatar_brightness"
+                                                type="range"
+                                                v-model.number="brightness"
+                                                min="50"
+                                                max="150"
+                                                aria-label="Яркость аватарки"
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
 
                                         <div class="f fdc g6 w-100">
@@ -1004,10 +1119,16 @@ defineExpose({
                                                 <span class="slider-label">Контрастность</span>
                                                 <span class="slider-value">{{ contrast }}%</span>
                                             </div>
-                                            <input id="avatar-contrast" name="avatar_contrast" type="range"
-                                                v-model.number="contrast" min="50" max="150"
+                                            <input
+                                                id="avatar-contrast"
+                                                name="avatar_contrast"
+                                                type="range"
+                                                v-model.number="contrast"
+                                                min="50"
+                                                max="150"
                                                 aria-label="Контрастность аватарки"
-                                                class="settings-slider-input w-100" />
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
 
                                         <div class="f fdc g6 w-100">
@@ -1015,10 +1136,16 @@ defineExpose({
                                                 <span class="slider-label">Насыщенность</span>
                                                 <span class="slider-value">{{ saturation }}%</span>
                                             </div>
-                                            <input id="avatar-saturation" name="avatar_saturation" type="range"
-                                                v-model.number="saturation" min="0" max="200"
+                                            <input
+                                                id="avatar-saturation"
+                                                name="avatar_saturation"
+                                                type="range"
+                                                v-model.number="saturation"
+                                                min="0"
+                                                max="200"
                                                 aria-label="Насыщенность аватарки"
-                                                class="settings-slider-input w-100" />
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
 
                                         <div class="f fdc g6 w-100">
@@ -1026,9 +1153,16 @@ defineExpose({
                                                 <span class="slider-label">Сепия</span>
                                                 <span class="slider-value">{{ sepia }}%</span>
                                             </div>
-                                            <input id="avatar-sepia" name="avatar_sepia" type="range"
-                                                v-model.number="sepia" min="0" max="100" aria-label="Сепия аватарки"
-                                                class="settings-slider-input w-100" />
+                                            <input
+                                                id="avatar-sepia"
+                                                name="avatar_sepia"
+                                                type="range"
+                                                v-model.number="sepia"
+                                                min="0"
+                                                max="100"
+                                                aria-label="Сепия аватарки"
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
 
                                         <div class="f fdc g6 w-100">
@@ -1036,9 +1170,16 @@ defineExpose({
                                                 <span class="slider-label">Резкость</span>
                                                 <span class="slider-value">{{ sharpness }}%</span>
                                             </div>
-                                            <input id="avatar-sharpness" name="avatar_sharpness" type="range"
-                                                v-model.number="sharpness" min="0" max="100"
-                                                aria-label="Резкость аватарки" class="settings-slider-input w-100" />
+                                            <input
+                                                id="avatar-sharpness"
+                                                name="avatar_sharpness"
+                                                type="range"
+                                                v-model.number="sharpness"
+                                                min="0"
+                                                max="100"
+                                                aria-label="Резкость аватарки"
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
 
                                         <div class="f fdc g6 w-100">
@@ -1046,19 +1187,33 @@ defineExpose({
                                                 <span class="slider-label">Размытие</span>
                                                 <span class="slider-value">{{ blur }}px</span>
                                             </div>
-                                            <input id="avatar-blur" name="avatar_blur" type="range"
-                                                v-model.number="blur" min="0" max="10" step="0.5"
-                                                aria-label="Размытие аватарки" class="settings-slider-input w-100" />
+                                            <input
+                                                id="avatar-blur"
+                                                name="avatar_blur"
+                                                type="range"
+                                                v-model.number="blur"
+                                                min="0"
+                                                max="10"
+                                                step="0.5"
+                                                aria-label="Размытие аватарки"
+                                                class="settings-slider-input w-100"
+                                            />
                                         </div>
                                     </div>
 
                                     <div class="f fdc g12">
-                                        <AppButton variant="primary" class="w-100 h-55 f-s-16"
-                                            @click="cropImage">
+                                        <AppButton
+                                            variant="primary"
+                                            class="w-100 h-55 f-s-16"
+                                            @click="cropImage"
+                                        >
                                             Обрезать
                                         </AppButton>
-                                        <AppButton variant="danger" class="w-100 h-55 f-s-16"
-                                            @click="resetEditor">
+                                        <AppButton
+                                            variant="danger"
+                                            class="w-100 h-55 f-s-16"
+                                            @click="resetEditor"
+                                        >
                                             Сбросить
                                         </AppButton>
                                     </div>
@@ -1083,8 +1238,13 @@ defineExpose({
         </template>
 
         <div v-if="btnVisible" class="f fdc g6 sticky__bottom w-100">
-            <AppButton type="submit" variant="primary" :disabled="isBlobGenerating" :loading="isSubmitting"
-                class="w-100 h-55 f-s-16">
+            <AppButton
+                type="submit"
+                variant="primary"
+                :disabled="isBlobGenerating"
+                :loading="isSubmitting"
+                class="w-100 h-55 f-s-16"
+            >
                 Сохранить
             </AppButton>
         </div>

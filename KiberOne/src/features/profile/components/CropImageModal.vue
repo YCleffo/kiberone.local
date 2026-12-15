@@ -81,9 +81,7 @@ const handleSave = () => {
     }, 'image/png')
 }
 
-const isDirty = computed(
-    () => tempFileName.value !== parts.base || cropChanged.value
-)
+const isDirty = computed(() => tempFileName.value !== parts.base || cropChanged.value)
 
 useFormSafety(isDirty)
 
@@ -111,8 +109,7 @@ const handleBackdropPointerDown = (event) => {
 }
 
 const handleBackdropClick = (event) => {
-    const shouldClose =
-        pointerStartedOnBackdrop.value && event.target === event.currentTarget
+    const shouldClose = pointerStartedOnBackdrop.value && event.target === event.currentTarget
     pointerStartedOnBackdrop.value = false
     if (shouldClose) requestClose()
 }
@@ -120,7 +117,11 @@ const handleBackdropClick = (event) => {
 
 <template>
     <div class="modal modal__open f faic fjcc">
-        <div class="modal__overlay" @pointerdown="handleBackdropPointerDown" @click="handleBackdropClick" />
+        <div
+            class="modal__overlay"
+            @pointerdown="handleBackdropPointerDown"
+            @click="handleBackdropClick"
+        />
         <div class="modal__content f fdc g12 z-2">
             <AppModalHeader
                 title="Редактировать файл"

@@ -41,8 +41,14 @@ const attrsClass = computed(() => attrs.class)
 </script>
 
 <template>
-    <AppButton v-bind="forwardedAttrs" type="button" :class="[buttonClass, attrsClass, { active }]" :disabled="disabled"
-        :aria-label="title || undefined" :title="title || undefined">
+    <AppButton
+        v-bind="forwardedAttrs"
+        type="button"
+        :class="[buttonClass, attrsClass, { active }]"
+        :disabled="disabled"
+        :aria-label="title || undefined"
+        :title="title || undefined"
+    >
         <AppIcon v-if="icon" :name="icon" :size="iconSize" />
         <slot />
     </AppButton>

@@ -137,7 +137,8 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
     {
         onError: (error) => {
             schoolConsole.error('Не удалось сохранить данные сотрудника', error)
-            const errMsg = error.response?.data?.message || 'Произошла ошибка при сохранении изменений.'
+            const errMsg =
+                error.response?.data?.message || 'Произошла ошибка при сохранении изменений.'
             errorModalStore.openErrorModal(errMsg)
         }
     }
@@ -165,8 +166,11 @@ onMounted(async () => {
 </script>
 
 <template>
-    <form @submit.prevent="saveChanges" class="f fdc g24 form__container change-staff-form"
-        style="color: var(--blue__white)">
+    <form
+        @submit.prevent="saveChanges"
+        class="f fdc g24 form__container change-staff-form"
+        style="color: var(--blue__white)"
+    >
         <div class="form f g12 falis w-100 mobile__vertical__gap">
             <AppInput
                 id="csf-first_name"
@@ -200,7 +204,7 @@ onMounted(async () => {
 
         <div class="f fdc g6">
             <span>Доступные группы</span>
-            <div class="groups-list f fdc g6 scroll">
+            <div class="groups-list f fdc g6 scrollbar">
                 <AppCheckboxGroup
                     v-model="selectedGroups"
                     :items="groupsStore.groups"
@@ -250,7 +254,9 @@ onMounted(async () => {
 .group-row.active {
     background-color: var(--interactive-color);
     color: var(--white);
-    box-shadow: inset 0 0 0 1px var(--main-color), 0 0 0 2px var(--main-color) inset;
+    box-shadow:
+        inset 0 0 0 1px var(--main-color),
+        0 0 0 2px var(--main-color) inset;
 }
 
 .checkbox-col {

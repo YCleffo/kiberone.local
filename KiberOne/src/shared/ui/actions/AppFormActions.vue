@@ -73,8 +73,7 @@ const props = defineProps({
     },
     confirmMessage: {
         type: String,
-        default:
-            'Вы уверены, что хотите выполнить удаление? Это действие нельзя будет отменить.'
+        default: 'Вы уверены, что хотите выполнить удаление? Это действие нельзя будет отменить.'
     },
     confirmVariant: {
         type: String,
@@ -117,10 +116,7 @@ const computedButtonClass = computed(() => {
 <template>
     <div
         class="f g12 w-100 app-form-actions"
-        :class="[
-            sticky ? 'sticky__bottom' : '',
-            actionsClass
-        ]"
+        :class="[sticky ? 'sticky__bottom' : '', actionsClass]"
     >
         <slot name="prepend" />
 

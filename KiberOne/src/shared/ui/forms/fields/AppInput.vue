@@ -168,7 +168,11 @@ defineExpose({
             <slot name="prefix" />
 
             <div class="app-input-control relative">
-                <i v-if="effectivePlaceholder" class="app-input-floating-placeholder" aria-hidden="true">
+                <i
+                    v-if="effectivePlaceholder"
+                    class="app-input-floating-placeholder"
+                    aria-hidden="true"
+                >
                     {{ effectivePlaceholder }}
                 </i>
                 <input
@@ -235,7 +239,9 @@ defineExpose({
 }
 
 .app-input-field:focus-within {
-    box-shadow: inset 0 0 0 1px var(--focus-ring-color), 0 0 0 3px var(--surface-selected);
+    box-shadow:
+        inset 0 0 0 1px var(--focus-ring-color),
+        0 0 0 3px var(--surface-selected);
 }
 
 .has-error .app-input-field {
@@ -371,7 +377,7 @@ defineExpose({
     user-select: none;
 }
 
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) {
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) {
     width: 100%;
     cursor: text;
     display: flex;
@@ -383,7 +389,7 @@ defineExpose({
     overflow: hidden;
 }
 
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) textarea {
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea {
     height: 200px !important;
     position: relative;
     line-height: 30px;
@@ -411,8 +417,8 @@ defineExpose({
     box-shadow: 0 0 0 2px var(--white) inset;
 }
 
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) textarea,
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) input {
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea,
+.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input {
     display: block;
     color: var(--blue__white) !important;
     width: 100%;
@@ -423,8 +429,12 @@ defineExpose({
     border-radius: var(--border-radius-10);
 }
 
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) textarea::placeholder,
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field) input::placeholder {
+.form
+    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
+    textarea::placeholder,
+.form
+    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
+    input::placeholder {
     color: var(--blue__white) !important;
 }
 
@@ -447,10 +457,12 @@ defineExpose({
     border-radius: var(--border-radius-30) !important;
     box-shadow: 0 0 0 2px var(--blue__white) inset;
     background-color: var(--surface-primary);
-    background-image: repeating-linear-gradient(var(--transparent) 0px,
-            var(--transparent) 29px,
-            var(--main-color-mutted-2) 29px,
-            var(--main-color-mutted-2) 30px);
+    background-image: repeating-linear-gradient(
+        var(--transparent) 0px,
+        var(--transparent) 29px,
+        var(--main-color-mutted-2) 29px,
+        var(--main-color-mutted-2) 30px
+    );
     background-size: 100% 30px;
     background-attachment: local;
     background-position: 0 0;

@@ -192,7 +192,7 @@ const onBlur = (event) => {
 
 const changeByStep = (direction) => {
     const current = Number(props.modelValue)
-    const base = Number.isFinite(current) ? current : numericMin.value ?? 0
+    const base = Number.isFinite(current) ? current : (numericMin.value ?? 0)
     commitValue(clampValue(base + numericStep.value * direction))
     inputRef.value?.focus()
 }
@@ -201,27 +201,57 @@ const changeByStep = (direction) => {
 <template>
     <div class="app-number-input-area f fdc g6 w-100">
         <div class="app-number-input f faic" :class="{ 'app-number-input--controlled': controls }">
-            <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
+            <AppButton
+                v-if="controls"
+                type="button"
+                class="app-number-input__step f faic fjcc pointer"
                 :disabled="disabled || (numericMin !== null && Number(modelValue) <= numericMin)"
-                :aria-label="`Уменьшить: ${inputAriaLabel}`" @click="changeByStep(-1)">
+                :aria-label="`Уменьшить: ${inputAriaLabel}`"
+                @click="changeByStep(-1)"
+            >
                 <AppIcon name="minus" size="16" stroke-width="2" />
             </AppButton>
 
-            <input ref="inputRef" :id="inputId" :name="inputName" :type="type" :maxlength="maxlength"
-                :placeholder="effectivePlaceholder" :value="modelValue" :autocomplete="autocomplete"
-                :aria-label="inputAriaLabel" :aria-invalid="error ? 'true' : undefined"
+            <input
+                ref="inputRef"
+                :id="inputId"
+                :name="inputName"
+                :type="type"
+                :maxlength="maxlength"
+                :placeholder="effectivePlaceholder"
+                :value="modelValue"
+                :autocomplete="autocomplete"
+                :aria-label="inputAriaLabel"
+                :aria-invalid="error ? 'true' : undefined"
                 :aria-describedby="error ? errorId : hint ? hintId : undefined"
-                :min="min" :max="max" :step="step" :disabled="disabled" inputmode="decimal" @input="onInput"
-                @keydown="onKeydown" @paste="onPaste" @blur="onBlur" :class="['input h-44 w-100', inputClass]"
-                :style="inputStyle" v-bind="forwardedAttrs" />
+                :min="min"
+                :max="max"
+                :step="step"
+                :disabled="disabled"
+                inputmode="decimal"
+                @input="onInput"
+                @keydown="onKeydown"
+                @paste="onPaste"
+                @blur="onBlur"
+                :class="['input h-44 w-100', inputClass]"
+                :style="inputStyle"
+                v-bind="forwardedAttrs"
+            />
 
-            <AppButton v-if="controls" type="button" class="app-number-input__step f faic fjcc pointer"
+            <AppButton
+                v-if="controls"
+                type="button"
+                class="app-number-input__step f faic fjcc pointer"
                 :disabled="disabled || (numericMax !== null && Number(modelValue) >= numericMax)"
-                :aria-label="`Увеличить: ${inputAriaLabel}`" @click="changeByStep(1)">
+                :aria-label="`Увеличить: ${inputAriaLabel}`"
+                @click="changeByStep(1)"
+            >
                 <AppIcon name="plus" size="16" stroke-width="2" />
             </AppButton>
         </div>
-        <span v-if="error" :id="errorId" class="field-error app-number-input-error">{{ error }}</span>
+        <span v-if="error" :id="errorId" class="field-error app-number-input-error">{{
+            error
+        }}</span>
         <span v-else-if="hint" :id="hintId" class="app-number-input-hint">{{ hint }}</span>
     </div>
 </template>

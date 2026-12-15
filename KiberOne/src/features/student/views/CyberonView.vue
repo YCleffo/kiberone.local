@@ -4,12 +4,14 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { toValidDate } from '@/shared/lib/dateHelpers.js'
 
 const attendanceStore = useAttendanceStore()
-const entries = computed(() => attendanceStore.attendance.flatMap((item) => {
-    const date = toValidDate(item.date)
-    if (!date) return []
-    const absent = item.status === 'absent' || item.status === 'excused'
-    return [{ ...item, date, absent }]
-}))
+const entries = computed(() =>
+    attendanceStore.attendance.flatMap((item) => {
+        const date = toValidDate(item.date)
+        if (!date) return []
+        const absent = item.status === 'absent' || item.status === 'excused'
+        return [{ ...item, date, absent }]
+    })
+)
 
 const gridRef = ref(null)
 const scrollRef = ref(null)
@@ -38,16 +40,18 @@ const monthShortNames = [
 const getDay = (date) => date.getDate()
 const getMonth = (date) => monthShortNames[date.getMonth()]
 onMounted(attendanceStore.loadStudentAttendance)
-watch(scrollRef, (element, previousElement) => {
-    if (previousElement) resizeObserver.unobserve(previousElement)
-    if (element) resizeObserver.observe(element)
-    checkScroll()
-}, { flush: 'post' })
+watch(
+    scrollRef,
+    (element, previousElement) => {
+        if (previousElement) resizeObserver.unobserve(previousElement)
+        if (element) resizeObserver.observe(element)
+        checkScroll()
+    },
+    { flush: 'post' }
+)
 onBeforeUnmount(() => resizeObserver.disconnect())
 
-const totalSpent = computed(() =>
-    entries.value.reduce((sum, item) => sum + (item.spent || 0), 0)
-)
+const totalSpent = computed(() => entries.value.reduce((sum, item) => sum + (item.spent || 0), 0))
 
 const totalCyberons = computed(() =>
     entries.value.reduce((sum, item) => sum + (item.cyberon || 0), 0)
@@ -69,19 +73,30 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
                 title="История начислений киберонов пока пуста"
                 class="cyberons-empty w-100 h-100 u__s"
             />
-            <div v-else ref="scrollRef" class="cyberons__grid__scroll scroll">
-                <div v-for="entry in entries" :key="entry.id" class="cyberons__grid__item w-100" :class="{
-                    'is-empty': !entry.cyberon,
-                    'is-restorative': entry.absent && entry.restorative
-                }">
+            <div v-else ref="scrollRef" class="cyberons__grid__scroll scrollbar">
+                <div
+                    v-for="entry in entries"
+                    :key="entry.id"
+                    class="cyberons__grid__item w-100"
+                    :class="{
+                        'is-empty': !entry.cyberon,
+                        'is-restorative': entry.absent && entry.restorative
+                    }"
+                >
                     <div class="cyberons__grid__item__day f fdc faic fjcc f-sh">
-                        <div>{{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}</div>
+                        <div>
+                            {{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}
+                        </div>
                         <h2>{{ getDay(entry.date) }}</h2>
                         <div>{{ getMonth(entry.date) }}</div>
                     </div>
                     <div class="cyberons__grid__item__data f faic fjcc w-100">
                         <div :class="{ 'is-empty': !entry.cyberon }">
-                            {{ entry.absent && !entry.cyberon ? 'Пропуск' : `${entry.cyberon ?? 0}к` }}
+                            {{
+                                entry.absent && !entry.cyberon
+                                    ? 'Пропуск'
+                                    : `${entry.cyberon ?? 0}к`
+                            }}
                         </div>
                     </div>
                 </div>
@@ -100,7 +115,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     grid-template-columns: 358px 1fr;
     grid-template-rows: 1fr 1fr;
     gap: var(--gap-24);
-    grid-template-areas: '. cyberons__grid''. cyberons__grid';
+    grid-template-areas: '. cyberons__grid' '. cyberons__grid';
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;

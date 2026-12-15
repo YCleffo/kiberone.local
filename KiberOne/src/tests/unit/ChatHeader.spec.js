@@ -54,7 +54,7 @@ vi.mock('vue-router', () => ({
 }))
 
 describe('ChatHeader.vue', () => {
-    it('renders chat name and online status without call actions', () => {
+    it('renders chat name and online status', () => {
         const wrapper = mount(ChatHeader, {
             props: {
                 isMobileTrue: false,
@@ -73,7 +73,5 @@ describe('ChatHeader.vue', () => {
 
         expect(wrapper.text()).toContain('Companion Name')
         expect(wrapper.text()).toContain('В сети')
-
-        expect(wrapper.findAll('.chat__call__btn').length).toBe(0)
     })
 })

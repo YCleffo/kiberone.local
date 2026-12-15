@@ -23,7 +23,10 @@ function serializeValue(val) {
  * @param {any} [options.initialValue] - optional initial snapshot value
  * @param {Function} [options.customIsDirty] - optional override for dirty evaluation
  */
-export function useDirtySnapshot(snapshotGetter, { initialValue = null, customIsDirty = null } = {}) {
+export function useDirtySnapshot(
+    snapshotGetter,
+    { initialValue = null, customIsDirty = null } = {}
+) {
     const initialSnapshot = ref(
         initialValue !== null ? serializeValue(initialValue) : serializeValue(snapshotGetter())
     )

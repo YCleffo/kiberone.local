@@ -18,7 +18,8 @@ describe('AppDataTable', () => {
                 ]
             },
             slots: {
-                'cell-name': '<template #cell-name="{ row }"><strong class="custom-name">{{ row.name }}</strong></template>'
+                'cell-name':
+                    '<template #cell-name="{ row }"><strong class="custom-name">{{ row.name }}</strong></template>'
             }
         })
 
@@ -39,7 +40,9 @@ describe('AppDataTable', () => {
         })
         const row = filled.find('.app-data-table__row:not(.app-data-table__row--head)')
         await row.trigger('mouseenter')
-        const cells = filled.findAll('.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell')
+        const cells = filled.findAll(
+            '.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell'
+        )
         await cells[0].trigger('mouseenter')
         expect(cells[0].classes()).toContain('is-crosshair')
     })
@@ -55,7 +58,7 @@ describe('AppDataTable', () => {
             }
         })
 
-        expect(wrapper.classes()).toContain('scroll')
+        expect(wrapper.classes()).toContain('scrollbar')
         const style = wrapper.attributes('style') || ''
         expect(style).toContain('--data-table-min-width')
         expect(style).not.toContain('minmax(0')

@@ -173,7 +173,7 @@ function handleAttachmentContextMenu(event, message, attachment) {
             label: 'Скопировать',
             action: () => {
                 const text = String(message?.text || '').trim() || getAttachmentName(attachment)
-                navigator.clipboard.writeText(text).catch(() => { })
+                navigator.clipboard.writeText(text).catch(() => {})
             }
         },
         {
@@ -193,7 +193,7 @@ function handleVideoTileMouseEnter(event, attachment) {
 
     const timer = window.setTimeout(() => {
         video.currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0
-        video.play?.().catch(() => { })
+        video.play?.().catch(() => {})
     }, 180)
     videoHoverTimers.set(video, timer)
 }
@@ -283,7 +283,6 @@ function isVoiceMessage(attachment) {
     return false
 }
 
-
 onBeforeUnmount(() => {
     attachmentClickTimers.forEach((timer) => window.clearTimeout(timer))
     attachmentClickTimers.clear()
@@ -291,32 +290,57 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <component :is="getAttachmentTileTag(att)" :type="isAudioAttachment(att) ? null : 'button'"
-        class="message-media-tile" :data-attachment-index="idx" :class="[
+    <component
+        :is="getAttachmentTileTag(att)"
+        :type="isAudioAttachment(att) ? null : 'button'"
+        class="message-media-tile"
+        :data-attachment-index="idx"
+        :class="[
             getAttachmentTileClass(message, att, idx),
             isAttachmentSelectionMode(message) ? 'message-media-tile--selectable' : '',
             isAttachmentDeselected(message, idx) ? 'message-media-tile--deselected' : ''
-        ]" :style="getAttachmentTileStyle(message, att, idx)"
+        ]"
+        :style="getAttachmentTileStyle(message, att, idx)"
         @click.stop="handleAttachmentTileClick(message, att, idx)"
         @dblclick.stop.prevent="handleAttachmentTileDblClick(message, idx)"
         @contextmenu.stop.prevent="handleAttachmentContextMenu($event, message, att)"
-        @mouseenter="handleVideoTileMouseEnter($event, att)" @mouseleave="handleVideoTileMouseLeave($event, att)">
+        @mouseenter="handleVideoTileMouseEnter($event, att)"
+        @mouseleave="handleVideoTileMouseLeave($event, att)"
+    >
         <template v-if="isImageAttachment(att)">
-            <img :src="normalizeMediaUrl(att.url)" class="message-media-img" loading="lazy"
-                @load="setMediaNaturalMeta(message, idx, $event)" />
+            <img
+                :src="normalizeMediaUrl(att.url)"
+                class="message-media-img"
+                loading="lazy"
+                @load="setMediaNaturalMeta(message, idx, $event)"
+            />
         </template>
         <template v-else-if="isVideoAttachment(att)">
-            <video :src="normalizeMediaUrl(att.url)" class="message-media-video" muted playsinline preload="metadata"
-                loop @loadedmetadata="setMediaNaturalMeta(message, idx, $event)" />
+            <video
+                :src="normalizeMediaUrl(att.url)"
+                class="message-media-video"
+                muted
+                playsinline
+                preload="metadata"
+                loop
+                @loadedmetadata="setMediaNaturalMeta(message, idx, $event)"
+            />
             <span class="message-media-play f faic fjcc">
                 <AppIcon name="play" :size="18" />
             </span>
         </template>
         <template v-else-if="isAudioAttachment(att)">
-            <ChatVoiceMessage v-if="isVoiceMessage(att)"
-                :src="normalizeMediaUrl(att.url)" :file-name="getAttachmentName(att)" />
-            <ChatAudioPlayer v-else :src="normalizeMediaUrl(att.url)" :file-name="getAttachmentName(att)"
-                :track-id="`${message.id}-${idx}`" />
+            <ChatVoiceMessage
+                v-if="isVoiceMessage(att)"
+                :src="normalizeMediaUrl(att.url)"
+                :file-name="getAttachmentName(att)"
+            />
+            <ChatAudioPlayer
+                v-else
+                :src="normalizeMediaUrl(att.url)"
+                :file-name="getAttachmentName(att)"
+                :track-id="`${message.id}-${idx}`"
+            />
         </template>
         <template v-else>
             <span class="message-media-doc-preview f fdc faic fjcc g6">
@@ -331,7 +355,10 @@ onBeforeUnmount(() => {
             </span>
         </template>
 
-        <span v-if="getAttachmentStatusText(message, att)" class="message-media-upload-state f faic fjcc">
+        <span
+            v-if="getAttachmentStatusText(message, att)"
+            class="message-media-upload-state f faic fjcc"
+        >
             {{ getAttachmentStatusText(message, att) }}
         </span>
     </component>

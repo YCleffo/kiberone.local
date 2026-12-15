@@ -22,7 +22,10 @@ const submitHomework = async (homework) => {
     const { id, homework_assignment_id: assignmentId } = homework
     const content = submissionContent.value[id]
     const file = submissionFile.value[id]
-    if ((content || file) && await homeworkStore.submitHomework(id, content || 'Файл прикреплен', file, assignmentId)) {
+    if (
+        (content || file) &&
+        (await homeworkStore.submitHomework(id, content || 'Файл прикреплен', file, assignmentId))
+    ) {
         submissionContent.value[id] = ''
         submissionFile.value[id] = null
     }
@@ -34,19 +37,32 @@ const submitHomework = async (homework) => {
         <section class="section section-p homework-student-page__section">
             <div class="container__big homework-page__container">
                 <div class="f faic fjcsb section__head homework-page__head">
-                    <h2 class="title__section title__section-two homework-page__title" data-aos="fade-up" data-aos-duration="1000">
+                    <h2
+                        class="title__section title__section-two homework-page__title"
+                        data-aos="fade-up"
+                        data-aos-duration="1000"
+                    >
                         Домашние задания
                     </h2>
                 </div>
 
-                <AppLoading v-if="homeworkStore.isLoading" text="Загрузка заданий..." class="f fjcc" />
+                <AppLoading
+                    v-if="homeworkStore.isLoading"
+                    text="Загрузка заданий..."
+                    class="f fjcc"
+                />
 
                 <div v-else class="table-wrapper homework-page__content">
-                    <HomeworkList :homeworks="homeworks" :card-props="homeworkCardProps"
-                        empty-text="У вас пока нет домашних заданий">
+                    <HomeworkList
+                        :homeworks="homeworks"
+                        :card-props="homeworkCardProps"
+                        empty-text="У вас пока нет домашних заданий"
+                    >
                         <template #submission-form="{ homework: hw }">
-                            <div v-if="!hw.submission?.status || hw.submission.status === 'rejected'"
-                                class="homework-submission-form">
+                            <div
+                                v-if="!hw.submission?.status || hw.submission.status === 'rejected'"
+                                class="homework-submission-form"
+                            >
                                 <div class="homework-submission-form__answer">
                                     <AppTextarea
                                         :id="`homework-answer-${hw.id}`"
@@ -59,8 +75,10 @@ const submitHomework = async (homework) => {
                                     />
                                 </div>
                                 <div class="homework-submission-form__file">
-                                    <label class="homework-submission-form__label"
-                                        :for="`homework-file-${hw.id}`">
+                                    <label
+                                        class="homework-submission-form__label"
+                                        :for="`homework-file-${hw.id}`"
+                                    >
                                         Или прикрепите файл:
                                     </label>
                                     <AppFileDropzone
@@ -74,9 +92,12 @@ const submitHomework = async (homework) => {
                                         aria-label="Файл решения домашнего задания"
                                     />
                                 </div>
-                                <AppButton variant="secondary" class="w-100 homework-submission-form__submit"
+                                <AppButton
+                                    variant="primary"
+                                    class="w-100 homework-submission-form__submit h-44"
                                     @click="submitHomework(hw)"
-                                    :disabled="!submissionContent[hw.id] && !submissionFile[hw.id]">
+                                    :disabled="!submissionContent[hw.id] && !submissionFile[hw.id]"
+                                >
                                     Отправить решение
                                 </AppButton>
                             </div>
@@ -132,19 +153,13 @@ const submitHomework = async (homework) => {
 }
 
 .homework-submission-form {
-    --surface-control: var(--white-mutted-1);
-    --border-control: var(--white-mutted-3);
-    --text-primary: var(--white);
-    --text-secondary: var(--white-mutted-7);
-    --surface-selected: var(--white-mutted-4);
-    --blue__white: var(--white-mutted-8);
     display: flex;
     flex-direction: column;
-    gap: var(--padding-16);
+    gap: 10px;
     margin-top: auto;
-    padding-top: var(--padding-24);
-    color: var(--white);
-    box-shadow: inset 0 1px 0 0 var(--white-mutted-15);
+    padding-top: 12px;
+    color: var(--blue__white);
+    box-shadow: inset 0 1px 0 0 var(--blue__white-mutted-2);
 }
 
 .homework-submission-form__answer {
@@ -155,16 +170,16 @@ const submitHomework = async (homework) => {
 .homework-submission-form__file {
     display: flex;
     flex-direction: column;
-    gap: var(--gap-6);
-    padding: var(--padding-12);
-    border-radius: var(--border-radius-20);
-    background: var(--white-mutted-05);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-1);
+    gap: 6px;
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .homework-submission-form__label {
-    color: var(--white-mutted-8);
-    font-size: var(--font-size-13);
+    color: var(--blue__white);
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.3;
     cursor: pointer;
@@ -182,29 +197,23 @@ const submitHomework = async (homework) => {
 }
 
 .homework-submission-form__file :deep(.app-file-dropzone__compact-placeholder) {
-    color: var(--white-mutted-7);
+    color: var(--blue__white-mutted-6);
     opacity: 1;
-    font-size: var(--font-size-13);
+    font-size: 11px;
 }
 
 .homework-submission-form :deep(.homework-submission-form__submit) {
-    min-height: var(--control-height-large);
-    padding: 0 var(--padding-24);
-    border-radius: var(--border-radius-30);
-    font-size: var(--font-size-15);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    text-transform: none;
-    box-shadow: var(--shadow-elevation-small);
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
     transition:
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
-        transform var(--motion-duration-quick) var(--motion-ease-standard);
-}
-
-.homework-submission-form :deep(.homework-submission-form__submit:hover:not(:disabled)) {
-    box-shadow: var(--shadow-elevation-medium);
-    transform: translateY(-1px);
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
 @media (max-width: 768px) {

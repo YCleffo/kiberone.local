@@ -181,15 +181,15 @@ function normalizeOption(raw) {
         const value = hasOwn(raw, 'value')
             ? raw.value
             : hasOwn(raw, 'id')
-                ? raw.id
-                : hasOwn(raw, 'key')
-                    ? raw.key
-                    : raw.label
+              ? raw.id
+              : hasOwn(raw, 'key')
+                ? raw.key
+                : raw.label
         const labelSource = hasOwn(raw, 'label')
             ? raw.label
             : hasOwn(raw, 'name')
-                ? raw.name
-                : value
+              ? raw.name
+              : value
         const label = String(labelSource ?? '')
         const searchText = String(raw.searchText ?? raw.keywords ?? label)
         return {
@@ -675,8 +675,8 @@ function moveHighlight(step) {
         highlightedIndex.value >= 0
             ? highlightedIndex.value + step
             : step > 0
-                ? 0
-                : displayOptions.value.length - 1
+              ? 0
+              : displayOptions.value.length - 1
     const nextIndex = firstEnabledOptionIndex(start, step)
     highlightedIndex.value = nextIndex
     nextTick(() => {
@@ -891,115 +891,207 @@ defineExpose({
                 }
             ]"
         >
-        <input v-if="name && !multiple" type="hidden" :id="`${name}-hidden`" :name="name"
-            :value="serializeValue(modelValue === undefined ? emptyValue : modelValue)" />
-        <template v-if="name && multiple">
-            <input v-for="(value, index) in selectedValues" :key="`hidden:${index}:${valueKey(value)}`" type="hidden"
-                :id="`${name}-hidden-${index}`" :name="name" :value="serializeValue(value)" />
-        </template>
+            <input
+                v-if="name && !multiple"
+                type="hidden"
+                :id="`${name}-hidden`"
+                :name="name"
+                :value="serializeValue(modelValue === undefined ? emptyValue : modelValue)"
+            />
+            <template v-if="name && multiple">
+                <input
+                    v-for="(value, index) in selectedValues"
+                    :key="`hidden:${index}:${valueKey(value)}`"
+                    type="hidden"
+                    :id="`${name}-hidden-${index}`"
+                    :name="name"
+                    :value="serializeValue(value)"
+                />
+            </template>
 
-        <div :id="selectId" ref="triggerRef" class="app-select-trigger" role="combobox" :tabindex="disabled ? -1 : 0"
-            :aria-label="ariaLabel || effectivePlaceholder || 'Выбор'" :aria-expanded="isOpen ? 'true' : 'false'"
-            :aria-controls="listboxId" :aria-haspopup="'listbox'" :aria-disabled="disabled ? 'true' : 'false'"
-            :aria-invalid="error ? 'true' : undefined"
-            :aria-describedby="error ? errorId : hint ? hintId : undefined"
-            :aria-activedescendant="activeDescendantId" @click="toggleDropdown" @keydown="onTriggerKeydown"
-            @pointerenter="onRootPointerEnter" @pointerleave="onRootPointerLeave">
-            <span v-if="multiple" class="app-select-values">
-                <template v-if="selectedOptions.length">
-                    <span v-for="(option, index) in selectedOptions" :key="`tag:${index}:${valueKey(option.value)}`"
-                        class="app-select-chip">
-                        <slot name="tag" :option="option.raw" :remove="() => removeValue(option.value)">
-                            <span class="app-select-chip-label">{{ option.label }}</span>
-                        </slot>
-                        <AppButton type="button" class="app-select-chip-remove" :aria-label="`Убрать ${option.label}`"
-                            @click.stop="removeValue(option.value)">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <use href="#icon-close" />
-                            </svg>
-                        </AppButton>
-                    </span>
-                </template>
-                <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
-            </span>
-
-            <span v-else class="app-select-single">
-                <slot v-if="singleSelectedOption" name="selected" :option="singleSelectedOption.raw"
-                    :value="singleSelectedOption.value">
-                    {{ singleSelectedOption.label }}
-                </slot>
-                <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
-            </span>
-
-            <span class="app-select-actions">
-                <AppButton v-if="clearable && hasSelection && !disabled" type="button" class="app-select-clear"
-                    @click.stop="clearSelection">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <use href="#icon-close" />
-                    </svg>
-                </AppButton>
-                <span v-if="showArrow" class="app-select-arrow" :class="{ 'is-open': isOpen }" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <use href="#icon-collapse" />
-                    </svg>
-                </span>
-            </span>
-        </div>
-
-        <Teleport to="body" :disabled="!isMounted">
-            <Transition name="app-select-dropdown-fade">
-                <section v-if="isOpen" ref="dropdownRef" class="app-select-dropdown"
-                    :class="dropdownClass ? [dropdownClass] : []" :style="dropdownStyle" @wheel.stop
-                    @pointerenter="onDropdownPointerEnter" @pointerleave="onDropdownPointerLeave">
-                    <div v-if="searchable" class="app-select-search">
-                        <input :id="searchInputId" ref="searchInputRef" v-model="searchTerm"
-                            :name="`${searchInputId}_search`" type="search" :placeholder="searchPlaceholder"
-                            autocomplete="off" :aria-label="searchPlaceholder || 'Поиск'" :aria-controls="listboxId"
-                            @keydown="onTriggerKeydown" />
-                    </div>
-
-                    <ul :id="listboxId" ref="listRef" class="app-select-list" :style="{ maxHeight: listMaxHeight }"
-                        role="listbox" :aria-labelledby="selectId"
-                        :aria-multiselectable="multiple ? 'true' : undefined">
-                        <li v-if="asyncLoading" class="app-select-message">
-                            <slot name="loading">{{ loadingText }}</slot>
-                        </li>
-                        <li v-else-if="asyncError" class="app-select-message is-error">
-                            {{ asyncError }}
-                        </li>
-                        <li v-else-if="displayOptions.length === 0" class="app-select-message">
-                            <slot name="empty">{{ noResultsText }}</slot>
-                        </li>
-                        <li v-for="(option, index) in displayOptions" :id="`${selectId}-option-${index}`"
-                            :key="`option:${index}:${valueKey(option.value)}:${option.isCreateTag ? 'create' : 'raw'}`"
-                            :data-option-index="index" class="app-select-option" :class="{
-                                'is-highlighted': index === highlightedIndex,
-                                'is-selected': selectedValues.some((row) =>
-                                    isSameValue(row, option.value)
-                                ),
-                                'is-disabled': option.disabled,
-                                'is-create': option.isCreateTag
-                            }" role="option" :aria-selected="selectedValues.some((row) => isSameValue(row, option.value))
-                                ? 'true'
-                                : 'false'
-                                " :aria-disabled="option.disabled ? 'true' : 'false'"
-                            @pointerenter="onOptionMouseEnter(index)" @mouseenter="onOptionMouseEnter(index)"
-                            @mousedown.prevent @click="selectOption(option)">
-                            <slot name="option" :option="option.raw" :label="option.label" :selected="selectedValues.some((row) => isSameValue(row, option.value))
-                                " :highlighted="index === highlightedIndex" :create-tag="Boolean(option.isCreateTag)">
-                                {{ option.label }}
+            <div
+                :id="selectId"
+                ref="triggerRef"
+                class="app-select-trigger"
+                role="combobox"
+                :tabindex="disabled ? -1 : 0"
+                :aria-label="ariaLabel || effectivePlaceholder || 'Выбор'"
+                :aria-expanded="isOpen ? 'true' : 'false'"
+                :aria-controls="listboxId"
+                :aria-haspopup="'listbox'"
+                :aria-disabled="disabled ? 'true' : 'false'"
+                :aria-invalid="error ? 'true' : undefined"
+                :aria-describedby="error ? errorId : hint ? hintId : undefined"
+                :aria-activedescendant="activeDescendantId"
+                @click="toggleDropdown"
+                @keydown="onTriggerKeydown"
+                @pointerenter="onRootPointerEnter"
+                @pointerleave="onRootPointerLeave"
+            >
+                <span v-if="multiple" class="app-select-values">
+                    <template v-if="selectedOptions.length">
+                        <span
+                            v-for="(option, index) in selectedOptions"
+                            :key="`tag:${index}:${valueKey(option.value)}`"
+                            class="app-select-chip"
+                        >
+                            <slot
+                                name="tag"
+                                :option="option.raw"
+                                :remove="() => removeValue(option.value)"
+                            >
+                                <span class="app-select-chip-label">{{ option.label }}</span>
                             </slot>
-                            <span v-if="selectedValues.some((row) => isSameValue(row, option.value))"
-                                class="app-select-option-check" aria-hidden="true">
-                                <svg viewBox="0 0 24 24">
-                                    <use href="#icon-checkmark" />
+                            <AppButton
+                                type="button"
+                                class="app-select-chip-remove"
+                                :aria-label="`Убрать ${option.label}`"
+                                @click.stop="removeValue(option.value)"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <use href="#icon-close" />
                                 </svg>
-                            </span>
-                        </li>
-                    </ul>
-                </section>
-            </Transition>
-        </Teleport>
+                            </AppButton>
+                        </span>
+                    </template>
+                    <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
+                </span>
+
+                <span v-else class="app-select-single">
+                    <slot
+                        v-if="singleSelectedOption"
+                        name="selected"
+                        :option="singleSelectedOption.raw"
+                        :value="singleSelectedOption.value"
+                    >
+                        {{ singleSelectedOption.label }}
+                    </slot>
+                    <span v-else class="app-select-placeholder">{{ effectivePlaceholder }}</span>
+                </span>
+
+                <span class="app-select-actions">
+                    <AppButton
+                        v-if="clearable && hasSelection && !disabled"
+                        type="button"
+                        class="app-select-clear"
+                        @click.stop="clearSelection"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <use href="#icon-close" />
+                        </svg>
+                    </AppButton>
+                    <span
+                        v-if="showArrow"
+                        class="app-select-arrow"
+                        :class="{ 'is-open': isOpen }"
+                        aria-hidden="true"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <use href="#icon-arrow-down" />
+                        </svg>
+                    </span>
+                </span>
+            </div>
+
+            <Teleport to="body" :disabled="!isMounted">
+                <Transition name="app-select-dropdown-fade">
+                    <section
+                        v-if="isOpen"
+                        ref="dropdownRef"
+                        class="app-select-dropdown"
+                        :class="dropdownClass ? [dropdownClass] : []"
+                        :style="dropdownStyle"
+                        @wheel.stop
+                        @pointerenter="onDropdownPointerEnter"
+                        @pointerleave="onDropdownPointerLeave"
+                    >
+                        <div v-if="searchable" class="app-select-search">
+                            <input
+                                :id="searchInputId"
+                                ref="searchInputRef"
+                                v-model="searchTerm"
+                                :name="`${searchInputId}_search`"
+                                type="search"
+                                :placeholder="searchPlaceholder"
+                                autocomplete="off"
+                                :aria-label="searchPlaceholder || 'Поиск'"
+                                :aria-controls="listboxId"
+                                @keydown="onTriggerKeydown"
+                            />
+                        </div>
+
+                        <ul
+                            :id="listboxId"
+                            ref="listRef"
+                            class="app-select-list"
+                            :style="{ maxHeight: listMaxHeight }"
+                            role="listbox"
+                            :aria-labelledby="selectId"
+                            :aria-multiselectable="multiple ? 'true' : undefined"
+                        >
+                            <li v-if="asyncLoading" class="app-select-message">
+                                <slot name="loading">{{ loadingText }}</slot>
+                            </li>
+                            <li v-else-if="asyncError" class="app-select-message is-error">
+                                {{ asyncError }}
+                            </li>
+                            <li v-else-if="displayOptions.length === 0" class="app-select-message">
+                                <slot name="empty">{{ noResultsText }}</slot>
+                            </li>
+                            <li
+                                v-for="(option, index) in displayOptions"
+                                :id="`${selectId}-option-${index}`"
+                                :key="`option:${index}:${valueKey(option.value)}:${option.isCreateTag ? 'create' : 'raw'}`"
+                                :data-option-index="index"
+                                class="app-select-option"
+                                :class="{
+                                    'is-highlighted': index === highlightedIndex,
+                                    'is-selected': selectedValues.some((row) =>
+                                        isSameValue(row, option.value)
+                                    ),
+                                    'is-disabled': option.disabled,
+                                    'is-create': option.isCreateTag
+                                }"
+                                role="option"
+                                :aria-selected="
+                                    selectedValues.some((row) => isSameValue(row, option.value))
+                                        ? 'true'
+                                        : 'false'
+                                "
+                                :aria-disabled="option.disabled ? 'true' : 'false'"
+                                @pointerenter="onOptionMouseEnter(index)"
+                                @mouseenter="onOptionMouseEnter(index)"
+                                @mousedown.prevent
+                                @click="selectOption(option)"
+                            >
+                                <slot
+                                    name="option"
+                                    :option="option.raw"
+                                    :label="option.label"
+                                    :selected="
+                                        selectedValues.some((row) => isSameValue(row, option.value))
+                                    "
+                                    :highlighted="index === highlightedIndex"
+                                    :create-tag="Boolean(option.isCreateTag)"
+                                >
+                                    {{ option.label }}
+                                </slot>
+                                <span
+                                    v-if="
+                                        selectedValues.some((row) => isSameValue(row, option.value))
+                                    "
+                                    class="app-select-option-check"
+                                    aria-hidden="true"
+                                >
+                                    <svg viewBox="0 0 24 24">
+                                        <use href="#icon-checkmark" />
+                                    </svg>
+                                </span>
+                            </li>
+                        </ul>
+                    </section>
+                </Transition>
+            </Teleport>
         </div>
 
         <span v-if="error || $slots.error" :id="errorId" class="field-error app-select-error">
@@ -1258,7 +1350,7 @@ defineExpose({
 .app-select-arrow svg {
     width: 14px;
     height: 14px;
-    fill: currentColor;
+    stroke-width: 1.5;
 }
 
 .app-select-arrow.is-open {

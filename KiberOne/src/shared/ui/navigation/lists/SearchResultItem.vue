@@ -1,6 +1,12 @@
 <template>
-    <div class="search-result-item" :class="[`search-result-item--${variant}`, { 'is-selected': isSelected }]"
-        role="button" tabindex="0" @click="emit('select', item)" @keydown.enter.prevent="emit('select', item)">
+    <div
+        class="search-result-item"
+        :class="[`search-result-item--${variant}`, { 'is-selected': isSelected }]"
+        role="button"
+        tabindex="0"
+        @click="emit('select', item)"
+        @keydown.enter.prevent="emit('select', item)"
+    >
         <AppAvatar
             v-if="shouldShowAvatar"
             :src="item.avatar"
@@ -32,12 +38,22 @@
         </div>
 
         <div class="search-result-quick-actions f faic g6">
-            <AppButton v-if="hasChatAction" class="quick-action-btn pointer f faic fjcc"
-                title="Написать в чат" aria-label="Написать в чат" @click.stop="handleQuickAction('chat')">
+            <AppButton
+                v-if="hasChatAction"
+                class="quick-action-btn pointer f faic fjcc"
+                title="Написать в чат"
+                aria-label="Написать в чат"
+                @click.stop="handleQuickAction('chat')"
+            >
                 <AppIcon name="chat" size="18" />
             </AppButton>
-            <AppButton v-if="item.phone" class="quick-action-btn pointer f faic fjcc" title="Позвонить"
-                aria-label="Позвонить" @click.stop="handleQuickAction('call')">
+            <AppButton
+                v-if="item.phone"
+                class="quick-action-btn pointer f faic fjcc"
+                title="Позвонить"
+                aria-label="Позвонить"
+                @click.stop="handleQuickAction('call')"
+            >
                 <AppIcon name="call-audio" size="18" />
             </AppButton>
         </div>

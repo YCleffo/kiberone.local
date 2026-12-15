@@ -45,10 +45,7 @@ const emit = defineEmits(['close'])
     <component
         :is="tag"
         class="app-modal-header modal__header f fjcsb faic w-100 u__s"
-        :class="[
-            sticky ? 'sticky-header' : '',
-            headerClass
-        ]"
+        :class="[sticky ? 'sticky-header' : '', headerClass]"
     >
         <div class="f faic g12 app-modal-header__main min-w-0">
             <slot name="prefix" />
@@ -65,10 +62,7 @@ const emit = defineEmits(['close'])
                 </slot>
 
                 <slot name="subtitle">
-                    <p
-                        v-if="subtitle"
-                        class="app-modal-header__subtitle text-truncate m-0"
-                    >
+                    <p v-if="subtitle" class="app-modal-header__subtitle text-truncate m-0">
                         {{ subtitle }}
                     </p>
                 </slot>
@@ -104,4 +98,3 @@ const emit = defineEmits(['close'])
         </div>
     </component>
 </template>
-

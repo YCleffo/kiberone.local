@@ -72,9 +72,7 @@ const normalizeModule = (module, index) => {
             source.completion
     )
     const computedPercent =
-        total !== null && total > 0 && completed !== null
-            ? (completed / total) * 100
-            : null
+        total !== null && total > 0 && completed !== null ? (completed / total) * 100 : null
     const progress = clampPercent(explicitPercent ?? computedPercent ?? 0)
 
     return {
@@ -88,7 +86,9 @@ const normalizeModule = (module, index) => {
         ),
         description: firstText(source.module_description, source.description),
         groupName: firstText(source.group_name, source.group?.name),
-        status: firstText(source.status) || (progress >= 100 ? 'completed' : progress > 0 ? 'active' : 'planned'),
+        status:
+            firstText(source.status) ||
+            (progress >= 100 ? 'completed' : progress > 0 ? 'active' : 'planned'),
         completedLessons: completed ?? 0,
         totalLessons: total ?? 0,
         progress,
@@ -155,8 +155,7 @@ const normalizeAttendance = (raw, summary) => {
         summary.attendance_percentage,
         summary.attendance_percent
     )
-    const resolvedTotal =
-        total ?? (present !== null && absent !== null ? present + absent : null)
+    const resolvedTotal = total ?? (present !== null && absent !== null ? present + absent : null)
     const resolvedRate =
         explicitRate !== null
             ? clampPercent(explicitRate)
@@ -206,11 +205,7 @@ const normalizeHomework = (raw, summary) => {
         source.awaiting,
         source.pending_count
     )
-    const overdue = pickNumber(
-        source.overdue,
-        source.expired,
-        source.overdue_count
-    )
+    const overdue = pickNumber(source.overdue, source.expired, source.overdue_count)
     const explicitRate = pickNumber(
         source.rate,
         source.submission_rate,
@@ -231,9 +226,7 @@ const normalizeHomework = (raw, summary) => {
         checked: checked ?? 0,
         pending:
             pending ??
-            (total !== null && progressCount !== null
-                ? Math.max(0, total - progressCount)
-                : 0),
+            (total !== null && progressCount !== null ? Math.max(0, total - progressCount) : 0),
         overdue: overdue ?? 0,
         rate: resolvedRate
     }
@@ -241,11 +234,7 @@ const normalizeHomework = (raw, summary) => {
 
 const normalizeDeadlines = (raw) => {
     const list =
-        raw.upcoming_deadlines ||
-        raw.deadlines ||
-        raw.upcoming ||
-        raw.homework_deadlines ||
-        []
+        raw.upcoming_deadlines || raw.deadlines || raw.upcoming || raw.homework_deadlines || []
     if (!Array.isArray(list)) return []
     return list.map((item, index) => {
         const source = item && typeof item === 'object' ? item : {}
@@ -278,12 +267,7 @@ const normalizeDeadlines = (raw) => {
 }
 
 const normalizeLessons = (raw) => {
-    const list =
-        raw.recent_lessons ||
-        raw.recent_attendance ||
-        raw.lessons ||
-        raw.recent ||
-        []
+    const list = raw.recent_lessons || raw.recent_attendance || raw.lessons || raw.recent || []
     if (!Array.isArray(list)) return []
     return list.map((item, index) => {
         const source = item && typeof item === 'object' ? item : {}
@@ -320,12 +304,9 @@ const normalizeLessons = (raw) => {
 
 export const normalizeProgressPayload = (payload) => {
     const root = extractRoot(payload)
-    const summarySource =
-        root.summary && typeof root.summary === 'object' ? root.summary : root
+    const summarySource = root.summary && typeof root.summary === 'object' ? root.summary : root
     const modulesSource = root.modules || root.group_modules || root.courses || []
-    const modules = Array.isArray(modulesSource)
-        ? modulesSource.map(normalizeModule)
-        : []
+    const modules = Array.isArray(modulesSource) ? modulesSource.map(normalizeModule) : []
     const attendance = normalizeAttendance(root, summarySource)
     const homework = normalizeHomework(root, summarySource)
     const upcomingDeadlines = normalizeDeadlines(root)
@@ -337,9 +318,7 @@ export const normalizeProgressPayload = (payload) => {
     ).length
     const averageProgress =
         totalModules > 0
-            ? clampPercent(
-                  modules.reduce((sum, module) => sum + module.progress, 0) / totalModules
-              )
+            ? clampPercent(modules.reduce((sum, module) => sum + module.progress, 0) / totalModules)
             : clampPercent(
                   pickNumber(
                       root.overall_progress,
@@ -372,9 +351,7 @@ export const normalizeProgressPayload = (payload) => {
             root.average_grade
         ),
         modulesCount:
-            totalModules > 0
-                ? totalModules
-                : pickNumber(summarySource.modules_count) ?? 0,
+            totalModules > 0 ? totalModules : (pickNumber(summarySource.modules_count) ?? 0),
         modulesCompleted: completedModules,
         averageProgress,
         attendance,
@@ -383,11 +360,11 @@ export const normalizeProgressPayload = (payload) => {
 
     const hasContent = Boolean(
         totalModules > 0 ||
-            upcomingDeadlines.length > 0 ||
-            recentLessons.length > 0 ||
-            summary.attendance.total > 0 ||
-            summary.homework.total > 0 ||
-            Object.keys(root).length > 0
+        upcomingDeadlines.length > 0 ||
+        recentLessons.length > 0 ||
+        summary.attendance.total > 0 ||
+        summary.homework.total > 0 ||
+        Object.keys(root).length > 0
     )
 
     return {

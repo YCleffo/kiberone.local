@@ -14,7 +14,7 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
 
     const normalizeList = (response) => {
         const data = unwrapApiData(response, response?.data?.data || [])
-        return Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : [])
+        return Array.isArray(data) ? data : data && Array.isArray(data.data) ? data.data : []
     }
 
     const setCurrentLesson = (lesson) => {
@@ -38,7 +38,10 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
                 const list = normalizeList(response)
                 lessonsByGroupModule.value[gmid] = list
 
-                if (list.length > 0 && (!currentLesson.value || currentLesson.value.group_module_id === gmid)) {
+                if (
+                    list.length > 0 &&
+                    (!currentLesson.value || currentLesson.value.group_module_id === gmid)
+                ) {
                     currentLesson.value = list[list.length - 1]
                 }
 
@@ -95,7 +98,10 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
         lessonsByGroup.value = {}
     }
 
-    const createLesson = async (groupModuleId, { starts_at, ends_at = null, status = null, tutor_id = null }) => {
+    const createLesson = async (
+        groupModuleId,
+        { starts_at, ends_at = null, status = null, tutor_id = null }
+    ) => {
         const gmid = Number(groupModuleId)
         try {
             const response = await api.post(apiConfig.createGroupModuleLesson(gmid), {
@@ -105,7 +111,7 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
                 status,
                 tutor_id
             })
-            if (response.data && (response.data.success !== false)) {
+            if (response.data && response.data.success !== false) {
                 invalidateGroupLessons()
                 await loadLessons(gmid, true)
                 const created = response.data.data
@@ -135,7 +141,10 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
             return response.data
         } catch (error) {
             void error
-            return { success: false, message: error?.response?.data?.message || 'Ошибка сети или сервера.' }
+            return {
+                success: false,
+                message: error?.response?.data?.message || 'Ошибка сети или сервера.'
+            }
         }
     }
 
@@ -225,7 +234,10 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
             return response.data
         } catch (error) {
             void error
-            return { success: false, message: error?.response?.data?.message || 'Ошибка сети или сервера.' }
+            return {
+                success: false,
+                message: error?.response?.data?.message || 'Ошибка сети или сервера.'
+            }
         }
     }
 

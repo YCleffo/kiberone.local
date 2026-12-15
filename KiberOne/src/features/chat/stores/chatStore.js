@@ -20,25 +20,6 @@ export const useChatStore = defineStore('chatStore', () => {
             connectivityStore.chatAuthUserId = val
         }
     })
-    const isConnected = computed({
-        get: () => connectivityStore.isConnected,
-        set: (val) => {
-            connectivityStore.isConnected = val
-        }
-    })
-    const isConnecting = computed({
-        get: () => connectivityStore.isConnecting,
-        set: (val) => {
-            connectivityStore.isConnecting = val
-        }
-    })
-    const isRealtimeInitialized = computed(() => connectivityStore.isRealtimeInitialized)
-    const nextRetrySeconds = computed({
-        get: () => connectivityStore.nextRetrySeconds,
-        set: (val) => {
-            connectivityStore.nextRetrySeconds = val
-        }
-    })
 
     // messagesStore writable computed values
     const currentChat = computed({
@@ -207,10 +188,7 @@ export const useChatStore = defineStore('chatStore', () => {
         attachmentSelectionState,
         usersLastVisit,
         unreadChatsCount,
-        isConnected,
-        isConnecting,
-        isRealtimeInitialized,
-        nextRetrySeconds,
+        isOnline: computed(() => connectivityStore.isOnline),
         students,
         isLoadingUsers,
         chatAuthUserId,
@@ -218,15 +196,10 @@ export const useChatStore = defineStore('chatStore', () => {
         getSelectedMessages,
 
         // connectivityStore actions
-        setUserOnlineStatus: connectivityStore.setUserOnlineStatus,
+        updateOnlineStatus: connectivityStore.updateOnlineStatus,
         startPresenceTracking: connectivityStore.startPresenceTracking,
         stopPresenceTracking: connectivityStore.stopPresenceTracking,
-        initSocket: connectivityStore.initSocket,
-        initializeRealtime: connectivityStore.initializeRealtime,
-        reconnect: connectivityStore.reconnect,
-        activateRealtime: connectivityStore.activateRealtime,
-        deactivateRealtime: connectivityStore.deactivateRealtime,
-        disconnectRealtime: connectivityStore.deactivateRealtime,
+        initializeChatSession: connectivityStore.initializeChatSession,
 
         // messagesStore actions
         retrySendMessage: messagesStore.retrySendMessage,

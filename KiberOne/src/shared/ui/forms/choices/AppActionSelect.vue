@@ -155,30 +155,57 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="select-wrapper w-100 u__s" @click.stop>
-        <div class="select-header h-44 f faic fjcsb g12 pointer" :class="{ active: isOpen, disabled }" ref="headerRef"
-            @click="toggleDropdown">
+        <div
+            class="select-header h-44 f faic fjcsb g12 pointer"
+            :class="{ active: isOpen, disabled }"
+            ref="headerRef"
+            @click="toggleDropdown"
+        >
             <span class="select-label">{{ selectedLabel || label }}</span>
             <span class="select-icon">
-                <AppIcon name="arrow-down" color="var(--blue__white)"
-                    :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }" />
+                <AppIcon
+                    name="arrow-down"
+                    color="var(--blue__white)"
+                    :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }"
+                />
             </span>
         </div>
 
         <Teleport to="body">
             <transition name="dropdown-fade">
-                <ul :class="['select-dropdown f fdc g6 u__s scroll', dropdownClass]" :style="dropdownStyle" v-if="isOpen"
-                    ref="dropdownRef">
-                    <li v-if="showBack" class="select-option select-option--back f faic pointer"
-                        @click.stop="closeFromBack">
-                        <AppIcon name="arrow-down" size="18" color="currentColor" style="transform: rotate(90deg)" />
+                <ul
+                    :class="['select-dropdown f fdc g6 u__s scrollbar', dropdownClass]"
+                    :style="dropdownStyle"
+                    v-if="isOpen"
+                    ref="dropdownRef"
+                >
+                    <li
+                        v-if="showBack"
+                        class="select-option select-option--back f faic pointer"
+                        @click.stop="closeFromBack"
+                    >
+                        <AppIcon
+                            name="arrow-down"
+                            size="18"
+                            color="currentColor"
+                            style="transform: rotate(90deg)"
+                        />
                         <span>{{ backLabel }}</span>
                     </li>
-                    <li v-for="option in normalizedOptions" :key="option.value"
-                        :class="{ selected: isSelectedOption(option.value) }" class="select-option f faic fjcsb pointer"
-                        @click.stop="selectOption(option.value)">
+                    <li
+                        v-for="option in normalizedOptions"
+                        :key="option.value"
+                        :class="{ selected: isSelectedOption(option.value) }"
+                        class="select-option f faic fjcsb pointer"
+                        @click.stop="selectOption(option.value)"
+                    >
                         <span>{{ option.label }}</span>
-                        <AppIcon v-if="showSelectedIcon && isSelectedOption(option.value)" name="check" size="18"
-                            color="currentColor" />
+                        <AppIcon
+                            v-if="showSelectedIcon && isSelectedOption(option.value)"
+                            name="check"
+                            size="18"
+                            color="currentColor"
+                        />
                     </li>
                 </ul>
             </transition>
@@ -223,7 +250,7 @@ onBeforeUnmount(() => {
     gap: var(--gap-12);
 }
 
-.select-option>span {
+.select-option > span {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

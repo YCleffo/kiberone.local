@@ -290,7 +290,7 @@ function handleQuality(value) {
             video.playbackRate = videoState.speed
             syncFromNode()
             if (shouldResume) {
-                video.play?.().catch(() => { })
+                video.play?.().catch(() => {})
             }
         }
 
@@ -346,7 +346,7 @@ function requestFullscreen() {
 
     const target = playerRef.value
     if (target?.requestFullscreen) {
-        target.requestFullscreen().catch(() => { })
+        target.requestFullscreen().catch(() => {})
         return
     }
 
@@ -400,7 +400,7 @@ function resetVideoElement() {
         const node = videoRef.value
         if (!(node instanceof HTMLVideoElement)) return
         node.load()
-        node.play?.().catch(() => { })
+        node.play?.().catch(() => {})
     })
 }
 
@@ -422,79 +422,174 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <section ref="playerRef" class="chat-video-player" :class="{
-        'is-mini': miniMode,
-        'is-controls-hidden': hiddenChrome,
-        'is-playing': videoState.isPlaying,
-        'is-fullscreen': fullscreenActive
-    }" @mousemove="touchActivity" @pointermove="touchActivity" @touchstart="touchActivity">
+    <section
+        ref="playerRef"
+        class="chat-video-player"
+        :class="{
+            'is-mini': miniMode,
+            'is-controls-hidden': hiddenChrome,
+            'is-playing': videoState.isPlaying,
+            'is-fullscreen': fullscreenActive
+        }"
+        @mousemove="touchActivity"
+        @pointermove="touchActivity"
+        @touchstart="touchActivity"
+    >
         <div class="chat-video-player__stage" @dblclick.stop.prevent="requestFullscreen">
-            <video ref="videoRef" class="chat-video-player__video" autoplay playsinline preload="auto"
-                disablepictureinpicture x-webkit-airplay="deny"
+            <video
+                ref="videoRef"
+                class="chat-video-player__video"
+                autoplay
+                playsinline
+                preload="auto"
+                disablepictureinpicture
+                x-webkit-airplay="deny"
                 controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
-                @click.stop="handlePlaybackToggle" @loadedmetadata="onLoadedMetadata" @loadeddata="onLoadedMetadata"
-                @canplay="syncFromNode" @progress="onProgress" @timeupdate="onTimeUpdate" @play="onPlay"
-                @pause="onPause" @ended="onEnded" @dragstart.prevent @contextmenu.stop.prevent draggable="false">
+                @click.stop="handlePlaybackToggle"
+                @loadedmetadata="onLoadedMetadata"
+                @loadeddata="onLoadedMetadata"
+                @canplay="syncFromNode"
+                @progress="onProgress"
+                @timeupdate="onTimeUpdate"
+                @play="onPlay"
+                @pause="onPause"
+                @ended="onEnded"
+                @dragstart.prevent
+                @contextmenu.stop.prevent
+                draggable="false"
+            >
                 <source :src="activeVideoSource" :type="mimeType || 'video/mp4'" />
             </video>
 
-            <AppButton v-if="!videoState.started && !videoState.isPlaying" type="button"
-                class="chat-video-player__big-play f faic fjcc" :aria-label="playLabel"
-                @click.stop="handlePlaybackToggle">
+            <AppButton
+                v-if="!videoState.started && !videoState.isPlaying"
+                type="button"
+                class="chat-video-player__big-play f faic fjcc"
+                :aria-label="playLabel"
+                @click.stop="handlePlaybackToggle"
+            >
                 <AppIcon name="play" size="34" color="currentColor" />
             </AppButton>
         </div>
 
-        <div class="chat-video-player__chrome f fdc g12" @mouseenter="controlsPinned = true"
-            @mouseleave="controlsPinned = false" @click.stop>
+        <div
+            class="chat-video-player__chrome f fdc g12"
+            @mouseenter="controlsPinned = true"
+            @mouseleave="controlsPinned = false"
+            @click.stop
+        >
             <div class="chat-video-player__caption f fjcsb faic g12">
                 <span class="chat-video-player__name text-ellipsis" :title="title">{{
                     title
-                    }}</span>
+                }}</span>
                 <div class="chat-video-player__caption-actions f faic g6">
-                    <AppButton type="button" class="viewer-icon-btn f faic fjcc" :aria-label="miniLabel" :title="miniLabel"
-                        :hint-u="miniLabel" @click.stop="toggleMiniMode">
-                        <AppIcon :name="miniMode ? 'audio-expand' : 'audio-collapse'" size="20" color="currentColor" />
+                    <AppButton
+                        type="button"
+                        class="viewer-icon-btn f faic fjcc"
+                        :aria-label="miniLabel"
+                        :title="miniLabel"
+                        :hint-u="miniLabel"
+                        @click.stop="toggleMiniMode"
+                    >
+                        <AppIcon
+                            :name="miniMode ? 'audio-expand' : 'audio-collapse'"
+                            size="20"
+                            color="currentColor"
+                        />
                     </AppButton>
-                    <AppButton type="button" class="viewer-icon-btn chat-video-player__fullscreen f faic fjcc"
-                        :aria-label="fullscreenLabel" :title="fullscreenLabel" :hint-u="fullscreenLabel"
-                        @click.stop="requestFullscreen">
+                    <AppButton
+                        type="button"
+                        class="viewer-icon-btn chat-video-player__fullscreen f faic fjcc"
+                        :aria-label="fullscreenLabel"
+                        :title="fullscreenLabel"
+                        :hint-u="fullscreenLabel"
+                        @click.stop="requestFullscreen"
+                    >
                         <AppIcon name="fullscreen-frame" size="20" color="currentColor" />
                         <span class="fullscreen-cursors chat-video-player__fullscreen-cursors">
-                            <AppIcon :name="fullscreenActive
-                                ? 'fullscreen-cursors-off'
-                                : 'fullscreen-cursors-on'
-                                " size="20" color="currentColor" />
+                            <AppIcon
+                                :name="
+                                    fullscreenActive
+                                        ? 'fullscreen-cursors-off'
+                                        : 'fullscreen-cursors-on'
+                                "
+                                size="20"
+                                color="currentColor"
+                            />
                         </span>
                     </AppButton>
-                    <AppButton v-if="miniMode" type="button" class="viewer-icon-btn chat-video-player__close f faic fjcc"
-                        aria-label="Закрыть" title="Закрыть" hint-u="Закрыть" @click.stop="closePlayer">
-                        <AppIcon name="close-cross" size="18" color="currentColor" viewBox="0 0 36 36" />
+                    <AppButton
+                        v-if="miniMode"
+                        type="button"
+                        class="viewer-icon-btn chat-video-player__close f faic fjcc"
+                        aria-label="Закрыть"
+                        title="Закрыть"
+                        hint-u="Закрыть"
+                        @click.stop="closePlayer"
+                    >
+                        <AppIcon
+                            name="close-cross"
+                            size="18"
+                            color="currentColor"
+                            viewBox="0 0 36 36"
+                        />
                     </AppButton>
                 </div>
             </div>
 
-            <VideoViewerControls timeline-first
+            <VideoViewerControls
+                timeline-first
                 controls-row-class="viewer-video-controls-row viewer-video-controls-row--iconic"
-                timeline-class="viewer-video-timeline" time-class="viewer-video-time"
-                timeline-seekbar-class="viewer-video-timeline-slider" :is-playing="videoState.isPlaying"
-                :current-sec="safeCurrentSec" :buffered-sec="bufferedSec" :duration-sec="safeDurationSec"
-                :muted="videoState.muted" :volume="videoState.volume" :speed="videoState.speed"
-                :timeline-model-value="safeCurrentSec" :on-seek="handleSeek" :on-toggle-playback="handlePlaybackToggle"
-                :on-toggle-mute="handleMute" :on-set-volume="handleVolume" :on-set-speed="handleSpeed"
-                :show-speed="!miniMode" :speed-options="speedOptions" speed-hint="Скорость" :show-quality="!miniMode"
-                :quality="selectedQuality" :quality-options="qualityOptions" :quality-hint="qualityHint"
-                quality-label="Качество видео" :on-set-quality="handleQuality" :source-url="activeVideoSource"
-                :preview-source-url="source" :media-key="mediaKey" :timeline-playback-rate="videoState.speed"
-                :timeline-step="0.01" :on-interaction-start="handleInteractionStart"
-                :on-interaction-end="handleInteractionEnd" :on-speed-open="onSpeedSelectOpen"
-                :on-speed-close="onSpeedSelectClose" :on-speed-focus-in="onSpeedSelectFocusIn"
-                :on-speed-focus-out="onSpeedSelectFocusOut" :on-quality-open="onQualitySelectOpen"
-                :on-quality-close="onQualitySelectClose" :on-quality-focus-in="onQualitySelectFocusIn"
-                :on-quality-focus-out="onQualitySelectFocusOut" :play-label="playLabel" :mute-label="muteLabel"
-                volume-label="Громкость" speed-label="Скорость воспроизведения" timeline-aria-label="Позиция видео"
-                volume-slider-name="chat-preview-video-volume" :volume-bar-count="38" :format-duration="formatDuration"
-                test-id-prefix="chat-preview-video" />
+                timeline-class="viewer-video-timeline"
+                time-class="viewer-video-time"
+                timeline-seekbar-class="viewer-video-timeline-slider"
+                :is-playing="videoState.isPlaying"
+                :current-sec="safeCurrentSec"
+                :buffered-sec="bufferedSec"
+                :duration-sec="safeDurationSec"
+                :muted="videoState.muted"
+                :volume="videoState.volume"
+                :speed="videoState.speed"
+                :timeline-model-value="safeCurrentSec"
+                :on-seek="handleSeek"
+                :on-toggle-playback="handlePlaybackToggle"
+                :on-toggle-mute="handleMute"
+                :on-set-volume="handleVolume"
+                :on-set-speed="handleSpeed"
+                :show-speed="!miniMode"
+                :speed-options="speedOptions"
+                speed-hint="Скорость"
+                :show-quality="!miniMode"
+                :quality="selectedQuality"
+                :quality-options="qualityOptions"
+                :quality-hint="qualityHint"
+                quality-label="Качество видео"
+                :on-set-quality="handleQuality"
+                :source-url="activeVideoSource"
+                :preview-source-url="source"
+                :media-key="mediaKey"
+                :timeline-playback-rate="videoState.speed"
+                :timeline-step="0.01"
+                :on-interaction-start="handleInteractionStart"
+                :on-interaction-end="handleInteractionEnd"
+                :on-speed-open="onSpeedSelectOpen"
+                :on-speed-close="onSpeedSelectClose"
+                :on-speed-focus-in="onSpeedSelectFocusIn"
+                :on-speed-focus-out="onSpeedSelectFocusOut"
+                :on-quality-open="onQualitySelectOpen"
+                :on-quality-close="onQualitySelectClose"
+                :on-quality-focus-in="onQualitySelectFocusIn"
+                :on-quality-focus-out="onQualitySelectFocusOut"
+                :play-label="playLabel"
+                :mute-label="muteLabel"
+                volume-label="Громкость"
+                speed-label="Скорость воспроизведения"
+                timeline-aria-label="Позиция видео"
+                volume-slider-name="chat-preview-video-volume"
+                :volume-bar-count="38"
+                :format-duration="formatDuration"
+                test-id-prefix="chat-preview-video"
+            />
         </div>
     </section>
 </template>
@@ -628,9 +723,10 @@ onBeforeUnmount(() => {
         backdrop-filter: blur(14px);
     }
 
-    transition: transform var(--motion-duration-quick) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
-    background var(--motion-duration-quick) var(--motion-ease-standard);
+    transition:
+        transform var(--motion-duration-quick) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
+        background var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
 .chat-video-player__big-play:hover {
@@ -658,8 +754,9 @@ onBeforeUnmount(() => {
         backdrop-filter: blur(18px);
     }
 
-    transition: opacity var(--motion-duration-quick) var(--motion-ease-standard),
-    transform var(--motion-duration-quick) var(--motion-ease-standard);
+    transition:
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        transform var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
 .chat-video-player.is-controls-hidden .chat-video-player__chrome {
@@ -967,7 +1064,9 @@ onBeforeUnmount(() => {
     z-index: 2147483200;
 }
 
-.chat-video-player .tone-slider.tone-slider--hint-enabled:is(:hover, :focus-visible, .is-dragging) .tone-slider-value-hint {
+.chat-video-player
+    .tone-slider.tone-slider--hint-enabled:is(:hover, :focus-visible, .is-dragging)
+    .tone-slider-value-hint {
     opacity: 1;
     visibility: visible;
     transform: translate(-50%, 0);
@@ -1135,7 +1234,8 @@ onBeforeUnmount(() => {
 
 .chat-video-player.is-mini .chat-video-player__stage {
     inset: 0 0 104px 0;
-    border-radius: var(--border-radius-24, 24px) var(--border-radius-24, 24px) var(--border-radius-14, 14px) var(--border-radius-14, 14px);
+    border-radius: var(--border-radius-24, 24px) var(--border-radius-24, 24px)
+        var(--border-radius-14, 14px) var(--border-radius-14, 14px);
     box-shadow: 0 18px 44px var(--black-mutted-4);
 }
 
@@ -1281,8 +1381,8 @@ onBeforeUnmount(() => {
     overflow: hidden !important;
 }
 
-.chat-video-player .chat-video-player__fullscreen>.icon:first-child,
-.chat-video-player .chat-video-player__fullscreen>svg:first-child {
+.chat-video-player .chat-video-player__fullscreen > .icon:first-child,
+.chat-video-player .chat-video-player__fullscreen > svg:first-child {
     position: absolute !important;
     inset: 50% auto auto 50% !important;
     transform: translate(-50%, -50%) !important;

@@ -25,17 +25,23 @@ async function dismissSuccessMessage(page) {
     if (await success.isVisible().catch(() => false)) {
         await success.click({ timeout: 1500 }).catch(() => {})
     }
-    await expect(success).toBeHidden({ timeout: 5000 }).catch(() => {})
+    await expect(success)
+        .toBeHidden({ timeout: 5000 })
+        .catch(() => {})
 }
 
 async function ensureAttendanceTable(page) {
     await expect(page.locator('.attendance__container')).toBeVisible()
-    await page.waitForFunction(() => {
-        const top = document.querySelector('.attendance-top-dropdown__button')
-        const table = document.querySelector('.table__grid')
-        const floating = document.querySelector('.attendance-floating-select')
-        return Boolean(top || table || floating)
-    }, null, { timeout: 25000 })
+    await page.waitForFunction(
+        () => {
+            const top = document.querySelector('.attendance-top-dropdown__button')
+            const table = document.querySelector('.table__grid')
+            const floating = document.querySelector('.attendance-floating-select')
+            return Boolean(top || table || floating)
+        },
+        null,
+        { timeout: 25000 }
+    )
 
     const topGroupButton = page.locator('.attendance-top-dropdown__button').first()
     const topVisible = await topGroupButton.isVisible().catch(() => false)
@@ -72,7 +78,10 @@ async function ensureAttendanceTable(page) {
             .first()
         await expect(changeGroupButton).toBeVisible()
         await changeGroupButton.click()
-        const option = page.locator('.attendance-floating-group-option').filter({ hasText: config.groupName }).first()
+        const option = page
+            .locator('.attendance-floating-group-option')
+            .filter({ hasText: config.groupName })
+            .first()
         await expect(option).toBeVisible()
         await option.click()
     }
@@ -121,10 +130,10 @@ test.describe('KiberOne staff/student homework smoke', () => {
 
         // 2. Module auto-completion: active module with lessons_count=1 should be completed
         await page.goto('/module')
-        const moduleGroupButton = page.locator('.module-group-dropdown button').first()
+        const moduleGroupButton = page.locator('.module-group-dropdown .app-select-trigger').first()
         await expect(moduleGroupButton).toBeVisible({ timeout: 20000 })
         await moduleGroupButton.click()
-        const moduleGroupItems = page.locator('.module-group-dropdown .dropdown__menu__iteam__white')
+        const moduleGroupItems = page.locator('.app-select-option')
         await expect(moduleGroupItems.first()).toBeVisible()
         const targetModuleGroup = config.groupName
             ? moduleGroupItems.filter({ hasText: config.groupName }).first()
@@ -133,12 +142,18 @@ test.describe('KiberOne staff/student homework smoke', () => {
         await targetModuleGroup.click()
 
         const completedModuleCard = config.moduleName
-            ? page.locator('.module-card.passed-module').filter({ hasText: config.moduleName }).first()
+            ? page
+                  .locator('.module-card.passed-module')
+                  .filter({ hasText: config.moduleName })
+                  .first()
             : page.locator('.module-card.passed-module').first()
         await expect(completedModuleCard).toBeVisible({ timeout: 20000 })
         if (config.nextModuleName) {
             await expect(
-                page.locator('.module-card.active-module').filter({ hasText: config.nextModuleName }).first()
+                page
+                    .locator('.module-card.active-module')
+                    .filter({ hasText: config.nextModuleName })
+                    .first()
             ).toBeVisible({ timeout: 20000 })
         }
 
@@ -153,7 +168,9 @@ test.describe('KiberOne staff/student homework smoke', () => {
         await homeworkModal.locator('button[type="submit"]').click()
         await expect(homeworkModal).toBeHidden({ timeout: 20000 })
         const homeworkCreatedSuccess = page.locator('.success__message')
-        await expect(homeworkCreatedSuccess).toContainText('Задание успешно создано', { timeout: 20000 })
+        await expect(homeworkCreatedSuccess).toContainText('Задание успешно создано', {
+            timeout: 20000
+        })
         await dismissSuccessMessage(page)
 
         // 4. Student logs in and submits a solution
@@ -164,14 +181,19 @@ test.describe('KiberOne staff/student homework smoke', () => {
         try {
             await login(studentPage, 'student', config.studentEmail, config.studentPassword)
             await studentPage.goto('/homework-student')
-            const studentCard = studentPage.locator('.grid__item').filter({ hasText: homeworkTitle }).first()
+            const studentCard = studentPage
+                .locator('.grid__item')
+                .filter({ hasText: homeworkTitle })
+                .first()
             await expect(studentCard).toBeVisible({ timeout: 20000 })
             await studentCard
                 .locator('textarea[aria-label="Ответ на домашнее задание"]')
                 .fill(studentAnswer)
             await studentCard.getByRole('button', { name: 'Отправить решение' }).click()
             const submitSuccess = studentPage.locator('.success__message')
-            await expect(submitSuccess).toContainText('Решение отправлено на проверку', { timeout: 20000 })
+            await expect(submitSuccess).toContainText('Решение отправлено на проверку', {
+                timeout: 20000
+            })
             await dismissSuccessMessage(studentPage)
             await expect(
                 studentCard.locator('textarea[aria-label="Ответ на домашнее задание"]')

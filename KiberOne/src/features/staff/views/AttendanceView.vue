@@ -18,10 +18,9 @@ import AttendanceModuleControl from '@/features/staff/components/AttendanceModul
 import AttendanceDesktopTable from '@/features/staff/components/AttendanceDesktopTable.vue'
 import AttendanceMobileList from '@/features/staff/components/AttendanceMobileList.vue'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
-import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
+import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
-import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 
@@ -185,7 +184,27 @@ watch(
     { deep: true }
 )
 
-import { getActiveGroupBySchedule, getGroupDate } from '@/features/staff/composables/useGroupSelection.js'
+import {
+    getActiveGroupBySchedule,
+    getGroupDate
+} from '@/features/staff/composables/useGroupSelection.js'
+
+const applyActiveGroupSelection = (activeGroup) => {
+    autoSelectedGroupId.value = activeGroup.id
+    selectedGroupId.value = activeGroup.id
+    selectedDate.value = new Date()
+    selectedDates.value = [selectedDate.value]
+    currentDate.value = new Date(selectedDate.value)
+    groupAndDateSelected.value = selectedGroupId.value && selectedDate.value
+}
+
+const preloadActiveGroupSelection = () => {
+    if (selectedGroupId.value) return false
+    const activeGroup = getActiveGroupBySchedule(groupsStore.groups)
+    if (!activeGroup) return false
+    applyActiveGroupSelection(activeGroup)
+    return true
+}
 
 const selectGroupByTime = async () => {
     const activeGroup = getActiveGroupBySchedule(groupsStore.groups)
@@ -223,12 +242,7 @@ const selectGroupByTime = async () => {
         return
     }
 
-    autoSelectedGroupId.value = activeGroup.id
-    selectedGroupId.value = activeGroup.id
-    selectedDate.value = new Date()
-    selectedDates.value = [selectedDate.value]
-    currentDate.value = new Date(selectedDate.value)
-    groupAndDateSelected.value = selectedGroupId.value && selectedDate.value
+    applyActiveGroupSelection(activeGroup)
 
     await handleDateSelection()
 }
@@ -380,7 +394,8 @@ const selectedGroup = computed(() =>
     groupsStore.groups.find((group) => group.id === selectedGroupId.value)
 )
 
-const moduleCount = (group) => groupModulesStore.groupModulesByGroup[group.id]?.length ?? group.module_count ?? 0
+const moduleCount = (group) =>
+    groupModulesStore.groupModulesByGroup[group.id]?.length ?? group.module_count ?? 0
 
 const selectedGroupTopLabel = computed(() => {
     if (!selectedGroup.value) return 'Выберите группу'
@@ -424,8 +439,10 @@ const selectedDateTopLabel = computed(() =>
 const filteredStudents = computed(() =>
     selectedGroupId.value
         ? studentDirectoryStore.students.filter(
-            (student) => Number(student.current_membership?.group_id ?? student.group_id) === Number(selectedGroupId.value)
-        )
+              (student) =>
+                  Number(student.current_membership?.group_id ?? student.group_id) ===
+                  Number(selectedGroupId.value)
+          )
         : []
 )
 
@@ -671,10 +688,11 @@ const handleModuleChange = async (groupModule) => {
 }
 
 const resolveTargetModule = (groupModules, selected, preferSelectedModule) => {
-    const matched = selected
-        ? groupModules.find((m) => Number(m.id) === Number(selected.id))
-        : null
-    if (matched && (preferSelectedModule || matched.status === 'active' || matched.status === 'planned')) {
+    const matched = selected ? groupModules.find((m) => Number(m.id) === Number(selected.id)) : null
+    if (
+        matched &&
+        (preferSelectedModule || matched.status === 'active' || matched.status === 'planned')
+    ) {
         return matched
     }
     if (!preferSelectedModule) {
@@ -719,23 +737,29 @@ const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
         let targetModule = selectedGm
 
         if (selectedGm) {
-            targetLesson = lessonsOnDate.find(
-                (lesson) => Number(lesson.group_module_id) === Number(selectedGm.id)
-            ) || null
+            targetLesson =
+                lessonsOnDate.find(
+                    (lesson) => Number(lesson.group_module_id) === Number(selectedGm.id)
+                ) || null
         }
 
         if (!targetLesson && !preferSelectedModule) {
             const fallbackLesson = lessonsOnDate[0] || null
             if (fallbackLesson) {
                 targetLesson = fallbackLesson
-                targetModule = groupModules.find(
-                    (m) => Number(m.id) === Number(fallbackLesson.group_module_id)
-                ) || selectedGm
+                targetModule =
+                    groupModules.find(
+                        (m) => Number(m.id) === Number(fallbackLesson.group_module_id)
+                    ) || selectedGm
             }
         }
 
         if (!targetLesson) {
-            targetModule = resolveTargetModule(groupModules, selectedModule.value, preferSelectedModule)
+            targetModule = resolveTargetModule(
+                groupModules,
+                selectedModule.value,
+                preferSelectedModule
+            )
             if (!targetModule) {
                 attendanceValues.value = []
                 isAttendanceLoading.value = false
@@ -744,13 +768,17 @@ const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
 
             const groupTime = selectedGroup.value?.time || '18:00'
             const startsAt = `${formattedDate} ${groupTime.length === 5 ? groupTime + ':00' : groupTime}`
-            const createRes = await lessonsStore.createLesson(targetModule.id, { starts_at: startsAt })
+            const createRes = await lessonsStore.createLesson(targetModule.id, {
+                starts_at: startsAt
+            })
             if (loadId !== attendanceLoadId) return
             targetLesson = createRes?.data?.id
                 ? createRes.data
-                : lessonsStore.getLessons(targetModule.id).find(
-                      (l) => l.starts_at && String(l.starts_at).slice(0, 10) === formattedDate
-                  ) || null
+                : lessonsStore
+                      .getLessons(targetModule.id)
+                      .find(
+                          (l) => l.starts_at && String(l.starts_at).slice(0, 10) === formattedDate
+                      ) || null
         }
 
         if (!targetLesson) {
@@ -782,7 +810,11 @@ const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
             if (!student.id) {
                 return null
             }
-            return createAttendanceRow(student, record || { lesson_id: targetLesson.id, date: formattedDate }, typingRecords)
+            return createAttendanceRow(
+                student,
+                record || { lesson_id: targetLesson.id, date: formattedDate },
+                typingRecords
+            )
         })
         attendanceValues.value.forEach((att) => {
             if (att && att.student_id && att.selected_trainer) {
@@ -814,7 +846,8 @@ const setFocus = (row, column) => {
     findCell(row, column)?.classList.add('active-cell')
 }
 
-const findCell = (row, column) => document.querySelector(`[data-row="${row}"][data-column="${column}"]`)
+const findCell = (row, column) =>
+    document.querySelector(`[data-row="${row}"][data-column="${column}"]`)
 
 const handleKeyNavigation = (event) => {
     const navigationKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
@@ -838,9 +871,7 @@ const handleKeyNavigation = (event) => {
 
     const rows = filteredStudents.value.length
     const { row, column } = currentFocus.value
-    const visibleColumns = Array.from(
-        document.querySelectorAll(`[data-row="${row}"][data-column]`)
-    )
+    const visibleColumns = Array.from(document.querySelectorAll(`[data-row="${row}"][data-column]`))
         .filter((element) => element.offsetParent !== null)
         .map((element) => Number(element.dataset.column))
     const currentColumnIndex = visibleColumns.indexOf(column)
@@ -998,7 +1029,13 @@ const submitAttendance = async () => {
         .filter((att) => att && (att.student_id || att.user_id))
         .map((attendance) => ({
             student_id: attendance.student_id || attendance.user_id,
-            status: attendance.status || (attendance.present === 1 ? 'present' : (attendance.absent === 1 ? 'absent' : 'present')),
+            status:
+                attendance.status ||
+                (attendance.present === 1
+                    ? 'present'
+                    : attendance.absent === 1
+                      ? 'absent'
+                      : 'present'),
             cyberon: Number(attendance.cyberon) || 0,
             penalty: Number(attendance.penalty) || 0,
             additional_cyberon: Number(attendance.additional_cyberon) || 0,
@@ -1015,7 +1052,10 @@ const submitAttendance = async () => {
 
         const savedLessonId = currentLesson.value.id
         const savedModuleId = currentLesson.value.group_module_id
-        const result = await attendanceStore.saveLessonAttendance(savedLessonId, formattedAttendance)
+        const result = await attendanceStore.saveLessonAttendance(
+            savedLessonId,
+            formattedAttendance
+        )
         if (result && result.success !== false) {
             isDirty.value = false
             await refreshSelectedTrainerRecords()
@@ -1039,7 +1079,10 @@ const submitAttendance = async () => {
                     selectedModule.value = refreshedModule
                 }
             }
-            successModalStore.opensuccessModal('Посещаемость сохранена', `Сохранено записей: ${formattedAttendance.length}`)
+            successModalStore.opensuccessModal(
+                'Посещаемость сохранена',
+                `Сохранено записей: ${formattedAttendance.length}`
+            )
         } else if (result) {
             errorModalStore.openErrorModal(result.message || 'Ошибка при сохранении посещаемости.')
         }
@@ -1069,27 +1112,46 @@ const confirmSubmitAttendance = async () => {
 onMounted(async () => {
     window.addEventListener('keydown', handleKeyNavigation)
     isAttendanceLoading.value = true
+    preloadActiveGroupSelection()
+
+    const groupsRequest = withInitialLoadTimeout(groupsStore.loadGroups())
+    const studentsRequest = withInitialLoadTimeout(studentDirectoryStore.loadStudents())
+    const trainersRequest = withInitialLoadTimeout(attendanceStore.loadTrainers())
+    const backgroundSelection = groupsRequest
+        .then(() => {
+            preloadActiveGroupSelection()
+        })
+        .catch(() => {})
+
     const initialRequests = await Promise.allSettled([
-        withInitialLoadTimeout(groupsStore.loadGroups()),
-        withInitialLoadTimeout(studentDirectoryStore.loadStudents()),
-        withInitialLoadTimeout(attendanceStore.loadTrainers()),
+        groupsRequest,
+        studentsRequest,
+        trainersRequest,
+        backgroundSelection
     ])
 
     isInitialLoad.value = false
-    isAttendanceLoading.value = false
 
-    const [groupsRequest, studentsRequest] = initialRequests
-    if (groupsRequest.status === 'rejected') {
+    const [groupsResult, studentsResult] = initialRequests
+    if (groupsResult.status === 'rejected') {
+        isAttendanceLoading.value = false
         errorModalStore.openErrorModal(
             'Не удалось загрузить группы для посещаемости. Проверьте подключение и повторите попытку.'
         )
     } else {
-        if (studentsRequest.status === 'rejected') {
+        if (studentsResult.status === 'rejected') {
             errorModalStore.openErrorModal(
                 'Не удалось загрузить учеников. Выберите группу повторно после восстановления подключения.'
             )
         }
-        await selectGroupByTime()
+        if (selectedGroupId.value && selectedDate.value) {
+            await handleDateSelection()
+        } else {
+            await selectGroupByTime()
+            if (!selectedGroupId.value || !selectedDate.value) {
+                isAttendanceLoading.value = false
+            }
+        }
     }
 
     currentTime.value = getCurrentTime()
@@ -1187,8 +1249,12 @@ const baseColumns = [
     [220, '1.1fr']
 ]
 
-const visibleColumns = computed(() => baseColumns.filter((_, index) => index < 5 || columnVisibility.value[index - 5]))
-const gridColumns = computed(() => visibleColumns.value.map(([min, max]) => `minmax(${min}px, ${max})`).join(' '))
+const visibleColumns = computed(() =>
+    baseColumns.filter((_, index) => index < 5 || columnVisibility.value[index - 5])
+)
+const gridColumns = computed(() =>
+    visibleColumns.value.map(([min, max]) => `minmax(${min}px, ${max})`).join(' ')
+)
 const tableMinWidth = computed(() => visibleColumns.value.reduce((sum, [width]) => sum + width, 0))
 
 const showMobileDropdowns = ref(false)
@@ -1346,395 +1412,470 @@ onMounted(() => {
 
 <template>
     <div class="group f fdc g24 attendance__page h-100">
-        <div class="scroll h-100">
-            <div class="max__height__scroll__container h-100 f fdc g24" :class="[
-                { height__on__time: isHeadersControls },
-                { 'dropdowns-hidden': !showMobileDropdowns }
-            ]" ref="mobileCont">
-                <div class="f fdc g24 h-100 m__g__6 m_t_6 attendance__container relative" :class="[
-                    { full__screen: isFullscreen },
-                    { full__screen__attendance: isFullscreen }
-                ]">
+        <div class="scrollbar h-100">
+            <div
+                class="max__height__scroll__container h-100 f fdc g24"
+                :class="[
+                    { height__on__time: isHeadersControls },
+                    { 'dropdowns-hidden': !showMobileDropdowns }
+                ]"
+                ref="mobileCont"
+            >
+                <div
+                    class="f fdc g24 h-100 m__g__6 m_t_6 attendance__container relative"
+                    :class="[
+                        { full__screen: isFullscreen },
+                        { full__screen__attendance: isFullscreen }
+                    ]"
+                >
                     <div class="attendance-selection-stage f fdc g12">
-                        <AppLoading v-if="uiState === 'loading'" key="loading" text="Загрузка посещаемости"
-                            class="attendance-loader fdc" />
+                        <AppLoading
+                            v-if="uiState === 'loading'"
+                            key="loading"
+                            text="Загрузка посещаемости"
+                            class="attendance-loader fdc"
+                        />
 
-                        <div v-if="showTopSelection" key="selecting" class="attendance-top-selection f fdc g12">
+                        <div
+                            v-if="showTopSelection"
+                            key="selecting"
+                            class="attendance-top-selection f fdc g12"
+                        >
                             <div class="attendance-top-selection__row f faic g24">
-                                <AppDropdown v-model="topDropdownStates.groupDropdown" class="attendance-top-dropdown"
-                                    menu-class="attendance-top-dropdown__menu">
+                                <AppDropdown
+                                    v-model="topDropdownStates.groupDropdown"
+                                    class="attendance-top-dropdown"
+                                    menu-class="attendance-top-dropdown__menu"
+                                >
                                     <template #header="{ isOpen }">
                                         <AppButton
                                             class="dropdown__button attendance-top-dropdown__button f-s-16 w-100 h-45 f faic fjcsb"
-                                            :class="{ active: isOpen }">
+                                            :class="{ active: isOpen }"
+                                            hint-u="Выбрать группу"
+                                        >
                                             <span>{{ selectedGroupTopLabel }}</span>
-                                            <AppIcon name="arrow-down" color="var(--white)" class="chevron-icon"
-                                                :class="{ 'rotate-180': isOpen }" />
+                                            <AppIcon
+                                                name="arrow-down"
+                                                color="var(--white)"
+                                                class="chevron-icon"
+                                                :class="{ 'rotate-180': isOpen }"
+                                            />
                                         </AppButton>
                                     </template>
 
-                                    <div class="attendance-top-dropdown__scroll dropdown__menu__scroll f fdc g6 scroll">
-                                        <AppButton v-for="group in groupsStore.groups" :key="group.id"
+                                    <div
+                                        class="attendance-top-dropdown__scroll dropdown__menu__scroll f fdc g6 scrollbar"
+                                    >
+                                        <AppButton
+                                            v-for="group in groupsStore.groups"
+                                            :key="group.id"
                                             class="attendance-top-dropdown__item f fjcsb faic g12 pointer"
                                             :class="{ active: selectedGroupId === group.id }"
-                                            @click.stop="selectGroupFromTop(group.id)">
+                                            @click.stop="selectGroupFromTop(group.id)"
+                                        >
                                             <span>Группа: {{ group.name }}</span>
                                             <div class="attendance-top-dropdown__meta f g12">
-                                                <span>Учеников:
+                                                <span
+                                                    >Учеников:
                                                     {{
-                                                        studentDirectoryStore.groupStudentCounts[group.id] || 0
-                                                    }}</span>
-                                                <span>Модулей:
-                                                    {{
-                                                        moduleCount(group)
-                                                    }}</span>
+                                                        studentDirectoryStore.groupStudentCounts[
+                                                            group.id
+                                                        ] || 0
+                                                    }}</span
+                                                >
+                                                <span>Модулей: {{ moduleCount(group) }}</span>
                                             </div>
                                         </AppButton>
-                                        <AppEmptyState v-if="groupsStore.groups.length === 0" title="Групп пока нет"
-                                            class="attendance-floating-empty" />
+                                        <AppEmptyState
+                                            v-if="groupsStore.groups.length === 0"
+                                            title="Групп пока нет"
+                                            class="attendance-floating-empty"
+                                        />
                                     </div>
                                 </AppDropdown>
 
-                                <AppDropdown v-model="topDropdownStates.datePickerDropdown"
+                                <AppDropdown
+                                    v-model="topDropdownStates.datePickerDropdown"
                                     class="attendance-top-dropdown date-picker-dropdown"
                                     menu-class="attendance-top-dropdown__menu attendance-top-dropdown__menu--calendar"
-                                    @click.capture="preventTopDateOpenWithoutGroup">
+                                    @click.capture="preventTopDateOpenWithoutGroup"
+                                >
                                     <template #header="{ isOpen }">
                                         <AppButton
                                             class="dropdown__button attendance-top-dropdown__button f-s-16 w-100 h-45 f faic fjcsb"
                                             :class="{ active: isOpen, disabled: !selectedGroupId }"
-                                            :disabled="!selectedGroupId">
+                                            :disabled="!selectedGroupId"
+                                            :hint-u="selectedGroupId ? 'Выбрать дату' : ''"
+                                        >
                                             <span>{{ selectedDateTopLabel }}</span>
-                                            <AppIcon name="arrow-down" color="var(--white)" class="chevron-icon"
-                                                :class="{ 'rotate-180': isOpen }" />
+                                            <AppIcon
+                                                name="arrow-down"
+                                                color="var(--white)"
+                                                class="chevron-icon"
+                                                :class="{ 'rotate-180': isOpen }"
+                                            />
                                         </AppButton>
                                     </template>
 
-                                    <div v-if="selectedGroupId">
-                                        <div class="attendance-floating-popover__head f faic fjcsb g12">
-                                            <div class="header-title f faic g6">
-                                                <AppButton v-if="viewMode === 'days'" variant="ghost"
-                                                    class="month-btn pointer" @click="viewMode = 'months'">{{
-                                                        currentMonthName }}</AppButton>
-                                                <AppButton v-if="viewMode === 'days'" variant="ghost"
-                                                    class="year-btn pointer" @click="viewMode = 'years'">{{ currentYear
-                                                    }}</AppButton>
-                                                <AppButton v-if="viewMode === 'months'" variant="ghost"
-                                                    class="year-btn pointer" @click="viewMode = 'years'">{{ currentYear
-                                                    }}</AppButton>
-                                                <span v-if="viewMode === 'years'" class="decade-title">{{
-                                                    yearsRangeTitle }}</span>
-                                            </div>
-                                            <div class="f faic g6">
-                                                <AppButton @click="prevBtnAction" class="calendar-panel-nav pointer"
-                                                    aria-label="Назад" hint-u="Назад">
-                                                    <AppIcon name="arrow-down" color="var(--blue__white)"
-                                                        class="rotate-90" />
-                                                </AppButton>
-                                                <AppButton @click="nextBtnAction" class="calendar-panel-nav pointer"
-                                                    aria-label="Вперед" hint-u="Вперед">
-                                                    <AppIcon name="arrow-down" color="var(--blue__white)"
-                                                        class="rotate-minus-90" />
-                                                </AppButton>
-                                            </div>
-                                        </div>
-
-                                        <div class="attendance-floating-calendar-body">
-                                            <div v-if="viewMode === 'days'" class="days-view-container">
-                                                <CalendarGrid :dates="dates"
-                                                    :localized-days-of-week="localizedDaysOfWeek"
-                                                    :is-selected="isSelected" :is-today="isToday"
-                                                    @select="(dateObj) => selectDate(dateObj)" />
-                                            </div>
-
-                                            <div v-else-if="viewMode === 'months'" class="months-grid">
-                                                <div v-for="(monthName, index) in localizedMonths" :key="index"
-                                                    class="month-cell" :class="{
-                                                        active:
-                                                            new Date().getMonth() === index &&
-                                                            new Date().getFullYear() ===
-                                                            new Date().getFullYear()
-                                                    }" @click="selectMonth(index)">
-                                                    {{ monthName }}
-                                                </div>
-                                            </div>
-
-                                            <div v-else-if="viewMode === 'years'" class="years-grid">
-                                                <div v-for="year in years" :key="year" class="year-cell"
-                                                    @click="selectYear(year)">
-                                                    {{ year }}
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div
+                                        v-if="selectedGroupId"
+                                        class="attendance-floating-calendar-body"
+                                    >
+                                        <CalendarPickerPanel
+                                            v-model:view-mode="viewMode"
+                                            :current-date="currentDate"
+                                            :current-month-name="currentMonthName"
+                                            :current-year="currentYear"
+                                            :years-range-title="yearsRangeTitle"
+                                            :localized-months="localizedMonths"
+                                            :localized-days-of-week="localizedDaysOfWeek"
+                                            :dates="dates"
+                                            :years="years"
+                                            :is-selected="isSelected"
+                                            :is-today="isToday"
+                                            :day-tooltip="true"
+                                            @select-date="selectDate"
+                                            @select-month="selectMonth"
+                                            @select-year="selectYear"
+                                            @previous="prevBtnAction"
+                                            @next="nextBtnAction"
+                                        />
                                     </div>
                                 </AppDropdown>
                             </div>
                         </div>
                     </div>
-                    <div v-if="uiState === 'selecting' && (!selectedGroupId || !selectedDate)"
-                        class="empty__message h-100 w-100 f faic fdc fjcc u__s">
+                    <div
+                        v-if="uiState === 'selecting' && (!selectedGroupId || !selectedDate)"
+                        class="empty__message h-100 w-100 f faic fdc fjcc u__s"
+                    >
                         <p>На текущий день, или время нет подходящих групп.</p>
                         <h3>Пожалуйста, выберите группу и дату!</h3>
                     </div>
 
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId
-                    " :to="floatingActionsTarget">
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId
+                        "
+                        :to="floatingActionsTarget"
+                    >
                         <div ref="moduleControlRef" class="module-opener-floating f faic g6">
-                            <AppButton class="floating-action-btn module-opener-btn"
-                                :class="{ active: showModuleControl }" :aria-label="moduleControlLabel"
-                                :hint-u="moduleControlLabel" @click="
+                            <AppButton
+                                class="floating-action-btn module-opener-btn"
+                                :class="{ active: showModuleControl }"
+                                :aria-label="moduleControlLabel"
+                                :hint-u="moduleControlLabel"
+                                @click="
                                     () => {
                                         showMobileDropdowns = false
                                         showModuleControl = !showModuleControl
                                     }
-                                ">
+                                "
+                            >
                                 <AppIcon name="module" size="24" color="var(--white)" />
                             </AppButton>
 
                             <transition name="scale-0">
-                                <AttendanceModuleControl v-if="showModuleControl" v-model="selectedModule"
+                                <AttendanceModuleControl
+                                    v-if="showModuleControl"
+                                    v-model="selectedModule"
                                     :selected-group-id="selectedGroupId"
                                     @change="handleModuleChange"
-                                    class="absolute-module-control" />
+                                    class="absolute-module-control"
+                                />
                             </transition>
                         </div>
                     </teleport>
 
-                    <div v-if="isAttendanceTableReady" class="table__attendance f fdc g24 m__g__6 h-100"
-                        id="tableAttendance" :class="[
+                    <div
+                        v-if="isAttendanceTableReady"
+                        class="table__attendance f fdc g24 m__g__6 h-100"
+                        id="tableAttendance"
+                        :class="[
                             { width__auto: isMenuOpenRight },
                             { width__auto: isMenuOpenLeft },
                             { height__on__time: isHeadersControls },
                             { 'dropdowns-hidden': !showMobileDropdowns },
                             { scroll__dropdown: isMobile },
-                            { scroll: isMobile },
+                            { scrollbar: isMobile },
                             { 'h-100dvh': isMobile }
-                        ]">
-                        <form @submit.prevent="confirmSubmitAttendance" @keydown.enter="
-                            (e) => {
-                                if (
-                                    e.target.tagName !== 'TEXTAREA' &&
-                                    e.target.tagName !== 'BUTTON'
-                                )
-                                    e.preventDefault()
-                            }
-                        " class="f fdc g24 table__attendance__form h-100 relative"
-                            :class="[{ scroll__dropdown: isMobile }, { scroll: isMobile }, { 'h-100dvh': isMobile }]">
-                            <AttendanceDesktopTable v-if="!isMobile" :filtered-students="filteredStudents"
-                                :attendance-values="attendanceValues" :grid-columns="gridColumns"
-                                :table-min-width="tableMinWidth" @paste-error="errorModalStore.openErrorModal"
+                        ]"
+                    >
+                        <form
+                            @submit.prevent="confirmSubmitAttendance"
+                            @keydown.enter="
+                                (e) => {
+                                    if (
+                                        e.target.tagName !== 'TEXTAREA' &&
+                                        e.target.tagName !== 'BUTTON'
+                                    )
+                                        e.preventDefault()
+                                }
+                            "
+                            class="f fdc g24 table__attendance__form h-100 relative"
+                            :class="[
+                                { scroll__dropdown: isMobile },
+                                { scrollbar: isMobile },
+                                { 'h-100dvh': isMobile }
+                            ]"
+                        >
+                            <AttendanceDesktopTable
+                                v-if="!isMobile"
+                                :filtered-students="filteredStudents"
+                                :attendance-values="attendanceValues"
+                                :grid-columns="gridColumns"
+                                :table-min-width="tableMinWidth"
+                                @paste-error="errorModalStore.openErrorModal"
                                 :has-any-trainer-selected="hasAnyTrainerSelected"
                                 :selected-student-ids="selectedAttendanceIds"
                                 :is-all-selected="attendanceSelection.isAllSelected.value"
-                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
+                                @open-view-student="openViewStudent"
+                                @open-edit-student="openEditStudent"
                                 @toggle-student-selection="toggleAttendanceStudentSelection"
                                 @toggle-all-selection="toggleAllAttendanceStudents"
-                                @set-focus="({ row, column }) => setFocus(row, column)" @attendance-change="
+                                @set-focus="({ row, column }) => setFocus(row, column)"
+                                @attendance-change="
                                     ({ index, isPresent }) =>
                                         handleAttendanceChange(index, isPresent)
-                                " @update:item="handleUpdateItem" />
+                                "
+                                @update:item="handleUpdateItem"
+                            />
 
-                            <AttendanceMobileList v-else :filtered-students="filteredStudents"
-                                :attendance-values="attendanceValues" :selected-student-ids="selectedAttendanceIds"
-                                @open-view-student="openViewStudent" @open-edit-student="openEditStudent"
-                                @toggle-student-selection="toggleAttendanceStudentSelection" @attendance-change="
+                            <AttendanceMobileList
+                                v-else
+                                :filtered-students="filteredStudents"
+                                :attendance-values="attendanceValues"
+                                :selected-student-ids="selectedAttendanceIds"
+                                @open-view-student="openViewStudent"
+                                @open-edit-student="openEditStudent"
+                                @toggle-student-selection="toggleAttendanceStudentSelection"
+                                @attendance-change="
                                     ({ index, isPresent }) =>
                                         handleAttendanceChange(index, isPresent)
-                                " @update:item="handleUpdateItem" />
-
-                            <div v-if="filteredStudents.length > 0" class="attendance-bulk-toolbar f faic fjcsb g12">
-                                <div class="attendance-bulk-check f faic g6 pointer" @click.stop>
-                                    <AppCheckbox :model-value="attendanceSelection.isAllSelected.value"
-                                        id="attendance-bulk-select-all" :disabled="filteredStudents.length === 0"
-                                        aria-label="Выбрать всех учеников" stroke-color="var(--attendance-main-color)"
-                                        @update:model-value="toggleAllAttendanceStudents" />
-                                    <strong>{{
-                                        selectedAttendanceCount
-                                            ? `Выбрано: ${selectedAttendanceCount}`
-                                            : 'Выбрать всех'
-                                    }}</strong>
-                                </div>
-
-                                <div class="attendance-bulk-actions f faic g6">
-                                    <AppButton variant="primary" class="h-44 px-24"
-                                        :disabled="selectedAttendanceCount === 0"
-                                        @click="setSelectedAttendancePresence(true)">
-                                        Были
-                                    </AppButton>
-                                    <AppButton variant="danger" class="h-44 px-24"
-                                        :disabled="selectedAttendanceCount === 0"
-                                        @click="setSelectedAttendancePresence(false)">
-                                        Не были
-                                    </AppButton>
-                                    <AppButton variant="secondary" class="h-44 px-24"
-                                        :disabled="selectedAttendanceCount === 0" @click="clearAttendanceSelection">
-                                        Снять
-                                    </AppButton>
-                                </div>
-                            </div>
+                                "
+                                @update:item="handleUpdateItem"
+                            />
                         </form>
                     </div>
 
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId &&
-                        selectedDate
-                    " :to="floatingActionsTarget">
-                        <AppButton class="floating-action-btn f faic fjcc pointer" aria-label="Сохранить посещаемость"
-                            hint-u="Сохранить посещаемость" @click="confirmSubmitAttendance">
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId &&
+                            selectedDate
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn f faic fjcc pointer"
+                            aria-label="Сохранить посещаемость"
+                            hint-u="Сохранить посещаемость"
+                            @click="confirmSubmitAttendance"
+                        >
                             <AppIcon name="check" size="24" color="var(--white)" />
                         </AppButton>
                     </teleport>
 
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId
-                    " :to="floatingActionsTarget">
-                        <div ref="groupSelectionRef" class="attendance-floating-select">
-                            <AppButton class="floating-action-btn f faic fjcc pointer" :class="{
-                                active: showMobileDropdowns && selectionPanelMode === 'group'
-                            }" :aria-label="groupSelectionActionLabel" :hint-u="groupSelectionActionLabel"
-                                @click.stop="toggleSelectionPanel('group')">
-                                <AppIcon name="group" size="24" color="var(--white)" />
-                            </AppButton>
-
-                            <transition name="scale-0">
-                                <div v-if="showMobileDropdowns && selectionPanelMode === 'group'"
-                                    class="attendance-floating-popover attendance-floating-popover--groups" @click.stop>
-                                    <div class="attendance-floating-popover__head f faic fjcsb g12">
-                                        <span>Группы</span>
-                                        <AppIcon v-if="selectedGroupId" name="reset-icon" color="var(--white)"
-                                            hint-u="Сбросить выбранную группу" class="pointer"
-                                            style="width: 18px; height: 18px" @click.stop="resetGroup" />
-                                    </div>
-                                    <div class="attendance-floating-group-list scroll f fdc g6">
-                                        <AppButton v-for="group in groupsStore.groups" :key="group.id"
-                                            class="attendance-floating-group-option f fjcsb faic g12 pointer"
-                                            :class="{ active: selectedGroupId === group.id }"
-                                            @click="selectGroup(group.id)">
-                                            <span>{{ group.name }}</span>
-                                            <span>{{ group.day }} {{ group.time }} ·
-                                                {{
-                                                    studentDirectoryStore.groupStudentCounts[group.id] || 0
-                                                }}</span>
-                                        </AppButton>
-                                        <AppEmptyState v-if="groupsStore.groups.length === 0" title="Групп пока нет"
-                                            class="attendance-floating-empty" />
-                                    </div>
-                                </div>
-                            </transition>
-                        </div>
-                    </teleport>
-
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId
-                    " :to="floatingActionsTarget">
-                        <AppButton class="floating-action-btn f faic fjcc pointer"
-                            aria-label="Сбросить выбранную группу" hint-u="Сбросить выбранную группу"
-                            @click="resetGroup">
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedAttendanceCount > 0
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
+                            aria-label="Отметить выбранных: Были"
+                            hint-u="Отметить выбранных: Были"
+                            @click="setSelectedAttendancePresence(true)"
+                        >
+                            <AppIcon name="check" size="24" color="var(--white)" />
+                        </AppButton>
+                        <AppButton
+                            class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
+                            aria-label="Отметить выбранных: Не были"
+                            hint-u="Отметить выбранных: Не были"
+                            @click="setSelectedAttendancePresence(false)"
+                        >
+                            <AppIcon name="cross" size="24" color="var(--white)" />
+                        </AppButton>
+                        <AppButton
+                            class="floating-action-btn f faic fjcc pointer"
+                            aria-label="Снять выделение"
+                            hint-u="Снять выделение"
+                            @click="clearAttendanceSelection"
+                        >
                             <AppIcon name="reset-icon" size="24" color="var(--white)" />
                         </AppButton>
                     </teleport>
 
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId
-                    " :to="floatingActionsTarget">
-                        <div ref="dateSelectionRef" class="attendance-floating-select">
-                            <AppButton class="floating-action-btn f faic fjcc pointer" :class="{
-                                active: showMobileDropdowns && selectionPanelMode === 'date'
-                            }" :aria-label="dateSelectionActionLabel" :hint-u="dateSelectionActionLabel"
-                                @click.stop="toggleSelectionPanel('date')">
-                                <AppIcon name="calendar" size="24" color="var(--white)" />
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <div ref="groupSelectionRef" class="attendance-floating-select">
+                            <AppButton
+                                class="floating-action-btn f faic fjcc pointer"
+                                :class="{
+                                    active: showMobileDropdowns && selectionPanelMode === 'group'
+                                }"
+                                :aria-label="groupSelectionActionLabel"
+                                :hint-u="groupSelectionActionLabel"
+                                @click.stop="toggleSelectionPanel('group')"
+                            >
+                                <AppIcon name="group" size="24" color="var(--white)" />
                             </AppButton>
 
                             <transition name="scale-0">
-                                <div v-if="showMobileDropdowns && selectionPanelMode === 'date'"
-                                    class="attendance-floating-popover attendance-floating-popover--calendar"
-                                    @click.stop>
+                                <div
+                                    v-if="showMobileDropdowns && selectionPanelMode === 'group'"
+                                    class="attendance-floating-popover attendance-floating-popover--groups"
+                                    @click.stop
+                                >
                                     <div class="attendance-floating-popover__head f faic fjcsb g12">
-                                        <div class="header-title f faic g6">
-                                            <AppButton v-if="viewMode === 'days'" variant="ghost"
-                                                class="month-btn pointer" @click="viewMode = 'months'">{{
-                                                    currentMonthName }}</AppButton>
-                                            <AppButton v-if="viewMode === 'days'" variant="ghost"
-                                                class="year-btn pointer" @click="viewMode = 'years'">{{
-                                                    currentYear }}</AppButton>
-                                            <AppButton v-if="viewMode === 'months'" variant="ghost"
-                                                class="year-btn pointer" @click="viewMode = 'years'">{{
-                                                    currentYear }}</AppButton>
-                                            <span v-if="viewMode === 'years'" class="decade-title">{{ yearsRangeTitle
-                                            }}</span>
-                                        </div>
-                                        <div class="f faic g6">
-                                            <AppButton @click="prevBtnAction" class="calendar-panel-nav pointer"
-                                                aria-label="Назад" hint-u="Назад">
-                                                <AppIcon name="arrow-down" color="var(--blue__white)"
-                                                    class="rotate-90" />
-                                            </AppButton>
-                                            <AppButton @click="nextBtnAction" class="calendar-panel-nav pointer"
-                                                aria-label="Вперед" hint-u="Вперед">
-                                                <AppIcon name="arrow-down" color="var(--blue__white)"
-                                                    class="rotate-minus-90" />
-                                            </AppButton>
-                                        </div>
+                                        <span>Группы</span>
+                                        <AppIcon
+                                            v-if="selectedGroupId"
+                                            name="reset-icon"
+                                            color="var(--white)"
+                                            hint-u="Сбросить выбранную группу"
+                                            class="pointer"
+                                            style="width: 18px; height: 18px"
+                                            @click.stop="resetGroup"
+                                        />
                                     </div>
-
-                                    <div class="attendance-selected-date">
-                                        {{ selectedDateLabel }}
-                                    </div>
-                                    <div class="attendance-floating-calendar-body">
-                                        <div v-if="viewMode === 'days'" class="days-view-container">
-                                            <CalendarGrid :dates="dates" :localized-days-of-week="localizedDaysOfWeek"
-                                                :is-selected="isSelected" :is-today="isToday"
-                                                @select="(dateObj) => selectDate(dateObj)" />
-                                        </div>
-
-                                        <div v-else-if="viewMode === 'months'" class="months-grid">
-                                            <div v-for="(monthName, index) in localizedMonths" :key="index"
-                                                class="month-cell" :class="{
-                                                    active:
-                                                        new Date().getMonth() === index &&
-                                                        new Date().getFullYear() ===
-                                                        new Date().getFullYear()
-                                                }" @click="selectMonth(index)">
-                                                {{ monthName }}
-                                            </div>
-                                        </div>
-
-                                        <div v-else-if="viewMode === 'years'" class="years-grid">
-                                            <div v-for="year in years" :key="year" class="year-cell"
-                                                @click="selectYear(year)">
-                                                {{ year }}
-                                            </div>
-                                        </div>
+                                    <div class="attendance-floating-group-list scrollbar f fdc g6">
+                                        <AppButton
+                                            v-for="group in groupsStore.groups"
+                                            :key="group.id"
+                                            class="attendance-floating-group-option f fjcsb faic g12 pointer"
+                                            :class="{ active: selectedGroupId === group.id }"
+                                            @click="selectGroup(group.id)"
+                                        >
+                                            <span>{{ group.name }}</span>
+                                            <span
+                                                >{{ group.day }} {{ group.time }} ·
+                                                {{
+                                                    studentDirectoryStore.groupStudentCounts[
+                                                        group.id
+                                                    ] || 0
+                                                }}</span
+                                            >
+                                        </AppButton>
+                                        <AppEmptyState
+                                            v-if="groupsStore.groups.length === 0"
+                                            title="Групп пока нет"
+                                            class="attendance-floating-empty"
+                                        />
                                     </div>
                                 </div>
                             </transition>
                         </div>
                     </teleport>
 
-                    <teleport v-if="
-                        isMounted &&
-                        isFloatingActionsReady &&
-                        !isAttendanceLoading &&
-                        selectedGroupId
-                    " :to="floatingActionsTarget">
-                        <AppButton class="floating-action-btn f faic fjcc pointer" aria-label="Новое задание"
-                            hint-u="Новое задание" @click="openAddHomeworkWithGroup">
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
+                            aria-label="Сбросить выбранную группу"
+                            hint-u="Сбросить выбранную группу"
+                            @click="resetGroup"
+                        >
+                            <AppIcon name="reset-icon" size="24" color="var(--white)" />
+                        </AppButton>
+                    </teleport>
+
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <div ref="dateSelectionRef" class="attendance-floating-select">
+                            <AppButton
+                                class="floating-action-btn f faic fjcc pointer"
+                                :class="{
+                                    active: showMobileDropdowns && selectionPanelMode === 'date'
+                                }"
+                                :aria-label="dateSelectionActionLabel"
+                                :hint-u="dateSelectionActionLabel"
+                                @click.stop="toggleSelectionPanel('date')"
+                            >
+                                <AppIcon name="calendar" size="24" color="var(--white)" />
+                            </AppButton>
+
+                            <transition name="scale-0">
+                                <div
+                                    v-if="showMobileDropdowns && selectionPanelMode === 'date'"
+                                    class="attendance-floating-popover attendance-floating-popover--calendar date-picker-dropdown"
+                                    @click.stop
+                                >
+                                    <div class="attendance-selected-date">
+                                        {{ selectedDateLabel }}
+                                    </div>
+                                    <div class="attendance-floating-calendar-body">
+                                        <CalendarPickerPanel
+                                            v-model:view-mode="viewMode"
+                                            :current-date="currentDate"
+                                            :current-month-name="currentMonthName"
+                                            :current-year="currentYear"
+                                            :years-range-title="yearsRangeTitle"
+                                            :localized-months="localizedMonths"
+                                            :localized-days-of-week="localizedDaysOfWeek"
+                                            :dates="dates"
+                                            :years="years"
+                                            :is-selected="isSelected"
+                                            :is-today="isToday"
+                                            :day-tooltip="true"
+                                            @select-date="selectDate"
+                                            @select-month="selectMonth"
+                                            @select-year="selectYear"
+                                            @previous="prevBtnAction"
+                                            @next="nextBtnAction"
+                                        />
+                                    </div>
+                                </div>
+                            </transition>
+                        </div>
+                    </teleport>
+
+                    <teleport
+                        v-if="
+                            isMounted &&
+                            isFloatingActionsReady &&
+                            !isAttendanceLoading &&
+                            selectedGroupId
+                        "
+                        :to="floatingActionsTarget"
+                    >
+                        <AppButton
+                            class="floating-action-btn f faic fjcc pointer"
+                            aria-label="Новое задание"
+                            hint-u="Новое задание"
+                            @click="openAddHomeworkWithGroup"
+                        >
                             <AppIcon name="homework" size="24" color="var(--white)" />
                         </AppButton>
                     </teleport>
@@ -1786,7 +1927,7 @@ onMounted(() => {
 
 .mobile__group__dropdown .dropdown__open {
     border-radius: var(--border-radius-30) !important;
-    box-shadow: 0 0 0 2px var(--blue__white) inset !important;
+    box-shadow: none !important;
     overflow: hidden;
 }
 
@@ -1805,8 +1946,8 @@ onMounted(() => {
     align-items: center;
     gap: var(--gap-6);
     justify-content: flex-end;
-    margin-left: auto;
-    margin-right: 2px;
+    margin-left: 0;
+    margin-right: 0;
     flex-shrink: 0;
 }
 
@@ -1862,7 +2003,7 @@ onMounted(() => {
         transform var(--app-transition-speed) var(--motion-ease-material);
 }
 
-.mobile-selected-info-bar>.f {
+.mobile-selected-info-bar > .f {
     min-width: 0;
 }
 
@@ -2279,10 +2420,11 @@ onMounted(() => {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-items: start;
+    justify-items: stretch;
     column-gap: var(--gap-12);
     font-size: 16px;
     font-weight: 600;
+    overflow: hidden;
 }
 
 .attendance-top-dropdown__button.disabled {
@@ -2291,14 +2433,20 @@ onMounted(() => {
 }
 
 .attendance-top-dropdown__button span {
+    display: block;
+    width: 100%;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.attendance-top-dropdown__button>.f {
+.attendance-top-dropdown__button > .chevron-icon,
+.attendance-top-dropdown__button > .f {
     justify-self: end;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
 }
 
 .attendance-top-dropdown .attendance-top-dropdown__menu {
@@ -2310,8 +2458,14 @@ onMounted(() => {
 }
 
 .attendance-top-dropdown .attendance-top-dropdown__menu--calendar {
-    max-height: min(560px, 64dvh);
-    overflow-y: auto;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+.attendance-top-dropdown__menu--calendar .attendance-floating-calendar-body {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
 }
 
 .attendance-top-dropdown__scroll {
@@ -2325,7 +2479,7 @@ onMounted(() => {
     width: 100%;
     min-height: 44px;
     padding: var(--padding-6) var(--padding-12);
-    color: var(--blue__white);
+    color: var(--blue__white) !important;
     background: var(--surface-raised);
     border-radius: var(--border-radius-30);
     box-shadow: none;
@@ -2450,6 +2604,10 @@ onMounted(() => {
     padding-right: var(--padding-6);
 }
 
+.attendance-floating-calendar-body .calendar-picker-panel {
+    width: 100%;
+}
+
 .calendar-panel-nav {
     width: 34px;
     height: 34px;
@@ -2497,12 +2655,20 @@ onMounted(() => {
 }
 
 .attendance__page .table__grid__row:not(.attendance-table-header):hover {
-    --attendance-row-background: color-mix(in srgb, var(--attendance-main-color) 8%, var(--surface-primary));
+    --attendance-row-background: color-mix(
+        in srgb,
+        var(--attendance-main-color) 8%,
+        var(--surface-primary)
+    );
 }
 
 .attendance__page .table__grid__row.row-selected,
 .attendance__page .table__grid__row.row-selected:hover {
-    --attendance-row-background: color-mix(in srgb, var(--attendance-main-color) 10%, var(--surface-primary));
+    --attendance-row-background: color-mix(
+        in srgb,
+        var(--attendance-main-color) 10%,
+        var(--surface-primary)
+    );
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell {
@@ -2515,21 +2681,35 @@ onMounted(() => {
     box-shadow: 0 -1px 0 0 var(--border-color-card) inset !important;
 }
 
-.attendance__page .table__grid .table__grid__row:nth-last-child(1):not(.attendance-table-header) .table__grid__cell {
+.attendance__page
+    .table__grid
+    .table__grid__row:nth-last-child(1):not(.attendance-table-header)
+    .table__grid__cell {
     box-shadow: -1px 0 0 0 var(--border-color-card) inset !important;
 }
 
-.attendance__page .table__grid .table__grid__row:nth-last-child(1):not(.attendance-table-header) .table__grid__cell:nth-last-child(1) {
+.attendance__page
+    .table__grid
+    .table__grid__row:nth-last-child(1):not(.attendance-table-header)
+    .table__grid__cell:nth-last-child(1) {
     box-shadow: none !important;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell.highlight,
 .attendance__page .attendance-table-header .table__grid__cell.highlight {
-    background-color: color-mix(in srgb, var(--attendance-main-color) 14%, var(--surface-primary)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--attendance-main-color) 14%,
+        var(--surface-primary)
+    ) !important;
 }
 
 .attendance__page .table__grid .table__grid__row:hover .table__grid__cell.highlight {
-    background-color: color-mix(in srgb, var(--attendance-main-color) 20%, var(--surface-primary)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--attendance-main-color) 20%,
+        var(--surface-primary)
+    ) !important;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2),
@@ -2541,13 +2721,20 @@ onMounted(() => {
 }
 
 .attendance__page .table__grid .table__grid__row.attendance-table-header .table__grid__cell,
-.attendance__page .table__grid .table__grid__row.attendance-table-header .table__grid__cell:nth-child(2) {
+.attendance__page
+    .table__grid
+    .table__grid__row.attendance-table-header
+    .table__grid__cell:nth-child(2) {
     color: var(--text-secondary) !important;
     font-weight: 700;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell.non__active {
-    background-color: color-mix(in srgb, var(--status-danger-text) 10%, var(--surface-primary)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--status-danger-text) 10%,
+        var(--surface-primary)
+    ) !important;
 }
 
 .attendance__page .attendance-table-header {
@@ -2556,7 +2743,6 @@ onMounted(() => {
 
 .attendance__page .input,
 .attendance__page .attendance-trainer-select .select-label,
-.attendance__page .attendance-bulk-check,
 .attendance__page .dropdown-student-name,
 .attendance__page .dropdown__menu__iteam {
     color: var(--text-primary);
@@ -2629,7 +2815,9 @@ onMounted(() => {
 
 .attendance-value-cell .input:focus,
 .attendance-typing-cell .input:focus {
-    box-shadow: inset 0 0 0 1px var(--attendance-main-color), 0 0 0 3px var(--surface-selected) !important;
+    box-shadow:
+        inset 0 0 0 1px var(--attendance-main-color),
+        0 0 0 3px var(--surface-selected) !important;
     outline: none !important;
 }
 
@@ -2660,29 +2848,6 @@ onMounted(() => {
     text-overflow: ellipsis;
 }
 
-.attendance-bulk-toolbar {
-    flex-shrink: 0;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--border-radius-24);
-    background-color: var(--surface-control);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.attendance-bulk-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
-
-.attendance-bulk-check {
-    color: var(--blue__white);
-    font-size: 14px;
-    line-height: 1;
-}
-
-.attendance-selection-cell {
-    padding: 0 !important;
-}
-
 .attendance-selection-check {
     color: var(--blue__white);
     font-size: 14px;
@@ -2698,22 +2863,45 @@ onMounted(() => {
     margin: 0 auto;
 }
 
-.attendance-bulk-check .checkbox-container,
 .attendance-selection-check .checkbox-container {
     width: 20px;
     height: 20px;
 }
 
-.attendance-bulk-check .checkbox-container svg,
 .attendance-selection-check .checkbox-container svg {
     width: 20px;
     height: 20px;
 }
 
 .attendance-selection-check--mobile {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile__group__dropdown .dropdown__button > .f:last-child {
+    align-items: center;
+    gap: var(--gap-6);
+}
+
+.mobile__group__dropdown .dropdown__button > .f:last-child .chevron-icon,
+.mobile__group__dropdown .dropdown__button > .f:last-child > svg:last-child {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+}
+
+.attendance__modile .mobile-field-label {
+    color: var(--interactive-color) !important;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.attendance__modile .record {
+    color: var(--interactive-color);
 }
 
 .attendance__page .table__grid__row .table__grid__cell:nth-child(2) {
@@ -2791,23 +2979,12 @@ hr {
 }
 
 @media all and (max-width: 1440px) {
-    .scroll {
+    .scrollbar {
         border-radius: var(--border-radius-30);
     }
 }
 
-@media all and (max-width: 540px) {
-
-    .attendance-bulk-toolbar,
-    .attendance-bulk-actions {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .attendance-bulk-actions .btn {
-        width: 100%;
-    }
-
+@media all and (max-width: 768px) {
     .attendance-top-selection__row {
         flex-direction: column;
         gap: var(--gap-6);
@@ -2817,13 +2994,15 @@ hr {
         width: 100%;
     }
 
-    .attendance-top-dropdown__item {
-        align-items: flex-start;
-        flex-direction: column;
+    .attendance-top-dropdown__item,
+    .attendance-floating-group-option {
+        align-items: center;
+        flex-direction: row;
     }
 
-    .attendance-top-dropdown__meta {
-        white-space: normal;
+    .attendance-top-dropdown__meta,
+    .attendance-floating-group-option span:last-child {
+        white-space: nowrap;
     }
 
     .attendance-floating-popover {
@@ -2832,13 +3011,10 @@ hr {
         max-height: 75dvh;
     }
 
-    .attendance-floating-group-option {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .attendance-floating-group-option span:last-child {
-        white-space: normal;
+    .attendance-floating-popover--calendar .attendance-floating-calendar-body {
+        max-height: min(430px, 58dvh);
+        overflow-y: auto;
+        padding-right: var(--padding-6);
     }
 }
 

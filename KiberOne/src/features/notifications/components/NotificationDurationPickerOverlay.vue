@@ -52,20 +52,37 @@ const handleSelect = (value) => {
 </script>
 
 <template>
-    <SettingsChoiceOverlay title="Время показа" section-title="Продолжительность" :model-value="currentDuration"
-        :options="durationOptions" @select="handleSelect" @close="emit('close')">
+    <SettingsChoiceOverlay
+        title="Время показа"
+        section-title="Продолжительность"
+        :model-value="currentDuration"
+        :options="durationOptions"
+        @select="handleSelect"
+        @close="emit('close')"
+    >
         <Transition name="dropdown-fade">
             <div v-if="isCustomOpen" class="custom-duration-input" style="margin-top: 16px">
                 <label class="input__label">
                     Укажите время в секундах
-                    <input id="notification-duration-custom" name="notification_duration_custom" type="number"
-                        v-model="customInput" placeholder="0" min="0" max="60" class="input" autocomplete="off"
-                        aria-label="Своя длительность уведомлений" />
+                    <input
+                        id="notification-duration-custom"
+                        name="notification_duration_custom"
+                        type="number"
+                        v-model="customInput"
+                        placeholder="0"
+                        min="0"
+                        max="60"
+                        class="input"
+                        autocomplete="off"
+                        aria-label="Своя длительность уведомлений"
+                    />
                 </label>
                 <AppButton variant="primary" class="custom-duration-apply-btn" @click="applyCustom">
                     Применить
                 </AppButton>
-                <span class="settings-description custom-duration-hint">0 = не закрывать автоматически</span>
+                <span class="settings-description custom-duration-hint"
+                    >0 = не закрывать автоматически</span
+                >
             </div>
         </Transition>
     </SettingsChoiceOverlay>

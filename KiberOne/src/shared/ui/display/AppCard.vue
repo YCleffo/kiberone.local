@@ -101,7 +101,6 @@ const cardClasses = computed(() => [
 
 <template>
     <component :is="as" :class="cardClasses">
-
         <header v-if="hasHeader" class="app-card__header" :class="headerClass">
             <slot name="header">
                 <div class="app-card__header-main">
@@ -116,8 +115,7 @@ const cardClasses = computed(() => [
             </slot>
         </header>
 
-
-        <div class="f fdc f1 w-100 h-100 scroll" :class="bodyClass">
+        <div class="f fdc f1 w-100 h-100 scrollbar" :class="bodyClass">
             <template v-if="loading">
                 <slot name="loading">
                     <div class="app-card__loading-wrap">
@@ -128,8 +126,12 @@ const cardClasses = computed(() => [
 
             <template v-else-if="empty">
                 <slot name="empty">
-                    <AppEmptyState :icon="emptyIcon" :title="emptyTitle" :description="emptyDescription"
-                        class="app-card__empty-state">
+                    <AppEmptyState
+                        :icon="emptyIcon"
+                        :title="emptyTitle"
+                        :description="emptyDescription"
+                        class="app-card__empty-state"
+                    >
                         <slot name="empty-actions" />
                     </AppEmptyState>
                 </slot>
@@ -139,7 +141,6 @@ const cardClasses = computed(() => [
                 <slot />
             </template>
         </div>
-
 
         <footer v-if="hasFooter" class="app-card__footer" :class="footerClass">
             <slot name="footer" />

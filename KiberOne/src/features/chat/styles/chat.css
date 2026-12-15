@@ -145,7 +145,8 @@
     flex: 0 0 8px;
     border-radius: var(--border-radius-50);
     background-color: var(--red);
-    animation: voice-recording-pulse var(--motion-duration-deliberate) var(--motion-ease-standard) infinite;
+    animation: voice-recording-pulse var(--motion-duration-deliberate) var(--motion-ease-standard)
+        infinite;
 }
 
 @keyframes voice-recording-pulse {
@@ -180,7 +181,6 @@
 .message__input::placeholder {
     color: var(--text-secondary);
 }
-
 
 .emoji-picker {
     position: fixed;
@@ -952,7 +952,7 @@
     position: absolute;
     inset: 0;
     z-index: 100;
-    background: var(--chat-call-overlay-bg);
+    background: var(--chat-drop-overlay-bg);
 
     @supports (backdrop-filter: blur(1px)) {
         backdrop-filter: blur(6px);
@@ -1553,7 +1553,6 @@
     margin-bottom: 8px;
     max-height: min(62dvh, 560px);
 }
-
 
 .chat-global-player audio {
     display: none;

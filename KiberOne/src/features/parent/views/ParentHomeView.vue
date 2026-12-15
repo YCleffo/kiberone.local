@@ -54,7 +54,11 @@ onMounted(async () => {
 
                 <ActiveSessionsPanel class="parent-sessions-panel" />
 
-                <AppLoading v-if="isLoading" class="parent-loading" spinner-class="parent-spinner" />
+                <AppLoading
+                    v-if="isLoading"
+                    class="parent-loading"
+                    spinner-class="parent-spinner"
+                />
 
                 <AppEmptyState
                     v-else-if="loadError || children.length === 0"
@@ -89,7 +93,9 @@ onMounted(async () => {
                             <div class="parent-avatar-box f faic fjcc">
                                 <AppAvatar
                                     :src="child.avatar"
-                                    :name="`${child.first_name || ''} ${child.last_name || ''}`.trim()"
+                                    :name="
+                                        `${child.first_name || ''} ${child.last_name || ''}`.trim()
+                                    "
                                     alt="Аватар ребёнка"
                                     class="parent-child-avatar"
                                 />
@@ -207,7 +213,9 @@ onMounted(async () => {
     width: 40px;
     height: 40px;
     border-radius: var(--border-radius-50, 50%);
-    box-shadow: inset 0 4px 0 var(--parent-on-accent), 0 0 0 4px var(--parent-surface-soft) inset;
+    box-shadow:
+        inset 0 4px 0 var(--parent-on-accent),
+        0 0 0 4px var(--parent-surface-soft) inset;
     animation: parent-spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
 }
 
@@ -296,7 +304,8 @@ onMounted(async () => {
 }
 
 @keyframes parent-pulse {
-    0%, 100% {
+    0%,
+    100% {
         opacity: 1;
         transform: scale(1);
     }

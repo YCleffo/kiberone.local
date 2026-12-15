@@ -40,13 +40,9 @@ const modalStore = useModalStore()
 const copiedField = ref('')
 let copiedTimer = null
 
-const isPlaceholder = computed(
-    () => props.placeholderEmail || isPlaceholderEmail(props.login)
-)
+const isPlaceholder = computed(() => props.placeholderEmail || isPlaceholderEmail(props.login))
 const loginLabel = computed(() => props.login || 'Не указан')
-const credentialsText = computed(
-    () => `Логин: ${loginLabel.value}\nПароль: ${props.tempPassword}`
-)
+const credentialsText = computed(() => `Логин: ${loginLabel.value}\nПароль: ${props.tempPassword}`)
 const showDeliveryWarning = computed(() => isPlaceholder.value || !props.emailed)
 
 const copyText = async (text, field) => {
@@ -88,7 +84,11 @@ onBeforeUnmount(() => {
 <template>
     <div class="f fdc g24 form__container temp-password-modal text-left">
         <p class="desc-text">
-            {{ studentName ? `Временный пароль для ученика ${studentName}:` : 'Временный пароль выдан:' }}
+            {{
+                studentName
+                    ? `Временный пароль для ученика ${studentName}:`
+                    : 'Временный пароль выдан:'
+            }}
         </p>
 
         <div class="temp-password-modal__credentials f fdc g12">
@@ -124,11 +124,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div
-            v-if="showDeliveryWarning"
-            class="temp-password-modal__warning f fdc g6"
-            role="alert"
-        >
+        <div v-if="showDeliveryWarning" class="temp-password-modal__warning f fdc g6" role="alert">
             <strong v-if="isPlaceholder">Email-заглушка</strong>
             <span>Письмо не отправлено — передайте пароль лично.</span>
         </div>
@@ -141,10 +137,7 @@ onBeforeUnmount(() => {
 
         <div class="temp-password-modal__qr f fdc faic g12">
             <div class="temp-password-modal__qr-frame f faic fjcc">
-                <AppQrCode
-                    :value="credentialsText"
-                    label="QR-код с логином и временным паролем"
-                />
+                <AppQrCode :value="credentialsText" label="QR-код с логином и временным паролем" />
             </div>
             <span class="temp-password-modal__qr-caption">
                 Отсканируйте QR-код, чтобы передать данные для входа

@@ -1,6 +1,9 @@
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue'
-import { setupVirtualKeyboard, useVirtualKeyboard } from '@/shared/lib/plugins/viewportKeyboardPlugin.js'
+import {
+    setupVirtualKeyboard,
+    useVirtualKeyboard
+} from '@/shared/lib/plugins/viewportKeyboardPlugin.js'
 
 const { isKeyboardOpen, keyboardHeight, viewportHeight } = useVirtualKeyboard()
 

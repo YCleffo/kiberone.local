@@ -1,4 +1,6 @@
 <script setup>
+import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
+
 defineProps({
     dates: {
         type: Array,
@@ -23,10 +25,24 @@ defineProps({
     dayStyle: {
         type: Function,
         default: () => ({})
+    },
+    dayTooltip: {
+        type: Boolean,
+        default: false
     }
 })
 
 defineEmits(['select', 'mouseenter', 'mouseleave', 'mousemove'])
+
+const dayTooltipText = (dateObj) => {
+    const date = dateObj?.date
+    if (!(date instanceof Date)) return ''
+    return `Перейти к ${date.toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    })}`
+}
 </script>
 
 <template>
@@ -34,24 +50,56 @@ defineEmits(['select', 'mouseenter', 'mouseleave', 'mousemove'])
         <div v-for="day in localizedDaysOfWeek" :key="day" class="day weekday">
             {{ day }}
         </div>
-        <div v-for="(dateObj, index) in dates" :key="index" @click="$emit('select', dateObj, index)"
-            @mouseenter="$emit('mouseenter', dateObj, $event)" @mouseleave="$emit('mouseleave', dateObj, $event)"
-            @mousemove="$emit('mousemove', dateObj, $event)" :class="[
-                {
-                    selected: isSelected(dateObj),
-                    today: isToday(dateObj),
-                    prev: dateObj.isPrevMonth,
-                    next: dateObj.isNextMonth
-                },
-                dayClass(dateObj, index)
-            ]" :style="dayStyle(dateObj, index)" class="day pointer relative">
-            <div class="day__cell">
-                <span class="day__number">
-                    <slot :date-obj="dateObj" :index="index">
-                        {{ dateObj.date.getDate() }}
-                    </slot>
+        <AppTooltip
+            v-for="(dateObj, index) in dates"
+            :key="index"
+            :text="dayTooltip ? dayTooltipText(dateObj) : ''"
+            size="sm"
+        >
+            <button
+                type="button"
+                @click="$emit('select', dateObj, index)"
+                @mouseenter="$emit('mouseenter', dateObj, $event)"
+                @mouseleave="$emit('mouseleave', dateObj, $event)"
+                @mousemove="$emit('mousemove', dateObj, $event)"
+                :class="[
+                    {
+                        selected: isSelected(dateObj),
+                        today: isToday(dateObj),
+                        prev: dateObj.isPrevMonth,
+                        next: dateObj.isNextMonth
+                    },
+                    dayClass(dateObj, index)
+                ]"
+                :style="dayStyle(dateObj, index)"
+                class="day pointer relative"
+            >
+                <span class="day__cell">
+                    <span class="day__number">
+                        <slot :date-obj="dateObj" :index="index">
+                            {{ dateObj.date.getDate() }}
+                        </slot>
+                    </span>
                 </span>
-            </div>
-        </div>
+            </button>
+        </AppTooltip>
     </div>
 </template>
+<style scoped>
+.days > .tooltip-container {
+    display: block;
+    width: 100%;
+}
+
+button.day {
+    appearance: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: var(--transparent);
+    color: var(--white);
+    font: inherit;
+    cursor: pointer;
+}
+</style>

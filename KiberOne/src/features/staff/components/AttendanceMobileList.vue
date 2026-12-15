@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useAttendanceRecords } from '@/features/staff/composables/useAttendanceRecords.js'
 import AttendanceStudentLine from './AttendanceStudentLine.vue'
+import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 
 const props = defineProps({
     filteredStudents: {
@@ -44,37 +45,13 @@ const isStudentSelected = (student) => {
 const toggleDropdownStudent = (studentId, event) => {
     openStudentId.value = openStudentId.value === studentId ? null : studentId
 
-    if (event?.currentTarget) {
-        const dropdownElement = event.currentTarget.closest('.mobile__group__dropdown')
+    const target = event?.target || event?.currentTarget
+    if (target) {
+        const dropdownElement = target.closest('.mobile__group__dropdown')
         if (dropdownElement) {
-            scrollToTop(dropdownElement)
+            scrollDropdownIntoView(dropdownElement, mobileCont.value, DROPDOWN_HEIGHT)
         }
     }
-}
-
-const scrollToTop = (dropdownElement) => {
-    const container = mobileCont.value
-    if (!dropdownElement || !container) return
-
-    setTimeout(() => {
-        const dropdownRect = dropdownElement.getBoundingClientRect()
-        const containerRect = container.getBoundingClientRect()
-
-        const newScrollTop = container.scrollTop + (dropdownRect.top - containerRect.top) - 6
-
-        container.scrollTo({
-            top: newScrollTop,
-            behavior: 'smooth'
-        })
-
-        const dropdownBottomPosition = newScrollTop + DROPDOWN_HEIGHT
-        if (dropdownBottomPosition > container.scrollHeight) {
-            container.scrollTo({
-                top: container.scrollHeight - containerRect.height,
-                behavior: 'smooth'
-            })
-        }
-    }, 50)
 }
 
 const handleAttendanceChange = (index, isPresent) => {
@@ -98,17 +75,29 @@ defineExpose({
 </script>
 
 <template>
-    <div class="attendance__modile f fdc g6 w-100 scroll" ref="mobileCont">
-        <AttendanceStudentLine v-for="(student, index) in filteredStudents" :key="student.id" mode="mobile"
-            :student="student" :index="index" :attendance-value="attendanceValues[index]"
-            :is-selected="isStudentSelected(student)" :options="options" :is-record-broken="isRecordBroken"
-            :safe-get-record="safeGetRecord" :has-any-record-broken="hasAnyRecordBroken(index)"
-            :is-open="openStudentId === student.id" @toggle-dropdown="toggleDropdownStudent"
+    <div class="attendance__modile f fdc g6 w-100 scrollbar" ref="mobileCont">
+        <AttendanceStudentLine
+            v-for="(student, index) in filteredStudents"
+            :key="student.id"
+            mode="mobile"
+            :student="student"
+            :index="index"
+            :attendance-value="attendanceValues[index]"
+            :is-selected="isStudentSelected(student)"
+            :options="options"
+            :is-record-broken="isRecordBroken"
+            :safe-get-record="safeGetRecord"
+            :has-any-record-broken="hasAnyRecordBroken(index)"
+            :is-open="openStudentId === student.id"
+            @toggle-dropdown="toggleDropdownStudent"
             @toggle-student-selection="(val) => emit('toggle-student-selection', val)"
             @open-view-student="(val) => emit('open-view-student', val)"
-            @open-edit-student="(val) => emit('open-edit-student', val)" @attendance-change="
+            @open-edit-student="(val) => emit('open-edit-student', val)"
+            @attendance-change="
                 (payload) => handleAttendanceChange(payload.index, payload.isPresent)
-            " @update-item="(payload) => updateItemValue(payload.index, payload.field, payload.value)"
-            @handle-time-blur="handleTimeBlur" />
+            "
+            @update-item="(payload) => updateItemValue(payload.index, payload.field, payload.value)"
+            @handle-time-blur="handleTimeBlur"
+        />
     </div>
 </template>

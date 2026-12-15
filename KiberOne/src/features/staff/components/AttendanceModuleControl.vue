@@ -164,7 +164,10 @@ onMounted(() => {
         <div class="module-section">
             <span class="section-label">Модуль группы:</span>
 
-            <div v-if="groupModules.length > 0 && !showAssignModule" class="module-dropdown-wrapper">
+            <div
+                v-if="groupModules.length > 0 && !showAssignModule"
+                class="module-dropdown-wrapper"
+            >
                 <AppDropdown v-model="dropdownStates['moduleDropdown']" class="w-100">
                     <template #header="{ isOpen }">
                         <AppButton class="module-dropdown-btn w-100">
@@ -183,27 +186,37 @@ onMounted(() => {
                             />
                         </AppButton>
                     </template>
-                    <div class="dropdown__menu__scroll f fdc g6 scroll">
+                    <div class="dropdown__menu__scroll f fdc g6 scrollbar">
                         <div
                             v-for="mod in groupModules"
                             :key="mod.id"
                             class="module-dropdown-item pointer w-100"
-                            :class="{ active: selectedGroupModule && selectedGroupModule.id === mod.id }"
+                            :class="{
+                                active: selectedGroupModule && selectedGroupModule.id === mod.id
+                            }"
                             @click="selectGroupModule(mod)"
                         >
                             <span class="module-option-text f fdc g4">
                                 <span>{{ mod.module_name || mod.name }}</span>
-                                <span class="f-s-12 text-muted">{{ moduleProgressLabel(mod) }}</span>
+                                <span class="f-s-12 text-muted">{{
+                                    moduleProgressLabel(mod)
+                                }}</span>
                             </span>
                             <span class="lesson-count-badge">
-                                {{ mod.status === 'active' ? 'Активен' : mod.status === 'completed' ? 'Завершён' : 'Запланирован' }}
+                                {{
+                                    mod.status === 'active'
+                                        ? 'Активен'
+                                        : mod.status === 'completed'
+                                          ? 'Завершён'
+                                          : 'Запланирован'
+                                }}
                             </span>
                         </div>
                         <div
                             class="module-dropdown-item create-new pointer w-100 font-weight-700"
                             @click="
-                                showAssignModule = true;
-                                dropdownStates['moduleDropdown'] = false;
+                                showAssignModule = true
+                                dropdownStates['moduleDropdown'] = false
                             "
                         >
                             + Назначить модуль из каталога
@@ -212,7 +225,10 @@ onMounted(() => {
                 </AppDropdown>
             </div>
 
-            <div v-if="groupModules.length === 0 || showAssignModule" class="new-module-form form f fdc g12">
+            <div
+                v-if="groupModules.length === 0 || showAssignModule"
+                class="new-module-form form f fdc g12"
+            >
                 <span class="f-s-14 font-weight-700">Назначить модуль из каталога</span>
                 <AppSelect
                     id="catalog-module-select"
@@ -249,10 +265,22 @@ onMounted(() => {
             <span class="section-label">Статус:</span>
             <div class="lesson-counter f faic g8">
                 <AppBadge
-                    :variant="isCompleted(selectedGroupModule) ? 'success' : selectedGroupModule.status === 'active' ? 'primary' : 'warning'"
+                    :variant="
+                        isCompleted(selectedGroupModule)
+                            ? 'success'
+                            : selectedGroupModule.status === 'active'
+                              ? 'primary'
+                              : 'warning'
+                    "
                     class="px-12 py-6 f-s-14 font-weight-700"
                 >
-                    {{ selectedGroupModule.status === 'active' ? 'Активен' : selectedGroupModule.status === 'completed' ? 'Завершён' : 'Запланирован' }}
+                    {{
+                        selectedGroupModule.status === 'active'
+                            ? 'Активен'
+                            : selectedGroupModule.status === 'completed'
+                              ? 'Завершён'
+                              : 'Запланирован'
+                    }}
                 </AppBadge>
                 <AppButton
                     v-if="selectedGroupModule.status === 'planned'"
@@ -265,13 +293,25 @@ onMounted(() => {
             </div>
         </div>
 
-        <div v-if="selectedGroupModule && selectedProgress && !showAssignModule" class="module-progress f fdc g6">
+        <div
+            v-if="selectedGroupModule && selectedProgress && !showAssignModule"
+            class="module-progress f fdc g6"
+        >
             <div class="module-progress-head f faic fjcsb g12 f-s-12">
-                <span>Пройдено: {{ selectedProgress.completed }} из {{ selectedProgress.total }} занятий ({{ selectedProgress.percent }}%)</span>
-                <span class="text-muted">Создано: {{ selectedProgress.created }} · ДЗ: {{ selectedProgress.homework }}</span>
+                <span
+                    >Пройдено: {{ selectedProgress.completed }} из
+                    {{ selectedProgress.total }} занятий ({{ selectedProgress.percent }}%)</span
+                >
+                <span class="text-muted"
+                    >Создано: {{ selectedProgress.created }} · ДЗ:
+                    {{ selectedProgress.homework }}</span
+                >
             </div>
             <div class="module-progress-track">
-                <div class="module-progress-fill" :style="{ width: `${selectedProgress.percent}%` }"></div>
+                <div
+                    class="module-progress-fill"
+                    :style="{ width: `${selectedProgress.percent}%` }"
+                ></div>
             </div>
         </div>
     </div>

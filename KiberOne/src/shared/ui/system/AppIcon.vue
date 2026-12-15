@@ -1,6 +1,15 @@
 <template>
-    <svg :class="['icon', `icon-${name}`]" :width="size" :height="size" :viewBox="viewBox" fill="none"
-        xmlns="http://www.w3.org/2000/svg" aria-hidden="true" overflow="visible" :style="{ color: color }">
+    <svg
+        :class="['icon', `icon-${name}`]"
+        :width="size"
+        :height="size"
+        :viewBox="viewBox"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        overflow="visible"
+        :style="{ color: color }"
+    >
         <template v-if="name === 'edit'">
             <use href="#icon-edit-base" class="edit-base" />
             <use href="#icon-edit-pen" class="edit-pen" />
@@ -70,5 +79,4 @@ defineProps({
 .icon.rotated-right {
     transform: rotate(-90deg);
 }
-
 </style>

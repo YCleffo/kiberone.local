@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
@@ -8,7 +8,6 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
-import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
@@ -36,17 +35,13 @@ const router = useRouter()
 const route = useRoute()
 
 const activeAdminTab = ref(route?.query?.tab === 'activity' ? 'activity' : 'staff')
-const adminTabs = [
-    { value: 'staff', label: 'Сотрудники' },
-    { value: 'activity', label: 'Журнал активности' }
-]
 
 const staffColumns = [
-    { key: 'staff', label: 'Сотрудник', width: 'minmax(220px, 1.6fr)' },
-    { key: 'email', label: 'Эл. почта / логин', width: 'minmax(220px, 1.3fr)' },
-    { key: 'role', label: 'Роль', width: 'minmax(140px, 0.75fr)' },
-    { key: 'groups', label: 'Группы', width: 'minmax(190px, 1.15fr)' },
-    { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.85fr)' },
+    { key: 'staff', label: 'Сотрудник', width: 'minmax(220px, 1.6fr)', sortable: true },
+    { key: 'email', label: 'Эл. почта / логин', width: 'minmax(220px, 1.3fr)', sortable: true },
+    { key: 'role', label: 'Роль', width: 'minmax(140px, 0.75fr)', sortable: true },
+    { key: 'groups', label: 'Группы', width: 'minmax(190px, 1.15fr)', sortable: true },
+    { key: 'last_visit', label: 'Последний визит', width: 'minmax(170px, 0.85fr)', sortable: true },
     { key: 'actions', label: 'Действия', width: 'minmax(116px, 0.6fr)', align: 'center' }
 ]
 
@@ -56,6 +51,8 @@ const studentList = ref([])
 const isLoading = ref(false)
 const searchQuery = ref('')
 const activeRoleFilter = ref('all')
+const staffSortKey = ref('')
+const staffSortDirection = ref('asc')
 const failedAvatarIds = ref(new Set())
 let presenceRefreshInterval = null
 const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
@@ -70,9 +67,18 @@ const roleFilterOptions = [
 const onAdminTabChange = (val) => {
     activeAdminTab.value = val
     if (router && route) {
-        router.replace({ query: { ...route.query, tab: val === 'staff' ? undefined : val } })
+        const nextTab = val === 'staff' ? undefined : val
+        if ((route.query.tab || undefined) === nextTab) return
+        router.push({ query: { ...route.query, tab: nextTab } })
     }
 }
+
+watch(
+    () => route?.query?.tab,
+    (tab) => {
+        activeAdminTab.value = tab === 'activity' ? 'activity' : 'staff'
+    }
+)
 
 const getUserFullName = (user) => {
     const fullName = `${user?.first_name || ''} ${user?.last_name || ''}`.trim()
@@ -80,9 +86,15 @@ const getUserFullName = (user) => {
 }
 
 const getInitials = (user) => {
-    const first = String(user?.first_name || '').trim().charAt(0)
-    const last = String(user?.last_name || '').trim().charAt(0)
-    const email = String(user?.email || '').trim().charAt(0)
+    const first = String(user?.first_name || '')
+        .trim()
+        .charAt(0)
+    const last = String(user?.last_name || '')
+        .trim()
+        .charAt(0)
+    const email = String(user?.email || '')
+        .trim()
+        .charAt(0)
     return `${first}${last}`.trim().toUpperCase() || email.toUpperCase() || '?'
 }
 
@@ -150,7 +162,10 @@ const loadStaff = async () => {
                 const directGroups = normalizeUserGroups(user.groups || user.admin_groups || [])
                 return {
                     ...user,
-                    groups: directGroups.length > 0 ? directGroups : linksByAdminId[Number(user.id)] || []
+                    groups:
+                        directGroups.length > 0
+                            ? directGroups
+                            : linksByAdminId[Number(user.id)] || []
                 }
             })
         }
@@ -207,7 +222,8 @@ const isStudentOnline = (student) => {
 
 const isStaffOnline = (user) => {
     if (!user?.id) return false
-    const presence = chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
+    const presence =
+        chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
     if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
         if (!presence.is_online) return false
         return !presence.last_visit || isFreshPresence(presence.last_visit)
@@ -217,7 +233,8 @@ const isStaffOnline = (user) => {
 }
 
 const getStaffLastVisit = (user) => {
-    const presence = chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
+    const presence =
+        chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
     return presence?.last_visit || user?.last_visit || null
 }
 
@@ -257,7 +274,10 @@ const filteredStaff = computed(() => {
         const fullName = getUserFullName(user).toLowerCase()
         const email = (user.email || '').toLowerCase()
         const role = getRoleLabel(user.role).toLowerCase()
-        const groups = getUserGroups(user).map((group) => group.name).join(' ').toLowerCase()
+        const groups = getUserGroups(user)
+            .map((group) => group.name)
+            .join(' ')
+            .toLowerCase()
         return (
             fullName.includes(query) ||
             email.includes(query) ||
@@ -266,6 +286,55 @@ const filteredStaff = computed(() => {
         )
     })
 })
+
+const getStaffSortValue = (user, key) => {
+    switch (key) {
+        case 'staff':
+            return getUserFullName(user)
+        case 'email':
+            return user.email || ''
+        case 'role':
+            return user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role)
+        case 'groups':
+            return getUserGroups(user)
+                .map((group) => group.name)
+                .join(', ')
+        case 'last_visit': {
+            if (isStaffOnline(user)) return Number.MAX_SAFE_INTEGER
+            const raw = getStaffLastVisit(user)
+            if (!raw) return 0
+            const time = new Date(String(raw).replace(' ', 'T')).getTime()
+            return Number.isNaN(time) ? 0 : time
+        }
+        default:
+            return ''
+    }
+}
+
+const sortedFilteredStaff = computed(() => {
+    const users = [...filteredStaff.value]
+    if (!staffSortKey.value) return users
+    const direction = staffSortDirection.value === 'desc' ? -1 : 1
+    const collator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
+    return users.sort((a, b) => {
+        const left = getStaffSortValue(a, staffSortKey.value)
+        const right = getStaffSortValue(b, staffSortKey.value)
+        if (typeof left === 'number' && typeof right === 'number') {
+            return (left - right) * direction
+        }
+        return collator.compare(String(left ?? ''), String(right ?? '')) * direction
+    })
+})
+
+const onStaffHeaderClick = (column) => {
+    if (!column?.sortable) return
+    if (staffSortKey.value === column.key) {
+        staffSortDirection.value = staffSortDirection.value === 'asc' ? 'desc' : 'asc'
+        return
+    }
+    staffSortKey.value = column.key
+    staffSortDirection.value = 'asc'
+}
 
 const currentUserIsSuperAdmin = computed(() => {
     if (userStore.user?.isSuperAdmin) return true
@@ -292,7 +361,9 @@ const openEditModal = (user) => {
 
 const confirmResetPassword = async (user) => {
     if (!canManageStaff(user)) {
-        errorModalStore.openErrorModal('СуперАдмину может выдать временный пароль только суперадмин.')
+        errorModalStore.openErrorModal(
+            'СуперАдмину может выдать временный пароль только суперадмин.'
+        )
         return
     }
     await confirmAction({
@@ -311,8 +382,13 @@ const executePasswordReset = async (user) => {
         })
         if (response.data && response.data.success) {
             const tempPassword = response.data.tempPassword
-            successModalStore.opensuccessModal('Пароль сброшен', 'Новый временный пароль сгенерирован.')
-            modalStore.openModal('Новый пароль', ShowPasswordModal, { generatedPassword: tempPassword })
+            successModalStore.opensuccessModal(
+                'Пароль сброшен',
+                'Новый временный пароль сгенерирован.'
+            )
+            modalStore.openModal('Новый пароль', ShowPasswordModal, {
+                generatedPassword: tempPassword
+            })
         } else {
             errorModalStore.openErrorModal('Не удалось сбросить пароль.')
         }
@@ -330,7 +406,9 @@ const resetFilters = () => {
 onMounted(async () => {
     await groupsStore.loadGroups()
     await Promise.all([loadStaff(), loadStudentsPresence()])
-    presenceRefreshInterval = setInterval(() => { loadStudentsPresence() }, 30000)
+    presenceRefreshInterval = setInterval(() => {
+        loadStudentsPresence()
+    }, 30000)
 })
 
 onBeforeUnmount(() => {
@@ -342,33 +420,85 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="admin-page f fdc g12" :class="[
-        { width__auto: modalStore.isMenuOpenRight },
-        { width__auto: modalStore.isMenuOpenLeft },
-        { height__on__time: modalStore.resolvedHeadersControls },
-        { full__screen: modalStore.isFullScreen }
-    ]">
+    <div
+        class="admin-page f fdc g12"
+        :class="[
+            { width__auto: modalStore.isMenuOpenRight },
+            { width__auto: modalStore.isMenuOpenLeft },
+            { height__on__time: modalStore.resolvedHeadersControls },
+            { full__screen: modalStore.isFullScreen }
+        ]"
+    >
         <header class="admin-top f faic fjcsb g12 fw-w">
             <div class="admin-top__left f faic g12 fw-w min-w-0">
-                <AppTabs :model-value="activeAdminTab" :items="adminTabs" class="admin-tabs"
-                    @update:model-value="onAdminTabChange" />
-                <div v-if="activeAdminTab === 'staff'" class="admin-summary f faic g6 fw-w"
-                    aria-label="Сводка по администрации">
-                    <div v-for="stat in staffStats" :key="stat.label" class="admin-summary__item f faic g6">
+                <fieldset class="admin-radio-switch f faic g4">
+                    <legend class="admin-radio-switch__legend">Раздел администрирования</legend>
+                    <label
+                        class="admin-radio-option f faic g6 pointer"
+                        :class="{ 'is-active': activeAdminTab === 'staff' }"
+                    >
+                        <input
+                            class="admin-radio-input"
+                            type="radio"
+                            name="admin-section"
+                            value="staff"
+                            :checked="activeAdminTab === 'staff'"
+                            @change="onAdminTabChange('staff')"
+                        />
+                        <span class="admin-radio-mark" aria-hidden="true"></span>
+                        <AppIcon name="students" size="15" />
+                        <span class="admin-radio-option__label">Сотрудники</span>
+                    </label>
+                    <label
+                        class="admin-radio-option f faic g6 pointer"
+                        :class="{ 'is-active': activeAdminTab === 'activity' }"
+                    >
+                        <input
+                            class="admin-radio-input"
+                            type="radio"
+                            name="admin-section"
+                            value="activity"
+                            :checked="activeAdminTab === 'activity'"
+                            @change="onAdminTabChange('activity')"
+                        />
+                        <span class="admin-radio-mark" aria-hidden="true"></span>
+                        <AppIcon name="list" size="15" />
+                        <span class="admin-radio-option__label">Журнал активности</span>
+                    </label>
+                </fieldset>
+                <div
+                    v-if="activeAdminTab === 'staff'"
+                    class="admin-summary f faic g6 fw-w"
+                    aria-label="Сводка по администрации"
+                >
+                    <div
+                        v-for="stat in staffStats"
+                        :key="stat.label"
+                        class="admin-summary__item f faic g6"
+                    >
                         <span class="admin-summary__label">{{ stat.label }}</span>
                         <strong class="admin-summary__value">{{ stat.value }}</strong>
                     </div>
                 </div>
             </div>
 
-            <nav class="admin-quick-links f faic g6 fw-w" aria-label="Дополнительные разделы администрирования">
-                <AppButton to="/administration/reports" variant="secondary"
-                    class="h-44 px-24 f faic g6">
+            <nav
+                class="admin-quick-links f faic g6 fw-w"
+                aria-label="Дополнительные разделы администрирования"
+            >
+                <AppButton
+                    to="/administration/reports"
+                    variant="secondary"
+                    class="h-44 px-24 f faic g6"
+                >
                     <AppIcon name="module" size="18" />
                     <span>Отчёты</span>
                 </AppButton>
-                <AppButton to="/administration/bulk" variant="secondary"
-                    class="h-44 px-24 f faic g6">
+                <AppButton
+                    to="/administration/bulk"
+                    variant="secondary"
+                    class="h-44 px-24 f faic g6"
+                >
                     <AppIcon name="students" size="18" />
                     <span>Массовые операции</span>
                 </AppButton>
@@ -378,15 +508,22 @@ onBeforeUnmount(() => {
         <template v-if="activeAdminTab === 'staff'">
             <section class="admin-toolbar f faic g12 fw w-100">
                 <div class="admin-search min-w-0">
-                    <AppSearchBar id="administration-users-search" v-model="searchQuery"
+                    <AppSearchBar
+                        id="administration-users-search"
+                        v-model="searchQuery"
                         aria-label="Поиск сотрудников администрации"
-                        placeholder="Поиск по имени, почте, роли или группе..." />
+                        placeholder="Поиск по имени, почте, роли или группе..."
+                    />
                 </div>
                 <div class="admin-filters f faic g6 fw">
-                    <AppButton v-for="option in roleFilterOptions" :key="option.value"
-                        variant="secondary" class="admin-filter-btn"
+                    <AppButton
+                        v-for="option in roleFilterOptions"
+                        :key="option.value"
+                        variant="secondary"
+                        class="admin-filter-btn"
                         :class="{ 'is-active': activeRoleFilter === option.value }"
-                        @click="activeRoleFilter = option.value">
+                        @click="activeRoleFilter = option.value"
+                    >
                         <span>{{ option.label }}</span>
                         <strong>{{ getRoleCount(option.value) }}</strong>
                     </AppButton>
@@ -394,134 +531,304 @@ onBeforeUnmount(() => {
             </section>
 
             <div class="admin-table-wrap">
-                <AppDataTable class="admin-table scroll" :columns="staffColumns" :rows="filteredStaff"
-                    :columns-template="staffTableColumns" row-key="id" :loading="isLoading"
-                    loading-text="Загружаем сотрудников..."
+                <AppDataTable
+                    class="admin-table scrollbar"
+                    :columns="staffColumns"
+                    :rows="sortedFilteredStaff"
+                    :columns-template="staffTableColumns"
+                    row-key="id"
+                    :loading="isLoading"
+                    loading-text="Загрузка сотрудников..."
                     :empty="!isLoading && filteredStaff.length === 0"
                     empty-title="Сотрудники не найдены"
-                    empty-description="Попробуйте изменить параметры поиска или сбросить фильтры">
-                            <template #cell-staff="{ row }">
-                                <AppAvatar :src="hasAvatar('staff', row) ? getAvatarUrl(row.avatar) : ''"
-                                    :name="getUserFullName(row)" :initials="getInitials(row)"
-                                    @error="markAvatarFailed('staff', row)" />
-                                <div class="admin-staff-main f fdc">
-                                    <button type="button" class="admin-profile-link"
-                                        @click="openStaffProfile(row)">
-                                        {{ getUserFullName(row) }}
-                                    </button>
-                                    <span class="admin-staff-id">ID: {{ row.id }}</span>
-                                </div>
-                            </template>
-                            <template #cell-email="{ row }">
-                                <span class="admin-email text-truncate">{{ row.email || 'Эл. почта не указана' }}</span>
-                            </template>
-                            <template #cell-role="{ row }">
-                                <AppBadge :variant="row.isSuperAdmin ? 'primary' : roleMapToDb(row.role) === 'admin' ? 'danger' : roleMapToDb(row.role) === 'tutor' ? 'primary' : 'default'">
-                                    {{ row.isSuperAdmin ? 'Суперадмин' : getRoleLabel(row.role) }}
+                    empty-description="Попробуйте изменить параметры поиска или сбросить фильтры"
+                    @header-click="onStaffHeaderClick"
+                >
+                    <template #header="{ column }">
+                        <span>{{ column.label }}</span>
+                        <span
+                            v-if="column.sortable && staffSortKey === column.key"
+                            class="admin-sort-mark"
+                        >
+                            {{ staffSortDirection === 'asc' ? '▲' : '▼' }}
+                        </span>
+                    </template>
+                    <template #cell-staff="{ row }">
+                        <AppAvatar
+                            :src="hasAvatar('staff', row) ? getAvatarUrl(row.avatar) : ''"
+                            :name="getUserFullName(row)"
+                            :initials="getInitials(row)"
+                            @error="markAvatarFailed('staff', row)"
+                        />
+                        <div class="admin-staff-main f fdc">
+                            <button
+                                type="button"
+                                class="admin-profile-link"
+                                @click="openStaffProfile(row)"
+                            >
+                                {{ getUserFullName(row) }}
+                            </button>
+                            <span class="admin-staff-id">ID: {{ row.id }}</span>
+                        </div>
+                    </template>
+                    <template #cell-email="{ row }">
+                        <span class="admin-email text-truncate">{{
+                            row.email || 'Эл. почта не указана'
+                        }}</span>
+                    </template>
+                    <template #cell-role="{ row }">
+                        <AppBadge
+                            :variant="
+                                row.isSuperAdmin
+                                    ? 'primary'
+                                    : roleMapToDb(row.role) === 'admin'
+                                      ? 'danger'
+                                      : roleMapToDb(row.role) === 'tutor'
+                                        ? 'primary'
+                                        : 'default'
+                            "
+                        >
+                            {{ row.isSuperAdmin ? 'Суперадмин' : getRoleLabel(row.role) }}
+                        </AppBadge>
+                    </template>
+                    <template #cell-groups="{ row }">
+                        <div class="admin-groups f fw g6">
+                            <template v-if="getUserGroups(row).length > 0">
+                                <AppBadge v-for="group in getUserGroups(row)" :key="group.id">
+                                    {{ group.name }}
                                 </AppBadge>
                             </template>
-                            <template #cell-groups="{ row }">
-                                <div class="admin-groups f fw g6">
-                                    <template v-if="getUserGroups(row).length > 0">
-                                        <AppBadge v-for="group in getUserGroups(row)" :key="group.id">
-                                            {{ group.name }}
-                                        </AppBadge>
-                                    </template>
-                                    <span v-else class="admin-muted">Групп нет</span>
-                                </div>
-                            </template>
-                            <template #cell-last_visit="{ row }">
-                                <AppBadge v-if="isStaffOnline(row)" variant="success" dot>В сети</AppBadge>
-                                <span v-else class="admin-muted">{{ formatStaffLastVisit(row) }}</span>
-                            </template>
-                            <template #cell-actions="{ row }">
-                                <div class="admin-actions f faic fjcc g6">
-                                    <template v-if="canManageStaff(row)">
-                                        <AppButton variant="secondary" class="admin-icon-btn" title="Редактировать"
-                                            aria-label="Редактировать" @click.stop="openEditModal(row)">
-                                            <AppIcon name="edit" size="16" color="var(--interactive-color)" />
-                                        </AppButton>
-                                        <AppButton variant="secondary" class="admin-icon-btn" title="Сбросить пароль"
-                                            aria-label="Сбросить пароль" @click.stop="confirmResetPassword(row)">
-                                            <AppIcon name="settings" size="16" color="var(--interactive-color)" />
-                                        </AppButton>
-                                    </template>
-                                    <span v-else class="admin-muted">Защищён</span>
-                                </div>
-                            </template>
-                            <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
-                                <strong>Сотрудники не найдены</strong>
-                                <span>Попробуйте изменить параметры поиска</span>
-                                <AppButton variant="primary" class="h-44 px-24" @click="resetFilters">
-                                    Сбросить фильтры
+                            <span v-else class="admin-muted">Групп нет</span>
+                        </div>
+                    </template>
+                    <template #cell-last_visit="{ row }">
+                        <AppBadge v-if="isStaffOnline(row)" variant="success" dot>В сети</AppBadge>
+                        <span v-else class="admin-muted">{{ formatStaffLastVisit(row) }}</span>
+                    </template>
+                    <template #cell-actions="{ row }">
+                        <div class="admin-actions f faic fjcc g6">
+                            <template v-if="canManageStaff(row)">
+                                <AppButton
+                                    variant="secondary"
+                                    class="admin-icon-btn"
+                                    title="Редактировать"
+                                    aria-label="Редактировать"
+                                    @click.stop="openEditModal(row)"
+                                >
+                                    <AppIcon
+                                        name="edit"
+                                        size="16"
+                                        color="var(--interactive-color)"
+                                    />
+                                </AppButton>
+                                <AppButton
+                                    variant="secondary"
+                                    class="admin-icon-btn"
+                                    title="Сбросить пароль"
+                                    aria-label="Сбросить пароль"
+                                    @click.stop="confirmResetPassword(row)"
+                                >
+                                    <AppIcon
+                                        name="settings"
+                                        size="16"
+                                        color="var(--interactive-color)"
+                                    />
                                 </AppButton>
                             </template>
+                            <span v-else class="admin-muted">Защищён</span>
+                        </div>
+                    </template>
+                    <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
+                        <strong>Сотрудники не найдены</strong>
+                        <span>Попробуйте изменить параметры поиска</span>
+                        <AppButton variant="primary" class="h-44 px-24" @click="resetFilters">
+                            Сбросить фильтры
+                        </AppButton>
+                    </template>
                 </AppDataTable>
             </div>
 
-            <div class="admin-mobile-list scroll f fdc g12">
-                            <article v-for="user in filteredStaff" :key="'mob-' + user.id" class="admin-mobile-card f fdc g12">
-                                <div class="f faic fjcsb g12">
-                                    <div class="f faic g12 min-w-0">
-                                        <AppAvatar size="sm" :src="hasAvatar('staff', user) ? getAvatarUrl(user.avatar) : ''"
-                                            :name="getUserFullName(user)" :initials="getInitials(user)"
-                                            @error="markAvatarFailed('staff', user)" />
-                                        <div class="f fdc min-w-0">
-                                            <button type="button" class="admin-profile-link"
-                                                @click="openStaffProfile(user)">
-                                                {{ getUserFullName(user) }}
-                                            </button>
-                                            <span class="admin-muted text-truncate">{{ user.email || 'Эл. почта не указана' }}</span>
-                                        </div>
-                                    </div>
-                                    <AppBadge :variant="user.isSuperAdmin ? 'primary' : roleMapToDb(user.role) === 'admin' ? 'danger' : roleMapToDb(user.role) === 'tutor' ? 'primary' : 'default'">
-                                        {{ user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role) }}
-                                    </AppBadge>
-                                </div>
-                                <div class="f fdc g6">
-                                    <span class="admin-label">Группы</span>
-                                    <div class="f fw g6">
-                                        <template v-if="getUserGroups(user).length > 0">
-                                            <AppBadge v-for="group in getUserGroups(user)" :key="group.id">
-                                                {{ group.name }}
-                                            </AppBadge>
-                                        </template>
-                                        <span v-else class="admin-muted">Групп нет</span>
-                                    </div>
-                                </div>
-                                <div class="f faic fjcsb g6">
-                                    <span class="admin-label">Последний визит</span>
-                                    <AppBadge v-if="isStaffOnline(user)" variant="success" dot>В сети</AppBadge>
-                                    <span v-else class="admin-muted">{{ formatStaffLastVisit(user) }}</span>
-                                </div>
-                                <div class="f g12">
-                                    <template v-if="canManageStaff(user)">
-                                        <AppButton variant="primary" class="w-100 h-44 f faic fjcc g6"
-                                            @click="openEditModal(user)">
-                                            <AppIcon name="edit" size="16" color="var(--white)" />
-                                            <span>Изменить</span>
-                                        </AppButton>
-                                        <AppButton variant="danger" class="w-100 h-44 f faic fjcc g6"
-                                            @click="confirmResetPassword(user)">
-                                            <AppIcon name="settings" size="16" color="var(--white)" />
-                                            <span>Пароль</span>
-                                        </AppButton>
-                                    </template>
-                                    <span v-else class="admin-muted w-100">Защищён</span>
-                                </div>
-                            </article>
+            <div class="admin-mobile-list scrollbar f fdc g12">
+                <article
+                    v-for="user in sortedFilteredStaff"
+                    :key="'mob-' + user.id"
+                    class="admin-mobile-card f fdc g12"
+                >
+                    <div class="f faic fjcsb g12">
+                        <div class="f faic g12 min-w-0">
+                            <AppAvatar
+                                size="sm"
+                                :src="hasAvatar('staff', user) ? getAvatarUrl(user.avatar) : ''"
+                                :name="getUserFullName(user)"
+                                :initials="getInitials(user)"
+                                @error="markAvatarFailed('staff', user)"
+                            />
+                            <div class="f fdc min-w-0">
+                                <button
+                                    type="button"
+                                    class="admin-profile-link"
+                                    @click="openStaffProfile(user)"
+                                >
+                                    {{ getUserFullName(user) }}
+                                </button>
+                                <span class="admin-muted text-truncate">{{
+                                    user.email || 'Эл. почта не указана'
+                                }}</span>
+                            </div>
+                        </div>
+                        <AppBadge
+                            :variant="
+                                user.isSuperAdmin
+                                    ? 'primary'
+                                    : roleMapToDb(user.role) === 'admin'
+                                      ? 'danger'
+                                      : roleMapToDb(user.role) === 'tutor'
+                                        ? 'primary'
+                                        : 'default'
+                            "
+                        >
+                            {{ user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role) }}
+                        </AppBadge>
+                    </div>
+                    <div class="f fdc g6">
+                        <span class="admin-label">Группы</span>
+                        <div class="f fw g6">
+                            <template v-if="getUserGroups(user).length > 0">
+                                <AppBadge v-for="group in getUserGroups(user)" :key="group.id">
+                                    {{ group.name }}
+                                </AppBadge>
+                            </template>
+                            <span v-else class="admin-muted">Групп нет</span>
+                        </div>
+                    </div>
+                    <div class="f faic fjcsb g6">
+                        <span class="admin-label">Последний визит</span>
+                        <AppBadge v-if="isStaffOnline(user)" variant="success" dot>В сети</AppBadge>
+                        <span v-else class="admin-muted">{{ formatStaffLastVisit(user) }}</span>
+                    </div>
+                    <div class="f g12">
+                        <template v-if="canManageStaff(user)">
+                            <AppButton
+                                variant="primary"
+                                class="w-100 h-44 f faic fjcc g6"
+                                @click="openEditModal(user)"
+                            >
+                                <AppIcon name="edit" size="16" color="var(--white)" />
+                                <span>Изменить</span>
+                            </AppButton>
+                            <AppButton
+                                variant="danger"
+                                class="w-100 h-44 f faic fjcc g6"
+                                @click="confirmResetPassword(user)"
+                            >
+                                <AppIcon name="settings" size="16" color="var(--white)" />
+                                <span>Пароль</span>
+                            </AppButton>
+                        </template>
+                        <span v-else class="admin-muted w-100">Защищён</span>
+                    </div>
+                </article>
             </div>
         </template>
 
-        <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scroll">
+        <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scrollbar">
             <ActivityLogView />
         </div>
     </div>
 </template>
 
 <style scoped>
+.admin-radio-switch {
+    position: relative;
+    margin: 0;
+    padding: 4px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    min-width: 0;
+}
+
+.admin-radio-switch__legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.admin-radio-option {
+    position: relative;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    color: var(--blue__white);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1.15;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.admin-radio-option:hover {
+    background-color: var(--main-color-mutted-1);
+}
+
+.admin-radio-option.is-active {
+    background-color: var(--interactive-color);
+    color: var(--white);
+    box-shadow: 0 0 0 1px var(--interactive-color);
+}
+
+.admin-radio-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-radio-mark {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px currentColor;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-radio-mark::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    transform: scale(0);
+    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.admin-radio-option.is-active .admin-radio-mark::after {
+    transform: scale(1);
+}
+
+.admin-radio-option svg {
+    flex: 0 0 auto;
+}
+
 .admin-page {
-    color: var(--text-primary);
+    color: var(--interactive-color);
     height: 100%;
     min-height: 0;
 }
@@ -549,7 +856,7 @@ onBeforeUnmount(() => {
 
 .admin-summary__label {
     font-size: var(--font-size-12);
-    color: var(--text-secondary);
+    color: var(--interactive-color);
 }
 
 .admin-summary__value {
@@ -566,7 +873,7 @@ onBeforeUnmount(() => {
 .admin-mobile-card {
     border-radius: var(--border-radius-30);
     background: var(--surface-primary);
-    color: var(--text-primary);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
@@ -631,8 +938,17 @@ onBeforeUnmount(() => {
     max-height: 100%;
 }
 
+.admin-table {
+    color: var(--interactive-color);
+}
+
 .admin-table :deep(.app-data-table__row) {
     min-width: 1056px;
+    color: var(--interactive-color);
+}
+
+.admin-table :deep(.app-data-table__row--head) {
+    color: var(--interactive-color);
 }
 
 .admin-table :deep(.app-data-table__row:not(.app-data-table__row--head)) {
@@ -642,7 +958,9 @@ onBeforeUnmount(() => {
 .admin-activity {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
 .admin-staff-main {
@@ -670,7 +988,7 @@ onBeforeUnmount(() => {
 
 .admin-staff-id {
     font-size: var(--font-size-12);
-    color: var(--text-secondary);
+    color: var(--interactive-color);
 }
 
 .admin-email {
@@ -678,7 +996,7 @@ onBeforeUnmount(() => {
 }
 
 .admin-muted {
-    color: var(--text-secondary);
+    color: var(--interactive-color);
     font-size: var(--font-size-13);
 }
 
@@ -692,11 +1010,16 @@ onBeforeUnmount(() => {
 }
 
 .admin-icon-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
-    padding: 0;
-    border-radius: var(--border-radius-30);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    flex: 0 0 36px;
+    padding: 0 !important;
+    border-radius: var(--border-radius-50) !important;
+    aspect-ratio: 1;
     background: var(--surface-control);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
@@ -713,7 +1036,30 @@ onBeforeUnmount(() => {
 .admin-label {
     font-size: var(--font-size-12);
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--interactive-color);
+}
+
+.admin-sort-mark {
+    flex: 0 0 auto;
+    font-size: 9px;
+    line-height: 1;
+    color: var(--interactive-color);
+}
+
+@media all and (max-width: 768px) {
+    .admin-radio-switch {
+        width: 100%;
+        border-radius: 20px;
+        flex-wrap: wrap;
+    }
+
+    .admin-radio-option {
+        flex: 1 1 140px;
+        justify-content: center;
+        min-height: 34px;
+        padding: 0 10px;
+        font-size: 10px;
+    }
 }
 
 @media all and (max-width: 1040px) {

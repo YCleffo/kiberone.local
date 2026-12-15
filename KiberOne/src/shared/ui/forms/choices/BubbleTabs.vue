@@ -22,9 +22,7 @@ const containerRef = ref(null)
 const bubbleStyle = ref({})
 let resizeObserver = null
 
-const selectedIndex = computed(() =>
-    props.options.findIndex((o) => o.value === props.modelValue)
-)
+const selectedIndex = computed(() => props.options.findIndex((o) => o.value === props.modelValue))
 
 const updateBubble = async () => {
     await nextTick()
@@ -60,15 +58,34 @@ const select = (value) => emit('update:modelValue', value)
 </script>
 
 <template>
-    <div ref="containerRef" class="app-tabs-container" :class="[`app-tabs--${size}`]" role="radiogroup">
+    <div
+        ref="containerRef"
+        class="app-tabs-container"
+        :class="[`app-tabs--${size}`]"
+        role="radiogroup"
+    >
         <div class="app-tabs-bubble" :style="bubbleStyle" aria-hidden="true" />
 
-        <button v-for="option in options" :key="option.value" type="button" role="radio"
-            :aria-checked="modelValue === option.value" class="app-tab-item"
-            :class="{ 'app-tab-item--active': modelValue === option.value }" @click="select(option.value)">
+        <button
+            v-for="option in options"
+            :key="option.value"
+            type="button"
+            role="radio"
+            :aria-checked="modelValue === option.value"
+            class="app-tab-item"
+            :class="{ 'app-tab-item--active': modelValue === option.value }"
+            @click="select(option.value)"
+        >
             <span v-if="option.icon" class="app-tab-icon">
-                <svg class="icon" :class="`icon-${option.icon}`" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                    xmlns="http://www.w3.org/2000/svg">
+                <svg
+                    class="icon"
+                    :class="`icon-${option.icon}`"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
                     <use :href="`#icon-${option.icon}`" />
                 </svg>
             </span>
@@ -159,7 +176,6 @@ const select = (value) => emit('update:modelValue', value)
     stroke-width: 1.5;
     fill: none;
 }
-
 
 .app-tabs--sm .app-tab-item {
     font-size: 11px;

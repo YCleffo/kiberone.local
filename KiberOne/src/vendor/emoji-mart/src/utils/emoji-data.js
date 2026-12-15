@@ -281,7 +281,8 @@ export class EmojiView {
 }
 
 export function sanitize(emoji) {
-    var { name, short_names, emoticons, unified, custom, imageUrl, skin_variations, skin_tone } = emoji,
+    var { name, short_names, emoticons, unified, custom, imageUrl, skin_variations, skin_tone } =
+            emoji,
         id = emoji.id || (short_names && short_names[0]) || '',
         colons = `:${id}:`
 

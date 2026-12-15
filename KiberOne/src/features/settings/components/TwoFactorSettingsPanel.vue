@@ -61,7 +61,10 @@ const loadStatus = async () => {
         const data = unwrapApiData(response, {})
         isEnabled.value = normalizeStatus(data)
     } catch (error) {
-        actionError.value = getApiErrorMessage(error, 'Не удалось загрузить статус двухфакторной аутентификации.')
+        actionError.value = getApiErrorMessage(
+            error,
+            'Не удалось загрузить статус двухфакторной аутентификации.'
+        )
     } finally {
         isLoading.value = false
     }
@@ -133,7 +136,10 @@ const confirmSetup = async () => {
         confirmCode.value = ''
         statusMessage.value = 'Двухфакторная аутентификация включена.'
     } catch (error) {
-        confirmError.value = getApiErrorMessage(error, 'Не удалось подтвердить код. Проверьте код и время на устройстве.')
+        confirmError.value = getApiErrorMessage(
+            error,
+            'Не удалось подтвердить код. Проверьте код и время на устройстве.'
+        )
     } finally {
         isConfirming.value = false
     }
@@ -180,7 +186,10 @@ const disableTwoFactor = async () => {
         disablePassword.value = ''
         statusMessage.value = 'Двухфакторная аутентификация отключена.'
     } catch (error) {
-        disableError.value = getApiErrorMessage(error, 'Не удалось отключить двухфакторную аутентификацию.')
+        disableError.value = getApiErrorMessage(
+            error,
+            'Не удалось отключить двухфакторную аутентификацию.'
+        )
     } finally {
         isDisabling.value = false
     }
@@ -243,11 +252,16 @@ onMounted(() => {
         <template v-else>
             <div v-if="!isEnabled && !setupData" class="f fdc g12">
                 <p class="two-factor-text">
-                    Двухфакторная аутентификация отключена. Подключите её, чтобы при входе требовался
-                    6-значный код из приложения-аутентификатора.
+                    Двухфакторная аутентификация отключена. Подключите её, чтобы при входе
+                    требовался 6-значный код из приложения-аутентификатора.
                 </p>
                 <div class="f faic g12 fw-w">
-                    <AppButton variant="primary" class="h-44 px-24" :loading="isSettingUp" @click="startSetup">
+                    <AppButton
+                        variant="primary"
+                        class="h-44 px-24"
+                        :loading="isSettingUp"
+                        @click="startSetup"
+                    >
                         Подключить 2FA
                     </AppButton>
                 </div>
@@ -256,14 +270,17 @@ onMounted(() => {
             <div v-if="setupData" class="two-factor-setup f fdc g12">
                 <h4 class="two-factor-step-title">Шаг 1. Добавьте аккаунт в приложение</h4>
                 <p class="two-factor-text">
-                    Отсканируйте QR-код или введите секретный ключ вручную в приложении
-                    Google Authenticator, Authy или аналоге.
+                    Отсканируйте QR-код или введите секретный ключ вручную в приложении Google
+                    Authenticator, Authy или аналоге.
                 </p>
 
                 <div class="two-factor-qr-row f faic g24 fw-w">
                     <div v-if="qrComponent" class="two-factor-qr f faic fjcc">
-                        <component :is="qrComponent" :value="setupData.otpauthUri"
-                            label="QR-код для подключения двухфакторной аутентификации" />
+                        <component
+                            :is="qrComponent"
+                            :value="setupData.otpauthUri"
+                            label="QR-код для подключения двухфакторной аутентификации"
+                        />
                     </div>
                     <img
                         v-else-if="setupData.qrImage"
@@ -274,8 +291,13 @@ onMounted(() => {
                     <div class="f fdc g6 min-w-0">
                         <span class="two-factor-label">Секретный ключ</span>
                         <code class="two-factor-code">{{ setupData.secret || '—' }}</code>
-                        <span v-if="setupData.otpauthUri" class="two-factor-label">Ссылка otpauth://</span>
-                        <code v-if="setupData.otpauthUri" class="two-factor-code two-factor-code--wrap">
+                        <span v-if="setupData.otpauthUri" class="two-factor-label"
+                            >Ссылка otpauth://</span
+                        >
+                        <code
+                            v-if="setupData.otpauthUri"
+                            class="two-factor-code two-factor-code--wrap"
+                        >
                             {{ setupData.otpauthUri }}
                         </code>
                         <div class="f faic g12 fw-w">
@@ -291,7 +313,9 @@ onMounted(() => {
                                 v-if="setupData.otpauthUri"
                                 variant="outline"
                                 class="h-36 px-12 f-s-13"
-                                @click="copyText(setupData.otpauthUri, 'Ссылка otpauth:// скопирована')"
+                                @click="
+                                    copyText(setupData.otpauthUri, 'Ссылка otpauth:// скопирована')
+                                "
                             >
                                 Копировать ссылку
                             </AppButton>
@@ -336,8 +360,12 @@ onMounted(() => {
                 </form>
             </div>
 
-            <div v-if="recoveryCodes.length > 0" class="two-factor-recovery f fdc g12" role="region"
-                aria-labelledby="two-factor-recovery-title">
+            <div
+                v-if="recoveryCodes.length > 0"
+                class="two-factor-recovery f fdc g12"
+                role="region"
+                aria-labelledby="two-factor-recovery-title"
+            >
                 <h4 id="two-factor-recovery-title" class="two-factor-step-title">
                     Резервные коды доступа
                 </h4>
@@ -420,41 +448,41 @@ onMounted(() => {
 
 <style scoped>
 .two-factor-panel {
-    padding: var(--padding-24);
-    border-radius: var(--border-radius-20);
+    padding: 12px 14px;
+    border-radius: var(--border-radius-24);
     background: var(--surface-primary);
-    color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
+    color: var(--blue__white);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .two-factor-title {
     margin: 0;
-    font-size: var(--font-size-16);
+    font-size: 13px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--blue__white);
 }
 
 .two-factor-subtitle,
 .two-factor-text {
     margin: 0;
-    font-size: var(--font-size-14);
-    color: var(--text-secondary);
-    line-height: 1.45;
+    font-size: 11.5px;
+    color: var(--blue__white-mutted-7);
+    line-height: 1.4;
 }
 
 .two-factor-step-title {
     margin: 0;
-    font-size: var(--font-size-15);
+    font-size: 12.5px;
     font-weight: 700;
-    color: var(--text-primary);
+    color: var(--blue__white);
 }
 
 .two-factor-alert {
-    padding: var(--padding-12);
+    padding: 10px 12px;
     border-radius: var(--border-radius-12);
     background: var(--surface-raised);
-    color: var(--text-primary);
-    font-size: var(--font-size-14);
+    color: var(--blue__white);
+    font-size: 11.5px;
 }
 
 .two-factor-alert--error {
@@ -487,19 +515,19 @@ onMounted(() => {
 }
 
 .two-factor-label {
-    font-size: var(--font-size-12);
+    font-size: 10px;
     font-weight: 700;
-    color: var(--text-secondary);
+    color: var(--blue__white-mutted-6);
     text-transform: uppercase;
 }
 
 .two-factor-code {
-    padding: var(--padding-6) var(--padding-12);
+    padding: 6px 10px;
     border-radius: var(--border-radius-12);
     background: var(--surface-control);
-    color: var(--text-primary);
+    color: var(--blue__white);
     font-family: monospace;
-    font-size: var(--font-size-15);
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
@@ -514,12 +542,12 @@ onMounted(() => {
 }
 
 .two-factor-recovery-code {
-    padding: var(--padding-6) var(--padding-12);
+    padding: 6px 10px;
     border-radius: var(--border-radius-12);
     background: var(--surface-control);
-    color: var(--text-primary);
+    color: var(--blue__white);
     font-family: monospace;
-    font-size: var(--font-size-14);
+    font-size: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

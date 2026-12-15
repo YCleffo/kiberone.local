@@ -163,13 +163,32 @@ const handleLogout = () => {
 </script>
 
 <template>
-    <ProfileViewBase v-model:inline-edit-value="inlineEditValue" :first-name="first_name" :last-name="last_name"
-        :avatar="avatars" :email="email" :formatted-birthdate="formattedDateRu" :role-label="translatedRole"
-        :user-groups="userGroups" :active-sessions-count="activeSessionsCount" :last-visit="lastVisit"
-        :is-online="isOnline || connectivityStore.isConnected" :selected-field="selectedField"
-        :inline-edit-field="inlineEditField" :is-headers-controls="isHeadersControls"
-        :is-menu-open-right="isMenuOpenRight" show-name-fields show-birthdate show-groups logout-class="logout-tile"
-        @edit-field="handleEditField" @start-inline-edit="startInlineEdit" @save-inline-edit="saveInlineEdit"
-        @cancel-inline-edit="cancelInlineEdit" @open-sessions="openSessionsModal" @open-group="openGroup"
-        @logout="handleLogout" />
+    <ProfileViewBase
+        v-model:inline-edit-value="inlineEditValue"
+        :first-name="first_name"
+        :last-name="last_name"
+        :avatar="avatars"
+        :email="email"
+        :formatted-birthdate="formattedDateRu"
+        :role-label="translatedRole"
+        :user-groups="userGroups"
+        :active-sessions-count="activeSessionsCount"
+        :last-visit="lastVisit"
+        :is-online="isOnline || connectivityStore.isOnline"
+        :selected-field="selectedField"
+        :inline-edit-field="inlineEditField"
+        :is-headers-controls="isHeadersControls"
+        :is-menu-open-right="isMenuOpenRight"
+        show-name-fields
+        show-birthdate
+        show-groups
+        logout-class="logout-tile"
+        @edit-field="handleEditField"
+        @start-inline-edit="startInlineEdit"
+        @save-inline-edit="saveInlineEdit"
+        @cancel-inline-edit="cancelInlineEdit"
+        @open-sessions="openSessionsModal"
+        @open-group="openGroup"
+        @logout="handleLogout"
+    />
 </template>

@@ -76,7 +76,9 @@ describe('ActivityLogView.vue', () => {
         await flushPromises()
 
         expect(wrapper.text()).toContain('Иван Тьютор')
-        expect(wrapper.text()).toContain('Посещаемость: «Группа 5» на 2026-09-12 (4 присут., 1 отсут.)')
+        expect(wrapper.text()).toContain(
+            'Посещаемость: «Группа 5» на 2026-09-12 (4 присут., 1 отсут.)'
+        )
         expect(wrapper.text()).toContain('attendance.save')
         expect(wrapper.text()).toContain('Успешно')
     })
@@ -125,7 +127,7 @@ describe('ActivityLogView.vue', () => {
 
         expect(wrapper.find('.activity-row-details').exists()).toBe(true)
         expect(wrapper.text()).toContain('req-xyz-789')
-        expect(wrapper.text()).toContain('Изменения (До / После)')
+        expect(wrapper.text()).toContain('Изменения (было → стало)')
         expect(wrapper.text()).toContain('Проверить ДЗ')
     })
 })

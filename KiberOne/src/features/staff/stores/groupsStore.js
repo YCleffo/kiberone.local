@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { getApiErrorMessage, isSuccessfulResponse, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import {
+    getApiErrorMessage,
+    isSuccessfulResponse,
+    unwrapApiData
+} from '@/shared/lib/http/apiHelpers.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import apiConfig from '@/apiConfig'
 import { createDeduplicatedLoader } from '../lib/deduplicateRequest.js'
@@ -43,8 +47,8 @@ export const useGroupsStore = defineStore('groupsStore', () => {
         const rawGroups = Array.isArray(payload)
             ? payload
             : payload && Array.isArray(payload.data)
-                ? payload.data
-                : []
+              ? payload.data
+              : []
         return sortGroups(rawGroups)
     })
 
@@ -66,17 +70,24 @@ export const useGroupsStore = defineStore('groupsStore', () => {
 
     const saveGroup = async (groupData, id = null) => {
         try {
-            const response = id === null
-                ? await api.post(apiConfig.addGroup, groupData)
-                : await api.patch(apiConfig.updateGroup(id), groupData)
+            const response =
+                id === null
+                    ? await api.post(apiConfig.addGroup, groupData)
+                    : await api.patch(apiConfig.updateGroup(id), groupData)
             const data = unwrapApiData(response)
             if (!isSuccessfulResponse(response) || !data?.group_id) {
-                return { success: false, message: getApiErrorMessage(response, 'Не удалось сохранить группу.') }
+                return {
+                    success: false,
+                    message: getApiErrorMessage(response, 'Не удалось сохранить группу.')
+                }
             }
             await reloadGroupDirectories()
             return { success: true, groupId: data.group_id }
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Не удалось сохранить группу.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось сохранить группу.')
+            }
         }
     }
 
@@ -92,7 +103,10 @@ export const useGroupsStore = defineStore('groupsStore', () => {
             }
             return response.data
         } catch (error) {
-            return { success: false, message: getApiErrorMessage(error, 'Не удалось удалить группу.') }
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Не удалось удалить группу.')
+            }
         }
     }
 

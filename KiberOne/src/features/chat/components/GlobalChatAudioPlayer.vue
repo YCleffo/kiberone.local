@@ -7,7 +7,10 @@ import AudioTimeline from './AudioTimeline.vue'
 import AudioTransportControls from './AudioTransportControls.vue'
 import MediaButton from '@/features/media/components/core/MediaButton.vue'
 import MediaProgress from '@/features/media/components/core/MediaProgress.vue'
-import { EQ_BAND_FREQUENCIES, useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
+import {
+    EQ_BAND_FREQUENCIES,
+    useChatGlobalAudioStore
+} from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
@@ -254,7 +257,7 @@ const applyAudioGraphSettings = () => {
             : 0
     const normalizeCompensationDb = normalizeEnabled
         ? Number(playerStore.eqCurrentCompensationDb || 0) -
-        Number(playerStore.eqSafetyCompensationDb || 0)
+          Number(playerStore.eqSafetyCompensationDb || 0)
         : 0
     const preampDb = eqProcessingEnabled
         ? Number(playerStore.eqPreampDb || 0) + safetyCompensationDb + normalizeCompensationDb
@@ -357,7 +360,7 @@ const ensureAudioGraph = async () => {
 
         rebuildReverbImpulse()
         applyAudioGraphSettings()
-        if (ctx.state === 'suspended') await ctx.resume().catch(() => { })
+        if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
         return true
     } catch {
         return false
@@ -378,7 +381,7 @@ const destroyAudioGraph = () => {
     } catch {
         // ignore
     }
-    if (audioContextRef.value) audioContextRef.value.close().catch(() => { })
+    if (audioContextRef.value) audioContextRef.value.close().catch(() => {})
     audioContextRef.value = null
     mediaSourceNodeRef.value = null
     preampGainNodeRef.value = null
@@ -613,101 +616,201 @@ onBeforeUnmount(() => {
 <template>
     <teleport :to="effectiveTeleportTarget">
         <transition name="move__bottom">
-            <div v-if="playerStore.isVisible && playerStore.currentTrack" class="chat-global-player f fdc scroll" :class="{
-                'is-in-chat': isInChat,
-                'is-collapsed': isCollapsed && !isInChat,
-                'is-floating': !isInChat
-            }">
-                <div v-if="isCollapsed && !isInChat" class="chat-global-player-collapsed-content f faic fjcsb w-100">
-                    <MediaButton button-class="audio-control f faic fjcc pointer mini-play-btn"
-                        :icon="playerStore.isPlaying ? 'pause' : 'play'" icon-size="14" title="Воспроизведение / Пауза"
-                        @click="togglePlayPause" />
+            <div
+                v-if="playerStore.isVisible && playerStore.currentTrack"
+                class="chat-global-player f fdc scrollbar"
+                :class="{
+                    'is-in-chat': isInChat,
+                    'is-collapsed': isCollapsed && !isInChat,
+                    'is-floating': !isInChat
+                }"
+            >
+                <div
+                    v-if="isCollapsed && !isInChat"
+                    class="chat-global-player-collapsed-content f faic fjcsb w-100"
+                >
+                    <MediaButton
+                        button-class="audio-control f faic fjcc pointer mini-play-btn"
+                        :icon="playerStore.isPlaying ? 'pause' : 'play'"
+                        icon-size="14"
+                        title="Воспроизведение / Пауза"
+                        @click="togglePlayPause"
+                    />
 
                     <div class="audio-meta min-w-0 flex-1">
-                        <p class="audio-title text-ellipsis m-0" :title="`${trackMeta.artist} — ${trackMeta.title}`">
+                        <p
+                            class="audio-title text-ellipsis m-0"
+                            :title="`${trackMeta.artist} — ${trackMeta.title}`"
+                        >
                             {{ trackMeta.artist }} — {{ trackMeta.title }}
                         </p>
                     </div>
 
                     <div class="f faic g6">
-                        <MediaButton button-class="audio-mini-expand-btn pointer f faic fjcc" icon="audio-expand"
-                            icon-size="16" title="Развернуть" @click="isCollapsed = false" />
-                        <MediaButton button-class="audio-close-btn pointer f faic fjcc" icon="close-cross"
-                            icon-size="14" title="Закрыть" @click="playerStore.close()" />
+                        <MediaButton
+                            button-class="audio-mini-expand-btn pointer f faic fjcc"
+                            icon="audio-expand"
+                            icon-size="16"
+                            title="Развернуть"
+                            @click="isCollapsed = false"
+                        />
+                        <MediaButton
+                            button-class="audio-close-btn pointer f faic fjcc"
+                            icon="close-cross"
+                            icon-size="14"
+                            title="Закрыть"
+                            @click="playerStore.close()"
+                        />
                     </div>
 
                     <div class="collapsed-progress-bar" :style="{ width: `${progressPercent}%` }" />
                 </div>
 
-                <div v-else class="w-100 f fdc" :class="isInChat
-                    ? 'chat-global-player-expanded-content'
-                    : 'chat-global-player-floating-expanded-content g6'
-                    ">
-                    <AudioPlayerShell :class="isInChat ? 'chat-global-player-head' : 'chat-global-player-row-top'"
-                        global :show-time="isInChat" :title="`${trackMeta.artist} — ${trackMeta.title}`"
-                        :current-time="playerStore.currentTime" :duration="playerStore.duration">
+                <div
+                    v-else
+                    class="w-100 f fdc"
+                    :class="
+                        isInChat
+                            ? 'chat-global-player-expanded-content'
+                            : 'chat-global-player-floating-expanded-content g6'
+                    "
+                >
+                    <AudioPlayerShell
+                        :class="isInChat ? 'chat-global-player-head' : 'chat-global-player-row-top'"
+                        global
+                        :show-time="isInChat"
+                        :title="`${trackMeta.artist} — ${trackMeta.title}`"
+                        :current-time="playerStore.currentTime"
+                        :duration="playerStore.duration"
+                    >
                         <template #leading>
-                            <AudioTransportControls :is-playing="playerStore.isPlaying" :has-previous="hasPrevTrack"
-                                :has-next="hasNextTrack" @previous="playPrevTrack" @toggle="togglePlayPause"
-                                @next="playNextTrack" />
+                            <AudioTransportControls
+                                :is-playing="playerStore.isPlaying"
+                                :has-previous="hasPrevTrack"
+                                :has-next="hasNextTrack"
+                                @previous="playPrevTrack"
+                                @toggle="togglePlayPause"
+                                @next="playNextTrack"
+                            />
                         </template>
                         <template #trailing>
                             <div v-if="isInChat" class="audio-extra-controls f faic g12">
-                                <AudioPlaybackOptions :repeat-mode="playerStore.repeatMode"
-                                    :playback-rate="playerStore.playbackRate" :show-speed-menu="showSpeedMenu"
-                                    :show-equalizer="playerStore.showEqualizer" compact-label
+                                <AudioPlaybackOptions
+                                    :repeat-mode="playerStore.repeatMode"
+                                    :playback-rate="playerStore.playbackRate"
+                                    :show-speed-menu="showSpeedMenu"
+                                    :show-equalizer="playerStore.showEqualizer"
+                                    compact-label
                                     @toggle-repeat="toggleRepeatMode"
-                                    @toggle-speed-menu="showSpeedMenu = !showSpeedMenu" @set-speed="setSpeed"
+                                    @toggle-speed-menu="showSpeedMenu = !showSpeedMenu"
+                                    @set-speed="setSpeed"
                                     @toggle-equalizer="
                                         playerStore.showEqualizer = !playerStore.showEqualizer
-                                        " />
+                                    "
+                                />
                                 <div class="audio-volume-control f faic g6">
-                                    <MediaButton button-class="audio-volume-btn pointer f faic fjcc" :icon="playerStore.volume > 0
-                                        ? 'audio-volume-high'
-                                        : 'audio-volume-mute'
-                                        " icon-size="14" title="Громкость" @click="toggleMute" />
-                                    <MediaProgress id="global-audio-volume-inline" name="global_audio_volume_inline"
-                                        :model-value="playerStore.volume" min="0" max="1" step="0.05"
-                                        input-class="volume-range" aria-label="Громкость"
-                                        @input="playerStore.setVolume($event.target.value)" />
+                                    <MediaButton
+                                        button-class="audio-volume-btn pointer f faic fjcc"
+                                        :icon="
+                                            playerStore.volume > 0
+                                                ? 'audio-volume-high'
+                                                : 'audio-volume-mute'
+                                        "
+                                        icon-size="14"
+                                        title="Громкость"
+                                        @click="toggleMute"
+                                    />
+                                    <MediaProgress
+                                        id="global-audio-volume-inline"
+                                        name="global_audio_volume_inline"
+                                        :model-value="playerStore.volume"
+                                        min="0"
+                                        max="1"
+                                        step="0.05"
+                                        input-class="volume-range"
+                                        aria-label="Громкость"
+                                        @input="playerStore.setVolume($event.target.value)"
+                                    />
                                 </div>
-                                <MediaButton button-class="audio-close-btn pointer f faic fjcc" icon="close-cross"
-                                    icon-size="14" title="Закрыть" @click="playerStore.close()" />
+                                <MediaButton
+                                    button-class="audio-close-btn pointer f faic fjcc"
+                                    icon="close-cross"
+                                    icon-size="14"
+                                    title="Закрыть"
+                                    @click="playerStore.close()"
+                                />
                             </div>
                             <div v-else class="f faic g6">
-                                <MediaButton button-class="audio-mini-collapse-btn pointer f faic fjcc"
-                                    icon="audio-collapse" icon-size="16" title="Свернуть" @click="isCollapsed = true" />
-                                <MediaButton button-class="audio-close-btn pointer f faic fjcc" icon="close-cross"
-                                    icon-size="14" title="Закрыть" @click="playerStore.close()" />
+                                <MediaButton
+                                    button-class="audio-mini-collapse-btn pointer f faic fjcc"
+                                    icon="audio-collapse"
+                                    icon-size="16"
+                                    title="Свернуть"
+                                    @click="isCollapsed = true"
+                                />
+                                <MediaButton
+                                    button-class="audio-close-btn pointer f faic fjcc"
+                                    icon="close-cross"
+                                    icon-size="14"
+                                    title="Закрыть"
+                                    @click="playerStore.close()"
+                                />
                             </div>
                         </template>
                         <template #progress>
-                            <AudioTimeline :id="isInChat
-                                ? 'global-audio-timeline-inline'
-                                : 'global-audio-timeline-floating'
-                                " :current-time="playerStore.currentTime" :duration="playerStore.duration"
-                                :progress="progressPercent" @seek="onSeek" @interaction-start="isSeeking = true"
-                                @interaction-end="isSeeking = false" />
+                            <AudioTimeline
+                                :id="
+                                    isInChat
+                                        ? 'global-audio-timeline-inline'
+                                        : 'global-audio-timeline-floating'
+                                "
+                                :current-time="playerStore.currentTime"
+                                :duration="playerStore.duration"
+                                :progress="progressPercent"
+                                @seek="onSeek"
+                                @interaction-start="isSeeking = true"
+                                @interaction-end="isSeeking = false"
+                            />
                         </template>
                     </AudioPlayerShell>
 
                     <div v-if="!isInChat" class="chat-global-player-row-bottom f faic fjcsb g12">
-                        <AudioPlaybackOptions :repeat-mode="playerStore.repeatMode"
-                            :playback-rate="playerStore.playbackRate" :show-speed-menu="showSpeedMenu"
-                            :show-equalizer="playerStore.showEqualizer" @toggle-repeat="toggleRepeatMode"
-                            @toggle-speed-menu="showSpeedMenu = !showSpeedMenu" @set-speed="setSpeed" @toggle-equalizer="
+                        <AudioPlaybackOptions
+                            :repeat-mode="playerStore.repeatMode"
+                            :playback-rate="playerStore.playbackRate"
+                            :show-speed-menu="showSpeedMenu"
+                            :show-equalizer="playerStore.showEqualizer"
+                            @toggle-repeat="toggleRepeatMode"
+                            @toggle-speed-menu="showSpeedMenu = !showSpeedMenu"
+                            @set-speed="setSpeed"
+                            @toggle-equalizer="
                                 playerStore.showEqualizer = !playerStore.showEqualizer
-                                " />
+                            "
+                        />
                         <div class="f faic g12">
                             <div class="audio-volume-control f faic g6">
-                                <MediaButton button-class="audio-volume-btn pointer f faic fjcc" :icon="playerStore.volume > 0
-                                    ? 'audio-volume-high'
-                                    : 'audio-volume-mute'
-                                    " icon-size="14" title="Громкость" @click="toggleMute" />
-                                <MediaProgress id="global-audio-volume-floating" name="global_audio_volume_floating"
-                                    :model-value="playerStore.volume" min="0" max="1" step="0.05"
-                                    input-class="volume-range" aria-label="Громкость"
-                                    @input="playerStore.setVolume($event.target.value)" />
+                                <MediaButton
+                                    button-class="audio-volume-btn pointer f faic fjcc"
+                                    :icon="
+                                        playerStore.volume > 0
+                                            ? 'audio-volume-high'
+                                            : 'audio-volume-mute'
+                                    "
+                                    icon-size="14"
+                                    title="Громкость"
+                                    @click="toggleMute"
+                                />
+                                <MediaProgress
+                                    id="global-audio-volume-floating"
+                                    name="global_audio_volume_floating"
+                                    :model-value="playerStore.volume"
+                                    min="0"
+                                    max="1"
+                                    step="0.05"
+                                    input-class="volume-range"
+                                    aria-label="Громкость"
+                                    @input="playerStore.setVolume($event.target.value)"
+                                />
                             </div>
                             <div class="audio-time">
                                 {{ formatMediaTime(playerStore.currentTime) }} /
@@ -717,18 +820,35 @@ onBeforeUnmount(() => {
                     </div>
 
                     <transition name="move__bottom">
-                        <div v-if="playerStore.showEqualizer" class="chat-global-player-eq-popover scroll scroll__0">
+                        <div
+                            v-if="playerStore.showEqualizer"
+                            class="chat-global-player-eq-popover scrollbar scrollbar--hidden"
+                        >
                             <ChatAudioEqualizerPanel />
                         </div>
                     </transition>
                 </div>
 
-                <audio ref="audioRef" :src="currentAudioSrc" crossorigin="anonymous" preload="metadata"
-                    :loop="playerStore.repeatMode === 'one'" @loadedmetadata="onLoadedMetadata"
-                    @timeupdate="onTimeUpdate" @play="onPlay" @pause="onPause" @ended="onEnded" @error="onError"
-                    @progress="syncGlobalAudioState" @playing="syncGlobalAudioState" @waiting="syncGlobalAudioState"
-                    @stalled="syncGlobalAudioState" @canplay="syncGlobalAudioState"
-                    @canplaythrough="syncGlobalAudioState" @loadeddata="syncGlobalAudioState" />
+                <audio
+                    ref="audioRef"
+                    :src="currentAudioSrc"
+                    crossorigin="anonymous"
+                    preload="metadata"
+                    :loop="playerStore.repeatMode === 'one'"
+                    @loadedmetadata="onLoadedMetadata"
+                    @timeupdate="onTimeUpdate"
+                    @play="onPlay"
+                    @pause="onPause"
+                    @ended="onEnded"
+                    @error="onError"
+                    @progress="syncGlobalAudioState"
+                    @playing="syncGlobalAudioState"
+                    @waiting="syncGlobalAudioState"
+                    @stalled="syncGlobalAudioState"
+                    @canplay="syncGlobalAudioState"
+                    @canplaythrough="syncGlobalAudioState"
+                    @loadeddata="syncGlobalAudioState"
+                />
             </div>
         </transition>
     </teleport>

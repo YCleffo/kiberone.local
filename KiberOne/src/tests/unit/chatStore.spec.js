@@ -73,7 +73,6 @@ describe('chatStore tests', () => {
         expect(store.forwardMessage).toBeNull()
     })
 
-
     it('loads chats over HttpOnly cookie sessions without a readable bearer token', async () => {
         const store = useChatStore()
         expect(store.currentUser).toBe(1)
@@ -105,9 +104,13 @@ describe('chatStore tests', () => {
 
         const { signal } = new AbortController()
         await store.pollCurrentChat(signal)
-        expect(api.get).toHaveBeenLastCalledWith(apiConfig.getMessagesAfter, expect.objectContaining({
-            params: { chat_id: 5, limit: 100, after_id: 0 }, signal
-        }))
+        expect(api.get).toHaveBeenLastCalledWith(
+            apiConfig.getMessagesAfter,
+            expect.objectContaining({
+                params: { chat_id: 5, limit: 100, after_id: 0 },
+                signal
+            })
+        )
         expect(store.messages.map(({ id }) => id)).toEqual([10, 11])
 
         api.get.mockResolvedValueOnce(reply([]))
@@ -117,9 +120,16 @@ describe('chatStore tests', () => {
 
     it('ignores a late response after switching to another chat and back', async () => {
         const store = useChatStore()
-        const reply = (id, chatId) => ({ data: { success: true, data: { messages: [{ id, chat_id: chatId, text: String(id) }] } } })
+        const reply = (id, chatId) => ({
+            data: { success: true, data: { messages: [{ id, chat_id: chatId, text: String(id) }] } }
+        })
         let finishOldRequest
-        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishOldRequest = resolve }))
+        api.get.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    finishOldRequest = resolve
+                })
+        )
         const first = store.setCurrentChat({ id: 5, type: 'group' })
         api.get.mockResolvedValueOnce(reply(7, 6))
         await store.setCurrentChat({ id: 6, type: 'group' })
@@ -134,7 +144,9 @@ describe('chatStore tests', () => {
     it('reconciles deleted messages without clearing an in-flight send or acting on malformed data', async () => {
         const store = useChatStore()
         const message = { id: 10, chat_id: 5, user_id: 2, text: 'Keep this message' }
-        api.get.mockResolvedValueOnce({ data: { success: true, data: { messages: [message, { ...message, id: 11 }] } } })
+        api.get.mockResolvedValueOnce({
+            data: { success: true, data: { messages: [message, { ...message, id: 11 }] } }
+        })
         await store.setCurrentChat({ id: 5, type: 'group' })
         store.messages.push({ id: 'temp_12', chat_id: 5, _pending: true })
         const { signal } = new AbortController()
@@ -195,7 +207,6 @@ describe('chatStore tests', () => {
         expect(store.messages).toHaveLength(1)
         expect(store.messages[0].text).toBe('Привет')
     })
-
 
     it('setCurrentChat with draft chat does not fetch messages from server', async () => {
         const store = useChatStore()

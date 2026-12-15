@@ -59,7 +59,9 @@ const profileSubtitle = computed(() => {
     if (isParent.value) {
         return groupName ? `Группа: ${groupName}` : 'Выберите ребёнка для просмотра успеваемости'
     }
-    return groupName ? `Группа: ${groupName}` : 'Прогресс по модулям, посещаемости и домашним заданиям'
+    return groupName
+        ? `Группа: ${groupName}`
+        : 'Прогресс по модулям, посещаемости и домашним заданиям'
 })
 
 const statItems = computed(() => [
@@ -140,7 +142,7 @@ const ensureParentChildren = async () => {
 const load = async () => {
     await progressStore.loadProgress({
         role: isParent.value ? 'parent' : 'student',
-        studentId: isParent.value ? parentStore.selectedChild?.id ?? null : null
+        studentId: isParent.value ? (parentStore.selectedChild?.id ?? null) : null
     })
 }
 
@@ -165,57 +167,97 @@ onMounted(async () => {
 
 <template>
     <div class="progress-page f fdc g24 h-100" :class="{ full__screen: modalStore.isFullScreen }">
-        <div class="scroll h-100 f fdc g24 progress-scroll">
+        <div class="scrollbar h-100 f fdc g24 progress-scroll">
             <header class="progress-header f fdc g12">
                 <div class="f fdc g6">
                     <h2 class="progress-title">{{ profileTitle }}</h2>
                     <p class="progress-subtitle">{{ profileSubtitle }}</p>
                 </div>
 
-                <div v-if="isParent && parentStore.children.length > 0" class="progress-child-selector f faic g6 fw-w"
-                    role="group" aria-label="Выбор ребёнка">
+                <div
+                    v-if="isParent && parentStore.children.length > 0"
+                    class="progress-child-selector f faic g6 fw-w"
+                    role="group"
+                    aria-label="Выбор ребёнка"
+                >
                     <span class="progress-child-label">Ребёнок:</span>
-                    <AppButton v-for="child in parentStore.children" :key="child.id"
-                        :variant="parentStore.selectedChild?.id === child.id ? 'primary' : 'outline'"
-                        class="h-36 px-12 f-s-13" @click="selectChild(child)">
-                        {{ `${child.first_name || ''} ${child.last_name || ''}`.trim() || `Ученик ${child.id}` }}
+                    <AppButton
+                        v-for="child in parentStore.children"
+                        :key="child.id"
+                        :variant="
+                            parentStore.selectedChild?.id === child.id ? 'primary' : 'outline'
+                        "
+                        class="h-36 px-12 f-s-13"
+                        @click="selectChild(child)"
+                    >
+                        {{
+                            `${child.first_name || ''} ${child.last_name || ''}`.trim() ||
+                            `Ученик ${child.id}`
+                        }}
                     </AppButton>
                 </div>
             </header>
 
-            <AppLoading v-if="progressStore.isLoading && !profile" text="Загрузка успеваемости..." />
+            <AppLoading
+                v-if="progressStore.isLoading && !profile"
+                text="Загрузка успеваемости..."
+            />
 
-            <AppEmptyState v-else-if="progressStore.error" icon="security"
-                title="Не удалось загрузить успеваемость" :description="progressStore.error"
-                class="progress-state">
+            <AppEmptyState
+                v-else-if="progressStore.error"
+                icon="security"
+                title="Не удалось загрузить успеваемость"
+                :description="progressStore.error"
+                class="progress-state"
+            >
                 <AppButton variant="primary" class="h-44 px-24" @click="load">Повторить</AppButton>
             </AppEmptyState>
 
-            <AppEmptyState v-else-if="isParent && !parentStore.selectedChild" icon="user-add"
+            <AppEmptyState
+                v-else-if="isParent && !parentStore.selectedChild"
+                icon="user-add"
                 title="Ребёнок не выбран"
                 description="Выберите ребёнка в кабинете родителя или в списке выше."
-                class="progress-state" />
+                class="progress-state"
+            />
 
-            <AppEmptyState v-else-if="!profile || !profile.hasContent" icon="module"
+            <AppEmptyState
+                v-else-if="!profile || !profile.hasContent"
+                icon="module"
                 title="Данных об успеваемости пока нет"
                 description="Успеваемость появится после первых проведённых занятий и проверенных домашних заданий."
-                class="progress-state" />
+                class="progress-state"
+            />
 
             <template v-else>
                 <AppStatSummaryGrid :items="statItems" />
 
-                <section class="progress-section f fdc g12" aria-labelledby="progress-attendance-title">
+                <section
+                    class="progress-section f fdc g12"
+                    aria-labelledby="progress-attendance-title"
+                >
                     <div class="f fdc g6">
-                        <h3 id="progress-attendance-title" class="progress-section-title">Посещаемость</h3>
+                        <h3 id="progress-attendance-title" class="progress-section-title">
+                            Посещаемость
+                        </h3>
                         <p class="progress-section-subtitle">Общая посещаемость занятий</p>
                     </div>
                     <div class="attendance-summary f faic g24 fw-w">
                         <div class="attendance-rate-box f fdc g6">
                             <strong class="attendance-rate-value">{{ attendance.rate }}%</strong>
                             <span class="attendance-rate-label">посещено занятий</span>
-                            <div class="progress-track" role="progressbar" aria-label="Посещаемость"
-                                aria-valuemin="0" aria-valuemax="100" :aria-valuenow="attendance.rate">
-                                <div class="progress-fill" :style="{ width: `${attendance.rate}%` }" />
+                            <div
+                                class="progress-track"
+                                role="progressbar"
+                                aria-label="Посещаемость"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                :aria-valuenow="attendance.rate"
+                            >
+                                <div
+                                    class="progress-fill"
+                                    :style="{ width: `${attendance.rate}%` }"
+                                />
                             </div>
                         </div>
                         <dl class="attendance-details f faic g24 fw-w">
@@ -235,29 +277,51 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <section class="progress-section f fdc g12" aria-labelledby="progress-modules-title">
+                <section
+                    class="progress-section f fdc g12"
+                    aria-labelledby="progress-modules-title"
+                >
                     <div class="f fdc g6">
                         <h3 id="progress-modules-title" class="progress-section-title">Модули</h3>
-                        <p class="progress-section-subtitle">Прогресс прохождения учебных модулей</p>
+                        <p class="progress-section-subtitle">
+                            Прогресс прохождения учебных модулей
+                        </p>
                     </div>
                     <div v-if="modules.length > 0" class="modules-grid">
-                        <article v-for="module in modules" :key="module.id" class="module-progress-card f fdc g12">
+                        <article
+                            v-for="module in modules"
+                            :key="module.id"
+                            class="module-progress-card f fdc g12"
+                        >
                             <div class="f faic fjcsb g12 fw-w">
                                 <h4 class="module-progress-title">{{ module.title }}</h4>
                                 <AppBadge :variant="moduleStatusVariant(module.status)">
                                     {{ moduleStatusLabel(module.status) }}
                                 </AppBadge>
                             </div>
-                            <p v-if="module.groupName" class="module-group-name">{{ module.groupName }}</p>
+                            <p v-if="module.groupName" class="module-group-name">
+                                {{ module.groupName }}
+                            </p>
                             <div class="f fdc g6">
                                 <div class="f faic fjcsb g12 f-s-13">
-                                    <span>Пройдено: {{ module.completedLessons }} из {{ module.totalLessons }}</span>
+                                    <span
+                                        >Пройдено: {{ module.completedLessons }} из
+                                        {{ module.totalLessons }}</span
+                                    >
                                     <strong>{{ module.progress }}%</strong>
                                 </div>
-                                <div class="progress-track" role="progressbar"
-                                    :aria-label="`Прогресс модуля ${module.title}`" aria-valuemin="0"
-                                    aria-valuemax="100" :aria-valuenow="module.progress">
-                                    <div class="progress-fill" :style="{ width: `${module.progress}%` }" />
+                                <div
+                                    class="progress-track"
+                                    role="progressbar"
+                                    :aria-label="`Прогресс модуля ${module.title}`"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    :aria-valuenow="module.progress"
+                                >
+                                    <div
+                                        class="progress-fill"
+                                        :style="{ width: `${module.progress}%` }"
+                                    />
                                 </div>
                             </div>
                         </article>
@@ -265,9 +329,14 @@ onMounted(async () => {
                     <p v-else class="progress-muted">Модули пока не назначены.</p>
                 </section>
 
-                <section class="progress-section f fdc g12" aria-labelledby="progress-homework-title">
+                <section
+                    class="progress-section f fdc g12"
+                    aria-labelledby="progress-homework-title"
+                >
                     <div class="f fdc g6">
-                        <h3 id="progress-homework-title" class="progress-section-title">Домашние задания</h3>
+                        <h3 id="progress-homework-title" class="progress-section-title">
+                            Домашние задания
+                        </h3>
                         <p class="progress-section-subtitle">Статистика по домашним заданиям</p>
                     </div>
                     <div class="homework-stats f faic g24 fw-w">
@@ -297,31 +366,55 @@ onMounted(async () => {
                             <span>Выполнение домашних заданий</span>
                             <strong>{{ homework.rate }}%</strong>
                         </div>
-                        <div class="progress-track" role="progressbar" aria-label="Выполнение домашних заданий"
-                            aria-valuemin="0" aria-valuemax="100" :aria-valuenow="homework.rate">
+                        <div
+                            class="progress-track"
+                            role="progressbar"
+                            aria-label="Выполнение домашних заданий"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            :aria-valuenow="homework.rate"
+                        >
                             <div class="progress-fill" :style="{ width: `${homework.rate}%` }" />
                         </div>
                     </div>
                 </section>
 
-                <section class="progress-section f fdc g12" aria-labelledby="progress-deadlines-title">
+                <section
+                    class="progress-section f fdc g12"
+                    aria-labelledby="progress-deadlines-title"
+                >
                     <div class="f fdc g6">
-                        <h3 id="progress-deadlines-title" class="progress-section-title">Ближайшие дедлайны</h3>
-                        <p class="progress-section-subtitle">Задания, срок сдачи которых приближается</p>
+                        <h3 id="progress-deadlines-title" class="progress-section-title">
+                            Ближайшие дедлайны
+                        </h3>
+                        <p class="progress-section-subtitle">
+                            Задания, срок сдачи которых приближается
+                        </p>
                     </div>
                     <ul v-if="upcomingDeadlines.length > 0" class="deadlines-list f fdc g6">
-                        <li v-for="deadline in upcomingDeadlines" :key="deadline.id"
-                            class="deadline-row f faic fjcsb g12 fw-w">
+                        <li
+                            v-for="deadline in upcomingDeadlines"
+                            :key="deadline.id"
+                            class="deadline-row f faic fjcsb g12 fw-w"
+                        >
                             <div class="f fdc g4 min-w-0">
                                 <strong class="deadline-title">{{ deadline.title }}</strong>
                                 <span class="deadline-meta f-s-13">
-                                    <template v-if="deadline.moduleName">{{ deadline.moduleName }}</template>
-                                    <template v-if="deadline.moduleName && deadline.lessonNumber"> • </template>
-                                    <template v-if="deadline.lessonNumber">Занятие №{{ deadline.lessonNumber }}</template>
+                                    <template v-if="deadline.moduleName">{{
+                                        deadline.moduleName
+                                    }}</template>
+                                    <template v-if="deadline.moduleName && deadline.lessonNumber">
+                                        •
+                                    </template>
+                                    <template v-if="deadline.lessonNumber"
+                                        >Занятие №{{ deadline.lessonNumber }}</template
+                                    >
                                 </span>
                             </div>
                             <div class="f faic g12 fw-w">
-                                <span class="deadline-date">{{ formatProgressDate(deadline.deadline) }}</span>
+                                <span class="deadline-date">{{
+                                    formatProgressDate(deadline.deadline)
+                                }}</span>
                                 <AppBadge v-if="deadline.status" variant="warning">
                                     {{ deadline.status }}
                                 </AppBadge>
@@ -331,23 +424,42 @@ onMounted(async () => {
                     <p v-else class="progress-muted">Ближайших дедлайнов нет.</p>
                 </section>
 
-                <section class="progress-section f fdc g12" aria-labelledby="progress-lessons-title">
+                <section
+                    class="progress-section f fdc g12"
+                    aria-labelledby="progress-lessons-title"
+                >
                     <div class="f fdc g6">
-                        <h3 id="progress-lessons-title" class="progress-section-title">Последние занятия</h3>
-                        <p class="progress-section-subtitle">Недавно проведённые и запланированные занятия</p>
+                        <h3 id="progress-lessons-title" class="progress-section-title">
+                            Последние занятия
+                        </h3>
+                        <p class="progress-section-subtitle">
+                            Недавно проведённые и запланированные занятия
+                        </p>
                     </div>
                     <ul v-if="recentLessons.length > 0" class="lessons-list f fdc g6">
-                        <li v-for="lesson in recentLessons" :key="lesson.id"
-                            class="lesson-progress-row f faic fjcsb g12 fw-w">
+                        <li
+                            v-for="lesson in recentLessons"
+                            :key="lesson.id"
+                            class="lesson-progress-row f faic fjcsb g12 fw-w"
+                        >
                             <div class="f fdc g4 min-w-0">
                                 <strong class="lesson-progress-title">
                                     {{ lesson.moduleName || 'Занятие' }}
-                                    <template v-if="lesson.lessonNumber"> №{{ lesson.lessonNumber }}</template>
+                                    <template v-if="lesson.lessonNumber">
+                                        №{{ lesson.lessonNumber }}</template
+                                    >
                                 </strong>
                                 <span class="lesson-progress-meta f-s-13">
                                     {{ formatProgressDate(lesson.startsAt) }}
-                                    <template v-if="lesson.attendanceStatus"> • Посещение: {{ attendanceStatusLabel(lesson.attendanceStatus) }}</template>
-                                    <template v-if="lesson.grade"> • Оценка: {{ lesson.grade }}</template>
+                                    <template v-if="lesson.attendanceStatus">
+                                        • Посещение:
+                                        {{
+                                            attendanceStatusLabel(lesson.attendanceStatus)
+                                        }}</template
+                                    >
+                                    <template v-if="lesson.grade">
+                                        • Оценка: {{ lesson.grade }}</template
+                                    >
                                 </span>
                             </div>
                             <AppBadge :variant="lessonStatusVariant(lesson.status)">

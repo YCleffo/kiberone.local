@@ -68,7 +68,9 @@ describe('apiHelpers.js', () => {
 
         it('returns fallback if response is null or data is missing', () => {
             expect(unwrapAxiosResponse(null, 'default')).toBe('default')
-            expect(unwrapAxiosResponse({ status: 200, headers: {}, data: null }, 'default')).toBe('default')
+            expect(unwrapAxiosResponse({ status: 200, headers: {}, data: null }, 'default')).toBe(
+                'default'
+            )
         })
 
         it('does NOT unwrap second-level data from response.data', () => {
@@ -88,7 +90,9 @@ describe('apiHelpers.js', () => {
 
     describe('unwrapApiEnvelope', () => {
         it('unwraps data from API envelope', () => {
-            expect(unwrapApiEnvelope({ success: true, data: { user: 'Bob' } })).toEqual({ user: 'Bob' })
+            expect(unwrapApiEnvelope({ success: true, data: { user: 'Bob' } })).toEqual({
+                user: 'Bob'
+            })
             expect(unwrapApiEnvelope({ status: 200, data: [1, 2] })).toEqual([1, 2])
             expect(unwrapApiEnvelope({ data: { count: 5 } })).toEqual({ count: 5 })
         })
@@ -195,7 +199,7 @@ describe('apiHelpers.js', () => {
 
         it('unwraps plain data when passed directly', () => {
             const payload = { users: ['Alice', 'Bob'] }
-            expect(unwrapApiData(payload)).toEqual({ users: ['Alice', 'Bob'] } )
+            expect(unwrapApiData(payload)).toEqual({ users: ['Alice', 'Bob'] })
         })
 
         it('returns fallback for null or undefined input', () => {
@@ -206,22 +210,30 @@ describe('apiHelpers.js', () => {
 
         it('returns fallback when response.data is null or undefined', () => {
             expect(unwrapApiData({ status: 200, headers: {}, data: null }, null)).toBeNull()
-            expect(unwrapApiData({ status: 200, headers: {}, data: undefined }, 'default')).toBe('default')
+            expect(unwrapApiData({ status: 200, headers: {}, data: undefined }, 'default')).toBe(
+                'default'
+            )
         })
     })
 
     describe('isSuccessfulResponse', () => {
         it('returns true for 200 OK Axios response with success: true', () => {
-            expect(isSuccessfulResponse({ status: 200, headers: {}, data: { success: true } })).toBe(true)
+            expect(
+                isSuccessfulResponse({ status: 200, headers: {}, data: { success: true } })
+            ).toBe(true)
         })
 
         it('returns false for Axios response with HTTP error status', () => {
-            expect(isSuccessfulResponse({ status: 400, headers: {}, data: { success: true } })).toBe(false)
+            expect(
+                isSuccessfulResponse({ status: 400, headers: {}, data: { success: true } })
+            ).toBe(false)
             expect(isSuccessfulResponse({ status: 500, headers: {}, data: {} })).toBe(false)
         })
 
         it('returns false when body has success: false even on HTTP 200', () => {
-            expect(isSuccessfulResponse({ status: 200, headers: {}, data: { success: false } })).toBe(false)
+            expect(
+                isSuccessfulResponse({ status: 200, headers: {}, data: { success: false } })
+            ).toBe(false)
             expect(isSuccessfulResponse({ success: false })).toBe(false)
         })
 
@@ -246,8 +258,12 @@ describe('apiHelpers.js', () => {
             expect(isSuccessfulResponse({ id: 5, status: 'Черновик' })).toBe(true)
             expect(isSuccessfulResponse({ id: 6, status: 'Архив' })).toBe(true)
             expect(isSuccessfulResponse({ id: 7, status: 'active' })).toBe(true)
-            expect(isSuccessfulResponse({ status: 200, headers: {}, data: { status: 'Активный' } })).toBe(true)
-            expect(isSuccessfulResponse({ status: 200, headers: {}, data: { status: 'Заблокирован' } })).toBe(true)
+            expect(
+                isSuccessfulResponse({ status: 200, headers: {}, data: { status: 'Активный' } })
+            ).toBe(true)
+            expect(
+                isSuccessfulResponse({ status: 200, headers: {}, data: { status: 'Заблокирован' } })
+            ).toBe(true)
         })
 
         it('returns false for null, undefined, or empty input', () => {
@@ -347,7 +363,9 @@ describe('apiHelpers.js', () => {
         it('uses fallback message when no message could be parsed', () => {
             expect(getApiErrorMessage(null, 'По умолчанию')).toBe('По умолчанию')
             expect(getApiErrorMessage({}, 'Запасной текст')).toBe('Запасной текст')
-            expect(getApiErrorMessage({ response: { data: {} } }, 'Запасной текст')).toBe('Запасной текст')
+            expect(getApiErrorMessage({ response: { data: {} } }, 'Запасной текст')).toBe(
+                'Запасной текст'
+            )
         })
     })
 })

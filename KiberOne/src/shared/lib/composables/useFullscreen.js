@@ -19,14 +19,14 @@ export function useFullscreen() {
                 .then(() => {
                     modalStore.openFullscreen()
                 })
-                .catch(() => { })
+                .catch(() => {})
         } else {
             document
                 .exitFullscreen()
                 .then(() => {
                     modalStore.closeFullscreen()
                 })
-                .catch(() => { })
+                .catch(() => {})
         }
     }
 
@@ -38,7 +38,7 @@ export function useFullscreen() {
                     .then(() => {
                         modalStore.closeFullscreen()
                     })
-                    .catch(() => { })
+                    .catch(() => {})
             }
         }
     }

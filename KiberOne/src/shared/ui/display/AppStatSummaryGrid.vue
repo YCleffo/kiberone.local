@@ -1,10 +1,16 @@
 <template>
     <div class="admin-summary-grid" :class="gridClass">
         <slot>
-            <AppStatCard v-for="(item, idx) in items" :key="item.id || item.label || idx" :label="item.label"
-                :value="item.value" :hint="item.hint || item.note"
+            <AppStatCard
+                v-for="(item, idx) in items"
+                :key="item.id || item.label || idx"
+                :label="item.label"
+                :value="item.value"
+                :hint="item.hint || item.note"
                 :is-active="activeId !== null && (item.id === activeId || item.key === activeId)"
-                :clickable="clickable || Boolean($attrs.onItemClick)" @click="emit('item-click', item)" />
+                :clickable="clickable || Boolean($attrs.onItemClick)"
+                @click="emit('item-click', item)"
+            />
         </slot>
     </div>
 </template>
@@ -42,6 +48,7 @@ const emit = defineEmits(['item-click'])
 
 @media screen and (max-width: 768px) {
     .admin-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--gap-6);
     }
 }

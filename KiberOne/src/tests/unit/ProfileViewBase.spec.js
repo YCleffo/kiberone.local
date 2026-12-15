@@ -17,7 +17,6 @@ const mountProfile = (props = {}) =>
         },
         global: {
             stubs: {
-                ClockDate: true,
                 AppIcon: true
             }
         }

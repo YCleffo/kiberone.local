@@ -56,7 +56,9 @@ const emit = defineEmits(['update:modelValue', 'change'])
 const buttonRef = ref(null)
 const defaultId = useId()
 const computedId = computed(() => props.id || `app-switch-${defaultId}`)
-const computedName = computed(() => props.name || (props.id ? props.id.replaceAll('-', '_') : undefined))
+const computedName = computed(
+    () => props.name || (props.id ? props.id.replaceAll('-', '_') : undefined)
+)
 const computedAriaLabel = computed(() => props.ariaLabel || props.label || 'Переключатель')
 
 const spinnerSize = computed(() => {
@@ -102,9 +104,10 @@ defineExpose({
         }"
         @click="toggle"
     >
-        
         <div
-            v-if="(label || description || $slots.default || $slots.label) && labelPosition === 'left'"
+            v-if="
+                (label || description || $slots.default || $slots.label) && labelPosition === 'left'
+            "
             class="f fdc g2"
         >
             <span v-if="label || $slots.label" class="app-switch__label">
@@ -116,7 +119,6 @@ defineExpose({
             <slot />
         </div>
 
-        
         <button
             :id="computedId"
             ref="buttonRef"
@@ -126,10 +128,7 @@ defineExpose({
             :aria-label="computedAriaLabel"
             :disabled="disabled || loading"
             class="app-switch"
-            :class="[
-                `app-switch--${size}`,
-                modelValue ? 'app-switch--checked' : ''
-            ]"
+            :class="[`app-switch--${size}`, modelValue ? 'app-switch--checked' : '']"
             :style="trackStyle"
             v-vibrate
             @keydown="onKeyDown"
@@ -140,7 +139,6 @@ defineExpose({
             </span>
         </button>
 
-        
         <input
             v-if="computedName"
             :id="`${computedId}-input`"
@@ -152,9 +150,11 @@ defineExpose({
             aria-hidden="true"
         />
 
-        
         <div
-            v-if="(label || description || $slots.default || $slots.label) && labelPosition === 'right'"
+            v-if="
+                (label || description || $slots.default || $slots.label) &&
+                labelPosition === 'right'
+            "
             class="f fdc g2"
         >
             <span v-if="label || $slots.label" class="app-switch__label">

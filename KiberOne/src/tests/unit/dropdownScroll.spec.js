@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { scrollDropdownIntoView, DEFAULT_MOBILE_DROPDOWN_HEIGHT } from '@/shared/ui/navigation/lib/dropdownScroll.js'
+import {
+    scrollDropdownIntoView,
+    DEFAULT_MOBILE_DROPDOWN_HEIGHT
+} from '@/shared/ui/navigation/lib/dropdownScroll.js'
 
 describe('dropdownScroll utility', () => {
     beforeEach(() => {
@@ -19,7 +22,7 @@ describe('dropdownScroll utility', () => {
         expect(() => scrollDropdownIntoView(document.createElement('div'), null)).not.toThrow()
     })
 
-    it('scrolls container to target position', () => {
+    it('does not scroll when the dropdown already fits in view', () => {
         const scrollTo = vi.fn()
         const container = {
             scrollTop: 100,
@@ -35,18 +38,14 @@ describe('dropdownScroll utility', () => {
         scrollDropdownIntoView(dropdown, container, 300, 6)
         vi.advanceTimersByTime(60)
 
-        // newScrollTop = 100 + (120 - 50) - 6 = 164
-        expect(scrollTo).toHaveBeenCalledWith({
-            top: 164,
-            behavior: 'smooth'
-        })
+        expect(scrollTo).not.toHaveBeenCalled()
     })
 
-    it('clamps scroll to bottom if dropdown would exceed scrollHeight', () => {
+    it('scrolls smoothly only by the needed amount when dropdown overflows bottom', () => {
         const scrollTo = vi.fn()
         const container = {
             scrollTop: 500,
-            scrollHeight: 800,
+            scrollHeight: 1000,
             getBoundingClientRect: () => ({ top: 0, height: 300 }),
             scrollTo
         }
@@ -55,13 +54,33 @@ describe('dropdownScroll utility', () => {
             getBoundingClientRect: () => ({ top: 100 })
         }
 
-        // newScrollTop = 500 + 100 - 6 = 594. 594 + 300 = 894 > 800
-        scrollDropdownIntoView(dropdown, container, 300, 6)
+        scrollDropdownIntoView(dropdown, container, 250, 6)
         vi.advanceTimersByTime(60)
 
-        // Should clamp to scrollHeight - containerRect.height = 800 - 300 = 500
         expect(scrollTo).toHaveBeenCalledWith({
-            top: 500,
+            top: 556,
+            behavior: 'smooth'
+        })
+    })
+
+    it('scrolls smoothly down by the required delta when possible', () => {
+        const scrollTo = vi.fn()
+        const container = {
+            scrollTop: 100,
+            scrollHeight: 1000,
+            getBoundingClientRect: () => ({ top: 0, height: 400 }),
+            scrollTo
+        }
+
+        const dropdown = {
+            getBoundingClientRect: () => ({ top: 200 })
+        }
+
+        scrollDropdownIntoView(dropdown, container, 250, 6)
+        vi.advanceTimersByTime(60)
+
+        expect(scrollTo).toHaveBeenCalledWith({
+            top: 156,
             behavior: 'smooth'
         })
     })

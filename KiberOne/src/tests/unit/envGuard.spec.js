@@ -42,7 +42,9 @@ describe('production env guard', () => {
     it('keeps committed Vite config and env examples free from machine-specific paths', () => {
         const viteConfig = readFileSync(resolve(process.cwd(), 'vite.config.js'), 'utf8')
         const localExamplePath = resolve(process.cwd(), '.env.local.example')
-        const localExample = existsSync(localExamplePath) ? readFileSync(localExamplePath, 'utf8') : ''
+        const localExample = existsSync(localExamplePath)
+            ? readFileSync(localExamplePath, 'utf8')
+            : ''
         const committedConfig = `${viteConfig}\n${localExample}`
 
         expect(committedConfig).not.toMatch(/[A-Z]:[\\/]/)

@@ -135,7 +135,9 @@ test.describe('KiberOne student first-login onboarding', () => {
 
         await login(page, 'student', config.onboardEmail, config.onboardPassword)
         await expect(page).toHaveURL(/\/force-password-change(?:$|[/?#])/, { timeout: 20000 })
-        await expect(page.getByRole('heading', { name: 'Добавьте электронную почту' })).toBeVisible()
+        await expect(
+            page.getByRole('heading', { name: 'Добавьте электронную почту' })
+        ).toBeVisible()
         await expect(page.locator('#onboarding-email-yes')).toBeVisible()
         await expect(page.locator('#onboarding-email-skip')).toBeVisible()
 
@@ -160,7 +162,9 @@ test.describe('KiberOne student first-login onboarding', () => {
         const state = readStudentState(config.onboardId)
         expect(state.found).toBe(true)
         expect(String(state.email).toLowerCase()).toBe(config.onboardNewEmail.toLowerCase())
-        expect(String(state.email_normalized).toLowerCase()).toBe(config.onboardNewEmail.toLowerCase())
+        expect(String(state.email_normalized).toLowerCase()).toBe(
+            config.onboardNewEmail.toLowerCase()
+        )
         expect(state.must_change).toBe(0)
         expect(state.email_is_placeholder).toBe(false)
 
@@ -176,7 +180,9 @@ test.describe('KiberOne student first-login onboarding', () => {
         }
     })
 
-    test('student skips email setup, changes temp password, and lands on student home', async ({ page }) => {
+    test('student skips email setup, changes temp password, and lands on student home', async ({
+        page
+    }) => {
         test.skip(
             !config.onboardSkipId || !config.onboardSkipEmail || !config.onboardSkipPassword,
             'Set E2E_ONBOARD_SKIP_ID, E2E_ONBOARD_SKIP_EMAIL, E2E_ONBOARD_SKIP_PASSWORD (see e2e/README.md)'

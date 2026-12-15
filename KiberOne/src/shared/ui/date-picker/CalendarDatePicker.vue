@@ -220,7 +220,8 @@ const hasEvent = (dateObj) => {
 }
 
 const isIntermediate = (dateObj) => {
-    if (!startSelectionDate.value || !endSelectionDate.value || !dateObj || !dateObj.date) return false
+    if (!startSelectionDate.value || !endSelectionDate.value || !dateObj || !dateObj.date)
+        return false
 
     const start = new Date(Math.min(startSelectionDate.value, endSelectionDate.value))
     start.setHours(0, 0, 0, 0)
@@ -370,37 +371,76 @@ onMounted(() => {
 <template>
     <div class="date__picker__wraper f fdc g12">
         <div class="datepicker f fdc u__s">
-            <CalendarPickerPanel :current-date="currentDate" :view-mode="viewMode"
-                :current-month-name="currentMonthName" :current-year="currentYear" :years-range-title="yearsRangeTitle"
-                :localized-months="localizedMonths" :localized-days-of-week="localizedDaysOfWeek" :dates="dates"
-                :years="years" :is-selected="isSelected" :is-today="isToday" :day-class="getDayClass"
-                :day-style="getDayStyle" @update:view-mode="viewMode = $event" @select-date="selectDate"
-                @select-month="selectMonth" @select-year="selectYear" @previous="prevBtnAction" @next="nextBtnAction"
-                @day-mouseenter="showTooltip" @day-mouseleave="hideTooltip"
-                @day-mousemove="(_, event) => moveTooltip(event)" @month-mouseenter="showMonthTooltip"
-                @month-mouseleave="hideTooltip" @month-mousemove="(_, event) => moveTooltip(event)">
+            <CalendarPickerPanel
+                :current-date="currentDate"
+                :view-mode="viewMode"
+                :current-month-name="currentMonthName"
+                :current-year="currentYear"
+                :years-range-title="yearsRangeTitle"
+                :localized-months="localizedMonths"
+                :localized-days-of-week="localizedDaysOfWeek"
+                :dates="dates"
+                :years="years"
+                :is-selected="isSelected"
+                :is-today="isToday"
+                :day-class="getDayClass"
+                :day-style="getDayStyle"
+                @update:view-mode="viewMode = $event"
+                @select-date="selectDate"
+                @select-month="selectMonth"
+                @select-year="selectYear"
+                @previous="prevBtnAction"
+                @next="nextBtnAction"
+                @day-mouseenter="showTooltip"
+                @day-mouseleave="hideTooltip"
+                @day-mousemove="(_, event) => moveTooltip(event)"
+                @month-mouseenter="showMonthTooltip"
+                @month-mouseleave="hideTooltip"
+                @month-mousemove="(_, event) => moveTooltip(event)"
+            >
                 <template #actions>
-                    <AppButton v-if="startSelectionDate || endSelectionDate" @click="resetSelection"
-                        class="reset__button pointer" title="Сбросить выбранные даты">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <AppButton
+                        v-if="startSelectionDate || endSelectionDate"
+                        @click="resetSelection"
+                        class="reset__button pointer"
+                        title="Сбросить выбранные даты"
+                        hint-u="Сбросить выбранные даты"
+                    >
+                        <svg
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
                             <path
                                 d="M18.01 19.99C16.34 21.25 14.25 22 12 22C6.48 22 3.11 16.44 3.11 16.44M3.11 16.44H7.63M3.11 16.44V21.44M22 12C22 13.82 21.51 15.53 20.66 17M6.03 3.97C7.69 2.73 9.75 2 12 2C18.67 2 22 7.56 22 7.56M22 7.56V2.56M22 7.56H17.56M2 12C2 10.18 2.48 8.47 3.33 7"
-                                stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                stroke="white"
+                                stroke-width="1.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
                         </svg>
                     </AppButton>
                 </template>
                 <template #overlay>
-                    <div v-if="tooltip.visible" class="tooltip"
-                        :style="{ top: tooltip.y + 'px', left: tooltip.x + 'px' }">
+                    <div
+                        v-if="tooltip.visible"
+                        class="tooltip"
+                        :style="{ top: tooltip.y + 'px', left: tooltip.x + 'px' }"
+                    >
                         <template v-if="!tooltip.isMonth && tooltip.events.length <= 7">
                             <div v-for="(event, index) in tooltip.events" :key="event.id">
                                 {{ translateTaskType(event.title) }},
                                 {{ formatTime24Hour(event.time) }}:
                                 {{ truncateDescription(event.description) }}
-                                <hr v-if="
-                                    tooltip.events.length > 1 &&
-                                    index < tooltip.events.length - 1
-                                " class="horizontal__line" />
+                                <hr
+                                    v-if="
+                                        tooltip.events.length > 1 &&
+                                        index < tooltip.events.length - 1
+                                    "
+                                    class="horizontal__line"
+                                />
                             </div>
                         </template>
                         <template v-else>
@@ -724,6 +764,69 @@ onMounted(() => {
     .date__picker__wraper {
         gap: var(--gap-6);
     }
+
+    .datepicker {
+        padding: var(--padding-12);
+        gap: var(--gap-12);
+        border-radius: var(--border-radius-12);
+    }
+
+    .calendar-picker-panel {
+        gap: var(--gap-12);
+    }
+
+    .header {
+        font-size: 16px;
+        gap: var(--gap-6);
+    }
+
+    .header-title button,
+    .header-title span,
+    .month-btn,
+    .year-btn,
+    .decade-title {
+        font-size: 16px;
+    }
+
+    .date-picker-container {
+        font-size: 14px;
+    }
+
+    .datepicker :deep(.days) {
+        row-gap: 2px;
+    }
+
+    .datepicker :deep(.day),
+    .datepicker :deep(.day .day__cell),
+    .datepicker :deep(.weekday) {
+        height: 38px;
+    }
+
+    .datepicker :deep(.day .day__cell) {
+        height: 38px;
+        width: 100%;
+    }
+
+    .datepicker :deep(.day .day__number) {
+        font-size: 14px;
+    }
+
+    .datepicker :deep(.weekday) {
+        font-size: 12px;
+    }
+
+    .months-grid,
+    .years-grid {
+        gap: var(--gap-6);
+        padding: var(--padding-6) 0;
+    }
+
+    .month-cell,
+    .year-cell {
+        height: 40px;
+        font-size: 14px;
+        border-radius: var(--border-radius-12);
+    }
 }
 
 @media all and (max-width: 420px) {
@@ -822,4 +925,3 @@ onMounted(() => {
     box-shadow: 0 0 0 2px var(--white) inset;
 }
 </style>
-

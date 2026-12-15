@@ -92,17 +92,34 @@ onUnmounted(() => {
 <template>
     <transition name="toast-slide">
         <div v-if="toastStore.isShowing && current" class="toast-container f faic g24">
-            <div v-if="!isManualMode" class="timer-container relative f faic fjcc" @click="handleClose">
+            <div
+                v-if="!isManualMode"
+                class="timer-container relative f faic fjcc"
+                @click="handleClose"
+            >
                 <svg class="progress-ring" width="40" height="40">
-                    <circle class="progress-ring__circle" stroke="var(--main-color)" stroke-width="2" fill="transparent"
-                        r="17" cx="20" cy="20" :style="{ strokeDashoffset: (106 * (100 - progress)) / 100 }" />
+                    <circle
+                        class="progress-ring__circle"
+                        stroke="var(--main-color)"
+                        stroke-width="2"
+                        fill="transparent"
+                        r="17"
+                        cx="20"
+                        cy="20"
+                        :style="{ strokeDashoffset: (106 * (100 - progress)) / 100 }"
+                    />
                 </svg>
                 <span v-if="badgeCount > 0" class="queue-badge f faic fjcc">{{ badgeCount }}</span>
             </div>
 
             <div class="f fdc fjcc g6 toast-text-container">
                 <span class="toast-msg">{{ current.message }}</span>
-                <AppButton v-if="current.undoAction" variant="primary" class="undo-btn h-35" @click="handleUndo">
+                <AppButton
+                    v-if="current.undoAction"
+                    variant="primary"
+                    class="undo-btn h-35"
+                    @click="handleUndo"
+                >
                     ОТМЕНИТЬ
                 </AppButton>
             </div>

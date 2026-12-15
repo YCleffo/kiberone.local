@@ -43,7 +43,6 @@ export function isNetworkError(error) {
     return Boolean(error.request) && /network/i.test(String(error.message || ''))
 }
 
-
 /**
  * Standard property keys present on API transport envelopes.
  */
@@ -103,10 +102,7 @@ export function isAxiosResponse(value) {
     // A real Axios response object has status (number) and at least one Axios trait
     const hasStatusNumber = typeof value.status === 'number'
     const hasAxiosTraits =
-        'headers' in value ||
-        'config' in value ||
-        'request' in value ||
-        'statusText' in value
+        'headers' in value || 'config' in value || 'request' in value || 'statusText' in value
 
     if (hasStatusNumber && hasAxiosTraits) {
         return true
@@ -367,7 +363,11 @@ export function getApiErrorMessage(errorOrResponse, fallback = 'Произошл
         errorOrResponse?.response?.data ||
         errorOrResponse?.data ||
         (typeof errorOrResponse === 'object' &&
-        !('message' in errorOrResponse && !('error' in errorOrResponse) && !('errors' in errorOrResponse))
+        !(
+            'message' in errorOrResponse &&
+            !('error' in errorOrResponse) &&
+            !('errors' in errorOrResponse)
+        )
             ? errorOrResponse
             : null)
 

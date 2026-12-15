@@ -185,25 +185,43 @@ const handleFileContextMenu = ({ event, file }) => {
 <template>
     <section class="homework-attachments-modal f fdc g12 p-24 w-100">
         <header v-if="normalizedFiles.length" class="homework-attachments-toolbar f faic fjcsb g12">
-            <AppButton v-if="selectable" variant="secondary" class="f faic g6"
-                @click="toggleSelectAll">
+            <AppButton
+                v-if="selectable"
+                variant="secondary"
+                class="f faic g6"
+                @click="toggleSelectAll"
+            >
                 <span class="file-item-select homework-attachments-check relative">
                     <AppIcon name="checkbox-frame" size="22" />
-                    <AppIcon name="checkbox-check" size="22" class="file-item-check-active"
-                        :class="{ active: isAllSelected }" />
+                    <AppIcon
+                        name="checkbox-check"
+                        size="22"
+                        class="file-item-check-active"
+                        :class="{ active: isAllSelected }"
+                    />
                 </span>
                 {{ isAllSelected ? 'Снять выбор' : 'Выбрать все' }}
             </AppButton>
 
             <div class="homework-attachments-actions f faic g6">
-                <AppButton v-if="canEdit" type="button"
-                    class="file-item-action-btn homework-attachments-icon-btn f faic fjcc" aria-label="Переименовать"
-                    title="Переименовать" @click="startEdit(selectedFiles[0])">
+                <AppButton
+                    v-if="canEdit"
+                    type="button"
+                    class="file-item-action-btn homework-attachments-icon-btn f faic fjcc"
+                    aria-label="Переименовать"
+                    title="Переименовать"
+                    @click="startEdit(selectedFiles[0])"
+                >
                     <AppIcon name="edit" size="18" />
                 </AppButton>
-                <AppButton v-if="canDelete" type="button"
+                <AppButton
+                    v-if="canDelete"
+                    type="button"
                     class="file-item-action-btn homework-attachments-icon-btn is-danger f faic fjcc"
-                    aria-label="Удалить" title="Удалить" @click="removeSelected">
+                    aria-label="Удалить"
+                    title="Удалить"
+                    @click="removeSelected"
+                >
                     <AppIcon name="trash" size="18" />
                 </AppButton>
                 <AppButton variant="secondary" class="f faic g6" @click="toggleViewMode">
@@ -213,12 +231,29 @@ const handleFileContextMenu = ({ event, file }) => {
             </div>
         </header>
 
-        <FileItemsView :files="normalizedFiles" :view-mode="viewMode" :selected-ids="selectedIds"
-            :selectable="selectable" :show-actions="showActions" :previewable="previewable" :downloadable="downloadable"
-            :editable="editable" :deletable="deletable" :editing-id="editingId" :edit-name="editName"
-            :empty-text="emptyText" @toggle-select="toggleSelect" @open="openFile" @download="downloadFile"
-            @start-edit="startEdit" @update:edit-name="editName = $event" @save-edit="saveEdit"
-            @cancel-edit="cancelEdit" @remove="removeFile" @contextmenu="handleFileContextMenu" />
+        <FileItemsView
+            :files="normalizedFiles"
+            :view-mode="viewMode"
+            :selected-ids="selectedIds"
+            :selectable="selectable"
+            :show-actions="showActions"
+            :previewable="previewable"
+            :downloadable="downloadable"
+            :editable="editable"
+            :deletable="deletable"
+            :editing-id="editingId"
+            :edit-name="editName"
+            :empty-text="emptyText"
+            @toggle-select="toggleSelect"
+            @open="openFile"
+            @download="downloadFile"
+            @start-edit="startEdit"
+            @update:edit-name="editName = $event"
+            @save-edit="saveEdit"
+            @cancel-edit="cancelEdit"
+            @remove="removeFile"
+            @contextmenu="handleFileContextMenu"
+        />
 
         <teleport to="body">
             <ContextMenu />

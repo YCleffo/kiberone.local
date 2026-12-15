@@ -168,7 +168,9 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
                 return 0.2126 * r + 0.7152 * g + 0.0722 * b
             }
             const contrast = (first, second) => {
-                const values = [luminance(token(first)), luminance(token(second))].sort((a, b) => b - a)
+                const values = [luminance(token(first)), luminance(token(second))].sort(
+                    (a, b) => b - a
+                )
                 return (values[0] + 0.05) / (values[1] + 0.05)
             }
 
@@ -183,10 +185,7 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
         const layoutCssPath = path.resolve(__dirname, '../../shared/styles/layout.css')
         const layoutCss = fs.readFileSync(layoutCssPath, 'utf-8')
 
-        const calendarPath = path.resolve(
-            __dirname,
-            '../../shared/ui/date-picker/BigCalendar.vue'
-        )
+        const calendarPath = path.resolve(__dirname, '../../shared/ui/date-picker/BigCalendar.vue')
         const calendarContent = fs.readFileSync(calendarPath, 'utf-8')
 
         it('nav corners in layout.css use mask-image and background-color for smooth coloring', () => {
@@ -212,7 +211,9 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
                 'transition: color var(--app-transition-speed) var(--motion-ease-standard);'
             )
             expect(calendarContent).toContain('fill: currentColor;')
-            expect(calendarContent).not.toContain('.cornered__calendar__task__pc__up path {\n    transition: none;\n}')
+            expect(calendarContent).not.toContain(
+                '.cornered__calendar__task__pc__up path {\n    transition: none;\n}'
+            )
         })
     })
 })

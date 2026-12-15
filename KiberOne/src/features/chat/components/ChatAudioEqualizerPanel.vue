@@ -203,64 +203,118 @@ const resetReverb = () => {
 </script>
 
 <template>
-    <section class="global-eq-panel scroll">
+    <section class="global-eq-panel scrollbar">
         <header class="global-eq-head">
             <strong>Эквалайзер</strong>
-            <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" title="Сбросить эквалайзер"
-                @click="playerStore.resetEqualizer()">
+            <AppButton
+                type="button"
+                class="audio-eq-icon-btn f faic fjcc pointer"
+                title="Сбросить эквалайзер"
+                @click="playerStore.resetEqualizer()"
+            >
                 <AppIcon name="refresh" size="16" />
             </AppButton>
         </header>
 
         <div class="global-eq-presets-row">
-            <AppDropdown v-model="eqDropdownOpen" :absolute="true" class="global-eq-dropdown"
-                menu-class="global-eq-dropdown-menu">
+            <AppDropdown
+                v-model="eqDropdownOpen"
+                :absolute="true"
+                class="global-eq-dropdown"
+                menu-class="global-eq-dropdown-menu"
+            >
                 <template #header="{ isOpen }">
                     <AppButton type="button" class="global-eq-select pointer f faic fjcsb g6">
                         <span class="text-ellipsis">{{ eqPresetLabel }}</span>
-                        <AppIcon name="arrow-down" size="16" class="global-eq-select-icon f-sh"
-                            :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }" />
+                        <AppIcon
+                            name="arrow-down"
+                            size="16"
+                            class="global-eq-select-icon f-sh"
+                            :style="{ transform: isOpen ? 'scaleY(-1)' : 'none' }"
+                        />
                     </AppButton>
                 </template>
                 <div class="global-eq-dropdown-list f fdc g6">
-                    <div class="global-eq-preset-option pointer" :class="{ 'is-active': eqPresetIdModel === '' }"
-                        @click="selectPreset('')">
+                    <div
+                        class="global-eq-preset-option pointer"
+                        :class="{ 'is-active': eqPresetIdModel === '' }"
+                        @click="selectPreset('')"
+                    >
                         Выберите пресет
                     </div>
-                    <div v-for="preset in playerStore.eqPresetOptions" :key="`preset:${preset.value}`"
+                    <div
+                        v-for="preset in playerStore.eqPresetOptions"
+                        :key="`preset:${preset.value}`"
                         class="global-eq-preset-option pointer"
-                        :class="{ 'is-active': eqPresetIdModel === preset.value }" @click="selectPreset(preset.value)">
+                        :class="{ 'is-active': eqPresetIdModel === preset.value }"
+                        @click="selectPreset(preset.value)"
+                    >
                         {{ preset.label }}
                     </div>
                 </div>
             </AppDropdown>
-            <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" :disabled="playerStore.isSavingSettings"
-                title="Сохранить пресет" @click.stop="onSavePreset">
+            <AppButton
+                type="button"
+                class="audio-eq-icon-btn f faic fjcc pointer"
+                :disabled="playerStore.isSavingSettings"
+                title="Сохранить пресет"
+                @click.stop="onSavePreset"
+            >
                 <AppIcon name="check" size="16" />
             </AppButton>
-            <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" :disabled="playerStore.isSavingSettings"
-                title="Добавить пресет" @click.stop="onAddPreset">
+            <AppButton
+                type="button"
+                class="audio-eq-icon-btn f faic fjcc pointer"
+                :disabled="playerStore.isSavingSettings"
+                title="Добавить пресет"
+                @click.stop="onAddPreset"
+            >
                 <AppIcon name="chat-add" size="16" />
             </AppButton>
-            <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" :disabled="playerStore.isSavingSettings"
-                title="Удалить выбранный пресет" @click="onDeleteSelectedPreset">
+            <AppButton
+                type="button"
+                class="audio-eq-icon-btn f faic fjcc pointer"
+                :disabled="playerStore.isSavingSettings"
+                title="Удалить выбранный пресет"
+                @click="onDeleteSelectedPreset"
+            >
                 <AppIcon name="trash" size="16" />
             </AppButton>
-            <AppDropdown v-model="presetNameDropdownOpen" :absolute="true" class="global-eq-name-dropdown"
-                menu-class="global-eq-dropdown-menu global-eq-name-dropdown-menu">
+            <AppDropdown
+                v-model="presetNameDropdownOpen"
+                :absolute="true"
+                class="global-eq-name-dropdown"
+                menu-class="global-eq-dropdown-menu global-eq-name-dropdown-menu"
+            >
                 <template #header="{ isOpen }">
-                    <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" :class="{ 'is-active': isOpen }"
-                        title="Название пресета">
+                    <AppButton
+                        type="button"
+                        class="audio-eq-icon-btn f faic fjcc pointer"
+                        :class="{ 'is-active': isOpen }"
+                        title="Название пресета"
+                    >
                         <AppIcon name="edit" size="16" />
                     </AppButton>
                 </template>
                 <form class="global-eq-name-form f fdc g6" @submit.prevent="submitPresetName">
-                    <input id="global-eq-preset-name" v-model.trim="presetNameValue" name="global_eq_preset_name"
-                        type="text" class="input h-44 w-100" maxlength="80" autocomplete="off"
-                        :placeholder="presetNamePlaceholder" />
+                    <input
+                        id="global-eq-preset-name"
+                        v-model.trim="presetNameValue"
+                        name="global_eq_preset_name"
+                        type="text"
+                        class="input h-44 w-100"
+                        maxlength="80"
+                        autocomplete="off"
+                        :placeholder="presetNamePlaceholder"
+                    />
                     <div class="f g6">
-                        <AppButton type="button" variant="danger" size="sm" class="h-44 w-100"
-                            @click.stop="closePresetNameDropdown">
+                        <AppButton
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            class="h-44 w-100"
+                            @click.stop="closePresetNameDropdown"
+                        >
                             Отмена
                         </AppButton>
                         <AppButton type="submit" variant="primary" size="sm" class="h-44 w-100">
@@ -274,8 +328,12 @@ const resetReverb = () => {
         <section class="global-eq-musician-panel">
             <header class="global-eq-musician-head">
                 <strong>Темп и тональность</strong>
-                <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" title="Сбросить темп и тональность"
-                    @click="resetPlaybackTransform">
+                <AppButton
+                    type="button"
+                    class="audio-eq-icon-btn f faic fjcc pointer"
+                    title="Сбросить темп и тональность"
+                    @click="resetPlaybackTransform"
+                >
                     <AppIcon name="refresh" size="16" />
                 </AppButton>
             </header>
@@ -288,14 +346,30 @@ const resetReverb = () => {
                     </div>
                     <div class="global-eq-musician-slider-row">
                         <span class="global-eq-musician-limit">0,50x</span>
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPlaybackRate(-1)">
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            @click="stepPlaybackRate(-1)"
+                        >
                             -
                         </AppButton>
-                        <input id="global-eq-playback-rate" name="global_eq_playback_rate"
-                            class="global-eq-musician-slider" type="range" min="0.5" max="2" step="0.01"
-                            aria-label="Скорость воспроизведения" :value="playerStore.playbackRate"
-                            @input="playerStore.setPlaybackRate(asNumber($event.target.value, 1))" />
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPlaybackRate(1)">
+                        <input
+                            id="global-eq-playback-rate"
+                            name="global_eq_playback_rate"
+                            class="global-eq-musician-slider"
+                            type="range"
+                            min="0.5"
+                            max="2"
+                            step="0.01"
+                            aria-label="Скорость воспроизведения"
+                            :value="playerStore.playbackRate"
+                            @input="playerStore.setPlaybackRate(asNumber($event.target.value, 1))"
+                        />
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            @click="stepPlaybackRate(1)"
+                        >
                             +
                         </AppButton>
                         <span class="global-eq-musician-limit">2,00x</span>
@@ -309,14 +383,30 @@ const resetReverb = () => {
                     </div>
                     <div class="global-eq-musician-slider-row">
                         <span class="global-eq-musician-limit">-12 st</span>
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPitch(-1)">
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            @click="stepPitch(-1)"
+                        >
                             -
                         </AppButton>
-                        <input id="global-eq-pitch" name="global_eq_pitch" class="global-eq-musician-slider"
-                            type="range" min="-12" max="12" step="0.1" aria-label="Тональность"
+                        <input
+                            id="global-eq-pitch"
+                            name="global_eq_pitch"
+                            class="global-eq-musician-slider"
+                            type="range"
+                            min="-12"
+                            max="12"
+                            step="0.1"
+                            aria-label="Тональность"
                             :value="playerStore.pitchSemitone"
-                            @input="playerStore.setPitchSemitone(asNumber($event.target.value, 0))" />
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPitch(1)">
+                            @input="playerStore.setPitchSemitone(asNumber($event.target.value, 0))"
+                        />
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            @click="stepPitch(1)"
+                        >
                             +
                         </AppButton>
                         <span class="global-eq-musician-limit">+12 st</span>
@@ -325,10 +415,15 @@ const resetReverb = () => {
             </div>
 
             <div class="global-eq-musician-presets f fw g6">
-                <AppButton v-for="preset in MUSICAL_PITCH_PRESETS" :key="`pitch:${preset.id}`" type="button"
-                    class="pointer" size="sm"
+                <AppButton
+                    v-for="preset in MUSICAL_PITCH_PRESETS"
+                    :key="`pitch:${preset.id}`"
+                    type="button"
+                    class="pointer"
+                    size="sm"
                     :variant="activePitchPresetId === preset.id ? 'danger' : 'primary'"
-                    @click="applyPitchPreset(preset.semitone)">
+                    @click="applyPitchPreset(preset.semitone)"
+                >
                     {{ preset.label }}
                 </AppButton>
             </div>
@@ -343,26 +438,43 @@ const resetReverb = () => {
                 <strong>Реверберация</strong>
                 <div class="global-eq-musician-head-actions">
                     <div class="global-eq-musician-presets f fw g6">
-                        <AppButton type="button" size="sm" class="pointer"
+                        <AppButton
+                            type="button"
+                            size="sm"
+                            class="pointer"
                             :variant="playerStore.reverbMode === 'simple' ? 'danger' : 'primary'"
-                            @click="playerStore.setReverbMode('simple')">
+                            @click="playerStore.setReverbMode('simple')"
+                        >
                             Обычный
                         </AppButton>
-                        <AppButton type="button" size="sm" class="pointer" :variant="playerStore.reverbMode === 'advanced' ? 'danger' : 'primary'"
-                            @click="playerStore.setReverbMode('advanced')">
+                        <AppButton
+                            type="button"
+                            size="sm"
+                            class="pointer"
+                            :variant="playerStore.reverbMode === 'advanced' ? 'danger' : 'primary'"
+                            @click="playerStore.setReverbMode('advanced')"
+                        >
                             Продвинутый
                         </AppButton>
                     </div>
-                    <AppButton type="button" class="audio-eq-icon-btn f faic fjcc pointer" title="Сбросить реверберацию"
-                        @click="resetReverb">
+                    <AppButton
+                        type="button"
+                        class="audio-eq-icon-btn f faic fjcc pointer"
+                        title="Сбросить реверберацию"
+                        @click="resetReverb"
+                    >
                         <AppIcon name="refresh" size="16" />
                     </AppButton>
                 </div>
             </header>
 
             <div class="global-eq-check">
-                <AppCheckbox id="global-eq-reverb-enabled" :model-value="playerStore.reverbEnabled"
-                    stroke-color="var(--main-color)" @update:model-value="playerStore.setReverbEnabled($event)" />
+                <AppCheckbox
+                    id="global-eq-reverb-enabled"
+                    :model-value="playerStore.reverbEnabled"
+                    stroke-color="var(--main-color)"
+                    @update:model-value="playerStore.setReverbEnabled($event)"
+                />
                 <span>Включить реверберацию</span>
             </div>
 
@@ -376,18 +488,35 @@ const resetReverb = () => {
                     </div>
                     <div class="global-eq-musician-slider-row">
                         <span class="global-eq-musician-limit">0%</span>
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbDryWet(-1)">
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbDryWet(-1)"
+                        >
                             -
                         </AppButton>
-                        <input id="global-eq-reverb-dry-wet" name="global_eq_reverb_dry_wet"
-                            class="global-eq-musician-slider" type="range" min="0" max="1" step="0.01"
-                            aria-label="Микс реверберации" :disabled="!playerStore.reverbEnabled"
-                            :value="playerStore.reverbDryWet" @input="
+                        <input
+                            id="global-eq-reverb-dry-wet"
+                            name="global_eq_reverb_dry_wet"
+                            class="global-eq-musician-slider"
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            aria-label="Микс реверберации"
+                            :disabled="!playerStore.reverbEnabled"
+                            :value="playerStore.reverbDryWet"
+                            @input="
                                 playerStore.setReverbDryWet(asNumber($event.target.value, 0.15))
-                                " />
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbDryWet(1)">
+                            "
+                        />
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbDryWet(1)"
+                        >
                             +
                         </AppButton>
                         <span class="global-eq-musician-limit">100%</span>
@@ -401,17 +530,33 @@ const resetReverb = () => {
                     </div>
                     <div class="global-eq-musician-slider-row">
                         <span class="global-eq-musician-limit">0,1 с</span>
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbDecay(-1)">
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbDecay(-1)"
+                        >
                             -
                         </AppButton>
-                        <input id="global-eq-reverb-decay" name="global_eq_reverb_decay"
-                            class="global-eq-musician-slider" type="range" min="0.1" max="10" step="0.1"
-                            aria-label="Затухание реверберации" :disabled="!playerStore.reverbEnabled"
+                        <input
+                            id="global-eq-reverb-decay"
+                            name="global_eq_reverb_decay"
+                            class="global-eq-musician-slider"
+                            type="range"
+                            min="0.1"
+                            max="10"
+                            step="0.1"
+                            aria-label="Затухание реверберации"
+                            :disabled="!playerStore.reverbEnabled"
                             :value="playerStore.reverbDecay"
-                            @input="playerStore.setReverbDecay(asNumber($event.target.value, 2))" />
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbDecay(1)">
+                            @input="playerStore.setReverbDecay(asNumber($event.target.value, 2))"
+                        />
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbDecay(1)"
+                        >
                             +
                         </AppButton>
                         <span class="global-eq-musician-limit">10,0 с</span>
@@ -425,18 +570,35 @@ const resetReverb = () => {
                     </div>
                     <div class="global-eq-musician-slider-row">
                         <span class="global-eq-musician-limit">0 мс</span>
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbPreDelay(-1)">
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbPreDelay(-1)"
+                        >
                             -
                         </AppButton>
-                        <input id="global-eq-reverb-pre-delay" name="global_eq_reverb_pre_delay"
-                            class="global-eq-musician-slider" type="range" min="0" max="100" step="1"
-                            aria-label="Преддилей реверберации" :disabled="!playerStore.reverbEnabled"
-                            :value="playerStore.reverbPreDelay" @input="
+                        <input
+                            id="global-eq-reverb-pre-delay"
+                            name="global_eq_reverb_pre_delay"
+                            class="global-eq-musician-slider"
+                            type="range"
+                            min="0"
+                            max="100"
+                            step="1"
+                            aria-label="Преддилей реверберации"
+                            :disabled="!playerStore.reverbEnabled"
+                            :value="playerStore.reverbPreDelay"
+                            @input="
                                 playerStore.setReverbPreDelay(asNumber($event.target.value, 20))
-                                " />
-                        <AppButton type="button" class="global-eq-musician-step-btn pointer"
-                            :disabled="!playerStore.reverbEnabled" @click="stepReverbPreDelay(1)">
+                            "
+                        />
+                        <AppButton
+                            type="button"
+                            class="global-eq-musician-step-btn pointer"
+                            :disabled="!playerStore.reverbEnabled"
+                            @click="stepReverbPreDelay(1)"
+                        >
                             +
                         </AppButton>
                         <span class="global-eq-musician-limit">100 мс</span>
@@ -445,13 +607,21 @@ const resetReverb = () => {
             </div>
 
             <div class="global-eq-musician-presets f fw g6">
-                <AppButton v-for="preset in REVERB_PRESETS" :key="`reverb:${preset.id}`" type="button"
-                    class="pointer" size="sm" :variant="playerStore.reverbEnabled &&
+                <AppButton
+                    v-for="preset in REVERB_PRESETS"
+                    :key="`reverb:${preset.id}`"
+                    type="button"
+                    class="pointer"
+                    size="sm"
+                    :variant="
+                        playerStore.reverbEnabled &&
                         playerStore.reverbDecay === preset.decay &&
                         playerStore.reverbPreDelay === preset.preDelay
-                        ? 'danger'
-                        : 'primary'
-                        " @click="applyReverbPreset(preset)">
+                            ? 'danger'
+                            : 'primary'
+                    "
+                    @click="applyReverbPreset(preset)"
+                >
                     {{ preset.label }}
                 </AppButton>
             </div>
@@ -459,40 +629,81 @@ const resetReverb = () => {
 
         <div class="global-eq-preamp-row">
             <span>Преамп</span>
-            <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPreamp(-1)">
+            <AppButton
+                type="button"
+                class="global-eq-musician-step-btn pointer"
+                @click="stepPreamp(-1)"
+            >
                 -
             </AppButton>
-            <input id="global-eq-preamp" name="global_eq_preamp" class="global-eq-preamp-slider" type="range"
-                :min="EQ_PREAMP_MIN_DB" :max="EQ_PREAMP_MAX_DB" step="0.1" :value="playerStore.eqPreampDb"
-                aria-label="Преамп эквалайзера" @input="playerStore.setEqPreamp(asNumber($event.target.value, 0))" />
-            <AppButton type="button" class="global-eq-musician-step-btn pointer" @click="stepPreamp(1)">
+            <input
+                id="global-eq-preamp"
+                name="global_eq_preamp"
+                class="global-eq-preamp-slider"
+                type="range"
+                :min="EQ_PREAMP_MIN_DB"
+                :max="EQ_PREAMP_MAX_DB"
+                step="0.1"
+                :value="playerStore.eqPreampDb"
+                aria-label="Преамп эквалайзера"
+                @input="playerStore.setEqPreamp(asNumber($event.target.value, 0))"
+            />
+            <AppButton
+                type="button"
+                class="global-eq-musician-step-btn pointer"
+                @click="stepPreamp(1)"
+            >
                 +
             </AppButton>
             <strong>{{ formatDb(playerStore.eqPreampDb, true) }} дБ</strong>
         </div>
 
-        <div class="global-eq-bands f-sh g12 scroll" :style="{ '--global-eq-band-count': playerStore.equalizerBands.length }">
-            <div v-for="band in playerStore.equalizerBands" :key="`global-eq:${band.frequency}`" class="global-eq-band"
+        <div
+            class="global-eq-bands f-sh g12 scrollbar"
+            :style="{ '--global-eq-band-count': playerStore.equalizerBands.length }"
+        >
+            <div
+                v-for="band in playerStore.equalizerBands"
+                :key="`global-eq:${band.frequency}`"
+                class="global-eq-band"
                 :class="{ 'is-disabled': !playerStore.eqBandsEnabled }"
-                @contextmenu.prevent.stop="resetBand(band.index)">
+                @contextmenu.prevent.stop="resetBand(band.index)"
+            >
                 <div class="global-eq-band-header">
                     <span class="global-eq-band-value">{{
                         formatDb(playerStore.eqBandGains[band.index], true)
                     }}</span>
                 </div>
-                <AppButton type="button" class="global-eq-band-step-btn pointer" :disabled="!playerStore.eqBandsEnabled"
-                    @click.stop="stepBand(band.index, 1)">
+                <AppButton
+                    type="button"
+                    class="global-eq-band-step-btn pointer"
+                    :disabled="!playerStore.eqBandsEnabled"
+                    @click.stop="stepBand(band.index, 1)"
+                >
                     +
                 </AppButton>
                 <div class="global-eq-band-slider-wrap">
-                    <input :id="`global-eq-band-${band.index}`" :name="`global_eq_band_${band.index}`"
-                        class="global-eq-band-slider" type="range" orient="vertical" :min="EQ_BAND_MIN_DB"
-                        :max="EQ_BAND_MAX_DB" step="0.1" :disabled="!playerStore.eqBandsEnabled"
-                        :aria-label="`Полоса эквалайзера ${band.label}`" :value="playerStore.eqBandGains[band.index]"
-                        @input="playerStore.setEqBand(band.index, asNumber($event.target.value, 0))" />
+                    <input
+                        :id="`global-eq-band-${band.index}`"
+                        :name="`global_eq_band_${band.index}`"
+                        class="global-eq-band-slider"
+                        type="range"
+                        orient="vertical"
+                        :min="EQ_BAND_MIN_DB"
+                        :max="EQ_BAND_MAX_DB"
+                        step="0.1"
+                        :disabled="!playerStore.eqBandsEnabled"
+                        :aria-label="`Полоса эквалайзера ${band.label}`"
+                        :value="playerStore.eqBandGains[band.index]"
+                        @input="playerStore.setEqBand(band.index, asNumber($event.target.value, 0))"
+                    />
                 </div>
-                <AppButton type="button" class="global-eq-band-step-btn pointer" :disabled="!playerStore.eqBandsEnabled"
-                    @click.stop="stepBand(band.index, -1)">
+                <AppButton
+                    type="button"
+                    class="global-eq-band-step-btn pointer"
+                    :disabled="!playerStore.eqBandsEnabled"
+                    @click.stop="stepBand(band.index, -1)"
+                >
                     -
                 </AppButton>
                 <span class="global-eq-band-label">{{ band.label }}</span>
@@ -502,38 +713,56 @@ const resetReverb = () => {
         <div class="global-eq-normalization">
             <div class="global-eq-processing-toggles">
                 <div class="global-eq-check">
-                    <AppCheckbox id="global-eq-enabled" :model-value="playerStore.eqEnabled"
-                        stroke-color="var(--main-color)" @update:model-value="playerStore.setEqEnabled($event)" />
+                    <AppCheckbox
+                        id="global-eq-enabled"
+                        :model-value="playerStore.eqEnabled"
+                        stroke-color="var(--main-color)"
+                        @update:model-value="playerStore.setEqEnabled($event)"
+                    />
                     <span>Эквалайзер (вся обработка)</span>
                 </div>
                 <div class="global-eq-check" :class="{ 'is-disabled': !playerStore.eqEnabled }">
-                    <AppCheckbox id="global-eq-bands-enabled" :model-value="playerStore.eqBandsEnabled"
-                        stroke-color="var(--main-color)" @update:model-value="
+                    <AppCheckbox
+                        id="global-eq-bands-enabled"
+                        :model-value="playerStore.eqBandsEnabled"
+                        stroke-color="var(--main-color)"
+                        @update:model-value="
                             playerStore.eqEnabled && playerStore.setEqBandsEnabled($event)
-                            " />
+                        "
+                    />
                     <span>Полосы эквалайзера</span>
                 </div>
                 <div class="global-eq-check" :class="{ 'is-disabled': !playerStore.eqEnabled }">
-                    <AppCheckbox id="global-eq-dynamics-enabled" :model-value="playerStore.eqDynamicsEnabled"
-                        stroke-color="var(--main-color)" @update:model-value="
+                    <AppCheckbox
+                        id="global-eq-dynamics-enabled"
+                        :model-value="playerStore.eqDynamicsEnabled"
+                        stroke-color="var(--main-color)"
+                        @update:model-value="
                             playerStore.eqEnabled && playerStore.setEqDynamicsEnabled($event)
-                            " />
+                        "
+                    />
                     <span>Динамика и антиклиппинг</span>
                 </div>
                 <div class="global-eq-check" :class="{ 'is-disabled': !playerStore.eqEnabled }">
-                    <AppCheckbox id="global-eq-normalize-enabled" :model-value="playerStore.eqNormalizeEnabled"
-                        stroke-color="var(--main-color)" @update:model-value="
+                    <AppCheckbox
+                        id="global-eq-normalize-enabled"
+                        :model-value="playerStore.eqNormalizeEnabled"
+                        stroke-color="var(--main-color)"
+                        @update:model-value="
                             playerStore.eqEnabled && playerStore.setEqNormalizeEnabled($event)
-                            " />
+                        "
+                    />
                     <span>Нормализация по амплитуде</span>
                 </div>
             </div>
 
             <p class="global-eq-meta-row">
                 Текущее значение:
-                <strong>{{ formatDb(playerStore.eqCurrentCompensationDb, true) }} дБ / x{{
-                    playerStore.eqNormalizationMultiplier.toFixed(2).replace('.', ',')
-                }}</strong>
+                <strong
+                    >{{ formatDb(playerStore.eqCurrentCompensationDb, true) }} дБ / x{{
+                        playerStore.eqNormalizationMultiplier.toFixed(2).replace('.', ',')
+                    }}</strong
+                >
             </p>
             <p class="global-eq-meta-row">
                 Антиклиппинг предусиления:
@@ -554,26 +783,42 @@ const resetReverb = () => {
                 </div>
                 <label class="global-eq-target-control">
                     <span>Мин</span>
-                    <input id="global-eq-normalization-min" name="global_eq_normalization_min"
-                        class="global-eq-preamp-slider" type="range" :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
-                        :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT" step="0.1" aria-label="Минимум нормализации"
-                        :value="playerStore.eqNormalizationTargetMinDb" @input="
+                    <input
+                        id="global-eq-normalization-min"
+                        name="global_eq_normalization_min"
+                        class="global-eq-preamp-slider"
+                        type="range"
+                        :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
+                        :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT"
+                        step="0.1"
+                        aria-label="Минимум нормализации"
+                        :value="playerStore.eqNormalizationTargetMinDb"
+                        @input="
                             playerStore.setEqNormalizationTargetMin(
                                 asNumber($event.target.value, EQ_NORMALIZATION_TARGET_MIN_DEFAULT)
                             )
-                            " />
+                        "
+                    />
                     <strong>{{ formatDb(playerStore.eqNormalizationTargetMinDb, true) }}</strong>
                 </label>
                 <label class="global-eq-target-control">
                     <span>Макс</span>
-                    <input id="global-eq-normalization-max" name="global_eq_normalization_max"
-                        class="global-eq-preamp-slider" type="range" :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
-                        :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT" step="0.1" aria-label="Максимум нормализации"
-                        :value="playerStore.eqNormalizationTargetMaxDb" @input="
+                    <input
+                        id="global-eq-normalization-max"
+                        name="global_eq_normalization_max"
+                        class="global-eq-preamp-slider"
+                        type="range"
+                        :min="EQ_NORMALIZATION_TARGET_MIN_DEFAULT"
+                        :max="EQ_NORMALIZATION_TARGET_MAX_DEFAULT"
+                        step="0.1"
+                        aria-label="Максимум нормализации"
+                        :value="playerStore.eqNormalizationTargetMaxDb"
+                        @input="
                             playerStore.setEqNormalizationTargetMax(
                                 asNumber($event.target.value, EQ_NORMALIZATION_TARGET_MAX_DEFAULT)
                             )
-                            " />
+                        "
+                    />
                     <strong>{{ formatDb(playerStore.eqNormalizationTargetMaxDb, true) }}</strong>
                 </label>
             </div>

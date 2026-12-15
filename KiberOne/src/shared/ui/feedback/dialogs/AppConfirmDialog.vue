@@ -22,8 +22,7 @@ const props = defineProps({
     variant: {
         type: String,
         default: 'danger',
-        validator: (val) =>
-            ['danger', 'warning', 'primary', 'info', 'success'].includes(val)
+        validator: (val) => ['danger', 'warning', 'primary', 'info', 'success'].includes(val)
     },
     confirmText: {
         type: String,
@@ -199,23 +198,14 @@ onBeforeUnmount(() => {
                     tabindex="-1"
                     @click.stop
                 >
-                    
                     <div
                         v-if="showIcon"
                         class="app-confirm-dialog__icon-wrap"
                         :class="`app-confirm-dialog__icon-wrap--${variant}`"
                     >
                         <slot name="icon">
-                            <AppIcon
-                                v-if="icon"
-                                :name="icon"
-                                size="28"
-                            />
-                            <AppIcon
-                                v-else-if="variant === 'danger'"
-                                name="trash"
-                                size="26"
-                            />
+                            <AppIcon v-if="icon" :name="icon" size="28" />
+                            <AppIcon v-else-if="variant === 'danger'" name="trash" size="26" />
                             <svg
                                 v-else-if="variant === 'warning'"
                                 class="app-confirm-dialog__svg-icon"
@@ -226,15 +216,13 @@ onBeforeUnmount(() => {
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                             >
-                                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                                <path
+                                    d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                                />
                                 <line x1="12" y1="9" x2="12" y2="13" />
                                 <line x1="12" y1="17" x2="12.01" y2="17" />
                             </svg>
-                            <AppIcon
-                                v-else-if="variant === 'success'"
-                                name="check"
-                                size="26"
-                            />
+                            <AppIcon v-else-if="variant === 'success'" name="check" size="26" />
                             <svg
                                 v-else
                                 class="app-confirm-dialog__svg-icon"
@@ -252,16 +240,12 @@ onBeforeUnmount(() => {
                         </slot>
                     </div>
 
-                    
                     <div class="app-confirm-dialog__content">
                         <slot name="title">
                             <h3 :id="titleId" class="app-confirm-dialog__title">
                                 {{ title }}
                             </h3>
-                            <span
-                                v-if="queueCount > 0"
-                                class="app-confirm-dialog__queue-badge"
-                            >
+                            <span v-if="queueCount > 0" class="app-confirm-dialog__queue-badge">
                                 +{{ queueCount }} в очереди
                             </span>
                         </slot>
@@ -279,7 +263,6 @@ onBeforeUnmount(() => {
                         <slot />
                     </div>
 
-                    
                     <div class="app-confirm-dialog__actions">
                         <slot
                             name="actions"

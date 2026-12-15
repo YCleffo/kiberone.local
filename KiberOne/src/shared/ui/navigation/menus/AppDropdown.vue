@@ -1,28 +1,43 @@
 <template>
-    <div class="app-dropdown" :class="{
-        dropdown__open: isOpen,
-        dropdown__closing: isClosing,
-        dropdown__absolute: absolute
-    }" ref="dropdownRef">
+    <div
+        class="app-dropdown"
+        :class="{
+            dropdown__open: isOpen,
+            dropdown__closing: isClosing,
+            dropdown__absolute: absolute
+        }"
+        ref="dropdownRef"
+    >
         <div class="dropdown__header" @click="toggleDropdown">
             <slot name="header" :is-open="isOpen">
                 <AppButton class="dropdown__button w-100 h-80 f faic fjcsb">
                     <span>{{ label }}</span>
-                    <AppIcon name="arrow-down" :class="{ 'rotate-180': isOpen }" size="24" viewBox="0 0 24 25"
-                        stroke-width="1.5" />
+                    <AppIcon
+                        name="arrow-down"
+                        :class="{ 'rotate-180': isOpen }"
+                        size="24"
+                        viewBox="0 0 24 25"
+                        stroke-width="1.5"
+                    />
                 </AppButton>
             </slot>
         </div>
 
         <component :is="teleport ? 'Teleport' : 'div'" v-bind="teleport ? { to: teleport } : {}">
             <div v-if="!absolute" class="dropdown__menu__wrapper" :class="{ expanded: isOpen }">
-                <div :class="['dropdown__menu relative-menu f fdc g6 scroll', menuClass]" :style="menuStyle">
+                <div
+                    :class="['dropdown__menu relative-menu f fdc g6 scrollbar', menuClass]"
+                    :style="menuStyle"
+                >
                     <slot />
                 </div>
             </div>
             <transition v-else name="dropdown-fade">
-                <div v-if="isOpen" :class="['dropdown__menu f fdc g6 scroll', menuClass]"
-                    :style="[defaultMenuStyle, menuStyle]">
+                <div
+                    v-if="isOpen"
+                    :class="['dropdown__menu f fdc g6 scrollbar', menuClass]"
+                    :style="[defaultMenuStyle, menuStyle]"
+                >
                     <slot />
                 </div>
             </transition>
@@ -38,7 +53,7 @@ const props = defineProps({
     modelValue: { type: Boolean, default: null },
     label: { type: String, default: 'Выберите' },
     absolute: { type: Boolean, default: true },
-    menuTop: { type: String, default: '100%' },
+    menuTop: { type: String, default: 'calc(100% + var(--gap-6))' },
     teleport: { type: String, default: null },
     menuClass: { type: String, default: '' },
     menuStyle: { type: Object, default: () => ({}) }
@@ -121,7 +136,7 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
 .dropdown__button {
     background-color: var(--interactive-color);
     color: var(--white);
-    border-radius: var(--border-radius-30);
+    border-radius: var(--border-radius-24);
     padding: 0 var(--padding-12);
     cursor: pointer;
     transition:
@@ -133,8 +148,8 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
 
 .dropdown__open .dropdown__button,
 .dropdown__open :deep(.dropdown__button) {
-    border-radius: var(--border-upper-radius-30);
-    box-shadow: 0 -1px 0 0 var(--white) inset;
+    border-radius: var(--border-radius-24);
+    box-shadow: none;
 }
 
 .dropdown__menu {
@@ -144,7 +159,7 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
     z-index: 90;
     background-color: var(--interactive-color);
     color: var(--white);
-    border-radius: 0 0 var(--border-radius-24) var(--border-radius-24);
+    border-radius: var(--border-radius-24);
     padding: var(--padding-12);
     transform-origin: top;
 }
@@ -172,8 +187,6 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
     min-height: 0;
 }
 
-
-
 svg {
     transition: none;
 }
@@ -199,22 +212,22 @@ svg {
     background-color: var(--surface-raised);
 }
 
-.dropdown__button>svg:nth-last-child(1),
-.dropdown__button> :last-child>svg:nth-last-child(1) {
+.dropdown__button > svg:nth-last-child(1),
+.dropdown__button > :last-child > svg:nth-last-child(1) {
     transition: transform var(--app-transition-speed);
 }
 
-.dropdown__button:active>svg:nth-last-child(1),
-.dropdown__button:active> :last-child>svg:nth-last-child(1) {
+.dropdown__button:active > svg:nth-last-child(1),
+.dropdown__button:active > :last-child > svg:nth-last-child(1) {
     transform: scale(0.96) translateY(3px);
 }
 
-.dropdown__open .dropdown__button>svg:nth-last-child(1),
-.dropdown__open .dropdown__button> :last-child>svg:nth-last-child(1) {
+.dropdown__open .dropdown__button > svg:nth-last-child(1),
+.dropdown__open .dropdown__button > :last-child > svg:nth-last-child(1) {
     transform: scale(1, -1);
 }
 
-.dropdown__button>div {
+.dropdown__button > div {
     text-align: left;
     width: 100%;
     overflow: hidden;
@@ -256,16 +269,13 @@ svg {
     border-radius: var(--border-radius-30);
 }
 
-.mob__filter {
-    display: none;
-}
-
 .filtered__mobile {
     z-index: 9;
     background-color: var(--surface-primary);
-    padding: 0 var(--padding-12);
-    box-shadow: 0 0 0 6px var(--white__gray);
-    margin-bottom: 6px;
+    padding: 0;
+    box-shadow: none;
+    margin-bottom: 0;
+    width: 100%;
 }
 
 .dropdown__absolute.dropdown {
@@ -423,6 +433,26 @@ svg {
     padding: var(--padding-12) var(--padding-12) var(--padding-12) var(--padding-24) !important;
 }
 
+.mobile__group__dropdown .dropdown__button .checkbox-wrapper {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+
+.mobile__group__dropdown .dropdown__button .checkbox-container {
+    width: 18px;
+    height: 18px;
+}
+
+.mobile__group__dropdown .dropdown__button .checkbox-container svg {
+    width: 18px;
+    height: 18px;
+}
+
 .attendance-status-dot {
     display: inline-block;
     width: 10px;
@@ -437,6 +467,13 @@ svg {
 
 .attendance-status-dot.absent {
     background-color: var(--status-danger) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu {
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: none;
+    border-radius: var(--border-radius-30) !important;
 }
 
 .mobile__group__dropdown .dropdown__menu__iteam a {
@@ -509,4 +546,3 @@ svg {
     }
 }
 </style>
-

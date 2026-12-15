@@ -142,8 +142,11 @@ onMounted(async () => {
 </script>
 
 <template>
-    <AppButton class="chat__item f faic g12 w-100" :aria-current="String(chatStore.currentChat?.id) === String(chat.id) ? 'true' : undefined"
-        @click="emit('select', chat)">
+    <AppButton
+        class="chat__item f faic g12 w-100"
+        :aria-current="String(chatStore.currentChat?.id) === String(chat.id) ? 'true' : undefined"
+        @click="emit('select', chat)"
+    >
         <AppAvatar
             v-if="chatAvatarUrl || chat?.type === 'dialog'"
             :src="chatAvatarUrl"
@@ -153,9 +156,12 @@ onMounted(async () => {
             avatar-class="chat-item-avatar-img"
         >
             <template #dot>
-                <span class="chat-item-online-dot" :style="{
-                    background: companionLastVisit?.is_online ? 'var(--green)' : 'var(--gray)'
-                }" />
+                <span
+                    class="chat-item-online-dot"
+                    :style="{
+                        background: companionLastVisit?.is_online ? 'var(--green)' : 'var(--gray)'
+                    }"
+                />
             </template>
         </AppAvatar>
         <div class="f fdc w-100 min-w-0">
@@ -168,9 +174,11 @@ onMounted(async () => {
             <div class="f fjcsb faic">
                 <p>{{ lastMessagePreviewText }}</p>
                 <div class="f faic g6 flex-shrink-0">
-                    <div v-if="lastMessage && isSentByMe"
+                    <div
+                        v-if="lastMessage && isSentByMe"
                         :key="`last-message-status-${lastMessage.id}-${getLastMessageDeliveryState}`"
-                        :class="['message__item__content__check', getLastMessageDeliveryState]">
+                        :class="['message__item__content__check', getLastMessageDeliveryState]"
+                    >
                         <template v-if="getLastMessageDeliveryState === 'sent'">
                             <AppIcon name="check" :size="15" :stroke-width="2.4" />
                         </template>

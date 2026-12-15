@@ -120,16 +120,32 @@ watch(
 </script>
 
 <template>
-    <VideoControlsLayout :timeline-first="timelineFirst" :controls-class="controlsRowClass"
-        :timeline-class="timelineClass" :controls-ref="setControlsRowNode">
+    <VideoControlsLayout
+        :timeline-first="timelineFirst"
+        :controls-class="controlsRowClass"
+        :timeline-class="timelineClass"
+        :controls-ref="setControlsRowNode"
+    >
         <template #timeline>
-            <MediaTimelineSlider :class="timelineSeekbarClass" :data-testid="resolveTestId('progress')"
-                :model-value="timelineVisualSec" :played-value="safeCurrentSec" :buffered-value="safeBufferedSec"
-                :duration="safeDurationSec" :source-url="sourceUrl" :preview-source-url="previewSourceUrl"
-                :media-key="mediaKey" :timeline-labels="timelineLabels" :is-playing="isPlaying"
-                :playback-rate="resolvedPlaybackRate" :step="timelineStep" :aria-label="timelineAriaLabel"
-                @interaction-start="onTimelineInteractionStart" @interaction-end="onTimelineInteractionEnd"
-                @update:model-value="onTimelineModelUpdate" />
+            <MediaTimelineSlider
+                :class="timelineSeekbarClass"
+                :data-testid="resolveTestId('progress')"
+                :model-value="timelineVisualSec"
+                :played-value="safeCurrentSec"
+                :buffered-value="safeBufferedSec"
+                :duration="safeDurationSec"
+                :source-url="sourceUrl"
+                :preview-source-url="previewSourceUrl"
+                :media-key="mediaKey"
+                :timeline-labels="timelineLabels"
+                :is-playing="isPlaying"
+                :playback-rate="resolvedPlaybackRate"
+                :step="timelineStep"
+                :aria-label="timelineAriaLabel"
+                @interaction-start="onTimelineInteractionStart"
+                @interaction-end="onTimelineInteractionEnd"
+                @update:model-value="onTimelineModelUpdate"
+            />
             <div :class="timeClass">
                 <span :data-testid="resolveTestId('current-time')">{{
                     formatTime(safeCurrentSec)
@@ -142,17 +158,41 @@ watch(
 
         <template #controls>
             <slot name="before" />
-            <VideoTransportControls :is-playing="isPlaying" :muted="muted" :volume="volume" :speed="speed"
-                :on-toggle-playback="onTogglePlayback" :on-toggle-mute="onToggleMute" :on-set-volume="onSetVolume"
-                :on-set-speed="onSetSpeed" :show-speed="showSpeed" :speed-options="speedOptions" :speed-hint="speedHint"
-                :show-quality="showQuality" :quality="quality" :quality-options="qualityOptions"
-                :quality-hint="qualityHint" :play-label="playLabel" :mute-label="muteLabel" :volume-label="volumeLabel"
-                :speed-label="speedLabel" :quality-label="qualityLabel" :volume-slider-class="volumeSliderClass"
-                :volume-slider-name="volumeSliderName" :volume-bar-count="volumeBarCount" :test-id-prefix="testIdPrefix"
-                :on-speed-open="onSpeedOpen" :on-speed-close="onSpeedClose" :on-speed-focus-in="onSpeedFocusIn"
-                :on-speed-focus-out="onSpeedFocusOut" :on-set-quality="onSetQuality" :on-quality-open="onQualityOpen"
-                :on-quality-close="onQualityClose" :on-quality-focus-in="onQualityFocusIn"
-                :on-quality-focus-out="onQualityFocusOut" />
+            <VideoTransportControls
+                :is-playing="isPlaying"
+                :muted="muted"
+                :volume="volume"
+                :speed="speed"
+                :on-toggle-playback="onTogglePlayback"
+                :on-toggle-mute="onToggleMute"
+                :on-set-volume="onSetVolume"
+                :on-set-speed="onSetSpeed"
+                :show-speed="showSpeed"
+                :speed-options="speedOptions"
+                :speed-hint="speedHint"
+                :show-quality="showQuality"
+                :quality="quality"
+                :quality-options="qualityOptions"
+                :quality-hint="qualityHint"
+                :play-label="playLabel"
+                :mute-label="muteLabel"
+                :volume-label="volumeLabel"
+                :speed-label="speedLabel"
+                :quality-label="qualityLabel"
+                :volume-slider-class="volumeSliderClass"
+                :volume-slider-name="volumeSliderName"
+                :volume-bar-count="volumeBarCount"
+                :test-id-prefix="testIdPrefix"
+                :on-speed-open="onSpeedOpen"
+                :on-speed-close="onSpeedClose"
+                :on-speed-focus-in="onSpeedFocusIn"
+                :on-speed-focus-out="onSpeedFocusOut"
+                :on-set-quality="onSetQuality"
+                :on-quality-open="onQualityOpen"
+                :on-quality-close="onQualityClose"
+                :on-quality-focus-in="onQualityFocusIn"
+                :on-quality-focus-out="onQualityFocusOut"
+            />
             <slot name="after" />
         </template>
     </VideoControlsLayout>

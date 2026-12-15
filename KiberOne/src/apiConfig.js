@@ -35,8 +35,10 @@ export default {
     completeGroupModule: (id) => apiV1Url(`/staff/group-modules/${id}/complete`),
     updateGroupModule: (id) => apiV1Url(`/staff/group-modules/${id}`),
 
-    groupModuleLessons: (groupModuleId) => apiV1Url(`/staff/group-modules/${groupModuleId}/lessons`),
-    createGroupModuleLesson: (groupModuleId) => apiV1Url(`/staff/group-modules/${groupModuleId}/lessons`),
+    groupModuleLessons: (groupModuleId) =>
+        apiV1Url(`/staff/group-modules/${groupModuleId}/lessons`),
+    createGroupModuleLesson: (groupModuleId) =>
+        apiV1Url(`/staff/group-modules/${groupModuleId}/lessons`),
     groupLessons: (groupId) => apiV1Url(`/staff/groups/${groupId}/lessons`),
     lessons: apiV1Url('/staff/lessons'),
     createLesson: apiV1Url('/staff/lessons'),
@@ -134,9 +136,12 @@ export default {
     homeworkGrade: (submissionId) => apiV1Url(`/staff/homework-submissions/${submissionId}`),
     homeworkIndexStudent: apiV1Url('/students/me/homeworks'),
     homeworkIndexParent: apiV1Url('/parents/me/children/homeworks'),
-    homeworkSubmit: (assignmentId) => apiV1Url(assignmentId
-        ? `/students/me/homework-assignments/${assignmentId}/submission`
-        : '/students/me/homeworks/submit'),
+    homeworkSubmit: (assignmentId) =>
+        apiV1Url(
+            assignmentId
+                ? `/students/me/homework-assignments/${assignmentId}/submission`
+                : '/students/me/homeworks/submit'
+        ),
     notifications: apiV1Url('/staff/notifications'),
     readNotification: apiV1Url('/staff/notifications/read'),
     notificationsUser: apiV1Url('/notifications'),

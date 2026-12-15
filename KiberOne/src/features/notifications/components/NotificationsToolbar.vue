@@ -28,7 +28,7 @@ const emit = defineEmits(['mark-all'])
 
         <AppButton
             variant="primary"
-            class="h-55"
+            class="h-40 px-16 f-s-11 notifications-read-all"
             :disabled="unread === 0"
             @click="emit('mark-all')"
         >
@@ -40,54 +40,75 @@ const emit = defineEmits(['mark-all'])
 <style scoped>
 .notifications-toolbar {
     width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--border-radius-30);
+    background: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    align-items: center;
 }
 
 .notifications-summary {
     min-width: 0;
+    gap: 6px;
 }
 
 .summary-chip {
-    min-width: 120px;
-    height: 54px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--border-radius-30);
-    background: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--white-mutted-1) inset;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--main-color-mutted-1);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     color: var(--blue__white);
     align-items: center;
     justify-content: space-between;
-    gap: var(--gap-12);
+    gap: 10px;
 }
 
 .summary-chip span {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
-    opacity: 0.72;
+    opacity: 0.8;
 }
 
 .summary-chip strong {
-    font-size: 24px;
+    font-size: 16px;
     line-height: 1;
+    font-weight: 700;
 }
 
 .summary-chip--unread {
     background: var(--main-color);
+    box-shadow: none;
     color: var(--white);
 }
 
 @media all and (max-width: 768px) {
     .notifications-toolbar {
-        align-items: stretch;
+        padding: 8px 10px;
+        gap: 8px;
+        border-radius: 24px;
     }
 
-    .notifications-summary,
-    .notifications-toolbar .btn {
-        width: 100%;
+    .notifications-read-all {
+        height: 36px !important;
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 10px;
     }
 
     .summary-chip {
-        flex: 1;
-        min-width: 0;
+        height: 36px;
+        padding: 0 10px;
+        gap: 8px;
+    }
+
+    .summary-chip span {
+        font-size: 10px;
+    }
+
+    .summary-chip strong {
+        font-size: 14px;
     }
 }
 </style>

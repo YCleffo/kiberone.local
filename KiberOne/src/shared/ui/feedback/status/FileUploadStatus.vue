@@ -49,7 +49,6 @@ const progressStyle = computed(() => ({
     font-weight: 600;
 }
 
-
 .status-percent {
     font-size: 14px;
 }
@@ -76,7 +75,9 @@ const progressStyle = computed(() => ({
 .mini-spinner {
     width: 14px;
     height: 14px;
-    box-shadow: inset 0 3px 0 var(--blue__white), 0 0 0 2px var(--white-mutted-1) inset;
+    box-shadow:
+        inset 0 3px 0 var(--blue__white),
+        0 0 0 2px var(--white-mutted-1) inset;
     border-radius: var(--border-radius-50);
     animation: spin var(--motion-duration-ambient) var(--motion-ease-linear) infinite;
 }

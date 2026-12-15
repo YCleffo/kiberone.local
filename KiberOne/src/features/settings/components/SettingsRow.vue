@@ -103,17 +103,33 @@ const getContrastColor = (hexColor) => {
                 <div class="f faic">
                     <span class="settings-value-label">{{ valueLabel }}</span>
                     <Transition v-if="resettable" name="fade">
-                        <AppButton type="button" class="settings-reset-icon-btn pointer f faic fjcc"
-                            title="Сбросить по умолчанию" aria-label="Сбросить по умолчанию" @click="onResetClick">
+                        <AppButton
+                            type="button"
+                            class="settings-reset-icon-btn pointer f faic fjcc"
+                            title="Сбросить по умолчанию"
+                            aria-label="Сбросить по умолчанию"
+                            @click="onResetClick"
+                        >
                             <AppIcon name="refresh" size="16" />
                         </AppButton>
                     </Transition>
                 </div>
             </div>
             <div class="slider-container w-100">
-                <input :id="fieldBaseId" :name="fieldName" class="settings-slider-input w-100" type="range" :min="min"
-                    :max="max" :step="step" :value="value" :aria-label="label" @input="onSliderInput"
-                    @change="onSliderChange" :style="progressStyle" />
+                <input
+                    :id="fieldBaseId"
+                    :name="fieldName"
+                    class="settings-slider-input w-100"
+                    type="range"
+                    :min="min"
+                    :max="max"
+                    :step="step"
+                    :value="value"
+                    :aria-label="label"
+                    @input="onSliderInput"
+                    @change="onSliderChange"
+                    :style="progressStyle"
+                />
             </div>
         </template>
 
@@ -139,17 +155,34 @@ const getContrastColor = (hexColor) => {
                     </template>
 
                     <template v-else-if="type === 'number'">
-                        <AppNumberInput :id="fieldBaseId" :name="fieldName" :model-value="value" :min="min"
-                            :max="max" :step="step" :aria-label="label" placeholder="Значение" controls
-                            @update:model-value="onNumberInput" />
+                        <AppNumberInput
+                            :id="fieldBaseId"
+                            :name="fieldName"
+                            :model-value="value"
+                            :min="min"
+                            :max="max"
+                            :step="step"
+                            :aria-label="label"
+                            placeholder="Значение"
+                            controls
+                            @update:model-value="onNumberInput"
+                        />
                     </template>
 
                     <template v-else-if="type === 'color'">
-                        <div class="custom-color-row-trigger f faic g6 pointer" @click="onColorClick">
+                        <div
+                            class="custom-color-row-trigger f faic g6 pointer"
+                            @click="onColorClick"
+                        >
                             <span class="color-value-text-lbl">{{ value }}</span>
-                            <div class="color-trigger-btn relative" :style="{ backgroundColor: value }">
-                                <span class="color-trigger-inner-dot"
-                                    :style="{ backgroundColor: getContrastColor(value) }" />
+                            <div
+                                class="color-trigger-btn relative"
+                                :style="{ backgroundColor: value }"
+                            >
+                                <span
+                                    class="color-trigger-inner-dot"
+                                    :style="{ backgroundColor: getContrastColor(value) }"
+                                />
                             </div>
                         </div>
                     </template>
@@ -177,8 +210,13 @@ const getContrastColor = (hexColor) => {
                     </template>
                 </slot>
                 <Transition v-if="resettable" name="fade">
-                    <AppButton type="button" class="settings-reset-icon-btn pointer f faic fjcc"
-                        title="Сбросить по умолчанию" aria-label="Сбросить по умолчанию" @click="onResetClick">
+                    <AppButton
+                        type="button"
+                        class="settings-reset-icon-btn pointer f faic fjcc"
+                        title="Сбросить по умолчанию"
+                        aria-label="Сбросить по умолчанию"
+                        @click="onResetClick"
+                    >
                         <AppIcon name="refresh" size="16" />
                     </AppButton>
                 </Transition>
@@ -194,13 +232,13 @@ const getContrastColor = (hexColor) => {
 }
 
 .custom-color-row-trigger:hover {
-    background-color: var(--text-secondary);
+    background-color: var(--main-color-mutted-1);
 }
 
 .color-value-text-lbl {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 500;
-    color: var(--text-color);
+    color: var(--blue__white);
     font-family: monospace;
 }
 
@@ -220,7 +258,7 @@ const getContrastColor = (hexColor) => {
 
 .custom-color-row-trigger:hover .color-trigger-btn {
     transform: scale(1.1);
-    box-shadow: 0 0 0 1px var(--main-color-site) inset;
+    box-shadow: 0 0 0 1px var(--blue__white) inset;
 }
 
 .color-trigger-inner-dot {
@@ -235,9 +273,6 @@ const getContrastColor = (hexColor) => {
     transform: scale(1.2);
 }
 
-.settings-row:nth-child(1) {
-    box-shadow: none;
-}
 .settings-row {
     position: relative !important;
     display: flex !important;
@@ -245,7 +280,6 @@ const getContrastColor = (hexColor) => {
     justify-content: space-between !important;
     align-items: center !important;
     gap: var(--gap-12) !important;
-    box-shadow: 0 2px 0 0 var(--divider-color) inset;
 }
 
 .settings-row.slider-row-layout {
@@ -256,7 +290,7 @@ const getContrastColor = (hexColor) => {
 
 .settings-slider-header {
     position: relative;
-    padding-right: var(--padding-24);
+    padding-right: 28px;
 }
 
 .settings-right {
@@ -290,9 +324,9 @@ const getContrastColor = (hexColor) => {
 }
 
 .settings-value-label {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--interactive-color);
+    color: var(--blue__white);
 }
 
 .mobile-only-picker-link {
@@ -329,4 +363,3 @@ const getContrastColor = (hexColor) => {
     background-color: var(--main-color-mutted-2);
 }
 </style>
-

@@ -38,33 +38,54 @@ function handleResetDates() {
 
 <template>
     <main class="main f g24">
-        <div :class="[
-            'left__side f fdc g12 scroll scroll__0',
-            { hidden: isMenuOpenRight },
-            { open: isDatepickerOpen },
-            { hidden: isDatepickerToggle },
-            { full__screen: modalStore.isFullScreen }
-        ]">
-            <AppButton v-if="isDatepickerOpen" variant="primary" class="w-100 h-44 hidden__pc" @click="closeDatePicker">
-                Закрыть</AppButton>
-            <CalendarDatePicker @datesSelected="updateSelectedDates" @reset-dates="handleResetDates"
-                class="calendar-date-picker" />
+        <div v-if="isDatepickerOpen" class="datepicker-backdrop" @click="closeDatePicker"></div>
+        <div
+            :class="[
+                'left__side f fdc g12 scrollbar scrollbar--hidden',
+                { hidden: isMenuOpenRight },
+                { open: isDatepickerOpen },
+                { hidden: isDatepickerToggle },
+                { full__screen: modalStore.isFullScreen }
+            ]"
+        >
+            <AppButton
+                v-if="isDatepickerOpen"
+                variant="primary"
+                class="w-100 h-44 hidden__pc"
+                @click="closeDatePicker"
+            >
+                Закрыть</AppButton
+            >
+            <CalendarDatePicker
+                @datesSelected="updateSelectedDates"
+                @reset-dates="handleResetDates"
+                class="calendar-date-picker"
+            />
             <FilterCalendar @updateFilter="updateFilter" class="filter-calendar" />
         </div>
         <transition name="scale-0">
             <div v-if="!modalStore.isFullScreen" class="left__side__cont">
                 <transition name="scale-0-rotate-90">
-                    <span v-if="!isMenuOpenRight" @click="toggleDatepicker" :class="[
-                        'left__side__toggle__btn f faic fjcc pointer',
-                        { dissable: isDatepickerToggle }
-                    ]" :title="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'"
-                        :aria-label="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'">
+                    <span
+                        v-if="!isMenuOpenRight"
+                        @click="toggleDatepicker"
+                        :class="[
+                            'left__side__toggle__btn f faic fjcc pointer',
+                            { dissable: isDatepickerToggle }
+                        ]"
+                        :title="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'"
+                        :aria-label="isDatepickerToggle ? 'Показать календарь' : 'Скрыть календарь'"
+                    >
                         <AppIcon name="arrow-down" color="var(--white)" />
                     </span>
                 </transition>
             </div>
         </transition>
-        <BigCalendar :selected-dates="getSelectedDates" :filter-criteria="filterCriteria" class="big-calendar" />
+        <BigCalendar
+            :selected-dates="getSelectedDates"
+            :filter-criteria="filterCriteria"
+            class="big-calendar"
+        />
     </main>
 </template>
 <style scoped>
@@ -89,7 +110,6 @@ function handleResetDates() {
 .left__side.hidden:not(.open) {
     display: none !important;
 }
-
 
 .calendar-date-picker {
     grid-area: Dp;
@@ -132,6 +152,10 @@ function handleResetDates() {
     display: none;
 }
 
+.datepicker-backdrop {
+    display: none;
+}
+
 @media all and (max-width: 1440px) {
     .main {
         gap: var(--gap-12);
@@ -142,7 +166,7 @@ function handleResetDates() {
         left: 24px;
     }
 
-    .scroll {
+    .scrollbar {
         height: 100%;
         min-height: 0;
     }
@@ -155,6 +179,14 @@ function handleResetDates() {
 @media all and (max-width: 1040px) {
     .hidden__pc {
         display: flex;
+    }
+
+    .datepicker-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 10000001;
+        background: var(--transparent);
     }
 
     .main {
@@ -187,13 +219,31 @@ function handleResetDates() {
         background-color: var(--surface-primary);
         overflow: auto;
         display: flex !important;
-        position: absolute;
-        z-index: 99;
-        top: 66px;
-        border-radius: var(--border-bottom-radius-30);
+        position: fixed;
+        z-index: 10000002;
+        inset: 6px;
+        border-radius: var(--border-radius-30);
         padding: var(--padding-6);
-        height: auto;
-        bottom: 12px;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0;
+        flex: none;
+    }
+
+    .left__side.open :deep(.date__picker__wraper),
+    .left__side.open :deep(.datepicker) {
+        width: 100%;
+        max-width: none;
+    }
+
+    .left__side.open :deep(.datepicker .days) {
+        width: 100%;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .left__side.open :deep(.datepicker .day) {
+        width: 100% !important;
         max-width: 100%;
     }
 
@@ -214,7 +264,9 @@ function handleResetDates() {
         position: sticky;
         top: 0;
         z-index: 9;
-        box-shadow: 0 -2px 0 8px var(--white__gray);
+        height: 40px !important;
+        font-size: 13px;
+        box-shadow: none;
     }
 
     .left__side {
@@ -226,14 +278,16 @@ function handleResetDates() {
         background-color: var(--surface-primary);
         overflow: auto;
         display: flex !important;
-        position: absolute;
-        z-index: 99;
-        top: 60px;
+        position: fixed;
+        z-index: 10000002;
+        inset: 6px;
         border-radius: var(--border-radius-30);
         padding: var(--padding-6);
-        height: auto;
-        bottom: 6px;
-        max-width: 100%;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0;
+        flex: none;
     }
 
     .left__side.open :deep(.date__picker__wraper),

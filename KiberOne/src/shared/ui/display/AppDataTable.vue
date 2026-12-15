@@ -29,7 +29,8 @@ const normalizeMinWidth = (value) => {
 }
 
 const normalizeColumnWidth = (column) => {
-    const width = typeof column.width === 'number' ? `${column.width}px` : String(column.width ?? '').trim()
+    const width =
+        typeof column.width === 'number' ? `${column.width}px` : String(column.width ?? '').trim()
     const minWidth = normalizeMinWidth(column.minWidth ?? column.min_width)
     if (!width) return `minmax(${minWidth}, 1fr)`
     if (/^minmax\(/i.test(width)) {
@@ -95,20 +96,40 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
 </script>
 
 <template>
-    <div class="app-data-table scroll" :class="{ 'app-data-table--sticky': stickyHeader }"
-        :style="{ '--data-table-columns': templateColumns, '--data-table-min-width': `${tableMinWidth}px` }"
-        @mouseleave="hoveredColumn = -1; hoveredRow = -1">
-        <div v-if="columns.length > 0" class="app-data-table__row app-data-table__row--head" role="row">
-            <div v-for="(column, columnIndex) in columns" :key="column.key || columnIndex"
+    <div
+        class="app-data-table scrollbar"
+        :class="{ 'app-data-table--sticky': stickyHeader }"
+        :style="{
+            '--data-table-columns': templateColumns,
+            '--data-table-min-width': `${tableMinWidth}px`
+        }"
+        @mouseleave="
+            hoveredColumn = -1
+            hoveredRow = -1
+        "
+    >
+        <div
+            v-if="columns.length > 0"
+            class="app-data-table__row app-data-table__row--head"
+            role="row"
+        >
+            <div
+                v-for="(column, columnIndex) in columns"
+                :key="column.key || columnIndex"
                 class="app-data-table__cell app-data-table__cell--head"
                 :class="[
                     column.headerClass,
                     column.align ? `is-align-${column.align}` : '',
-                    { 'is-sortable': column.sortable, 'is-col-hover': hoveredColumn === columnIndex }
+                    {
+                        'is-sortable': column.sortable,
+                        'is-col-hover': hoveredColumn === columnIndex
+                    }
                 ]"
                 role="columnheader"
                 @click="$emit('header-click', column)"
-                @mouseenter="hoveredColumn = columnIndex" @mouseleave="hoveredColumn = -1">
+                @mouseenter="hoveredColumn = columnIndex"
+                @mouseleave="hoveredColumn = -1"
+            >
                 <slot name="header" :column="column" :index="columnIndex">
                     <slot :name="`header-${column.key}`" :column="column" :index="columnIndex">
                         {{ column.label }}
@@ -129,13 +150,22 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
         </div>
 
         <template v-else>
-            <div v-for="(row, rowIndex) in rows" :key="getRowKey(row, rowIndex)" class="app-data-table__row"
+            <div
+                v-for="(row, rowIndex) in rows"
+                :key="getRowKey(row, rowIndex)"
+                class="app-data-table__row"
                 :class="[
                     getRowClass(row, rowIndex),
                     { 'is-clickable': clickableRows, 'is-row-hover': hoveredRow === rowIndex }
-                ]" role="row" @click="$emit('row-click', row, rowIndex)"
-                @mouseenter="hoveredRow = rowIndex" @mouseleave="hoveredRow = -1">
-                <div v-for="(column, columnIndex) in columns" :key="column.key || columnIndex"
+                ]"
+                role="row"
+                @click="$emit('row-click', row, rowIndex)"
+                @mouseenter="hoveredRow = rowIndex"
+                @mouseleave="hoveredRow = -1"
+            >
+                <div
+                    v-for="(column, columnIndex) in columns"
+                    :key="column.key || columnIndex"
                     class="app-data-table__cell"
                     :class="[
                         column.class,
@@ -144,10 +174,18 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                             'is-col-hover': hoveredColumn === columnIndex,
                             'is-crosshair': hoveredColumn === columnIndex && hoveredRow === rowIndex
                         }
-                    ]" role="cell" @mouseenter="hoveredColumn = columnIndex"
-                    @mouseleave="hoveredColumn = -1">
-                    <slot :name="`cell-${column.key}`" :row="row" :value="row?.[column.key]" :index="rowIndex"
-                        :column="column">
+                    ]"
+                    role="cell"
+                    @mouseenter="hoveredColumn = columnIndex"
+                    @mouseleave="hoveredColumn = -1"
+                >
+                    <slot
+                        :name="`cell-${column.key}`"
+                        :row="row"
+                        :value="row?.[column.key]"
+                        :index="rowIndex"
+                        :column="column"
+                    >
                         {{ row?.[column.key] }}
                     </slot>
                 </div>

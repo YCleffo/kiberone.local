@@ -112,9 +112,12 @@ onMounted(() => {
     <div class="lesson-homeworks f fdc g12">
         <div class="f faic fjcsb g12 fw-w">
             <div class="f fdc g4">
-                <strong>Домашние задания занятия{{ lessonNumber ? ` №${lessonNumber}` : '' }}</strong>
+                <strong
+                    >Домашние задания занятия{{ lessonNumber ? ` №${lessonNumber}` : '' }}</strong
+                >
                 <span class="f-s-12 text-muted">
-                    Занятие: ID {{ lessonId }}<template v-if="groupModuleId"> · модуль {{ groupModuleId }}</template>
+                    Занятие: ID {{ lessonId
+                    }}<template v-if="groupModuleId"> · модуль {{ groupModuleId }}</template>
                 </span>
             </div>
             <AppButton variant="primary" class="h-40 px-16" @click="openAddHomework">
@@ -134,7 +137,9 @@ onMounted(() => {
                 <div class="f faic fjcsb g12 fw-w">
                     <div class="f fdc g4">
                         <strong>{{ hw.title }}</strong>
-                        <span class="f-s-12 text-muted">Дедлайн: {{ formatDeadline(hw.deadline_at) }}</span>
+                        <span class="f-s-12 text-muted"
+                            >Дедлайн: {{ formatDeadline(hw.deadline_at) }}</span
+                        >
                     </div>
                     <AppBadge variant="default" class="f-s-12">ID {{ hw.id }}</AppBadge>
                 </div>
@@ -145,10 +150,18 @@ onMounted(() => {
                     <span>На проверке: {{ hw.pending_count }}</span>
                 </div>
                 <div class="f faic g8 fw-w">
-                    <AppButton variant="outline" class="h-32 px-12 f-s-12" @click="openCheckSubmissions(hw)">
+                    <AppButton
+                        variant="outline"
+                        class="h-32 px-12 f-s-12"
+                        @click="openCheckSubmissions(hw)"
+                    >
                         Проверить ответы
                     </AppButton>
-                    <AppButton variant="danger" class="h-32 px-12 f-s-12" @click="deleteHomework(hw)">
+                    <AppButton
+                        variant="danger"
+                        class="h-32 px-12 f-s-12"
+                        @click="deleteHomework(hw)"
+                    >
                         Удалить
                     </AppButton>
                 </div>

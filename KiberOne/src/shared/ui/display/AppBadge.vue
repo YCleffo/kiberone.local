@@ -67,5 +67,90 @@ defineProps({
 </template>
 
 <style scoped>
+.app-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--main-color-mutted-1);
+    color: var(--interactive-color);
+    font-family: var(--kiberone-font-family);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+}
 
+.app-badge__content {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-badge--sm {
+    padding: 2px 6px;
+    font-size: 9.5px;
+}
+
+.app-badge--lg {
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+.app-badge--primary {
+    background-color: var(--accent-color);
+    color: var(--text-on-interactive);
+}
+
+.app-badge--secondary {
+    background-color: var(--main-color-mutted-1);
+    color: var(--interactive-color);
+}
+
+.app-badge--success {
+    background-color: var(--status-success-soft);
+    color: var(--status-success-text);
+}
+
+.app-badge--danger {
+    background-color: var(--status-danger-soft-12);
+    color: var(--status-danger-text);
+}
+
+.app-badge--warning {
+    background-color: var(--status-warning-soft);
+    color: var(--status-warning-text);
+}
+
+.app-badge--info {
+    background-color: var(--main-color-mutted-1);
+    color: var(--interactive-color);
+}
+
+.app-badge--muted {
+    background-color: var(--surface-raised);
+    color: var(--text-secondary);
+}
+
+.app-badge--outline {
+    background-color: var(--transparent);
+    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
+}
+
+.app-badge__dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+.app-badge__icon {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+}
 </style>

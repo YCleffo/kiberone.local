@@ -1,46 +1,5 @@
-<template>
-    <div class="time-picker-wrapper f fdc g6 w-100">
-        <div class="time-picker f faic fjcc w-100 u__s g12" role="group" :aria-label="groupLabel">
-            <div class="time-block f faic g6">
-                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementHours">
-                    <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
-                </AppButton>
-                <input :id="`${inputId}-hours`" :name="`${inputName}_hours`" type="text" inputmode="numeric"
-                    class="time-input" :value="hoursLocal" placeholder="ЧЧ" aria-label="Часы" autocomplete="off"
-                    :aria-invalid="error ? 'true' : undefined"
-                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
-                    @blur="onHoursBlur"
-                    @input="onHoursInput" @keydown.enter.prevent maxlength="2" />
-                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementHours">
-                    <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
-                </AppButton>
-            </div>
-
-            <span class="separator f faic">:</span>
-
-            <div class="time-block f faic g6">
-                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="decrementMinutes">
-                    <AppIcon name="arrow-down" class="rotate-90" size="14" color="var(--white)" />
-                </AppButton>
-                <input :id="`${inputId}-minutes`" :name="`${inputName}_minutes`" type="text" inputmode="numeric"
-                    class="time-input" :value="minutesLocal" placeholder="ММ" aria-label="Минуты" autocomplete="off"
-                    :aria-invalid="error ? 'true' : undefined"
-                    :aria-describedby="error ? errorId : hint ? hintId : undefined"
-                    @blur="onMinutesBlur"
-                    @input="onMinutesInput" @keydown.enter.prevent maxlength="2" />
-                <AppButton variant="primary" class="arrow-btn f faic fjcc pointer" @click="incrementMinutes">
-                    <AppIcon name="arrow-down" class="rotate-270" size="14" color="var(--white)" />
-                </AppButton>
-            </div>
-        </div>
-        <span v-if="error" :id="errorId" class="field-error time-picker-error">{{ error }}</span>
-        <span v-else-if="hint" :id="hintId" class="time-picker-hint">{{ hint }}</span>
-    </div>
-</template>
-
 <script setup>
-import { computed, ref, watch, onMounted, useId } from 'vue'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount, useId } from 'vue'
 
 const props = defineProps({
     modelValue: {
@@ -71,11 +30,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
-const hours = ref(12)
-const minutes = ref(0)
+const ROW_HEIGHT = 40
+const PADDING_BLOCK = 80
 
-const hoursLocal = ref('12')
-const minutesLocal = ref('00')
+const hoursWheel = ref(null)
+const minutesWheel = ref(null)
+const hoursValues = Array.from({ length: 24 }, (_, index) => index)
+const minutesValues = Array.from({ length: 60 }, (_, index) => index)
+
 const generatedId = useId()
 const inputId = computed(() => props.id || `time-picker-${generatedId}`)
 const inputName = computed(() => props.name || inputId.value.replace(/-/g, '_'))
@@ -83,149 +45,344 @@ const errorId = computed(() => `${inputId.value}-error`)
 const hintId = computed(() => `${inputId.value}-hint`)
 const groupLabel = computed(() => props.ariaLabel || 'Время')
 
-const formatNumber = (num) => num.toString().padStart(2, '0')
+const parsedTime = computed(() => {
+    const [rawHours, rawMinutes] = String(props.modelValue || '12:00')
+        .split(':')
+        .map(Number)
+    const hours = Number.isFinite(rawHours) ? Math.min(23, Math.max(0, rawHours)) : 12
+    const minutes = Number.isFinite(rawMinutes) ? Math.min(59, Math.max(0, rawMinutes)) : 0
+    return { hours, minutes }
+})
 
-// Инициализация
-const initFromValue = () => {
-    if (props.modelValue) {
-        const [h, m] = props.modelValue.split(':').map(Number)
-        hours.value = isNaN(h) ? 12 : h
-        minutes.value = isNaN(m) ? 0 : m
-        hoursLocal.value = formatNumber(hours.value)
-        minutesLocal.value = formatNumber(minutes.value)
+const pad = (value) => String(value).padStart(2, '0')
+const formattedTime = computed(
+    () => `${pad(parsedTime.value.hours)}:${pad(parsedTime.value.minutes)}`
+)
+
+let hoursSettle
+let minutesSettle
+
+const centerWheel = (wheel, value, values) => {
+    if (!wheel) return
+    const index = values.indexOf(value)
+    if (index < 0) return
+    const target = index * ROW_HEIGHT
+    if (Math.abs(wheel.scrollTop - target) > 1) {
+        wheel.scrollTop = target
     }
 }
 
-onMounted(initFromValue)
+const centerHours = () => centerWheel(hoursWheel.value, parsedTime.value.hours, hoursValues)
+const centerMinutes = () => centerWheel(minutesWheel.value, parsedTime.value.minutes, minutesValues)
 
-const emitTime = () => {
-    const hStr = formatNumber(hours.value)
-    const mStr = formatNumber(minutes.value)
-    emit('update:modelValue', `${hStr}:${mStr}`)
+const chooseHours = (value) => {
+    if (!hoursValues.includes(value)) return
+    emit('update:modelValue', `${pad(value)}:${pad(parsedTime.value.minutes)}`)
+    nextTick(centerHours)
 }
 
-const onHoursInput = (e) => {
-    let cleaned = e.target.value.replace(/[^0-9]/g, '')
-    if (cleaned.length > 2) {
-        cleaned = cleaned.substring(0, 2)
-    }
-    hoursLocal.value = cleaned
+const chooseMinutes = (value) => {
+    if (!minutesValues.includes(value)) return
+    emit('update:modelValue', `${pad(parsedTime.value.hours)}:${pad(value)}`)
+    nextTick(centerMinutes)
+}
 
-    let val = parseInt(cleaned)
-    if (!isNaN(val)) {
-        if (val > 23) {
-            val = 23
-            hoursLocal.value = '23'
+const handleScroll = (wheel, values, current, choose, clearTimer, setTimer) => {
+    if (clearTimer) clearTimeout(clearTimer)
+    const timer = setTimeout(() => {
+        if (!wheel) return
+        const index = Math.round(wheel.scrollTop / ROW_HEIGHT)
+        const value = values[index]
+        if (value !== undefined && value !== current) choose(value)
+    }, 100)
+    setTimer(timer)
+}
+
+const scrollHours = () => {
+    handleScroll(
+        hoursWheel.value,
+        hoursValues,
+        parsedTime.value.hours,
+        chooseHours,
+        hoursSettle,
+        (timer) => {
+            hoursSettle = timer
         }
-        hours.value = val
-        emitTime()
-    }
+    )
 }
 
-const onMinutesInput = (e) => {
-    let cleaned = e.target.value.replace(/[^0-9]/g, '')
-    if (cleaned.length > 2) {
-        cleaned = cleaned.substring(0, 2)
-    }
-    minutesLocal.value = cleaned
-
-    let val = parseInt(cleaned)
-    if (!isNaN(val)) {
-        if (val > 59) {
-            val = 59
-            minutesLocal.value = '59'
+const scrollMinutes = () => {
+    handleScroll(
+        minutesWheel.value,
+        minutesValues,
+        parsedTime.value.minutes,
+        chooseMinutes,
+        minutesSettle,
+        (timer) => {
+            minutesSettle = timer
         }
-        minutes.value = val
-        emitTime()
+    )
+}
+
+const mouseWheel = (event, wheel, values, current, choose) => {
+    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    event.preventDefault()
+    if (!wheel || !values.length) return
+    const index = Math.round(wheel.scrollTop / ROW_HEIGHT)
+    const nextIndex = Math.max(0, Math.min(values.length - 1, index + Math.sign(event.deltaY)))
+    const value = values[nextIndex]
+    if (value === undefined) return
+    wheel.scrollTop = nextIndex * ROW_HEIGHT
+    if (value !== current) choose(value)
+}
+
+const handleWheelHours = (event) => {
+    if (hoursSettle) clearTimeout(hoursSettle)
+    mouseWheel(event, hoursWheel.value, hoursValues, parsedTime.value.hours, chooseHours)
+}
+
+const handleWheelMinutes = (event) => {
+    if (minutesSettle) clearTimeout(minutesSettle)
+    mouseWheel(event, minutesWheel.value, minutesValues, parsedTime.value.minutes, chooseMinutes)
+}
+
+const handleKeys = (event, values, current, choose) => {
+    const index = values.indexOf(current)
+    const next =
+        event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? values.length - 1
+              : event.key === 'ArrowUp'
+                ? index - 1
+                : event.key === 'ArrowDown'
+                  ? index + 1
+                  : null
+    if (next === null) return
+    event.preventDefault()
+    const value = values[Math.max(0, Math.min(values.length - 1, next))]
+    if (value !== undefined) choose(value)
+}
+
+const keysHours = (event) => handleKeys(event, hoursValues, parsedTime.value.hours, chooseHours)
+const keysMinutes = (event) =>
+    handleKeys(event, minutesValues, parsedTime.value.minutes, chooseMinutes)
+
+const observeWheel = (element, center) => {
+    if (!element || typeof ResizeObserver === 'undefined') return undefined
+    let wasVisible = false
+    const centerOnReveal = () => {
+        const visible = element.clientHeight > 0
+        if (visible && !wasVisible && element.scrollTop === 0) center()
+        wasVisible = visible
     }
+    const observer = new ResizeObserver(centerOnReveal)
+    observer.observe(element)
+    centerOnReveal()
+    return () => observer.disconnect()
 }
 
-const onHoursBlur = () => {
-    let val = parseInt(hoursLocal.value)
-    if (isNaN(val)) val = 12
-    hours.value = Math.min(Math.max(val, 0), 23)
-    hoursLocal.value = formatNumber(hours.value)
-    emitTime()
-}
+let disconnectHours
+let disconnectMinutes
 
-const onMinutesBlur = () => {
-    let val = parseInt(minutesLocal.value)
-    if (isNaN(val)) val = 0
-    minutes.value = Math.min(Math.max(val, 0), 59)
-    minutesLocal.value = formatNumber(minutes.value)
-    emitTime()
-}
+onMounted(() => {
+    nextTick(() => {
+        centerHours()
+        centerMinutes()
+    })
+    disconnectHours = observeWheel(hoursWheel.value, centerHours)
+    disconnectMinutes = observeWheel(minutesWheel.value, centerMinutes)
+})
 
-const incrementHours = () => {
-    hours.value = (hours.value + 1) % 24
-    hoursLocal.value = formatNumber(hours.value)
-    emitTime()
-}
+watch(hoursWheel, (element) => {
+    if (disconnectHours) disconnectHours()
+    disconnectHours = element ? observeWheel(element, centerHours) : undefined
+})
 
-const decrementHours = () => {
-    hours.value = (hours.value - 1 + 24) % 24
-    hoursLocal.value = formatNumber(hours.value)
-    emitTime()
-}
-
-const incrementMinutes = () => {
-    minutes.value = (minutes.value + 5) % 60
-    minutesLocal.value = formatNumber(minutes.value)
-    emitTime()
-}
-
-const decrementMinutes = () => {
-    minutes.value = (minutes.value - 5 + 60) % 60
-    minutesLocal.value = formatNumber(minutes.value)
-    emitTime()
-}
+watch(minutesWheel, (element) => {
+    if (disconnectMinutes) disconnectMinutes()
+    disconnectMinutes = element ? observeWheel(element, centerMinutes) : undefined
+})
 
 watch(
-    () => props.modelValue,
-    (newVal) => {
-        if (newVal !== `${formatNumber(hours.value)}:${formatNumber(minutes.value)}`) {
-            initFromValue()
-        }
-    }
+    parsedTime,
+    () => {
+        nextTick(() => {
+            centerHours()
+            centerMinutes()
+        })
+    },
+    { flush: 'post' }
 )
+
+onBeforeUnmount(() => {
+    if (hoursSettle) clearTimeout(hoursSettle)
+    if (minutesSettle) clearTimeout(minutesSettle)
+    if (disconnectHours) disconnectHours()
+    if (disconnectMinutes) disconnectMinutes()
+})
 </script>
+
+<template>
+    <div class="time-picker-wrapper f fdc g6 w-100">
+        <input type="hidden" :id="inputId" :name="inputName" :value="formattedTime" />
+        <div
+            class="time-picker-wheels f faic fjcc w-100 u__s"
+            role="group"
+            :aria-label="groupLabel"
+        >
+            <div class="time-wheel-col f fdc faic g6">
+                <div class="time-wheel-shell">
+                    <div class="time-wheel-highlight" aria-hidden="true" />
+                    <div
+                        ref="hoursWheel"
+                        class="time-wheel"
+                        role="group"
+                        aria-label="Часы"
+                        tabindex="0"
+                        @scroll.passive="scrollHours"
+                        @wheel="handleWheelHours"
+                        @keydown="keysHours"
+                    >
+                        <button
+                            v-for="item in hoursValues"
+                            :key="item"
+                            type="button"
+                            :aria-label="pad(item) + ' часов'"
+                            :aria-pressed="item === parsedTime.hours"
+                            :data-wheel-value="item"
+                            tabindex="-1"
+                            @click="chooseHours(item)"
+                        >
+                            {{ pad(item) }}
+                        </button>
+                    </div>
+                </div>
+                <span class="time-wheel-suffix">Часы</span>
+            </div>
+
+            <span class="time-picker-separator f faic">:</span>
+
+            <div class="time-wheel-col f fdc faic g6">
+                <div class="time-wheel-shell">
+                    <div class="time-wheel-highlight" aria-hidden="true" />
+                    <div
+                        ref="minutesWheel"
+                        class="time-wheel"
+                        role="group"
+                        aria-label="Минуты"
+                        tabindex="0"
+                        @scroll.passive="scrollMinutes"
+                        @wheel="handleWheelMinutes"
+                        @keydown="keysMinutes"
+                    >
+                        <button
+                            v-for="item in minutesValues"
+                            :key="item"
+                            type="button"
+                            :aria-label="pad(item) + ' минут'"
+                            :aria-pressed="item === parsedTime.minutes"
+                            :data-wheel-value="item"
+                            tabindex="-1"
+                            @click="chooseMinutes(item)"
+                        >
+                            {{ pad(item) }}
+                        </button>
+                    </div>
+                </div>
+                <span class="time-wheel-suffix">Минуты</span>
+            </div>
+        </div>
+        <span v-if="error" :id="errorId" class="field-error time-picker-error">{{ error }}</span>
+        <span v-else-if="hint" :id="hintId" class="time-picker-hint">{{ hint }}</span>
+    </div>
+</template>
+
 <style scoped>
-.time-input {
-    all: unset;
-    width: 60px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
+.time-picker-wheels {
+    gap: var(--gap-12);
+}
+
+.time-wheel-col {
+    gap: var(--gap-4);
+}
+
+.time-wheel-shell {
+    position: relative;
+    min-width: 0;
+    isolation: isolate;
+}
+
+.time-wheel {
+    position: relative;
+    width: 72px;
+    height: 200px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    padding-block: 80px;
+    box-sizing: border-box;
+    touch-action: pan-y;
+    border-radius: var(--border-radius-12);
+    mask-image: linear-gradient(
+        var(--transparent),
+        var(--text-primary) 25%,
+        var(--text-primary) 75%,
+        var(--transparent)
+    );
+}
+
+.time-wheel::-webkit-scrollbar {
+    display: none;
+}
+
+.time-wheel button {
+    display: block;
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-12);
+    scroll-snap-align: center;
     font-size: 18px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--app-transition-speed);
+    cursor: pointer;
+    background: var(--transparent);
+}
+
+.time-wheel button[aria-pressed='true'] {
+    color: var(--interactive-color);
     font-weight: 700;
-    background-color: var(--interactive-color) !important;
-    color: var(--white) !important;
-    border-radius: 50px !important;
-    box-shadow: 0 0 0 1px var(--white-mutted-2) inset;
-    cursor: text;
 }
 
-.time-input:focus {
-    box-shadow: 0 0 10px var(--white-mutted-5);
+.time-wheel-highlight {
+    position: absolute;
+    top: 80px;
+    height: 40px;
+    inset-inline: 4px;
+    background-color: var(--surface-selected);
+    border-radius: var(--border-radius-12);
+    pointer-events: none;
+    z-index: -1;
 }
 
-.arrow-btn {
-    width: 44px !important;
-    height: 44px !important;
-    padding: 0 !important;
-    background-color: var(--interactive-color) !important;
-    border-radius: 50px !important;
-    box-shadow: 0 0 0 1px var(--white-mutted-1) inset !important;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.separator {
-    font-size: 28px;
+.time-picker-separator {
+    font-size: 26px;
     font-weight: 800;
     color: var(--interactive-color);
-    margin: 0 10px;
+    padding-bottom: 18px;
+}
+
+.time-wheel-suffix {
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 
 .time-picker-error {
@@ -234,5 +391,23 @@ watch(
 
 .time-picker-hint {
     color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .time-wheel button {
+        transition: none;
+    }
+}
+
+@media all and (max-width: 768px) {
+    .time-wheel {
+        width: 64px;
+        height: 176px;
+        padding-block: 68px;
+    }
+
+    .time-wheel-highlight {
+        top: 68px;
+    }
 }
 </style>

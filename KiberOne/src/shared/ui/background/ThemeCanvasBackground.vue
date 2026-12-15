@@ -323,7 +323,7 @@ const refreshPaletteUniforms = () => {
 
     const cycleColorString =
         typeof modalStore.bgWaveColorCycle === 'string' &&
-            modalStore.bgWaveColorCycle.startsWith('#')
+        modalStore.bgWaveColorCycle.startsWith('#')
             ? modalStore.bgWaveColorCycle
             : root.getPropertyValue('--white')
     const whiteColor = parseCssColor(cycleColorString, [255, 255, 255])

@@ -1,7 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
-import { samplePeaksForBars, extractPeaksFromAudioBuffer } from '@/features/media/components/video/modules/AudioPeakProcessor.js'
+import {
+    samplePeaksForBars,
+    extractPeaksFromAudioBuffer
+} from '@/features/media/components/video/modules/AudioPeakProcessor.js'
 
 const props = defineProps({
     src: { type: String, required: true },
@@ -38,9 +41,13 @@ const drawWaveform = () => {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, width, height)
 
-    const values = peaks.value.length ? samplePeaksForBars(peaks.value, Math.max(24, Math.floor(width / 3))) : []
+    const values = peaks.value.length
+        ? samplePeaksForBars(peaks.value, Math.max(24, Math.floor(width / 3)))
+        : []
     const barGap = 2
-    const barWidth = values.length ? Math.max(1, (width - (values.length - 1) * barGap) / values.length) : 0
+    const barWidth = values.length
+        ? Math.max(1, (width - (values.length - 1) * barGap) / values.length)
+        : 0
     const playedWidth = width * progress.value
     ctx.fillStyle = 'rgba(171, 30, 79, 0.18)'
     ctx.fillRect(0, 0, playedWidth, height)
@@ -98,8 +105,12 @@ const handleLoadedMetadata = () => {
     duration.value = audioRef.value?.duration || 0
 }
 
-const handlePlay = () => { isPlaying.value = true }
-const handlePause = () => { isPlaying.value = false }
+const handlePlay = () => {
+    isPlaying.value = true
+}
+const handlePause = () => {
+    isPlaying.value = false
+}
 const handleEnded = () => {
     isPlaying.value = false
     currentTime.value = 0
@@ -120,14 +131,31 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="chat-voice-message" :class="{ 'is-playing': isPlaying }">
-        <audio ref="audioRef" :src="normalizeMediaUrl(src)" preload="metadata" @timeupdate="handleTimeUpdate"
-            @loadedmetadata="handleLoadedMetadata" @play="handlePlay" @pause="handlePause" @ended="handleEnded" />
-        <button type="button" class="chat-voice-message__play" :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
-            @click="togglePlayback">
+        <audio
+            ref="audioRef"
+            :src="normalizeMediaUrl(src)"
+            preload="metadata"
+            @timeupdate="handleTimeUpdate"
+            @loadedmetadata="handleLoadedMetadata"
+            @play="handlePlay"
+            @pause="handlePause"
+            @ended="handleEnded"
+        />
+        <button
+            type="button"
+            class="chat-voice-message__play"
+            :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
+            @click="togglePlayback"
+        >
             <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="18" />
         </button>
         <div class="chat-voice-message__body">
-            <button type="button" class="chat-voice-message__wave" aria-label="Перемотать аудио" @click="seek">
+            <button
+                type="button"
+                class="chat-voice-message__wave"
+                aria-label="Перемотать аудио"
+                @click="seek"
+            >
                 <canvas ref="canvasRef" />
             </button>
             <div class="chat-voice-message__meta">

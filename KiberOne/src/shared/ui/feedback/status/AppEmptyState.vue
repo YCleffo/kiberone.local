@@ -78,6 +78,4 @@ const emit = defineEmits(['action-click'])
     </div>
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

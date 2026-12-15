@@ -374,7 +374,7 @@ export function createTimelinePreviewLoader({
     }
 
     function subscribe(listener) {
-        if (typeof listener !== 'function') return () => { }
+        if (typeof listener !== 'function') return () => {}
         listeners.add(listener)
         listener({
             status: state.status,

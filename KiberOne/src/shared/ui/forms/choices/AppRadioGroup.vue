@@ -33,16 +33,30 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
 
 <template>
     <div class="f radio-group-container" :class="[gapClass]" role="radiogroup">
-        <label v-for="option in options" :key="option.value" :for="radioId(option.value)"
-            class="btn-radio w-100" :class="{ selected: modelValue === option.value }">
-            <input :id="radioId(option.value)" type="radio" :name="groupName" :value="option.value"
-                :checked="modelValue === option.value" :disabled="disabled || option.disabled"
-                @change="$emit('update:modelValue', option.value)">
+        <label
+            v-for="option in options"
+            :key="option.value"
+            :for="radioId(option.value)"
+            class="btn-radio w-100"
+            :class="{ selected: modelValue === option.value }"
+        >
+            <input
+                :id="radioId(option.value)"
+                type="radio"
+                :name="groupName"
+                :value="option.value"
+                :checked="modelValue === option.value"
+                :disabled="disabled || option.disabled"
+                @change="$emit('update:modelValue', option.value)"
+            />
             <span class="f faic g12 option-content">
                 <span>{{ option.label }}</span>
                 <span class="radio-circle-box relative f faic fjcc" aria-hidden="true">
                     <span class="radio-circle-outer" />
-                    <span class="radio-circle-inner" :class="{ active: modelValue === option.value }" />
+                    <span
+                        class="radio-circle-inner"
+                        :class="{ active: modelValue === option.value }"
+                    />
                 </span>
             </span>
         </label>

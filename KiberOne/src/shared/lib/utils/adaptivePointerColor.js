@@ -17,15 +17,9 @@ const parseRgbColor = (value) => {
 const getLuminance = (r, g, b) => {
     const toLinear = (value) => {
         const channel = value / 255
-        return channel <= 0.03928
-            ? channel / 12.92
-            : Math.pow((channel + 0.055) / 1.055, 2.4)
+        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
     }
-    return (
-        0.2126 * toLinear(r) +
-        0.7152 * toLinear(g) +
-        0.0722 * toLinear(b)
-    )
+    return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b)
 }
 const getEffectiveBackgroundColor = (element) => {
     let node = element
@@ -37,28 +31,18 @@ const getEffectiveBackgroundColor = (element) => {
         }
         node = node.parentElement
     }
-    return parseRgbColor(
-        window.getComputedStyle(document.body).backgroundColor
-    )
+    return parseRgbColor(window.getComputedStyle(document.body).backgroundColor)
 }
 const resolveAdaptiveColor = (color) => {
     if (!color) return MAIN_COLOR
-    const luminance = getLuminance(
-        color.r,
-        color.g,
-        color.b
-    )
-    return luminance < DARK_LUMINANCE_THRESHOLD
-        ? LIGHT_COLOR
-        : MAIN_COLOR
+    const luminance = getLuminance(color.r, color.g, color.b)
+    return luminance < DARK_LUMINANCE_THRESHOLD ? LIGHT_COLOR : MAIN_COLOR
 }
 export const getAdaptivePointerColorFromElement = (element) => {
     if (!(element instanceof Element)) {
         return MAIN_COLOR
     }
-    return resolveAdaptiveColor(
-        getEffectiveBackgroundColor(element)
-    )
+    return resolveAdaptiveColor(getEffectiveBackgroundColor(element))
 }
 export const getAdaptivePointerColor = (x, y) => {
     const element = document.elementFromPoint(x, y)

@@ -48,11 +48,22 @@ const onToggle = () => {
 
 <template>
     <div class="chat-audio-player f fdc g6" :class="{ active: isActive }">
-        <AudioPlayerShell class="chat-audio-head" compact :title="trackMeta.title" :artist="trackMeta.artist"
-            :current-time="isActive ? playerStore.currentTime : 0" :duration="isActive ? playerStore.duration : 0">
+        <AudioPlayerShell
+            class="chat-audio-head"
+            compact
+            :title="trackMeta.title"
+            :artist="trackMeta.artist"
+            :current-time="isActive ? playerStore.currentTime : 0"
+            :duration="isActive ? playerStore.duration : 0"
+        >
             <template #leading>
-                <MediaButton button-class="audio-control f faic fjcc pointer" :icon="isPlaying ? 'pause' : 'play'"
-                    icon-size="24" title="Воспроизведение / Пауза" @click="onToggle" />
+                <MediaButton
+                    button-class="audio-control f faic fjcc pointer"
+                    :icon="isPlaying ? 'pause' : 'play'"
+                    icon-size="24"
+                    title="Воспроизведение / Пауза"
+                    @click="onToggle"
+                />
             </template>
         </AudioPlayerShell>
     </div>

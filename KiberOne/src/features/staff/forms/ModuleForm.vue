@@ -63,9 +63,7 @@ const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
     customIsDirty: (current, initial) => {
         if (!isEditMode.value) {
             return (
-                !!moduleName.value ||
-                !!moduleDescription.value ||
-                selectedLessonsCount.value !== 8
+                !!moduleName.value || !!moduleDescription.value || selectedLessonsCount.value !== 8
             )
         }
         return JSON.stringify(current) !== initial
@@ -159,7 +157,8 @@ const { confirmAndDelete } = useEntityDelete({
         return false
     },
     title: 'Удалить модуль?',
-    message: 'Вы уверены, что хотите удалить модуль из каталога? Это действие нельзя будет отменить.',
+    message:
+        'Вы уверены, что хотите удалить модуль из каталога? Это действие нельзя будет отменить.',
     successTitle: 'Модуль удален',
     successMessage: 'Модуль успешно удален из каталога.'
 })
@@ -179,23 +178,49 @@ const handleDelete = async () => {
 </script>
 
 <template>
-    <form class="f fdc g24 form scroll__y" @submit.prevent="handleSubmit">
+    <form class="f fdc g24 form scrollbar" @submit.prevent="handleSubmit">
         <div class="f fdc g12 falis w-100">
             <span>Название модуля</span>
-            <AppInput id="module-name" v-model="moduleName" name="module_name" type="text"
-                placeholder="Введите название модуля" autocomplete="off" aria-label="Название модуля" class="w-100" />
+            <AppInput
+                id="module-name"
+                v-model="moduleName"
+                name="module_name"
+                type="text"
+                placeholder="Введите название модуля"
+                autocomplete="off"
+                aria-label="Название модуля"
+                class="w-100"
+            />
         </div>
 
         <div class="f fdc g12 falis w-100">
             <span>Количество уроков</span>
             <div class="f faic g12 w-100">
-                <AppButton type="button" variant="outline" class="h-44 px-16 f-s-18" @click="decrementCount">
+                <AppButton
+                    type="button"
+                    variant="outline"
+                    class="h-44 px-16 f-s-18"
+                    @click="decrementCount"
+                >
                     -
                 </AppButton>
-                <AppInput id="module-lessons-count" v-model.number="selectedLessonsCount" name="lessons_count"
-                    type="number" min="1" max="100" class="w-100 text-center" placeholder="Количество уроков"
-                    aria-label="Количество уроков" />
-                <AppButton type="button" variant="outline" class="h-44 px-16 f-s-18" @click="incrementCount">
+                <AppInput
+                    id="module-lessons-count"
+                    v-model.number="selectedLessonsCount"
+                    name="lessons_count"
+                    type="number"
+                    min="1"
+                    max="100"
+                    class="w-100 text-center"
+                    placeholder="Количество уроков"
+                    aria-label="Количество уроков"
+                />
+                <AppButton
+                    type="button"
+                    variant="outline"
+                    class="h-44 px-16 f-s-18"
+                    @click="incrementCount"
+                >
                     +
                 </AppButton>
             </div>
@@ -203,20 +228,41 @@ const handleDelete = async () => {
 
         <div class="f fdc g12 falis w-100">
             <span>Описание модуля</span>
-            <AppTextarea id="module-description" v-model="moduleDescription" name="module_description"
-                placeholder="Краткое описание программы модуля" class="w-100" rows="4" />
+            <AppTextarea
+                id="module-description"
+                v-model="moduleDescription"
+                name="module_description"
+                placeholder="Краткое описание программы модуля"
+                class="w-100"
+                rows="4"
+            />
         </div>
 
         <div class="f faic fjcsb g12 w-100 m_t_12">
-            <AppButton v-if="isEditMode" type="button" variant="danger" class="h-44 px-20" @click="handleDelete">
+            <AppButton
+                v-if="isEditMode"
+                type="button"
+                variant="danger"
+                class="h-44 px-20"
+                @click="handleDelete"
+            >
                 Удалить
             </AppButton>
             <div class="f faic g12 m-l-auto">
-                <AppButton type="button" variant="outline" class="h-44 px-20" @click="modalStore.closeModal()">
+                <AppButton
+                    type="button"
+                    variant="outline"
+                    class="h-44 px-20"
+                    @click="modalStore.closeModal()"
+                >
                     Отмена
                 </AppButton>
-                <AppButton type="submit" variant="primary" class="h-44 px-24"
-                    :disabled="isSubmitting || !moduleName.trim()">
+                <AppButton
+                    type="submit"
+                    variant="primary"
+                    class="h-44 px-24"
+                    :disabled="isSubmitting || !moduleName.trim()"
+                >
                     {{ isEditMode ? 'Сохранить' : 'Создать' }}
                 </AppButton>
             </div>

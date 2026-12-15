@@ -38,13 +38,7 @@ const readCode = (body, data, error) => {
 }
 
 const readMessage = (body, data, error) => {
-    return (
-        error.message ||
-        data.message ||
-        body.message ||
-        body.error?.message ||
-        ''
-    )
+    return error.message || data.message || body.message || body.error?.message || ''
 }
 
 const hasRequiredFlag = (body, data, error) => {

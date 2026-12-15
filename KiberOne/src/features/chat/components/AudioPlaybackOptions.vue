@@ -15,32 +15,56 @@ defineEmits(['toggle-repeat', 'toggle-speed-menu', 'set-speed', 'toggle-equalize
 
 <template>
     <div class="audio-playback-options f faic g12">
-        <MediaButton button-class="audio-loop-btn pointer f faic fjcc relative"
-            :class="{ 'repeat-one': repeatMode === 'one' }" :active="repeatMode !== 'none'"
-            :icon="repeatMode === 'one' ? 'audio-repeat-one' : 'audio-repeat'" icon-size="14" :title="repeatMode === 'none'
-                ? 'Без повтора'
-                : repeatMode === 'all'
-                    ? 'Повтор очереди'
-                    : 'Повтор трека'
-                " @click="$emit('toggle-repeat')" />
+        <MediaButton
+            button-class="audio-loop-btn pointer f faic fjcc relative"
+            :class="{ 'repeat-one': repeatMode === 'one' }"
+            :active="repeatMode !== 'none'"
+            :icon="repeatMode === 'one' ? 'audio-repeat-one' : 'audio-repeat'"
+            icon-size="14"
+            :title="
+                repeatMode === 'none'
+                    ? 'Без повтора'
+                    : repeatMode === 'all'
+                      ? 'Повтор очереди'
+                      : 'Повтор трека'
+            "
+            @click="$emit('toggle-repeat')"
+        />
 
         <div class="audio-speed-control relative">
-            <AppButton type="button" class="audio-speed-btn pointer" :class="{ active: showSpeedMenu }"
-                title="Скорость воспроизведения" @click="$emit('toggle-speed-menu')">
+            <AppButton
+                type="button"
+                class="audio-speed-btn pointer"
+                :class="{ active: showSpeedMenu }"
+                title="Скорость воспроизведения"
+                @click="$emit('toggle-speed-menu')"
+            >
                 <span>{{ playbackRate }}x</span>
             </AppButton>
             <transition name="fade">
                 <div v-if="showSpeedMenu" class="audio-speed-menu">
-                    <AppButton v-for="rate in speedOptions" :key="rate" type="button" class="speed-menu-item pointer"
-                        :class="{ active: playbackRate === rate }" @click="$emit('set-speed', rate)">
+                    <AppButton
+                        v-for="rate in speedOptions"
+                        :key="rate"
+                        type="button"
+                        class="speed-menu-item pointer"
+                        :class="{ active: playbackRate === rate }"
+                        @click="$emit('set-speed', rate)"
+                    >
                         {{ rate }}x
                     </AppButton>
                 </div>
             </transition>
         </div>
 
-        <MediaButton button-class="audio-eq-btn pointer f faic fjcc g4" icon="audio-equalizer" icon-size="14"
-            :active="showEqualizer" title="Эквалайзер" @click="$emit('toggle-equalizer')">
+        <MediaButton
+            button-class="audio-eq-btn pointer f faic fjcc g4"
+            icon="audio-equalizer"
+            icon-size="14"
+            :active="showEqualizer"
+            title="Эквалайзер"
+            @click="$emit('toggle-equalizer')"
+        >
             <span :class="{ 'd-none-mobile': compactLabel }">EQ</span>
         </MediaButton>
     </div>

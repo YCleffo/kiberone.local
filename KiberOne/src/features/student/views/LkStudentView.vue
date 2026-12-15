@@ -123,12 +123,30 @@ const handleLogout = () => {
 </script>
 
 <template>
-    <ProfileViewBase v-model:inline-edit-value="inlineEditValue" :first-name="first_name" :last-name="last_name"
-        :avatar="avatars" :email="email" :formatted-birthdate="formattedDateRu" role-label="Ученик"
-        :active-sessions-count="activeSessionsCount" :selected-field="selectedField" :last-visit="lastVisit"
-        :is-online="isOnline" :inline-edit-field="inlineEditField" show-name-fields show-birthdate
-        :is-headers-controls="isHeadersControls" :is-menu-open-right="isMenuOpenRight" user-info-class="student"
-        avatar-hover-class="avatar__hover__user" @edit-field="selectFieldToEdit" @start-inline-edit="startInlineEdit"
-        @save-inline-edit="saveInlineEdit" @cancel-inline-edit="cancelInlineEdit" @open-sessions="openSessionsModal"
-        @logout="handleLogout" />
+    <ProfileViewBase
+        v-model:inline-edit-value="inlineEditValue"
+        :first-name="first_name"
+        :last-name="last_name"
+        :avatar="avatars"
+        :email="email"
+        :formatted-birthdate="formattedDateRu"
+        role-label="Ученик"
+        :active-sessions-count="activeSessionsCount"
+        :selected-field="selectedField"
+        :last-visit="lastVisit"
+        :is-online="isOnline"
+        :inline-edit-field="inlineEditField"
+        show-name-fields
+        show-birthdate
+        :is-headers-controls="isHeadersControls"
+        :is-menu-open-right="isMenuOpenRight"
+        user-info-class="student"
+        avatar-hover-class="avatar__hover__user"
+        @edit-field="selectFieldToEdit"
+        @start-inline-edit="startInlineEdit"
+        @save-inline-edit="saveInlineEdit"
+        @cancel-inline-edit="cancelInlineEdit"
+        @open-sessions="openSessionsModal"
+        @logout="handleLogout"
+    />
 </template>

@@ -742,21 +742,54 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div ref="rootRef" class="canvas-range-base" :class="{
-        'is-disabled': disabled,
-        'is-dragging': dragging,
-        'is-keyboard-seeking': keyboardSeeking,
-        'is-thumb-hot': thumbHot
-    }" role="slider" :tabindex="disabled ? -1 : tabIndex" :aria-label="ariaLabel || undefined"
-        :aria-valuemin="minValue" :aria-valuemax="maxValue" :aria-valuenow="currentValue"
-        :aria-valuetext="ariaValueText || undefined" @pointerdown="onPointerDown" @pointermove="onPointerMove"
-        @pointerup="onPointerUp" @pointercancel="onPointerUp" @pointerleave="onPointerLeave" @keydown="onKeyDown"
-        @keyup="onKeyUp" @blur="onBlur" @wheel="onWheel" @contextmenu="onContextMenu">
-        <canvas v-if="showCanvas" ref="canvasRef" class="canvas-range-base-canvas" :class="canvasClass"
-            :width="canvasWidth" :height="canvasHeight" aria-hidden="true" />
-        <slot :track-rect="trackRect" :is-vertical="isVertical" :is-dragging="dragging"
-            :is-keyboard-seeking="keyboardSeeking" :visual-value="visualValue" :visual-ratio="visualRatio"
-            :current-value="currentValue" :current-ratio="currentRatio" :hover-active="hoverActive"
-            :hover-ratio="hoverRatio" :hover-value="hoverValue" />
+    <div
+        ref="rootRef"
+        class="canvas-range-base"
+        :class="{
+            'is-disabled': disabled,
+            'is-dragging': dragging,
+            'is-keyboard-seeking': keyboardSeeking,
+            'is-thumb-hot': thumbHot
+        }"
+        role="slider"
+        :tabindex="disabled ? -1 : tabIndex"
+        :aria-label="ariaLabel || undefined"
+        :aria-valuemin="minValue"
+        :aria-valuemax="maxValue"
+        :aria-valuenow="currentValue"
+        :aria-valuetext="ariaValueText || undefined"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @pointerleave="onPointerLeave"
+        @keydown="onKeyDown"
+        @keyup="onKeyUp"
+        @blur="onBlur"
+        @wheel="onWheel"
+        @contextmenu="onContextMenu"
+    >
+        <canvas
+            v-if="showCanvas"
+            ref="canvasRef"
+            class="canvas-range-base-canvas"
+            :class="canvasClass"
+            :width="canvasWidth"
+            :height="canvasHeight"
+            aria-hidden="true"
+        />
+        <slot
+            :track-rect="trackRect"
+            :is-vertical="isVertical"
+            :is-dragging="dragging"
+            :is-keyboard-seeking="keyboardSeeking"
+            :visual-value="visualValue"
+            :visual-ratio="visualRatio"
+            :current-value="currentValue"
+            :current-ratio="currentRatio"
+            :hover-active="hoverActive"
+            :hover-ratio="hoverRatio"
+            :hover-value="hoverValue"
+        />
     </div>
 </template>

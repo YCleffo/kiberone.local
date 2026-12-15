@@ -45,7 +45,6 @@ describe('modalStore', () => {
         expect(store.isProgrammaticPop).toBe(false)
     })
 
-
     it('reuses the same history entry when replacing an already open modal', () => {
         const store = useModalStore()
         const componentA = {}
@@ -61,7 +60,6 @@ describe('modalStore', () => {
         expect(store.params).toEqual({ value: 42 })
         expect(store.onBeforeCloseStack).toEqual([])
     })
-
 
     it('toggles isDatepickerToggle using toggleDatepickerBtn and toggleSetting', () => {
         const store = useModalStore()

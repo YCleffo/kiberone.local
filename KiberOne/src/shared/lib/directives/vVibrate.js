@@ -63,9 +63,7 @@ class DeviceDetector {
         const touchCapable = 'ontouchstart' in window || maxTouchPoints > 0
 
         // 1. Check iOS / iPadOS
-        const isIOS =
-            /iphone|ipad|ipod/.test(ua) ||
-            (platform === 'macintel' && maxTouchPoints > 1) // iPadOS Safari
+        const isIOS = /iphone|ipad|ipod/.test(ua) || (platform === 'macintel' && maxTouchPoints > 1) // iPadOS Safari
 
         // 2. Check Android
         const isAndroid = /android/.test(ua)
@@ -80,13 +78,10 @@ class DeviceDetector {
                     navigator.userAgentData.brands.some((b) => /pixel/i.test(b.brand))))
 
         // 4. Detect Samsung
-        const isSamsung =
-            isAndroid &&
-            (/samsung|sm-[a-z0-9]+|gt-[a-z0-9]+|samsungbrowser/.test(ua))
+        const isSamsung = isAndroid && /samsung|sm-[a-z0-9]+|gt-[a-z0-9]+|samsungbrowser/.test(ua)
 
         // 5. Detect Xiaomi / Redmi / POCO
-        const isXiaomi =
-            isAndroid && (/redmi|miui|xiaomi|poco\b/.test(ua))
+        const isXiaomi = isAndroid && /redmi|miui|xiaomi|poco\b/.test(ua)
 
         let family = DeviceFamily.UNKNOWN
         if (isPixel) {
@@ -103,8 +98,7 @@ class DeviceDetector {
             family = DeviceFamily.DESKTOP
         }
 
-        const hasVibrator =
-            'vibrate' in navigator && typeof navigator.vibrate === 'function'
+        const hasVibrator = 'vibrate' in navigator && typeof navigator.vibrate === 'function'
 
         const reducedMotion =
             typeof window.matchMedia === 'function'
@@ -651,9 +645,7 @@ export class HapticEngine {
         this._lastTriggerTime = now
 
         const typeName =
-            typeof presetOrPattern === 'string'
-                ? presetOrPattern
-                : (options.type || 'click')
+            typeof presetOrPattern === 'string' ? presetOrPattern : options.type || 'click'
 
         const isClickType =
             typeName === 'click' ||
@@ -681,7 +673,11 @@ export class HapticEngine {
         if (detector.hasVibrator) {
             try {
                 // For click types, execute pure dry 1ms pulse without trailing artifacts
-                if (isClickType && typeof presetOrPattern !== 'object' && !Array.isArray(presetOrPattern)) {
+                if (
+                    isClickType &&
+                    typeof presetOrPattern !== 'object' &&
+                    !Array.isArray(presetOrPattern)
+                ) {
                     navigator.vibrate([1])
                     return true
                 }
@@ -820,7 +816,7 @@ if (typeof window !== 'undefined') {
         if (
             typeof window !== 'undefined' &&
             (window.location.pathname.includes('vibration') ||
-             window.location.hash.includes('vibration'))
+                window.location.hash.includes('vibration'))
         ) {
             return
         }
