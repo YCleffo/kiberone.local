@@ -327,14 +327,21 @@ onUnmounted(() => {
 }
 
 .app-floating-actions .floating-action-btn {
+    box-sizing: border-box;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
     flex: 0 0 44px;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1;
     border-radius: var(--ui-radius);
     background: var(--main-color);
     box-shadow: 0 0 8px 0 var(--black-mutted-4);
@@ -348,19 +355,34 @@ onUnmounted(() => {
         opacity var(--app-transition-speed) var(--motion-ease-standard);
 }
 
+.app-floating-actions .floating-action-btn > svg {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+}
+
 .app-floating-actions .btn__pin__right {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     position: relative !important;
     right: auto !important;
     bottom: auto !important;
     z-index: auto !important;
+    flex: 0 0 44px;
     width: 44px !important;
     min-width: 44px !important;
     max-width: 44px !important;
     height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1;
     pointer-events: auto;
     border-radius: var(--ui-radius);
-    box-shadow: 0 0 8px 0 var(--black-mutted-4);
+    box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
 }
 
 .app-floating-actions .btn__pin__right > span {
@@ -493,14 +515,14 @@ onUnmounted(() => {
     }
 
     .app-floating-actions {
-        bottom: calc(var(--safe-area-inset-bottom) + 12px + var(--padding-12));
-        left: calc(12px + var(--padding-12));
-        right: calc(12px + var(--padding-12));
+        bottom: 14px;
+        left: 14px;
+        right: 14px;
         max-width: calc(94vw / var(--ui-scale, 1));
         flex-wrap: wrap-reverse;
         justify-content: flex-end;
         align-content: flex-end;
-        gap: 0;
+        gap: var(--gap-6);
     }
 
     .app-floating-actions .floating-action-btn,
@@ -510,6 +532,8 @@ onUnmounted(() => {
         min-width: 44px !important;
         max-width: 44px !important;
         height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
     }
 
     .app-floating-actions .module-opener-floating {
@@ -599,6 +623,7 @@ onUnmounted(() => {
 }
 
 .app-floating-actions .scroll-top-btn--hidden {
+    display: none;
     visibility: hidden;
     opacity: 0;
     pointer-events: none;

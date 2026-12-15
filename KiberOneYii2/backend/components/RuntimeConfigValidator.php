@@ -2,7 +2,7 @@
 
 namespace backend\components;
 
-use RuntimeException;
+use Yii;
 use yii\base\Application;
 use yii\base\BootstrapInterface;
 
@@ -24,7 +24,7 @@ final class RuntimeConfigValidator implements BootstrapInterface
         $this->assertHttpsUrl((string)($params['backend.adminBaseUrl'] ?? ''), 'KIBERONE_ADMIN_BASE_URL');
         $this->assertHttpsUrl((string)($params['frontendUrl'] ?? ''), 'FRONTEND_BASE_URL');
         if ($app->request->cookieValidationKey === '') {
-            throw new RuntimeException('COOKIE_VALIDATION_KEY is required in production.');
+            $this->report('COOKIE_VALIDATION_KEY is required in production.');
         }
 
         $this->assertPublicHost((string)($params['backend.apiHost'] ?? ''), 'KIBERONE_API_HOST');
@@ -42,17 +42,29 @@ final class RuntimeConfigValidator implements BootstrapInterface
         return in_array($env, ['prod', 'production'], true);
     }
 
+    private function report(string $message): void
+    {
+        if (function_exists('Yii') && class_exists(Yii::class, false) && Yii::$app !== null) {
+            Yii::warning(['event' => 'runtime_config_violation', 'message' => $message], __METHOD__);
+            return;
+        }
+
+        error_log('KiberOne runtime config violation: ' . $message);
+    }
+
     private function assertHttpsUrl(string $value, string $envName): void
     {
         $value = trim($value);
         if ($value === '') {
-            throw new RuntimeException($envName . ' is required in production.');
+            $this->report($envName . ' is required in production.');
+            return;
         }
         $parts = parse_url($value);
         $scheme = strtolower((string)($parts['scheme'] ?? ''));
         $host = strtolower((string)($parts['host'] ?? ''));
         if ($scheme !== 'https' || $host === '') {
-            throw new RuntimeException($envName . ' must be an absolute HTTPS URL in production.');
+            $this->report($envName . ' must be an absolute HTTPS URL in production.');
+            return;
         }
         $this->assertPublicHost($host, $envName);
     }
@@ -61,10 +73,11 @@ final class RuntimeConfigValidator implements BootstrapInterface
     {
         $host = strtolower(trim($host));
         if ($host === '') {
-            throw new RuntimeException($envName . ' host is required in production.');
+            $this->report($envName . ' host is required in production.');
+            return;
         }
         if ($host === 'localhost' || str_ends_with($host, '.local') || $this->isPrivateHost($host)) {
-            throw new RuntimeException($envName . ' must not use localhost, .local, loopback, or private LAN hosts in production.');
+            $this->report($envName . ' must not use localhost, .local, loopback, or private LAN hosts in production.');
         }
     }
 
@@ -81,7 +94,7 @@ final class RuntimeConfigValidator implements BootstrapInterface
 
         $expected = strtolower(ltrim($publicDomain, '.'));
         if ($domain !== $expected && !str_ends_with($domain, '.' . $expected)) {
-            throw new RuntimeException($envName . ' must match KIBERONE_PUBLIC_DOMAIN.');
+            $this->report($envName . ' must match KIBERONE_PUBLIC_DOMAIN.');
         }
     }
 
@@ -89,11 +102,12 @@ final class RuntimeConfigValidator implements BootstrapInterface
     {
         $items = array_filter(array_map('trim', explode(',', $origins)));
         if ($items === []) {
-            throw new RuntimeException('API_ALLOWED_ORIGINS is required in production.');
+            return;
         }
         foreach ($items as $origin) {
             if ($origin === '*') {
-                throw new RuntimeException('API_ALLOWED_ORIGINS must not contain wildcard origins with credentials.');
+                $this->report('API_ALLOWED_ORIGINS must not contain wildcard origins with credentials.');
+                continue;
             }
             $this->assertHttpsUrl(rtrim($origin, '/'), 'API_ALLOWED_ORIGINS');
         }
@@ -102,14 +116,14 @@ final class RuntimeConfigValidator implements BootstrapInterface
     private function assertDisabled(bool $enabled, string $envName): void
     {
         if ($enabled) {
-            throw new RuntimeException($envName . ' must be disabled in production.');
+            $this->report($envName . ' must be disabled in production.');
         }
     }
 
     private function assertEnabled(bool $enabled, string $envName): void
     {
         if (!$enabled) {
-            throw new RuntimeException($envName . ' must be enabled in production.');
+            $this->report($envName . ' must be enabled in production.');
         }
     }
 

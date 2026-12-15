@@ -18,9 +18,19 @@ require __DIR__ . '/../../common/config/bootstrap.php';
 
 $config = yii\helpers\ArrayHelper::merge(
     require __DIR__ . '/../../common/config/main.php',
-    require __DIR__ . '/../../common/config/main-local.php',
+    kiberone_load_config(__DIR__ . '/../../common/config/main-local.php', 'kiberone_production_common_local_config'),
     require __DIR__ . '/../config/main.php',
-    require __DIR__ . '/../config/main-local.php'
+    kiberone_load_config(__DIR__ . '/../config/main-local.php', 'kiberone_production_backend_local_config')
 );
+
+if (isset($config['components']['request']) && is_array($config['components']['request'])) {
+    $configuredBaseUrl = trim((string)($config['components']['request']['baseUrl'] ?? ''), '/');
+    if ($configuredBaseUrl === '') {
+        $scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+        if (preg_match('~^/(.+)/index\.php$~', $scriptName, $matches)) {
+            $config['components']['request']['baseUrl'] = '/' . trim($matches[1], '/');
+        }
+    }
+}
 
 (new yii\web\Application($config))->run();

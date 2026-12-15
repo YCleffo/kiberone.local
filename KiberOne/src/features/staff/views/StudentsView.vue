@@ -804,12 +804,9 @@ onBeforeUnmount(() => {
                         placeholder="Поиск по имени или фамилии"
                         aria-label="Поиск учеников"
                     />
-                    <teleport
-                        v-if="isFloatingActionsReady && filteredAndSortedData.length > 0"
-                        :to="floatingActionsTarget"
-                    >
+                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
                         <div
-                            v-if="selectedStudentCount > 0"
+                            v-if="selectedStudentCount > 0 && filteredAndSortedData.length > 0"
                             class="floating-bulk-controls f faic g6"
                         >
                             <AppSelect
@@ -835,6 +832,7 @@ onBeforeUnmount(() => {
                             </AppButton>
                         </div>
                         <AppButton
+                            v-if="filteredAndSortedData.length > 0"
                             class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
                             :class="{
                                 'floating-action-btn--success':
@@ -862,8 +860,6 @@ onBeforeUnmount(() => {
                                 color="var(--white)"
                             />
                         </AppButton>
-                    </teleport>
-                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
                         <AppButton
                             class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
                             title="Добавить ученика"
@@ -873,41 +869,33 @@ onBeforeUnmount(() => {
                         >
                             <AppIcon name="user-add" size="24" color="var(--white)" />
                         </AppButton>
-                    </teleport>
-                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
                         <AppButton
                             v-if="sortColumn || searchQuery"
-                            variant="danger"
-                            class="h-44 w-100 btn__pin__right bot-222"
+                            class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
                             title="Сбросить фильтры"
                             aria-label="Сбросить фильтры"
                             hint-u="Сбросить фильтры"
                             @click="resetFilters"
                         >
-                            <span>Сбросить</span>
-                            <AppIcon name="reset-icon" color="var(--white)" />
+                            <AppIcon name="reset-icon" size="24" color="var(--white)" />
+                        </AppButton>
+                        <AppButton
+                            @click="toggleFilter"
+                            class="floating-action-btn f faic fjcc pointer"
+                            :class="{ 'floating-action-btn--danger': isFilterOpen }"
+                            :title="filterActionLabel"
+                            :aria-label="filterActionLabel"
+                            :hint-u="filterActionLabel"
+                        >
+                            <AppIcon
+                                :name="isFilterOpen ? 'filter-open' : 'filter'"
+                                size="24"
+                                color="var(--white)"
+                            />
                         </AppButton>
                     </teleport>
                 </div>
                 <div class="f fdc g12 mob__filter">
-                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-                        <AppButton
-                            @click="toggleFilter"
-                            class="f g12 btn__pin__right bot-122"
-                            :title="filterActionLabel"
-                            :aria-label="filterActionLabel"
-                            :hint-u="filterActionLabel"
-                            :variant="isFilterOpen ? 'danger' : 'primary'"
-                        >
-                            <AppIcon
-                                :name="isFilterOpen ? 'filter-open' : 'filter'"
-                                color="var(--white)"
-                            />
-                            <span>
-                                {{ isFilterOpen ? 'Закрыть фильтр' : 'Открыть фильтр' }}
-                            </span>
-                        </AppButton>
-                    </teleport>
                     <div v-if="isFilterOpen" class="f faic g6 fw students-mobile-filter-panel w-100">
                         <AppSelect
                             :model-value="sortColumn || ''"

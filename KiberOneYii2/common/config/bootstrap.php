@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/runtime-helpers.php';
 
 kiberone_env_bootstrap();
 

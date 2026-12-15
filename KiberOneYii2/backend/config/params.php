@@ -1,25 +1,62 @@
 <?php
+
+$runtimeEnvironment = strtolower((string)(getenv('YII_ENV') ?: (defined('YII_ENV') ? YII_ENV : 'dev')));
+$isProduction = in_array($runtimeEnvironment, ['prod', 'production'], true);
+
+$frontendUrl = rtrim(trim((string)(getenv('FRONTEND_BASE_URL') ?: 'https://journal-kiber-one.ru')), '/');
+$frontendHost = strtolower((string)(parse_url($frontendUrl, PHP_URL_HOST) ?: 'journal-kiber-one.ru'));
+$publicDomain = ltrim(strtolower(trim((string)(getenv('KIBERONE_PUBLIC_DOMAIN') ?: $frontendHost))), '.');
+
+$sharedHostingEnv = getenv('KIBERONE_SHARED_HOSTING');
+$sharedHosting = $sharedHostingEnv !== false
+    ? filter_var($sharedHostingEnv, FILTER_VALIDATE_BOOLEAN)
+    : $isProduction;
+
+$apiHost = strtolower(trim((string)(getenv('KIBERONE_API_HOST') ?: $publicDomain)));
+$adminBaseUrl = rtrim(trim((string)(getenv('KIBERONE_ADMIN_BASE_URL') ?: ($frontendUrl . '/backend'))), '/');
+
+$boolEnv = static function (string $name, bool $default): bool {
+    $value = getenv($name);
+    if ($value === false || trim((string)$value) === '') {
+        return $default;
+    }
+
+    return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+};
+
+$cookieDomainEnv = static function (string $name, string $publicDomain): string {
+    $value = strtolower(ltrim(trim((string)getenv($name)), '.'));
+    if ($value === '') {
+        return '';
+    }
+    if ($value === 'localhost' || str_ends_with($value, '.local') || str_starts_with($value, '127.')) {
+        return '';
+    }
+    if ($publicDomain !== '' && $value !== $publicDomain && !str_ends_with($value, '.' . $publicDomain)) {
+        return '';
+    }
+
+    return $value;
+};
+
 return [
     'adminEmail' => 'admin@example.com',
     'frontendUrlDev' => 'http://kiber-one.local',
     'frontendUrlLocalVite' => 'http://localhost:5173',
-    'frontendUrl' => getenv('FRONTEND_BASE_URL') ?: 'https://journal-kiber-one.ru',
-    'app.publicDomain' => getenv('KIBERONE_PUBLIC_DOMAIN') ?: '',
-    'app.sharedHosting' => filter_var(getenv('KIBERONE_SHARED_HOSTING'), FILTER_VALIDATE_BOOLEAN),
-    'backend.apiHost' => getenv('KIBERONE_API_HOST') ?: 'api.kiberone.local',
-    'backend.adminBaseUrl' => getenv('KIBERONE_ADMIN_BASE_URL') ?: 'https://admin.kiberone.local',
-    'backend.sessionCookieDomain' => getenv('KIBERONE_BACKEND_SESSION_COOKIE_DOMAIN') ?: 'admin.kiberone.local',
-    'backend.sessionCookieSecure' => getenv('KIBERONE_BACKEND_SESSION_COOKIE_SECURE') !== false
-        ? filter_var(getenv('KIBERONE_BACKEND_SESSION_COOKIE_SECURE'), FILTER_VALIDATE_BOOLEAN)
-        : null,
+    'frontendUrl' => $frontendUrl,
+    'app.publicDomain' => $publicDomain,
+    'app.sharedHosting' => $sharedHosting,
+    'backend.apiHost' => $apiHost !== '' ? $apiHost : $publicDomain,
+    'backend.adminBaseUrl' => $adminBaseUrl,
+    'backend.sessionCookieDomain' => $cookieDomainEnv('KIBERONE_BACKEND_SESSION_COOKIE_DOMAIN', $publicDomain),
+    'backend.sessionCookieSecure' => $boolEnv('KIBERONE_BACKEND_SESSION_COOKIE_SECURE', $isProduction),
     'api.sessionCookieName' => getenv('KIBERONE_API_SESSION_COOKIE_NAME') ?: 'kiberone_api_session',
-    'api.sessionCookieDomain' => getenv('KIBERONE_API_SESSION_COOKIE_DOMAIN') ?: '',
-    'api.sessionCookieSecure' => getenv('KIBERONE_API_SESSION_COOKIE_SECURE') !== false
-        ? filter_var(getenv('KIBERONE_API_SESSION_COOKIE_SECURE'), FILTER_VALIDATE_BOOLEAN)
-        : null,
-    'api.sessionReturnBearer' => getenv('KIBERONE_API_SESSION_RETURN_BEARER') !== false
-        ? filter_var(getenv('KIBERONE_API_SESSION_RETURN_BEARER'), FILTER_VALIDATE_BOOLEAN)
-        : (defined('YII_ENV_DEV') ? (bool) constant('YII_ENV_DEV') : false),
+    'api.sessionCookieDomain' => $cookieDomainEnv('KIBERONE_API_SESSION_COOKIE_DOMAIN', $publicDomain),
+    'api.sessionCookieSecure' => $boolEnv('KIBERONE_API_SESSION_COOKIE_SECURE', $isProduction),
+    'api.sessionReturnBearer' => $boolEnv(
+        'KIBERONE_API_SESSION_RETURN_BEARER',
+        !$isProduction && defined('YII_ENV_DEV') && (bool)constant('YII_ENV_DEV')
+    ),
     'api.devAllowedOrigins' => getenv('API_DEV_ALLOWED_ORIGINS')
         ? explode(',', (string)getenv('API_DEV_ALLOWED_ORIGINS'))
         : [

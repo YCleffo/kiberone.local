@@ -1,10 +1,17 @@
 <?php
 
+$loadLocalParams = static function (string $path): array {
+    if (!is_file($path)) {
+        return [];
+    }
+    $config = require $path;
+    return is_array($config) ? $config : [];
+};
 $params = array_merge(
     require __DIR__ . '/../../common/config/params.php',
-    require __DIR__ . '/../../common/config/params-local.php',
+    $loadLocalParams(__DIR__ . '/../../common/config/params-local.php'),
     require __DIR__ . '/params.php',
-    require __DIR__ . '/params-local.php'
+    $loadLocalParams(__DIR__ . '/params-local.php')
 );
 
 return [
