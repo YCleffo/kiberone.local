@@ -453,10 +453,6 @@
 }
 
 @media (max-width: 768px) {
-    .scrollbar {
-        border-radius: var(--ui-radius) !important;
-    }
-
     .max__height__scroll__container {
         max-width: 100%;
         min-width: 0;

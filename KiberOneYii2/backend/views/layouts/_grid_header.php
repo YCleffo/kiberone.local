@@ -13,6 +13,7 @@ use yii\helpers\Url;
 /** @var string|null $emptyTitle */
 /** @var string|null $emptyText */
 /** @var string|null $emptyIcon */
+/** @var string|null $exportUrl */
 
 if (!isset($showAdd)) {
     $showAdd = true;
@@ -71,8 +72,6 @@ if ($isInitialEmpty) {
 ?>
 
 <div class="f fjcsb faic g12 fw-w header__controlls index-header">
-    <h1 class="index-title"><?= Html::encode($title ?? $this->title) ?></h1>
-
     <?php if ($showSearch): ?>
         <div class="f g6 f-g-1 search-container">
             <input type="text" id="searchInput" class="input f-g-1 h-44 index-search-input"
@@ -86,6 +85,14 @@ if ($isInitialEmpty) {
         <?php if ($showFilters): ?>
             <?= Html::button('Фильтры', [
                 'class' => 'btn btn__blue js-filter-toggle',
+            ]) ?>
+        <?php endif; ?>
+
+        <?php if (!empty($exportUrl)): ?>
+            <?= Html::a('Экспорт CSV', $exportUrl, [
+                'class' => 'btn btn__blue',
+                'target' => '_blank',
+                'rel' => 'noopener',
             ]) ?>
         <?php endif; ?>
 

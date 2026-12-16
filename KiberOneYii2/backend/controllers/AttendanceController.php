@@ -8,6 +8,7 @@ use app\models\Lesson;
 use app\models\Users;
 use backend\components\crud\CrudGridConfig;
 use backend\components\crud\RecordAuthorshipConfig;
+use backend\components\StudentLoginLinkButton;
 use backend\components\UserHint;
 use Yii;
 use yii\db\ActiveQuery;
@@ -66,7 +67,7 @@ class AttendanceController extends AdminCrudController
 
     protected function crudColumns(): array
     {
-        return CrudGridConfig::columns([
+        $columns = [
             'id',
             [
                 'attribute' => 'student_id',
@@ -119,7 +120,25 @@ class AttendanceController extends AdminCrudController
             self::nullableColumn('cyberon', 'Кибероны', '0', true),
             self::yesNoColumn('restorative', 'Восстановительное', true),
             ...RecordAuthorshipConfig::gridColumns(),
-        ], true, true, true, static function ($action, Attendance $model): string {
+        ];
+
+        if ($this->currentAdmin()->isSuperAdmin()) {
+            $columns[] = [
+                'class' => \yii\grid\Column::class,
+                'header' => 'Вход ученика',
+                'content' => function (Attendance $model): string {
+                    return StudentLoginLinkButton::render(
+                        $this->currentAdmin(),
+                        (int)$model->student_id,
+                        Url::to(['/attendance'])
+                    );
+                },
+                'headerOptions' => ['style' => 'width:1%;white-space:nowrap;'],
+                'contentOptions' => ['style' => 'white-space:nowrap;'],
+            ];
+        }
+
+        return CrudGridConfig::columns($columns, true, true, true, static function ($action, Attendance $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

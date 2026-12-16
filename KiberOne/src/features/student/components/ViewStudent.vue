@@ -9,6 +9,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
+import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
@@ -32,7 +33,51 @@ const currentStudentIsPlaceholder = computed(() => isPlaceholderEmail(currentStu
 const canIssueTemporaryPassword = computed(
     () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
 )
+const canGenerateLoginLink = computed(
+    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
+)
 const isIssuingPassword = ref(false)
+const isGeneratingLoginLink = ref(false)
+
+const generateLoginLink = async () => {
+    const student = currentStudent.value
+    if (!student?.id || !canGenerateLoginLink.value || isGeneratingLoginLink.value) return
+    isGeneratingLoginLink.value = true
+    try {
+        const response = await api.post(
+            apiConfig.studentLoginLink,
+            { student_id: student.id },
+            { suppressErrorModal: true }
+        )
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success && payload.url) {
+            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
+                studentName: currentStudentName.value,
+                url: payload.url,
+                expiresAt: payload.expires_at || ''
+            })
+            return
+        }
+        errorModalStore.openErrorModal(
+            responseData?.error?.message ||
+                responseData?.message ||
+                'Не удалось создать ссылку для входа.'
+        )
+    } catch (error) {
+        errorModalStore.openErrorModal(
+            error?._normalizedMessage ||
+                error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
+                'Не удалось создать ссылку для входа.'
+        )
+    } finally {
+        isGeneratingLoginLink.value = false
+    }
+}
 
 const executeIssueTemporaryPassword = async () => {
     const student = currentStudent.value
@@ -568,16 +613,28 @@ onMounted(async () => {
                     Email-заглушка
                 </AppBadge>
             </div>
-            <AppButton
-                v-if="canIssueTemporaryPassword && currentStudent?.id"
-                variant="primary"
-                class="h-44 px-24"
-                :loading="isIssuingPassword"
-                :disabled="isIssuingPassword"
-                @click="issueTemporaryPassword"
-            >
-                Выдать временный пароль
-            </AppButton>
+            <div class="student-profile-actions f faic g8 fwrap">
+                <AppButton
+                    v-if="canGenerateLoginLink && currentStudent?.id"
+                    variant="primary"
+                    class="h-44 px-24"
+                    :loading="isGeneratingLoginLink"
+                    :disabled="isGeneratingLoginLink"
+                    @click="generateLoginLink"
+                >
+                    Выдать ссылку входа
+                </AppButton>
+                <AppButton
+                    v-if="canIssueTemporaryPassword && currentStudent?.id"
+                    variant="primary"
+                    class="h-44 px-24"
+                    :loading="isIssuingPassword"
+                    :disabled="isIssuingPassword"
+                    @click="issueTemporaryPassword"
+                >
+                    Выдать временный пароль
+                </AppButton>
+            </div>
         </div>
 
         <AppTabs v-model="activeTab" :items="studentTabs" class="student-tabs f g24" />
@@ -846,6 +903,10 @@ onMounted(async () => {
 <style scoped>
 .student-profile-container {
     width: 100%;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
     --student-chart-line: var(--main-color);
     --student-chart-grid: var(--blue__white-mutted-2);
     --student-chart-axis: var(--blue__white-mutted-7);
@@ -860,11 +921,16 @@ onMounted(async () => {
 
 .student-profile-info {
     width: 100%;
+    flex-shrink: 0;
     padding: var(--padding-12);
     margin-bottom: var(--gap-12);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.student-profile-actions {
+    justify-content: flex-end;
 }
 
 .student-profile-email {
@@ -875,12 +941,17 @@ onMounted(async () => {
 }
 
 .student-tabs {
+    flex-shrink: 0;
     margin-bottom: 24px;
     padding-bottom: var(--padding-12);
 }
 
 .charts-tab,
 .records-tab {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    overflow: auto;
     background: var(--surface-primary);
     border-radius: var(--ui-radius);
     padding: var(--padding-24);
@@ -1034,12 +1105,24 @@ onMounted(async () => {
 
 .view-history-table {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--gap-12);
     min-width: 0;
+    min-height: 0;
+    overflow: hidden;
 }
-.view-history-table :deep(.app-data-table) {
-    min-width: max-content;
+.view-history-table :deep(.app-data-table:not(.view-history-summary)) {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+.view-history-summary {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: auto;
 }
 .view-history-summary :deep(.app-data-table__cell) {
     font-weight: 700;

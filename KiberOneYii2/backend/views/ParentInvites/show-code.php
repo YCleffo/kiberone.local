@@ -12,8 +12,6 @@ $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="parent-invites-show-code">
 
-    <h1><?= Html::encode($this->title) ?></h1>
-
     <div class="alert alert-success">
         <p><strong>Важно:</strong> Скопируйте этот код приглашения. Он будет показан <strong>только один раз</strong> и не будет сохранен в базе данных в открытом виде!</p>
         <div class="invite-code-box">

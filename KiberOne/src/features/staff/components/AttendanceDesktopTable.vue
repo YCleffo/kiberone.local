@@ -30,12 +30,17 @@ const props = defineProps({
     isAllSelected: {
         type: Boolean,
         default: false
+    },
+    canGenerateLoginLink: {
+        type: Boolean,
+        default: false
     }
 })
 
 const emit = defineEmits([
     'open-view-student',
     'open-edit-student',
+    'generate-login-link',
     'set-focus',
     'attendance-change',
     'delete-attendance',
@@ -232,34 +237,47 @@ const pasteRange = (event) => {
             >
                 {{ auditCaption(attendanceValues[index]) }}
             </span>
-            <AppButton
-                type="button"
-                class="edit-student-btn"
-                title="Редактировать"
-                aria-label="Редактировать"
-                hint-u="Редактировать"
-                @click.stop="emit('open-edit-student', row)"
-            >
-                <AppIcon name="edit" size="14" />
-            </AppButton>
-            <AppButton
-                v-if="attendanceValues[index]?.id"
-                type="button"
-                variant="danger"
-                icon-only
-                class="delete-attendance-btn"
-                title="Удалить отметку посещаемости"
-                aria-label="Удалить отметку посещаемости"
-                hint-u="Удалить отметку посещаемости"
-                @click.stop="
-                    emit('delete-attendance', {
-                        student: row,
-                        attendance: attendanceValues[index]
-                    })
-                "
-            >
-                <AppIcon name="trash" size="14" color="var(--white)" />
-            </AppButton>
+            <div class="student-name-actions f faic">
+                <AppButton
+                    v-if="canGenerateLoginLink"
+                    type="button"
+                    class="student-name-action-btn student-login-link-btn"
+                    title="Ссылка входа"
+                    aria-label="Ссылка входа"
+                    hint-u="Ссылка входа"
+                    @click.stop="emit('generate-login-link', row)"
+                >
+                    <AppIcon name="link" size="14" />
+                </AppButton>
+                <AppButton
+                    type="button"
+                    class="student-name-action-btn edit-student-btn"
+                    title="Редактировать"
+                    aria-label="Редактировать"
+                    hint-u="Редактировать"
+                    @click.stop="emit('open-edit-student', row)"
+                >
+                    <AppIcon name="edit" size="14" />
+                </AppButton>
+                <AppButton
+                    v-if="attendanceValues[index]?.id"
+                    type="button"
+                    variant="danger"
+                    icon-only
+                    class="student-name-action-btn delete-attendance-btn"
+                    title="Удалить отметку посещаемости"
+                    aria-label="Удалить отметку посещаемости"
+                    hint-u="Удалить отметку посещаемости"
+                    @click.stop="
+                        emit('delete-attendance', {
+                            student: row,
+                            attendance: attendanceValues[index]
+                        })
+                    "
+                >
+                    <AppIcon name="trash" size="14" color="var(--white)" />
+                </AppButton>
+            </div>
         </template>
 
         <template #cell-presence="{ row, index }">

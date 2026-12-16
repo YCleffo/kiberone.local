@@ -14,9 +14,11 @@ final class AccountSerializer
     /**
      * @param object $actor
      */
-    public static function serialize(string $actorType, $actor): array
+    public static function serialize(string $actorType, $actor, bool $suppressMustChangePassword = false): array
     {
-        $mustChangePassword = $actor instanceof ActiveRecord && $actor->hasAttribute('must_change')
+        $mustChangePassword = !$suppressMustChangePassword
+            && $actor instanceof ActiveRecord
+            && $actor->hasAttribute('must_change')
             ? ((int)$actor->getAttribute('must_change') === 1)
             : false;
         $email = (string)($actor->email ?? '');

@@ -17,6 +17,7 @@ use backend\services\auth\LogoutService;
 use backend\services\auth\PasswordResetService;
 use backend\services\auth\SessionService;
 use backend\services\auth\TwoFactorVerificationException;
+use backend\services\students\StudentLoginLinkService;
 use InvalidArgumentException;
 use RuntimeException;
 use Yii;
@@ -29,6 +30,7 @@ class AuthController extends BaseApiController
     {
         return [
             'login'      => ['POST', 'OPTIONS'],
+            'link-login' => ['POST', 'OPTIONS'],
             'logout'     => ['POST', 'OPTIONS'],
             'logout-all' => ['POST', 'OPTIONS'],
             'me'         => ['GET', 'OPTIONS'],
@@ -45,7 +47,7 @@ class AuthController extends BaseApiController
 
     protected function publicActions(): array
     {
-        return array_merge(parent::publicActions(), ['login', 'restore-password', 'confirm-password-reset']);
+        return array_merge(parent::publicActions(), ['login', 'link-login', 'restore-password', 'confirm-password-reset']);
     }
 
     public function actionLogin(): array
@@ -132,13 +134,46 @@ class AuthController extends BaseApiController
             }
         }
 
+        return $this->success($this->finalizeSessionResponse($data));
+    }
+
+    public function actionLinkLogin(): array
+    {
+        $body = Yii::$app->request->getBodyParams();
+        $token = trim((string)($body['token'] ?? ''));
+        $deviceSnapshot = is_array($body['device_snapshot'] ?? null) ? $body['device_snapshot'] : [];
+
+        if ($token === '') {
+            return $this->fail('validation_error', 'Требуется токен ссылки для входа.', 422);
+        }
+
+        $result = (new StudentLoginLinkService())->loginByToken(
+            $token,
+            Yii::$app->request->userAgent,
+            Yii::$app->request->userIP,
+            $deviceSnapshot
+        );
+        if (empty($result['success'])) {
+            return $this->fail(
+                (string)($result['code'] ?? 'invalid_login_link'),
+                (string)($result['message'] ?? 'Ссылка для входа недействительна.'),
+                (int)($result['status'] ?? 401)
+            );
+        }
+
+        return $this->success($this->finalizeSessionResponse((array)$result['data']));
+    }
+
+    private function finalizeSessionResponse(array $data): array
+    {
         $this->setApiSessionCookie((string)$data['token'], (string)$data['expires_at']);
-        $data['auth_transport'] = $this->shouldReturnBearerToken() ? 'bearer' : 'cookie';
-        if (!$this->shouldReturnBearerToken()) {
+        $returnBearer = $this->shouldReturnBearerToken();
+        $data['auth_transport'] = $returnBearer ? 'bearer' : 'cookie';
+        if (!$returnBearer) {
             unset($data['token']);
         }
 
-        return $this->success($data);
+        return $data;
     }
 
     private function twoFactorRequired(string $challengeToken, int $expiresIn = 300): array
@@ -317,8 +352,10 @@ class AuthController extends BaseApiController
         }
 
         try {
+            $suppressMustChange = $context->actorType === 'student'
+                && (new StudentLoginLinkService())->isLinkSessionId($context->sessionId);
             $data = [
-                'account'          => AccountSerializer::serialize($context->actorType, $context->actor),
+                'account'          => AccountSerializer::serialize($context->actorType, $context->actor, $suppressMustChange),
                 'roles'            => $context->roles,
                 'subjectStudentId' => $context->subjectStudentId,
             ];

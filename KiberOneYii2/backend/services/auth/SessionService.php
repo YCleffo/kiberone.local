@@ -32,8 +32,11 @@ final class SessionService
         return $session;
     }
 
-    /** @param array<string,mixed> $deviceSnapshot */
-    public function create(string $actorType, int $actorId, ?string $userAgent = null, ?string $ipAddress = null, array $deviceSnapshot = []): array
+    /**
+     * @param array<string,mixed> $deviceSnapshot
+     * @param array<string,mixed> $trustedMetadata
+     */
+    public function create(string $actorType, int $actorId, ?string $userAgent = null, ?string $ipAddress = null, array $deviceSnapshot = [], array $trustedMetadata = []): array
     {
         $plainToken = bin2hex(random_bytes(32));
         $now = date('Y-m-d H:i:s');
@@ -59,7 +62,8 @@ final class SessionService
             $userAgent,
             $session->ip_address,
             $deviceSnapshot,
-            Yii::$app->has('request') && Yii::$app->request instanceof \yii\web\Request ? Yii::$app->request : null
+            Yii::$app->has('request') && Yii::$app->request instanceof \yii\web\Request ? Yii::$app->request : null,
+            $trustedMetadata
         );
         $session->device_snapshot_json = json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 

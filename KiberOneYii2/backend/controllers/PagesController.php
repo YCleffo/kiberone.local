@@ -6,6 +6,7 @@ use Yii;
 use app\models\LoginForm;
 use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
+use backend\services\dashboard\AdminDashboardService;
 use backend\services\settings\SettingsService;
 use InvalidArgumentException;
 use yii\data\ActiveDataProvider;
@@ -47,7 +48,14 @@ class PagesController extends AdminWebController
     }
     public function actionIndex()
     {
-        return $this->render('index', []);
+        $identity = Yii::$app->user->identity;
+        $admin = $identity instanceof Admins ? $identity : null;
+
+        return $this->render('index', [
+            'dashboard' => (new AdminDashboardService())->build(),
+            'isAdmin' => $admin !== null && $admin->isAdmin(),
+            'admin' => $admin,
+        ]);
     }
 
     public function actionSettings()

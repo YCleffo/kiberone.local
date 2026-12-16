@@ -2439,7 +2439,7 @@ onUnmounted(() => {
 
     .time__cell,
     .settings__header {
-        box-shadow: none !important;
+        box-shadow: 0px 6px 0 0 var(--surface-primary);
     }
 
     .card__container__scroll .content {
@@ -2466,7 +2466,7 @@ onUnmounted(() => {
         width: auto;
         min-width: 0;
         flex: 1;
-        border-radius: var(--ui-radius) !important;
+        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
         height: auto;
         align-self: stretch;
         min-height: 0;
@@ -2491,11 +2491,6 @@ onUnmounted(() => {
         transition:
             background-color var(--app-transition-speed),
             box-shadow var(--app-transition-speed);
-    }
-
-    .time__cell:hover {
-        background-color: var(--main-color-mutted-95);
-        box-shadow: inset 0 0 0 2px var(--white-mutted-4) !important;
     }
 
     .time__cell span {

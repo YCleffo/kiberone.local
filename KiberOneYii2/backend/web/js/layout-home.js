@@ -293,6 +293,52 @@
       });
     }
 
+    // Confirmation and submit lock for destructive / migration forms
+    document.querySelectorAll("form.js-confirm-submit").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        const message = form.getAttribute("data-confirm") || "Вы уверены?";
+        if (!window.confirm(message)) {
+          event.preventDefault();
+          return;
+        }
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) {
+          if (!submitButton.dataset.originalText) {
+            submitButton.dataset.originalText = submitButton.textContent;
+          }
+          submitButton.disabled = true;
+          submitButton.textContent = "Выполняется...";
+        }
+      });
+    });
+
+    // Copy-to-clipboard buttons for generated student login links
+    document.querySelectorAll(".login-link-copy-btn").forEach(function (button) {
+      button.addEventListener("click", async function () {
+        const selector = button.getAttribute("data-copy-target") || "";
+        const target = selector ? document.querySelector(selector) : null;
+        if (!target) {
+          return;
+        }
+        const text = target.value || target.textContent || "";
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            target.select();
+            document.execCommand("copy");
+          }
+          const originalText = button.textContent;
+          button.textContent = "Скопировано";
+          setTimeout(function () {
+            button.textContent = originalText;
+          }, 1800);
+        } catch (error) {
+          target.select();
+        }
+      });
+    });
+
     // ------------------ PREMIUM DYNAMIC CUSTOM SELECT COMPONENT ------------------
     $(document).on("click", ".js-custom-select-trigger", function (e) {
       e.stopPropagation();

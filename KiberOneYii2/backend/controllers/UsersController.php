@@ -8,11 +8,13 @@ use app\models\Admins;
 use app\models\StudentGroupMembership;
 use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
+use backend\components\StudentLoginLinkButton;
 use backend\policies\AdminPanelAccessPolicy;
 use backend\services\admin\AdminPanelScopeService;
 use backend\services\auth\PasswordGenerator;
 use backend\services\auth\PasswordService;
 use backend\services\avatar\AvatarService;
+use backend\services\students\StudentLoginLinkService;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
@@ -23,7 +25,6 @@ use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\models\ChangePasswordForm;
-use app\models\LoginFormStudent;
 
 /**
  * UsersController implements the CRUD actions for Users model.
@@ -47,34 +48,12 @@ class UsersController extends Controller
                 'access' => [
                     'class' => \yii\filters\AccessControl::class,
                     'denyCallback' => function () {
-                        if (!Yii::$app->student->isGuest) {
-                            $student = Yii::$app->student->identity;
-                            if (!$student instanceof Users) {
-                                return Yii::$app->controller->redirect(['/users/login']);
-                            }
-                            $id = $student->id;
-                            return Yii::$app->controller->redirect(['/users/view', 'id' => $id]);
-                        }
-                        return Yii::$app->controller->redirect(['/users/login']);
+                        return Yii::$app->response->redirect(Yii::$app->user->loginUrl);
                     },
                     'rules' => [
                         [
                             'allow' => true,
-                            'actions' => ['login', 'register'],
-                            'roles' => ['?'],
-                        ],
-                        [
-                            'allow' => true,
-                            'actions' => ['view', 'update'],
-                            'matchCallback' => function () {
-                                return !Yii::$app->student->isGuest;
-                            },
-                        ],
-                        [
-                            'allow' => true,
-                            'matchCallback' => function () {
-                                return !Yii::$app->user->isGuest;
-                            },
+                            'roles' => ['@'],
                         ],
                     ],
                 ],
@@ -84,6 +63,7 @@ class UsersController extends Controller
                         'delete' => ['POST'],
                         'delete-multiple' => ['POST'],
                         'issue-temporary-password' => ['POST'],
+                        'login-link' => ['POST'],
                     ],
                 ],
             ]
@@ -101,64 +81,18 @@ class UsersController extends Controller
         }
 
         $actionId = $action->id;
-        if (in_array($actionId, ['login', 'register', 'logout'], true)) {
-            return true;
-        }
 
-        if ($this->isStudentSelfService()) {
-            if (in_array($actionId, ['view', 'update'], true)) {
-                $id = Yii::$app->request->get('id');
-                if ((int)Yii::$app->student->id !== (int)$id) {
-                    throw new ForbiddenHttpException('Доступ запрещен.');
-                }
-                return true;
-            }
-            throw new ForbiddenHttpException('Доступ запрещен.');
-        }
-
-        // Now we are dealing with staff actions:
         if (Yii::$app->user->isGuest) {
             throw new ForbiddenHttpException('Доступ запрещен.');
         }
 
         $identity = $this->currentStaff();
-        $roleLower = mb_strtolower((string)$identity->role, 'UTF-8');
-        $isAdmin = $identity->isAdmin();
-        $isTutor = ($roleLower === 'тьютор' || $roleLower === 'tutor');
-        $isAssistant = in_array($roleLower, ['помощник', 'ассистент', 'assistant'], true);
+
+        if (!$identity->isAdmin()) {
+            throw new ForbiddenHttpException('Доступ в панель управления разрешён только администраторам и суперадминам.');
+        }
 
         $this->adminPanelPolicy()->assertRouteAllowed($identity, 'users', $actionId, Yii::$app->request->get());
-
-        // Delete actions are admin-only
-        if (in_array($actionId, ['delete', 'delete-multiple'], true)) {
-            if (!$isAdmin) {
-                throw new ForbiddenHttpException('Доступ запрещен. Удаление доступно только администраторам.');
-            }
-        }
-
-        // Assistants can only view students (index, view)
-        if ($isAssistant) {
-            if (!in_array($actionId, ['index', 'view', 'ajax-info'], true)) {
-                throw new ForbiddenHttpException('Доступ запрещен.');
-            }
-        }
-
-        // Tutors scope check:
-        if ($isTutor && !$isAdmin) {
-            $id = Yii::$app->request->get('id');
-            if ($id !== null && in_array($actionId, ['view', 'update'], true)) {
-                $student = Users::findOne($id);
-                if ($student) {
-                    $tutorGroupIds = array_map(function ($g) {
-                        return (int)$g->id;
-                    }, $identity->groups);
-                    $studentGroupId = $student->activeMembership ? (int)$student->activeMembership->group_id : 0;
-                    if (!in_array($studentGroupId, $tutorGroupIds, true)) {
-                        throw new ForbiddenHttpException('Доступ запрещен. Ученик не в вашей группе.');
-                    }
-                }
-            }
-        }
 
         return true;
     }
@@ -182,9 +116,6 @@ class UsersController extends Controller
 
         $identity = $this->currentStaff();
         $query = $this->adminPanelScope()->scopeQuery(Users::find(), $identity, 'users');
-
-        $roleLower = mb_strtolower((string)$identity->role, 'UTF-8');
-        $isAdmin = $identity->isAdmin();
 
         $searchTerm = Yii::$app->request->get('search', '');
         if ($searchTerm) {
@@ -210,6 +141,11 @@ class UsersController extends Controller
             'headerParams' => [
                 'showAdd' => $this->isAdminStaff(),
                 'showSearch' => true,
+                'exportUrl' => Url::to(array_filter([
+                    '/database/export',
+                    'table' => 'users',
+                    'q' => trim((string)$searchTerm),
+                ], static fn($value): bool => $value !== '' && $value !== null)),
             ],
         ]);
     }
@@ -224,15 +160,14 @@ class UsersController extends Controller
     {
         $this->assertCanAccessUser((int)$id);
         $model = $this->findModel($id);
-        $isStudentSelfService = $this->isStudentSelfService();
 
         return $this->render('@backend/views/layouts/crud/view', [
             'model' => $model,
             'attributes' => $this->userViewAttributes(),
             'title' => trim($model->first_name . ' ' . $model->last_name),
-            'showBack' => !$isStudentSelfService,
-            'showDelete' => !$isStudentSelfService && $this->isAdminStaff(),
-            'extraActions' => $isStudentSelfService ? [] : $this->userExtraActions($model),
+            'showBack' => true,
+            'showDelete' => $this->isAdminStaff(),
+            'extraActions' => $this->userExtraActions($model),
         ]);
     }
 
@@ -250,9 +185,7 @@ class UsersController extends Controller
         }
 
         $identity = $this->currentStaff();
-        $roleLower = mb_strtolower((string)$identity->role, 'UTF-8');
         $isAdmin = $identity->isAdmin();
-        $isTutor = ($roleLower === 'тьютор' || $roleLower === 'tutor');
 
         if ($id >= 1000000000) {
             if (!$isAdmin) {
@@ -381,21 +314,6 @@ class UsersController extends Controller
         }
 
         if ($this->request->isPost) {
-            if ($this->isStudentSelfService()) {
-                $this->applyStudentSelfServicePost($model, $this->request->post((new \ReflectionClass($model))->getShortName(), []));
-                if ($model->save()) {
-                    return $this->redirect(['view', 'id' => $model->id]);
-                }
-
-                return $this->render('@backend/views/layouts/crud/update', [
-                    'model' => $model,
-                    'fields' => $this->userFields($groupList, $model),
-                    'title' => trim($model->first_name . ' ' . $model->last_name),
-                    'formOptions' => ['options' => ['enctype' => 'multipart/form-data']],
-                    'extraActions' => $this->userExtraActions($model),
-                ]);
-            }
-
             if ($this->loadUserForm($model)) {
                 $this->adminPanelScope()->assertTargetAllowed($this->currentStaff(), 'users', $model);
                 if (!empty($model->birthdate)) {
@@ -465,6 +383,38 @@ class UsersController extends Controller
      * @param int|string $id
      * @return Response
      */
+    public function actionLoginLink($id = null)
+    {
+        $identity = $this->currentStaff();
+        if (!$identity->isSuperAdmin()) {
+            throw new ForbiddenHttpException('Ссылку входа может создать только суперадмин.');
+        }
+
+        $studentId = (int)(Yii::$app->request->post('student_id') ?: ($id ?: 0));
+        $student = Users::findOne($studentId);
+        if ($student === null) {
+            throw new NotFoundHttpException('Ученик не найден.');
+        }
+
+        $result = (new StudentLoginLinkService())->createForStudent($identity, $student);
+        if (empty($result['success'])) {
+            throw new \yii\web\BadRequestHttpException((string)($result['message'] ?? 'Не удалось создать ссылку входа.'));
+        }
+
+        $returnUrl = (string)Yii::$app->request->post('return', '');
+        if ($returnUrl === '' || !preg_match('#^/(?!/)[A-Za-z0-9_\-/?=&%.]*$#', $returnUrl)) {
+            $returnUrl = Url::to(['/users']);
+        }
+
+        return $this->render('@backend/views/pages/login-link', [
+            'student' => $student,
+            'url' => (string)$result['url'],
+            'expiresAt' => (string)$result['expires_at'],
+            'expiresIn' => (int)($result['expires_in'] ?? 0),
+            'returnUrl' => $returnUrl,
+        ]);
+    }
+
     public function actionIssueTemporaryPassword($id): Response
     {
         $this->assertStaffOnly();
@@ -489,27 +439,6 @@ class UsersController extends Controller
 
         return $this->redirect(['view', 'id' => $user->id]);
     }
-
-    public function actionLogin()
-    {
-        $model = new LoginFormStudent();
-
-        if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            $id = Yii::$app->student->id;
-            return $this->redirect(['/users/view', 'id' => $id]);
-        }
-
-        return $this->render('login', [
-            'model' => $model,
-        ]);
-    }
-
-    public function actionLogout()
-    {
-        Yii::$app->student->logout();
-        return $this->redirect(Yii::$app->student->loginUrl);
-    }
-
 
     /**
      * Deletes an existing Users model.
@@ -563,11 +492,7 @@ class UsersController extends Controller
 
     private function assertCanAccessUser(int $id): void
     {
-        if ($this->isStudentSelfService() && (int)Yii::$app->student->id !== $id) {
-            throw new ForbiddenHttpException('Доступ запрещен.');
-        }
-
-        if (!$this->isStudentSelfService() && !Yii::$app->user->isGuest) {
+        if (!Yii::$app->user->isGuest) {
             $model = $this->findModel($id);
             $this->adminPanelScope()->assertObjectAllowed($this->currentStaff(), 'users', $model, 'read');
         }
@@ -577,20 +502,6 @@ class UsersController extends Controller
     {
         if (Yii::$app->user->isGuest) {
             throw new ForbiddenHttpException('Доступ запрещен.');
-        }
-    }
-
-    private function isStudentSelfService(): bool
-    {
-        return Yii::$app->user->isGuest && !Yii::$app->student->isGuest;
-    }
-
-    private function applyStudentSelfServicePost(Users $model, array $post): void
-    {
-        foreach (['first_name', 'last_name', 'phone_number'] as $attribute) {
-            if (array_key_exists($attribute, $post)) {
-                $model->{$attribute} = $post[$attribute];
-            }
         }
     }
 
@@ -615,7 +526,7 @@ class UsersController extends Controller
 
     private function userColumns(): array
     {
-        return CrudGridConfig::columns([
+        $columns = [
             'id',
             'first_name',
             'last_name',
@@ -635,7 +546,21 @@ class UsersController extends Controller
                     return $this->emailDisplay((string)$model->email);
                 },
             ],
-        ], true, true, true, static function ($action, Users $model): string {
+        ];
+
+        if ($this->currentStaff()->isSuperAdmin()) {
+            $columns[] = [
+                'class' => \yii\grid\Column::class,
+                'header' => 'Вход',
+                'content' => function (Users $model): string {
+                    return StudentLoginLinkButton::render($this->currentStaff(), (int)$model->id, Url::to(['/users']));
+                },
+                'headerOptions' => ['style' => 'width:1%;white-space:nowrap;'],
+                'contentOptions' => ['style' => 'white-space:nowrap;'],
+            ];
+        }
+
+        return CrudGridConfig::columns($columns, true, true, true, static function ($action, Users $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }
@@ -737,6 +662,16 @@ class UsersController extends Controller
     private function userExtraActions(Users $model): array
     {
         return [
+            [
+                'label' => 'Ссылка входа',
+                'url' => ['login-link', 'id' => $model->id],
+                'class' => 'btn btn__blue f-g-1 w-100',
+                'title' => 'Сгенерировать одноразовую ссылку для входа ученика',
+                'visible' => !$model->isNewRecord && !Yii::$app->user->isGuest && $this->currentStaff()->isSuperAdmin(),
+                'data' => [
+                    'method' => 'post',
+                ],
+            ],
             [
                 'label' => 'Выдать временный пароль',
                 'url' => ['issue-temporary-password', 'id' => $model->id],

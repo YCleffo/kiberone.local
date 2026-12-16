@@ -22,7 +22,12 @@ import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingAc
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
+import { useAuthStore } from '@/app/stores/authStore.js'
+import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
+import api from '@/shared/lib/http/axios.js'
+import apiConfig from '@/apiConfig'
 
+const authStore = useAuthStore()
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
 const modalStore = useModalStore()
@@ -70,10 +75,54 @@ const scheduleVideoWheelSetup = () => {
     wheelSetupTimeouts.add(timeoutId)
 }
 
+const canGenerateLoginLink = computed(
+    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
+)
+
 const openViewStudent = (student) => {
     if (!student) return
     studentDirectoryStore.setCurrentStudent(student)
-    modalStore.openModal(student.first_name + ' ' + student.last_name + ' | Просмотр', ViewStudent)
+    modalStore.openModal(student.first_name + ' ' + student.last_name + ' | Просмотр', ViewStudent, {
+        modalClass: 'modal-content--student-profile'
+    })
+}
+
+const generateStudentLoginLink = async (student) => {
+    if (!student || !canGenerateLoginLink.value) return
+    const fullName =
+        `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
+    try {
+        const response = await api.post(
+            apiConfig.studentLoginLink,
+            { student_id: student.id },
+            { suppressErrorModal: true }
+        )
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success && payload.url) {
+            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
+                studentName: fullName,
+                url: payload.url,
+                expiresAt: payload.expires_at || ''
+            })
+            return
+        }
+        errorModalStore.openErrorModal(
+            responseData?.error?.message ||
+                responseData?.message ||
+                'Не удалось создать ссылку для входа.'
+        )
+    } catch (error) {
+        errorModalStore.openErrorModal(
+            error?._normalizedMessage ||
+                error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
+                'Не удалось создать ссылку для входа.'
+        )
+    }
 }
 
 const openEditStudent = (student) => {
@@ -1454,8 +1503,10 @@ onMounted(() => {
                                 @paste-error="errorModalStore.openErrorModal"
                                 :selected-student-ids="selectedAttendanceIds"
                                 :is-all-selected="attendanceSelection.isAllSelected.value"
+                                :can-generate-login-link="canGenerateLoginLink"
                                 @open-view-student="openViewStudent"
                                 @open-edit-student="openEditStudent"
+                                @generate-login-link="generateStudentLoginLink"
                                 @delete-attendance="handleDeleteAttendance"
                                 @toggle-student-selection="toggleAttendanceStudentSelection"
                                 @toggle-all-selection="toggleAllAttendanceStudents"
@@ -1472,8 +1523,10 @@ onMounted(() => {
                                 :filtered-students="filteredStudents"
                                 :attendance-values="attendanceValues"
                                 :selected-student-ids="selectedAttendanceIds"
+                                :can-generate-login-link="canGenerateLoginLink"
                                 @open-view-student="openViewStudent"
                                 @open-edit-student="openEditStudent"
+                                @generate-login-link="generateStudentLoginLink"
                                 @delete-attendance="handleDeleteAttendance"
                                 @toggle-student-selection="toggleAttendanceStudentSelection"
                                 @attendance-change="

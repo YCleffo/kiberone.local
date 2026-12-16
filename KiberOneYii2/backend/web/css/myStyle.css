@@ -941,14 +941,14 @@ input[type="checkbox"]:checked + label.btn {
 
 .table__overflow {
   overflow: auto;
-  max-height: calc(100dvh - 194px);
+  max-height: none;
   flex-grow: 1;
   min-height: 0;
   border-radius: 0 0 var(--border-radius-30, 30px) var(--border-radius-30, 30px);
 }
 @supports (scrollbar-gutter: stable) {
   .table__overflow {
-    scrollbar-gutter: stable both-edges;
+    scrollbar-gutter: stable;
   }
 }
 

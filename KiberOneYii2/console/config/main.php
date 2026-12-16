@@ -28,6 +28,9 @@ return [
             'class' => \yii\console\controllers\FixtureController::class,
             'namespace' => 'common\fixtures',
           ],
+        'migrate' => [
+            'class' => \console\controllers\MigrateController::class,
+        ],
     ],
     'components' => [
         'log' => [

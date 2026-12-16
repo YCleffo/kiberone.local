@@ -4,12 +4,15 @@ Vue 3 + Vite + Pinia SPA для учеников, родителей, тьюто
 
 ## Запуск
 
-```sh
+Бэкенд локально запускается отдельно из корня проекта (`php -S 127.0.0.1:8080 -t KiberOneYii2/backend/web KiberOne/e2e/php-router.php`), подробности — в корневом `README.md`. Затем во втором терминале:
+
+```powershell
 npm install
+$env:VITE_DEV_API_TARGET='http://127.0.0.1:8080'
 npm run dev
 ```
 
-Публичные настройки — в `.env.example`: `VITE_SHARED_HOSTING=true` для работы через `/backend` на том же домене, иначе `VITE_API_BASE_URL` (в dev пусто, запросы идут через Vite proxy на `VITE_DEV_API_TARGET`). Секреты в `VITE_*` запрещены — это проверяет `npm run build:check-env`.
+Dev-сервер: `http://localhost:5180`. Без `VITE_DEV_API_TARGET` прокси идёт на `http://api.kiberone.local`, которого локально нет (`ENOTFOUND`). Публичные настройки — в `.env.example`: `VITE_SHARED_HOSTING=true` для работы через `/backend` на том же домене, иначе `VITE_API_BASE_URL` (в dev пусто, запросы идут через Vite proxy на `VITE_DEV_API_TARGET`). Секреты в `VITE_*` запрещены — это проверяет `npm run build:check-env`.
 
 ## Скрипты
 

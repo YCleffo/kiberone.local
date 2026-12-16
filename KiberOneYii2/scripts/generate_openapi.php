@@ -54,6 +54,7 @@ $publicTargets = [
     'api/v1/health/index' => true,
     'api/v1/open-api/index' => true,
     'api/v1/auth/login' => true,
+    'api/v1/auth/link-login' => true,
     'api/v1/auth/restore-password' => true,
     'api/v1/auth/confirm-password-reset' => true,
     'api/v1/parent/registration/captcha' => true,
@@ -78,6 +79,7 @@ $adminOnlyTargets = [
     'api/v1/staff/users/reset-staff-password' => true,
     'api/v1/staff/users/reset-password' => true,
     'api/v1/staff/users/create-staff' => true,
+    'api/v1/staff/users/student-login-link' => true,
     'api/v1/staff/audit-events/index' => true,
     'api/v1/staff/audit-events/view' => true,
     'api/v1/staff/bulk/import-students' => true,
@@ -123,6 +125,7 @@ $create201Targets = [
     'api/v1/staff/users/create' => true,
     'api/v1/staff/users/generate-invite' => true,
     'api/v1/staff/users/create-staff' => true,
+    'api/v1/staff/users/student-login-link' => true,
     'api/v1/staff/parents/create' => true,
     'api/v1/staff/trainers/create' => true,
     'api/v1/staff/trainer-notes/create' => true,
@@ -307,6 +310,7 @@ $summaries = [
     'GET /health' => 'Проверка работоспособности API и БД',
     'GET /openapi.yaml' => 'Спецификация OpenAPI 3.0.3 (YAML)',
     'POST /auth/login' => 'Вход в систему (staff/student/parent)',
+    'POST /auth/link-login' => 'Вход ученика по одноразовой ссылке',
     'POST /auth/logout' => 'Выход из текущей сессии',
     'POST /auth/logout-all' => 'Завершить все сессии аккаунта',
     'GET /auth/me' => 'Профиль текущего аккаунта и роли',
@@ -349,6 +353,7 @@ $summaries = [
     'POST /staff/students/transfer' => 'Перевести ученика',
     'POST /staff/students/{id}/transfer' => 'Перевести ученика',
     'POST /staff/students/generate-invite' => 'Сгенерировать приглашение для родителя',
+    'POST /staff/students/login-link' => 'Сгенерировать одноразовую ссылку входа ученика (суперадмин)',
     'POST /staff/users/groups' => 'Обновить группы сотрудника',
     'POST /staff/users/role' => 'Изменить роль сотрудника',
     'GET /staff/users/staff-list' => 'Список сотрудников',
@@ -594,6 +599,8 @@ $queryParams = [
 
 $requestSchemas = [
     'POST /auth/login' => ['#/components/schemas/LoginRequest', true],
+    'POST /auth/link-login' => ['#/components/schemas/LoginLinkRequest', true],
+    'POST /staff/students/login-link' => ['#/components/schemas/StudentLoginLinkRequest', true],
     'POST /auth/restore-password' => ['#/components/schemas/RestorePasswordRequest', true],
     'POST /auth/password-reset/confirm' => ['#/components/schemas/PasswordResetConfirmRequest', true],
     'POST /parents/find-child' => ['#/components/schemas/FindChildRequest', true],
@@ -645,6 +652,7 @@ $requestSchemas = [
 $successSchemas = [
     'GET /health' => 'HealthResponse',
     'POST /auth/login' => 'LoginResponse',
+    'POST /auth/link-login' => 'LoginResponse',
     'GET /auth/me' => 'MeResponse',
     'GET /staff/tasks/birthdays' => 'BirthdayListResponse',
     'GET /staff/tasks' => 'TasksResponse',
@@ -772,6 +780,21 @@ $schemas = [
             'challengeToken' => ['type' => 'string', 'nullable' => true],
             'two_factor_token' => ['type' => 'string', 'nullable' => true],
             'device_snapshot' => ['type' => 'object', 'nullable' => true, 'additionalProperties' => true],
+        ],
+    ],
+    'LoginLinkRequest' => [
+        'type' => 'object',
+        'required' => ['token'],
+        'properties' => [
+            'token' => ['type' => 'string', 'description' => 'Одноразовый токен из ссылки /login-link?token=...'],
+            'device_snapshot' => ['type' => 'object', 'nullable' => true, 'additionalProperties' => true],
+        ],
+    ],
+    'StudentLoginLinkRequest' => [
+        'type' => 'object',
+        'required' => ['student_id'],
+        'properties' => [
+            'student_id' => ['type' => 'integer', 'minimum' => 1],
         ],
     ],
     'LoginResponse' => [

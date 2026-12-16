@@ -6,26 +6,27 @@ use PHPUnit\Framework\TestCase;
 
 final class AccessControlRegressionTest extends TestCase
 {
-    public function testAdminWebControllerEnforcesDefaultDenyAndRoles(): void
+    public function testAdminWebControllerEnforcesAdminOnlyPanel(): void
     {
         $controller = $this->repoFile('backend/controllers/AdminWebController.php');
 
         $this->assertStringContainsString('public function getNormalizedRole()', $controller);
-        $this->assertStringContainsString('delete_requires_admin', $controller);
-        $this->assertStringContainsString('adminOnlyControllers = [', $controller);
-        $this->assertStringContainsString('tutor_group_scope_violation', $controller);
-        $this->assertStringContainsString('tutor_homework_scope_violation', $controller);
-        $this->assertStringContainsString('assistant_unauthorized_action', $controller);
+        $this->assertStringContainsString('assertAdminRoleAllowed', $controller);
+        $this->assertStringContainsString('admin_panel_requires_admin', $controller);
+        $this->assertStringNotContainsString('adminOnlyControllers = [', $controller);
+        $this->assertStringNotContainsString('delete_requires_admin', $controller);
     }
 
-    public function testTutorCanLogoutAndMenuUsesPolicy(): void
+    public function testLogoutAllowedAndMenuUsesPolicy(): void
     {
         $policy = $this->repoFile('backend/policies/AdminPanelAccessPolicy.php');
         $layout = $this->repoFile('backend/views/layouts/home.php');
 
         $this->assertStringContainsString('public function isRouteAllowed(', $policy);
         $this->assertStringContainsString('$controllerId === \'pages\' && $actionId === \'logout\'', $policy);
-        $this->assertStringContainsString("'pages' => ['index', 'settings', 'save-settings', 'logout']", $policy);
+        $this->assertStringContainsString('Доступ в панель управления разрешён только администраторам и суперадминам.', $policy);
+        $this->assertStringNotContainsString('ACTION_MATRIX', $policy);
+        $this->assertStringNotContainsString('ADMIN_ONLY_CONTROLLERS', $policy);
         $this->assertStringContainsString('$canBackendRoute', $layout);
         $this->assertStringContainsString('array_filter(', $layout);
         $this->assertStringContainsString('$canBackendRoute($id, \'index\')', $layout);
@@ -52,7 +53,9 @@ final class AccessControlRegressionTest extends TestCase
 
         $this->assertStringContainsString('public function beforeAction($action)', $controller);
         $this->assertStringContainsString('Yii::$app->db->beginTransaction()', $controller);
-        $this->assertStringContainsString('isStudentSelfService()', $controller);
+        $this->assertStringContainsString('Доступ в панель управления разрешён только администраторам и суперадминам.', $controller);
+        $this->assertStringNotContainsString('LoginFormStudent', $controller);
+        $this->assertStringNotContainsString('function actionLogin(', $controller);
     }
 
     private function repoFile(string $path): string

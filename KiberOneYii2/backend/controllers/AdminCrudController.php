@@ -8,6 +8,7 @@ use Yii;
 use yii\data\ActiveDataProvider;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\helpers\Url;
 use yii\web\Cookie;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -186,12 +187,21 @@ abstract class AdminCrudController extends AdminWebController
 
         $dataProvider->pagination->pageSize = $pageSize;
 
+        $modelClass = $this->crudModelClass();
+        $exportParams = ['table' => $modelClass::tableName()];
+        $searchTerm = trim((string) Yii::$app->request->get('search', ''));
+        if ($searchTerm !== '') {
+            $exportParams['q'] = $searchTerm;
+        }
+
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
             'columns' => $this->crudColumns(),
             'title' => $this->crudTitle(),
-            'headerParams' => $this->crudHeaderParams(),
+            'headerParams' => array_merge([
+                'exportUrl' => Url::to(array_merge(['/database/export'], $exportParams)),
+            ], $this->crudHeaderParams()),
             'gridOptions' => $this->crudGridOptions(),
         ]);
     }

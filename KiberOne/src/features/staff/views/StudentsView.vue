@@ -15,6 +15,7 @@ import StaffDirectoryMobileList from '@/features/staff/components/directory/Staf
 import StudentForm from '@/features/student/forms/StudentForm.vue'
 import ViewStudent from '@/features/student/components/ViewStudent.vue'
 import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
+import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
@@ -59,6 +60,10 @@ const studentSortOptions = [
 
 const canIssueTemporaryPassword = computed(
     () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
+)
+
+const canGenerateLoginLink = computed(
+    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
 )
 
 const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
@@ -220,7 +225,8 @@ const openViewStudent = (student) => {
     if (student) {
         modalStore.openModal(
             student.first_name + ' ' + student.last_name + ' | Просмотр',
-            ViewStudent
+            ViewStudent,
+            { modalClass: 'modal-content--student-profile' }
         )
     } else {
         errorModalStore.openErrorModal('Невозможно отредактировать ученика. Ученик не найден.')
@@ -273,6 +279,13 @@ const openStudentActionsMenu = (student, event) => {
             action: () => openChangeStudent(student)
         }
     ]
+    if (canGenerateLoginLink.value) {
+        items.push({
+            label: 'Ссылка входа',
+            icon: 'link',
+            action: () => generateStudentLoginLink(student)
+        })
+    }
     if (canIssueTemporaryPassword.value) {
         items.push({
             label: 'Выдать временный пароль',
@@ -348,6 +361,44 @@ const executeStudentPasswordReset = async (student) => {
                 error?.response?.data?.error?.message ||
                 error?.response?.data?.message ||
                 'Ошибка при сбросе пароля.'
+        )
+    }
+}
+
+const generateStudentLoginLink = async (student) => {
+    if (!student || !canGenerateLoginLink.value) return
+    const fullName =
+        `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
+    try {
+        const response = await api.post(
+            apiConfig.studentLoginLink,
+            { student_id: student.id },
+            { suppressErrorModal: true }
+        )
+        const responseData = response.data || {}
+        const payload =
+            responseData.data && typeof responseData.data === 'object'
+                ? responseData.data
+                : responseData
+        if (responseData.success && payload.url) {
+            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
+                studentName: fullName,
+                url: payload.url,
+                expiresAt: payload.expires_at || ''
+            })
+            return
+        }
+        errorModalStore.openErrorModal(
+            responseData?.error?.message ||
+                responseData?.message ||
+                'Не удалось создать ссылку для входа.'
+        )
+    } catch (error) {
+        errorModalStore.openErrorModal(
+            error?._normalizedMessage ||
+                error?.response?.data?.error?.message ||
+                error?.response?.data?.message ||
+                'Не удалось создать ссылку для входа.'
         )
     }
 }
@@ -1098,6 +1149,14 @@ onBeforeUnmount(() => {
                                     @click="openChangeStudent(student)"
                                 >
                                     Изменить
+                                </AppButton>
+                                <AppButton
+                                    v-if="canGenerateLoginLink"
+                                    variant="primary"
+                                    class="student-btn-edit f-g-1"
+                                    @click="generateStudentLoginLink(student)"
+                                >
+                                    Ссылка входа
                                 </AppButton>
                                 <AppButton
                                     v-if="canIssueTemporaryPassword"

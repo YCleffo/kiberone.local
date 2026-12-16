@@ -2138,3 +2138,65 @@ html.table-density-compact .admin-grid-filter-row td:empty::before {
   color: var(--text-on-panel);
   box-shadow: 0 0 0 2px var(--text-on-panel) inset;
 }
+
+@media all and (min-width: 1241px) {
+  .crud-index .grid-view {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .crud-index .grid-view .table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+    white-space: normal;
+  }
+
+  .crud-index .grid-view .table thead th {
+    min-width: 0;
+    width: auto;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+
+  .crud-index .grid-view .table thead th a {
+    padding: 6px 8px;
+    white-space: normal;
+  }
+
+  .crud-index .grid-view .table tbody td {
+    min-width: 0;
+    width: auto;
+    padding: 8px 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .crud-index .grid-view .table thead th:first-child,
+  .crud-index .grid-view .table thead th:nth-child(2),
+  .crud-index .grid-view .table thead th:last-child,
+  .crud-index .grid-view .table tbody td:first-child,
+  .crud-index .grid-view .table tbody td:nth-child(2),
+  .crud-index .grid-view .table tbody td:last-child,
+  .crud-index .grid-view .table th:has(.checkbox-label-all),
+  .crud-index .grid-view .table td:has(.checkbox-label-all) {
+    min-width: 0;
+    width: auto;
+  }
+
+  .crud-index .grid-view .table .checkbox-label-all,
+  .crud-index .grid-view .table .checkbox-container {
+    width: 30px;
+    height: 30px;
+  }
+
+  .crud-index .grid-view .table thead tr.admin-grid-filter-row td {
+    min-width: 0;
+  }
+
+  .crud-index .grid-view .table .admin-grid-filter-input,
+  .crud-index .grid-view .table .admin-grid-filter-select {
+    min-width: 0;
+  }
+}

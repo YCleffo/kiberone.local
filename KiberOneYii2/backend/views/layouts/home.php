@@ -9,6 +9,10 @@ use yii\bootstrap5\Html;
 AppAsset::register($this);
 
 $this->registerCssFile('@web/css/layout-home.css', ['depends' => [AppAsset::class]]);
+$this->registerCssFile('@web/css/dashboard.css', ['depends' => [AppAsset::class]]);
+$this->registerCssFile('@web/css/database.css', ['depends' => [AppAsset::class]]);
+$this->registerCssFile('@web/css/admin-responsive.css', ['depends' => [AppAsset::class]]);
+$this->registerCssFile('@web/css/auth-login.css', ['depends' => [AppAsset::class]]);
 $this->registerJsFile('@web/js/layout-home.js', ['depends' => [AppAsset::class], 'position' => \yii\web\View::POS_END]);
 
 use app\models\AdminNotifications;
@@ -25,6 +29,18 @@ try {
     $pendingParentsCount = 0;
 }
 $menuItems = [
+    'pages' => [
+        'label' => 'Обзор',
+        'icon' => '<svg><use xlink:href="#icon-dashboard"></use></svg>'
+    ],
+    'migrations' => [
+        'label' => 'Миграции',
+        'icon' => '<svg><use xlink:href="#icon-migrations"></use></svg>'
+    ],
+    'database' => [
+        'label' => 'База данных',
+        'icon' => '<svg><use xlink:href="#icon-database"></use></svg>'
+    ],
     'users' => [
         'label' => 'Ученики',
         'icon' => '<svg><use xlink:href="#icon-students"></use></svg>'
@@ -32,6 +48,10 @@ $menuItems = [
     'groups' => [
         'label' => 'Группы',
         'icon' => '<svg><use xlink:href="#icon-group"></use></svg>'
+    ],
+    'student-group-memberships' => [
+        'label' => 'Состав групп',
+        'icon' => '<svg><use xlink:href="#icon-students"></use></svg>'
     ],
     'admin-group' => [
         'label' => 'Доступы',
@@ -48,6 +68,10 @@ $menuItems = [
     'tasks' => [
         'label' => 'Задачи',
         'icon' => '<svg><use xlink:href="#icon-calendar"></use></svg>'
+    ],
+    'lessons' => [
+        'label' => 'Занятия',
+        'icon' => '<svg><use xlink:href="#icon-clock"></use></svg>'
     ],
     'attendance' => [
         'label' => 'Посещ.',
@@ -188,7 +212,7 @@ $roleLabel = static function (?string $role): string {
 };
 $logoutRoute = $currentAdmin instanceof Admins
     ? ['/pages/logout']
-    : (!Yii::$app->student->isGuest ? ['/users/logout'] : null);
+    : null;
 
 if ($currentAdmin instanceof Admins) {
     $menuItems = array_filter(
@@ -208,7 +232,19 @@ if ($currentAdmin instanceof Admins) {
         $profileRoute = ['/pages/settings'];
     }
 }
-$isLoginRoute = in_array(Yii::$app->controller->route, ['pages/login', 'users/login'], true);
+$isAdminLoginRoute = Yii::$app->controller->route === 'pages/login';
+$isLoginRoute = $isAdminLoginRoute;
+$isMenuActive = static function (string $id, string $controllerId = '') : bool {
+    $controller = Yii::$app->controller;
+    if ($controller === null) {
+        return false;
+    }
+    if ($id === 'pages') {
+        return $controller->id === 'pages' && $controller->action !== null && $controller->action->id === 'index';
+    }
+
+    return $controller->id === $id || ($controllerId !== '' && $controller->id === $controllerId);
+};
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
@@ -316,7 +352,7 @@ $isLoginRoute = in_array(Yii::$app->controller->route, ['pages/login', 'users/lo
     </script>
 </head>
 
-<body id="body" class="<?= $isLoginRoute ? 'login' : '' ?>">
+<body id="body" class="<?= $isLoginRoute ? 'login' : '' ?><?= $isAdminLoginRoute ? ' login-admin' : '' ?>">
     <?php $this->beginBody() ?>
     <?= $this->render('_icon_sprite') ?>
 
@@ -363,7 +399,7 @@ $isLoginRoute = in_array(Yii::$app->controller->route, ['pages/login', 'users/lo
                         <?php foreach ($menuItems as $id => $item): ?>
                             <?php
                             $controllerId = strtolower(ltrim(preg_replace('/[A-Z]/', '-$0', $id), '-'));
-                            $isActive = Yii::$app->controller->id === $controllerId || Yii::$app->controller->id === $id;
+                            $isActive = $isMenuActive($id, $controllerId);
                             ?>
                             <a href="<?= Yii::$app->urlManager->createUrl(['/' . $id]) ?>"
                                 class="nav__link <?= $isActive ? 'active' : '' ?> <?= !empty($item['badge']) ? 'has-badge' : '' ?>">
@@ -446,9 +482,12 @@ $isLoginRoute = in_array(Yii::$app->controller->route, ['pages/login', 'users/lo
 
                         <?php foreach ($menuItems as $id => $item): ?>
                             <a href="<?= Yii::$app->urlManager->createUrl(['/' . $id]) ?>"
-                                class="nav__link <?= Yii::$app->controller->id === $id ? 'active' : '' ?>">
+                                class="nav__link <?= $isMenuActive($id) ? 'active' : '' ?> <?= !empty($item['badge']) ? 'has-badge' : '' ?>">
                                 <span class="menu-icon"><?= $item['icon'] ?></span>
                                 <span class="menu-label"><?= Html::encode($item['label']) ?></span>
+                                <?php if (!empty($item['badge'])): ?>
+                                    <span class="menu-badge"><?= (int)$item['badge'] ?></span>
+                                <?php endif; ?>
                             </a>
                         <?php endforeach; ?>
 

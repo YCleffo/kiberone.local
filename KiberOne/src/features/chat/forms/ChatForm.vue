@@ -574,10 +574,6 @@ onBeforeUnmount(() => {
     transition: background-color var(--app-transition-speed);
 }
 
-.chat-wizard .groups__checkbox__item:hover {
-    background-color: var(--text-secondary);
-}
-
 .chat-wizard .user-info-block {
     min-width: 0;
     flex: 1;

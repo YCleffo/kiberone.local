@@ -45,14 +45,14 @@ const statusOptions = computed(() => [
         value: 'present',
         label: 'Да',
         id: `attendance-present-${props.studentId}`,
-        class: 'attendance-status-option attendance-status-option--present f faic fjcc w-100',
+        class: 'attendance-status-option attendance-status-option--present f faic fjcc',
         ariaLabel: 'Ученик присутствует'
     },
     {
         value: 'absent',
         label: 'Нет',
         id: `attendance-absent-${props.studentId}`,
-        class: 'attendance-status-option attendance-status-option--absent f faic fjcc w-100',
+        class: 'attendance-status-option attendance-status-option--absent f faic fjcc',
         ariaLabel: 'Ученик отсутствует'
     }
 ])
@@ -88,7 +88,7 @@ const handleChange = (val) => {
             :name="`attendance_${studentId}`"
             gap-class="g6"
             input-class="attendance-status-radio"
-            class="w-100"
+            class="w-100 attendance-status-radio-group"
             @update:model-value="handleChange"
         >
             <template #option="{ option, selected }">
@@ -102,6 +102,21 @@ const handleChange = (val) => {
 </template>
 
 <style scoped>
+.attendance-status-radio-group {
+    flex-wrap: nowrap;
+}
+
+.attendance-status-radio-group :deep(.btn-radio) {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+}
+
+.attendance-status-radio-group :deep(.option-content) {
+    width: 100%;
+    justify-content: center;
+}
+
 .attendance-status-radio {
     position: absolute;
     width: 1px;

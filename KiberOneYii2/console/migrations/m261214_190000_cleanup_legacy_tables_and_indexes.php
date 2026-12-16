@@ -22,9 +22,7 @@ final class m261214_190000_cleanup_legacy_tables_and_indexes extends Migration
         $db->createCommand('SET FOREIGN_KEY_CHECKS = 0')->execute();
         try {
             foreach ($obsoleteTables as $table) {
-                if ($schema->getTableSchema($table, true) !== null) {
-                    $this->dropTable($table);
-                }
+                $this->dropEmptyOrArchiveTable($table);
             }
         } finally {
             $db->createCommand('SET FOREIGN_KEY_CHECKS = 1')->execute();
@@ -51,6 +49,40 @@ final class m261214_190000_cleanup_legacy_tables_and_indexes extends Migration
         echo "Removed obsolete tables cannot be restored automatically.\n";
 
         return true;
+    }
+
+    /**
+     * Empty obsolete tables are dropped; non-empty tables are archived instead
+     * of losing production data.
+     */
+    private function dropEmptyOrArchiveTable(string $table): void
+    {
+        $schema = $this->db->getSchema()->getTableSchema($table, true);
+        if ($schema === null) {
+            return;
+        }
+
+        $rawName = (string)$schema->name;
+        $rows = (int)(new \yii\db\Query())->from($schema->fullName)->count('*', $this->db);
+        if ($rows === 0) {
+            $this->dropTable($table);
+            echo "Dropped empty obsolete table {$table}.\n";
+
+            return;
+        }
+
+        $suffix = '_backup_' . date('Ymd_His');
+        $baseName = substr($rawName, 0, max(1, 64 - strlen($suffix)));
+        $backupName = $baseName . $suffix;
+        $counter = 1;
+        while ($this->db->getSchema()->getTableSchema($backupName, true) !== null) {
+            $counterSuffix = $suffix . '_' . $counter;
+            $backupName = substr($rawName, 0, max(1, 64 - strlen($counterSuffix))) . $counterSuffix;
+            $counter++;
+        }
+
+        $this->db->createCommand()->renameTable($rawName, $backupName)->execute();
+        echo "Table {$table} contains {$rows} row(s) and was kept as backup {$backupName}.\n";
     }
 
     private function addIndexIfMissing(string $table, string $index, string $columns): void

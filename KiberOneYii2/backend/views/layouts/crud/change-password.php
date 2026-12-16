@@ -11,8 +11,6 @@ $this->title = $title ?? 'Изменить пароль';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="crud-change-password scroll__form__update__create">
-    <h1 class="crud-page-title"><?= Html::encode($this->title) ?></h1>
-
     <div class="crud-form">
         <?php $form = ActiveForm::begin(); ?>
 

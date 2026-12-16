@@ -11,6 +11,7 @@ const StudentHomeView = () => import('@/features/student/views/StudentHomeView.v
 const Students = () => import('@/features/staff/views/StudentsView.vue')
 const Module = () => import('@/features/staff/views/ModuleView.vue')
 const Login = () => import('@/features/auth/forms/LoginShell.vue')
+const LoginLinkView = () => import('@/features/auth/views/LoginLinkView.vue')
 const RestorePassword = () => import('@/features/auth/forms/RestorePassword.vue')
 const ForcePasswordChange = () => import('@/features/auth/forms/ForcePasswordChange.vue')
 const GroupView = () => import('@/features/staff/views/GroupView.vue')
@@ -275,6 +276,12 @@ const routes = [
         name: 'login',
         meta: { title: 'Авторизация', shellHeader: false }
     },
+    {
+        path: '/login-link',
+        component: LoginLinkView,
+        name: 'login-link',
+        meta: { title: 'Вход по ссылке', shellHeader: false }
+    },
     /*
     {
         path: '/vibration-test',
@@ -411,7 +418,7 @@ router.beforeEach(async (to, from) => {
         if (userStore.isAuthenticated) {
             return { name: userStore.user?.role === 'Ученик' ? 'student-home' : 'home' }
         }
-    } else if (to.name !== 'restore-password') {
+    } else if (to.name !== 'restore-password' && to.name !== 'login-link') {
         const accessResult = await authGuard(to)
         if (accessResult !== true) {
             return accessResult

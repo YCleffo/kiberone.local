@@ -543,6 +543,10 @@
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M17.9691 20C17.81 17.1085 16.9247 15 11.9999 15C7.07521 15 6.18991 17.1085 6.03076 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
+            <symbol id="icon-link" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M10 13.5C10.7 14.4 11.8 15 13 15C15.2 15 17 13.2 17 11C17 8.8 15.2 7 13 7H11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M14 10.5C13.3 9.6 12.2 9 11 9C8.8 9 7 10.8 7 13C7 15.2 8.8 17 11 17H13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            </symbol>
             <symbol id="icon-logout" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M10 12H20M17 15L20 12L17 9" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>

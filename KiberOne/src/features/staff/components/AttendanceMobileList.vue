@@ -15,12 +15,17 @@ const props = defineProps({
     selectedStudentIds: {
         type: Array,
         default: () => []
+    },
+    canGenerateLoginLink: {
+        type: Boolean,
+        default: false
     }
 })
 
 const emit = defineEmits([
     'open-view-student',
     'open-edit-student',
+    'generate-login-link',
     'attendance-change',
     'delete-attendance',
     'update:item',
@@ -71,10 +76,12 @@ defineExpose({
             :attendance-value="attendanceValues[index]"
             :is-selected="isStudentSelected(student)"
             :is-open="openStudentId === student.id"
+            :can-generate-login-link="canGenerateLoginLink"
             @toggle-dropdown="toggleDropdownStudent"
             @toggle-student-selection="(val) => emit('toggle-student-selection', val)"
             @open-view-student="(val) => emit('open-view-student', val)"
             @open-edit-student="(val) => emit('open-edit-student', val)"
+            @generate-login-link="(val) => emit('generate-login-link', val)"
             @attendance-change="
                 (payload) => handleAttendanceChange(payload.index, payload.isPresent)
             "

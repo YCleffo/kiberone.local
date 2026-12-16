@@ -77,6 +77,39 @@ tags:
 - name: API
   description: Документация API
 paths:
+  /auth/link-login:
+    post:
+      tags:
+      - Auth
+      summary: Вход ученика по одноразовой ссылке
+      description: 'Публичный endpoint, авторизация не требуется. Контроллер: `api/v1/auth/link-login`.'
+      operationId: postAuthLinkLogin
+      x-required-roles:
+      - guest
+      x-access-scope: public
+      x-controller-action: api/v1/auth/link-login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginLinkRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /auth/login:
     post:
       tags:
@@ -7943,6 +7976,45 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /staff/students/login-link:
+    post:
+      tags:
+      - 'Staff: Users'
+      summary: Сгенерировать одноразовую ссылку входа ученика (суперадмин)
+      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
+        403. Контроллер: `api/v1/staff/users/student-login-link`.'
+      operationId: postStaffStudentsLoginLink
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      x-access-scope: admin
+      x-controller-action: api/v1/staff/users/student-login-link
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentLoginLinkRequest'
+      responses:
+        201:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /staff/students/transfer:
     post:
       tags:
@@ -10485,6 +10557,26 @@ components:
           type: object
           nullable: true
           additionalProperties: true
+    LoginLinkRequest:
+      type: object
+      required:
+      - token
+      properties:
+        token:
+          type: string
+          description: Одноразовый токен из ссылки /login-link?token=...
+        device_snapshot:
+          type: object
+          nullable: true
+          additionalProperties: true
+    StudentLoginLinkRequest:
+      type: object
+      required:
+      - student_id
+      properties:
+        student_id:
+          type: integer
+          minimum: 1
     LoginResponse:
       allOf:
       - $ref: '#/components/schemas/GenericSuccess'

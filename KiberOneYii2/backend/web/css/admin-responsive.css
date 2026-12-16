@@ -1,0 +1,224 @@
+.main,
+.main-content-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nav__links {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+}
+
+.nav__links::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nav__links::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.55);
+  border: none;
+  border-radius: 30px;
+}
+
+.nav__links::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Mobile menu toggle turns into a real cross */
+@media all and (max-width: 1240px) {
+  .moibile__menu {
+    position: relative;
+    z-index: 100;
+  }
+
+  .mobile__head {
+    box-sizing: border-box;
+  }
+
+  .mobile__head.active .mobile__btn span:nth-child(1) {
+    transform: translateY(10px) rotate(45deg);
+  }
+
+  .mobile__head.active .mobile__btn span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+
+  .mobile__head.active .mobile__btn span:nth-child(3) {
+    transform: translateY(-10px) rotate(-45deg);
+    opacity: 1;
+  }
+
+  .mobile__body.active {
+    padding-bottom: 16px !important;
+    box-sizing: border-box;
+  }
+
+  .mobile__body .nav__link {
+    width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  .mobile__body .nav__link .menu-label {
+    text-transform: uppercase;
+  }
+
+  .mobile__body .nav__link.has-badge {
+    position: relative;
+  }
+
+  .mobile__body .menu-badge {
+    right: 14px;
+  }
+
+  .mobile__body .mobile-settings-toggle {
+    justify-content: flex-start;
+  }
+}
+
+/* Keep tables scrollable inside the panel on tablets and phones */
+@media all and (max-width: 1240px) {
+  .main {
+    box-sizing: border-box;
+  }
+
+  .crud-index {
+    height: auto;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .main-content-wrap > [class$="-index"],
+  .main-content-wrap > .crud-index {
+    height: auto;
+  }
+
+  .table__overflow {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: auto;
+    border-radius: 18px;
+  }
+
+  .table__overflow .grid-view {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
+
+/* Stack CRUD headers and search on narrow screens so nothing overflows */
+@media all and (max-width: 768px) {
+  .header__controlls.index-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .index-header .index-title {
+    width: 100%;
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .header__controlls .search-container {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .header__controlls .search-container .index-search-input {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .header__controlls .search-container .btn {
+    flex: 0 0 auto;
+  }
+
+  .index-header__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .index-header__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .index-header__actions .custom-select-container {
+    flex: 0 0 auto;
+  }
+
+  .crud-index,
+  .crud-create,
+  .crud-update,
+  .crud-view {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .crud-page-title {
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .crud-view-header {
+    gap: 8px;
+  }
+}
+
+@media all and (max-width: 576px) {
+  .main {
+    border-radius: 24px;
+    padding: 12px;
+  }
+
+  .app-container {
+    padding: 6px;
+  }
+
+  .index-header .index-title {
+    font-size: 22px;
+  }
+
+  .index-header__actions .btn {
+    padding: 0 14px !important;
+    font-size: 12px !important;
+  }
+
+  .crud-view .button__section {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .crud-view .button__section .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Login page: avoid oversized empty panel on mobile */
+@media all and (max-width: 576px) {
+  body.login .app-container {
+    padding: 12px !important;
+    align-items: stretch;
+  }
+
+  body.login .main {
+    height: auto !important;
+    min-height: calc(100dvh - 24px);
+    max-height: none;
+    padding: 24px 18px !important;
+  }
+}

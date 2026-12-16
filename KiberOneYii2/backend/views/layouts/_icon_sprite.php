@@ -928,6 +928,32 @@
     </symbol>
 
 
+    <symbol id="icon-dashboard" viewBox="0 0 24 24" fill="none">
+      <rect x="3" y="3" width="7.5" height="7.5" rx="2" stroke="currentColor" stroke-width="inherit" stroke-linejoin="round" />
+      <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" stroke="currentColor" stroke-width="inherit" stroke-linejoin="round" />
+      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" stroke="currentColor" stroke-width="inherit" stroke-linejoin="round" />
+      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" stroke="currentColor" stroke-width="inherit" stroke-linejoin="round" />
+    </symbol>
+
+    <symbol id="icon-migrations" viewBox="0 0 24 24" fill="none">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3" stroke="currentColor" stroke-width="inherit" />
+      <path d="M4.5 5.5V12C4.5 13.66 7.86 15 12 15C16.14 15 19.5 13.66 19.5 12V5.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" />
+      <path d="M4.5 12V18.5C4.5 20.16 7.86 21.5 12 21.5C16.14 21.5 19.5 20.16 19.5 18.5V12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" />
+      <path d="M12 17V21.5M12 17L9.5 19.5M12 17L14.5 19.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" />
+    </symbol>
+
+    <symbol id="icon-server" viewBox="0 0 24 24" fill="none">
+      <rect x="3" y="4" width="18" height="6" rx="2" stroke="currentColor" stroke-width="inherit" />
+      <rect x="3" y="14" width="18" height="6" rx="2" stroke="currentColor" stroke-width="inherit" />
+      <path d="M7 7H7.01M7 17H7.01M11 7H15M11 17H15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" />
+    </symbol>
+
+    <symbol id="icon-database" viewBox="0 0 24 24" fill="none">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3" stroke="currentColor" stroke-width="inherit" />
+      <path d="M4.5 5.5V12C4.5 13.66 7.86 15 12 15C16.14 15 19.5 13.66 19.5 12V5.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" />
+      <path d="M4.5 12V18.5C4.5 20.16 7.86 21.5 12 21.5C16.14 21.5 19.5 20.16 19.5 18.5V12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" />
+    </symbol>
+
     <symbol id="icon-notification-dot" viewBox="0 0 24 24" fill="none">
       <path d="M12 22C13.1 22 14 21.1 14 20H10C10 21.1 10.9 22 12 22Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" />
       <path d="M4.52997 9.03993C6.06997 6.56993 8.80997 4.92993 11.94 4.92993H12.06C16.88 4.92993 20.78 8.82993 20.78 13.6499V18.5899H3.21997V13.6499" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" />

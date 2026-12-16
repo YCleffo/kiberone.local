@@ -8,6 +8,7 @@ use backend\services\auth\PasswordService;
 use backend\services\avatar\AvatarService;
 use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
+use backend\services\students\StudentLoginLinkService;
 use Yii;
 
 class UsersController extends BaseStaffApiController
@@ -21,6 +22,7 @@ class UsersController extends BaseStaffApiController
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
             'transfer' => ['POST', 'OPTIONS'],
             'generate-invite' => ['POST', 'OPTIONS'],
+            'student-login-link' => ['POST', 'OPTIONS'],
             'groups' => ['POST', 'OPTIONS'],
             'role' => ['POST', 'OPTIONS'],
             'update-staff' => ['POST', 'OPTIONS'],
@@ -71,6 +73,32 @@ class UsersController extends BaseStaffApiController
         $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
         $studentId = (int)($body['student_id'] ?? Yii::$app->request->get('student_id', 0));
         return $this->serviceResult((new StaffApiService())->generateInvite($this->getActor(), $studentId), 201);
+    }
+
+    public function actionStudentLoginLink(): array
+    {
+        $actor = $this->getActor();
+        if (!$actor->isSuperAdmin()) {
+            return $this->fail('forbidden', 'Ссылку входа может создать только суперадмин.', 403);
+        }
+
+        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $studentId = (int)($body['student_id'] ?? Yii::$app->request->get('student_id', 0));
+        if ($studentId <= 0) {
+            return $this->fail('validation_error', 'Требуется student_id.', 422);
+        }
+
+        $result = (new StudentLoginLinkService())->createForStudent($actor, $studentId);
+        if (empty($result['success'])) {
+            return $this->fail(
+                (string)($result['code'] ?? 'error'),
+                (string)($result['message'] ?? 'Не удалось создать ссылку входа.'),
+                (int)($result['status'] ?? 400)
+            );
+        }
+        unset($result['success']);
+
+        return $this->success($result, 201);
     }
 
     public function actionGroups(): array

@@ -86,9 +86,9 @@ const backendURL = computed(() => {
     if (sharedHosting) return '/backend/'
     const configuredUrl = import.meta.env.VITE_BACKEND_ADMIN_URL
     if (configuredUrl) return configuredUrl
-    return import.meta.env.PROD
-        ? 'https://journal-kiber-one.ru/backend'
-        : 'https://admin.kiberone.local'
+    if (import.meta.env.PROD) return 'https://journal-kiber-one.ru/backend'
+    const devApiTarget = String(import.meta.env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080').trim()
+    return `${devApiTarget.replace(/\/+$/, '')}/`
 })
 
 const mergedAttendance = computed(() => {

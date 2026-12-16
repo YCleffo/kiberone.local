@@ -9,11 +9,6 @@ $this->title = 'Настройки интерфейса KiberOne';
 ?>
 
 <div class="settings-container animate-fade-in">
-    <div class="settings-page-header">
-        <h1 class="settings-title">Настройки интерфейса</h1>
-        <p class="settings-subtitle">Персонализируйте внешний вид панели управления администратора KiberOne под себя. Все изменения сохраняются в вашем профиле.</p>
-    </div>
-
     <div class="settings-form">
 
         <div class="settings-grid">

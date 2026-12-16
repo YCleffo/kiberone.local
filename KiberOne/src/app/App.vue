@@ -1067,6 +1067,8 @@ onMounted(async () => {
     position: fixed;
     inset: 0;
     padding: var(--padding-24);
+    overflow: hidden;
+    overscroll-behavior: contain;
     background: var(--overlay-backdrop);
     display: flex;
     justify-content: center;
@@ -1080,25 +1082,36 @@ onMounted(async () => {
 .modal__header {
     color: var(--blue__white);
     text-align: left;
+    flex-shrink: 0;
+    width: 100%;
     top: 0;
     background-color: var(--surface-primary);
-    position: sticky;
+    position: relative;
     padding: var(--padding-24);
     z-index: 99999999999999;
 }
 
 .modal-body {
     width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .modal-content {
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     width: 100%;
     max-height: 100%;
+    min-height: 0;
     background: var(--surface-primary);
     color: var(--blue__white);
     padding: 0 var(--padding-24) var(--padding-24) var(--padding-24);
     border-radius: var(--ui-radius);
+    overscroll-behavior: contain;
 }
 
 @media (max-width: 1440px) {
@@ -1151,6 +1164,20 @@ onMounted(async () => {
     width: min(920px, 100%);
     max-width: 920px;
     max-height: min(820px, 100%);
+}
+
+.modal-content.modal-content--student-profile {
+    height: 100%;
+    max-height: min(860px, 100%);
+    overflow: hidden;
+}
+
+.modal-content--student-profile .modal-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .preview-modal {
@@ -1272,12 +1299,6 @@ onMounted(async () => {
     box-shadow: inset 0 0 0 1px var(--white-mutted-26);
 }
 
-.preview-modal--chat .preview-download-btn:hover,
-.preview-modal--chat .preview-fullscreen-btn:hover {
-    background: var(--white-mutted-22);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-42);
-}
-
 .preview-modal--chat-visual .close__btn {
     color: var(--text-on-accent);
     filter: drop-shadow(0 4px 12px var(--black-solid-mutted-35));
@@ -1298,12 +1319,6 @@ onMounted(async () => {
 .preview-modal--chat :deep(#preview-modal-file-actions svg),
 .preview-modal--chat :deep(#preview-modal-file-actions .icon) {
     color: var(--text-on-accent) !important;
-}
-
-.preview-modal--chat :deep(#preview-modal-file-actions button:hover),
-.preview-modal--chat :deep(#preview-modal-file-actions a:hover) {
-    background: var(--white-mutted-22);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-42);
 }
 
 .preview-modal-header {
@@ -1362,12 +1377,6 @@ onMounted(async () => {
 
 .preview-fullscreen-btn:active .preview-fullscreen-cursors svg {
     transform: scale(0.92);
-}
-
-.preview-download-btn:hover,
-.preview-fullscreen-btn:hover {
-    background: var(--blue__white-mutted-2);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
 }
 
 .preview-modal-body {
@@ -1481,10 +1490,6 @@ onMounted(async () => {
     color: var(--text-on-accent);
     cursor: pointer;
     box-shadow: inset 0 0 0 1px var(--white-mutted-22);
-}
-
-.preview-video-btn:hover {
-    background: var(--white-mutted-2);
 }
 
 .preview-video-time {

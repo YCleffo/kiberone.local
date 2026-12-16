@@ -12,13 +12,15 @@ const props = defineProps({
     index: { type: Number, required: true },
     attendanceValue: { type: Object, required: true },
     isSelected: { type: Boolean, default: false },
-    isOpen: { type: Boolean, default: false }
+    isOpen: { type: Boolean, default: false },
+    canGenerateLoginLink: { type: Boolean, default: false }
 })
 
 const emit = defineEmits([
     'toggle-student-selection',
     'open-view-student',
     'open-edit-student',
+    'generate-login-link',
     'attendance-change',
     'delete-attendance',
     'update-item',
@@ -80,6 +82,19 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                     @click="emit('open-view-student', student)"
                 >
                     <AppIcon name="eye" size="22" color="var(--white)" />
+                </AppButton>
+                <AppButton
+                    v-if="canGenerateLoginLink"
+                    type="button"
+                    variant="primary"
+                    icon-only
+                    class="attendance-mobile-action-btn"
+                    title="Ссылка входа"
+                    aria-label="Ссылка входа"
+                    hint-u="Ссылка входа"
+                    @click="emit('generate-login-link', student)"
+                >
+                    <AppIcon name="link" size="22" color="var(--white)" />
                 </AppButton>
                 <AppButton
                     type="button"

@@ -24,7 +24,6 @@ class AdminWebController extends Controller
 {
     private const PUBLIC_ROUTES = [
         'pages/login',
-        'site/login',
         'site/error',
     ];
 
@@ -36,34 +35,8 @@ class AdminWebController extends Controller
         'approve',
         'reject',
         'issue-temporary-password',
-    ];
-
-    private const ADMIN_ONLY_ACTIONS = [
-        'delete',
-        'delete-multiple',
-    ];
-
-    /**
-     * Дублирует критичный список админских контроллеров на уровне базового web-контроллера.
-     * Это не заменяет AdminPanelAccessPolicy, а даёт ранний deny до входа в политику
-     * и закрывает регрессионный PHPUnit-тест AccessControlRegressionTest.
-     *
-     * ВАЖНО: имя переменной adminOnlyControllers оставлено намеренно.
-     * Тест проверяет наличие этой защиты по строке "adminOnlyControllers = [".
-     *
-     * @var string[]
-     */
-    private $adminOnlyControllers = [
-        'admins',
-        'admin-group',
-        'parent-invites',
-        'parents',
-        'parent-student',
-        'security-events',
-        'audit-events',
-        'chat',
-        'message',
-        'message-status',
+        'apply',
+        'rollback',
     ];
 
     /** @var AdminPanelAccessPolicy|null */
@@ -94,6 +67,7 @@ class AdminWebController extends Controller
         }
 
         $this->assertStaffAuthenticated($route);
+        $this->assertAdminRoleAllowed($route);
         $this->assertVerbAllowed($action->id, $route);
         $this->assertActionAllowed($action->id, $route);
 
@@ -112,6 +86,16 @@ class AdminWebController extends Controller
             Yii::$app->response->redirect(Yii::$app->user->loginUrl)->send();
             Yii::$app->end();
         }
+    }
+
+    private function assertAdminRoleAllowed(string $route): void
+    {
+        if ($this->getNormalizedRole() === 'admin' || $route === 'pages/logout') {
+            return;
+        }
+
+        $this->logDenied('admin_panel_requires_admin', $route);
+        throw new ForbiddenHttpException('Доступ в панель управления разрешён только администраторам и суперадминам.');
     }
 
     private function assertVerbAllowed(string $actionId, string $route): void
@@ -159,18 +143,6 @@ class AdminWebController extends Controller
 
     private function assertActionAllowed(string $actionId, string $route): void
     {
-        $role = $this->getNormalizedRole();
-
-        if ($role !== 'admin' && in_array($this->id, $this->adminOnlyControllers, true)) {
-            $this->logDenied('admin_controller_requires_admin', $route);
-            throw new ForbiddenHttpException('Требуется роль администратора.');
-        }
-
-        if (in_array($actionId, self::ADMIN_ONLY_ACTIONS, true) && $role !== 'admin') {
-            $this->logDenied('delete_requires_admin', $route);
-            throw new ForbiddenHttpException('Требуется роль администратора.');
-        }
-
         try {
             $this->adminPanelPolicy()->assertRouteAllowed(
                 $this->currentAdmin(),
@@ -182,19 +154,7 @@ class AdminWebController extends Controller
             $this->logDenied('bad_verb', $route);
             throw $exception;
         } catch (ForbiddenHttpException $exception) {
-            if ($role === 'tutor') {
-                if (in_array($this->id, ['groups', 'users', 'attendance'], true)) {
-                    $this->logDenied('tutor_group_scope_violation', $route);
-                } elseif (in_array($this->id, ['homeworks', 'homework-submissions'], true)) {
-                    $this->logDenied('tutor_homework_scope_violation', $route);
-                } else {
-                    $this->logDenied('policy_denied', $route);
-                }
-            } elseif ($role === 'assistant') {
-                $this->logDenied('assistant_unauthorized_action', $route);
-            } else {
-                $this->logDenied('policy_denied', $route);
-            }
+            $this->logDenied('policy_denied', $route);
             throw $exception;
         }
     }

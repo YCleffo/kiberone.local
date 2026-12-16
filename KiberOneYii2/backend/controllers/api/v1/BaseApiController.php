@@ -308,6 +308,14 @@ class BaseApiController extends Controller
             return false;
         }
 
-        return (int)$actor->must_change === 1;
+        if ((int)$actor->must_change !== 1) {
+            return false;
+        }
+
+        if ((new \backend\services\students\StudentLoginLinkService())->isLinkSessionId($context->sessionId)) {
+            return false;
+        }
+
+        return true;
     }
 }

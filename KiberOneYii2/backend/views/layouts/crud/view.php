@@ -28,9 +28,7 @@ $updateRoute = $updateRoute ?? ['update', 'id' => $id];
 $deleteRoute = $deleteRoute ?? ['delete', 'id' => $id];
 ?>
 <div class="crud-view view__table f fdc g6">
-    <div class="crud-view-header f fw-w faic fjcsb g6">
-        <h1 class="crud-page-title m-0"><?= Html::encode($this->title) ?></h1>
-
+    <div class="crud-view-header f fw-w faic fjce g6">
         <div class="button__section f g6">
             <?php if ($showBack): ?>
                 <?= Html::a('Назад', $indexRoute, ['class' => 'btn btn__blue']) ?>

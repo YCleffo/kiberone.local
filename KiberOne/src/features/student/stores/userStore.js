@@ -65,6 +65,63 @@ export const useUserStore = defineStore('user', () => {
         return account
     }
 
+    const applyApiSession = (apiSession) => {
+        const apiToken = apiSession.token || null
+        const userData = normalizeApiAccount(apiSession.account)
+
+        user.value = userData
+        isAuthenticated.value = true
+        adminGroups.value = userData.admin_groups
+        userId.value = userData.id
+        avatar.value = userData.avatar
+
+        localStorage.removeItem('authToken')
+        localStorage.removeItem('token')
+        localStorage.removeItem('parentToken')
+        localStorage.removeItem('loggedInParent')
+        localStorage.removeItem('parentChildren')
+        localStorage.removeItem('selectedChildId')
+        localStorage.setItem('loggedInUser', JSON.stringify(userData))
+        authStore.setSession({ account: userData, token: apiToken, validated: true })
+
+        const modalStore = useModalStore()
+        if (userData.settings) {
+            modalStore.loadSettingsFromObject(userData.settings)
+        }
+
+        sessionStorage.setItem('showWelcomeModal', 'true')
+        sessionStorage.setItem('welcomeMessage', 'Добро пожаловать, ' + user.value.first_name)
+        return userData
+    }
+
+    const loginWithLink = async (token) => {
+        try {
+            const response = await api.post(
+                apiConfig.authLinkLoginV1,
+                { token },
+                { skipUnauthorizedLogout: true, suppressErrorModal: true }
+            )
+            const apiSession = unwrapApiData(response)
+            if (isSuccessfulResponse(response) && apiSession.account) {
+                applyApiSession(apiSession)
+                return { success: true, account: apiSession.account }
+            }
+            const message =
+                response.data?.error?.message ||
+                response.data?.message ||
+                'Ссылка для входа недействительна.'
+            return { success: false, message }
+        } catch (error) {
+            const message =
+                error.response?.data?.error?.message ||
+                error.response?.data?.message ||
+                (error.response?.data?.errors &&
+                    Object.values(error.response.data.errors).flat().join(', ')) ||
+                'Не удалось войти по ссылке. Попросите администратора создать новую.'
+            return { success: false, message }
+        }
+    }
+
     const login = async (email, password, accountType = 'staff', twoFactor = {}) => {
         const totpCode = String(twoFactor?.totp_code ?? twoFactor?.code ?? '').trim()
         const challengeToken = twoFactor?.challenge_token ? String(twoFactor.challenge_token) : null
@@ -108,34 +165,7 @@ export const useUserStore = defineStore('user', () => {
             const apiSession = unwrapApiData(response)
 
             if (isSuccessfulResponse(response) && apiSession.account) {
-                const apiToken = apiSession.token || null
-                const userData = normalizeApiAccount(apiSession.account)
-
-                user.value = userData
-                isAuthenticated.value = true
-                adminGroups.value = userData.admin_groups
-                userId.value = userData.id
-                avatar.value = userData.avatar
-
-                localStorage.removeItem('authToken')
-                localStorage.removeItem('token')
-                localStorage.removeItem('parentToken')
-                localStorage.removeItem('loggedInParent')
-                localStorage.removeItem('parentChildren')
-                localStorage.removeItem('selectedChildId')
-                localStorage.setItem('loggedInUser', JSON.stringify(userData))
-                authStore.setSession({ account: userData, token: apiToken, validated: true })
-
-                const modalStore = useModalStore()
-                if (userData.settings) {
-                    modalStore.loadSettingsFromObject(userData.settings)
-                }
-
-                sessionStorage.setItem('showWelcomeModal', 'true')
-                sessionStorage.setItem(
-                    'welcomeMessage',
-                    'Добро пожаловать, ' + user.value.first_name
-                )
+                applyApiSession(apiSession)
                 return true
             } else {
                 const message =
@@ -637,6 +667,7 @@ export const useUserStore = defineStore('user', () => {
         userId,
         avatar,
         login,
+        loginWithLink,
         getUser,
         refreshCurrentUser,
         updateUserRole,

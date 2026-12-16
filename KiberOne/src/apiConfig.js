@@ -11,6 +11,7 @@ const apiV1Url = (path) => apiUrl(`/api/v1${path}`)
 export default {
     base: API_BASE_URL,
     authLoginV1: apiV1Url('/auth/login'),
+    authLinkLoginV1: apiV1Url('/auth/link-login'),
     authLogoutV1: apiV1Url('/auth/logout'),
     authLogoutAllV1: apiV1Url('/auth/logout-all'),
     authMeV1: apiV1Url('/auth/me'),
@@ -56,6 +57,7 @@ export default {
     updateStudent: apiV1Url('/staff/students/update'),
     delStudent: apiV1Url('/staff/students/delete'),
     generateInvite: apiV1Url('/staff/students/generate-invite'),
+    studentLoginLink: apiV1Url('/staff/students/login-link'),
 
     updateUser: apiV1Url('/staff/me/update'),
     updateUserAvatar: apiV1Url('/staff/me/avatar'),

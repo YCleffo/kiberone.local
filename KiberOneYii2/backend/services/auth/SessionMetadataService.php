@@ -6,14 +6,18 @@ use yii\web\Request;
 
 final class SessionMetadataService
 {
-    /** @param array<string,mixed> $clientSnapshot */
-    public function build(?string $userAgent, ?string $ipAddress, array $clientSnapshot, ?Request $request = null): array
+    /**
+     * @param array<string,mixed> $clientSnapshot
+     * @param array<string,mixed> $trustedMetadata
+     */
+    public function build(?string $userAgent, ?string $ipAddress, array $clientSnapshot, ?Request $request = null, array $trustedMetadata = []): array
     {
         $userAgent = trim((string)$userAgent);
         $browser = $this->browser($userAgent);
         $platform = $this->platform($userAgent);
 
         return [
+            'login_method' => $this->clean($trustedMetadata['login_method'] ?? 'password', 20) ?: 'password',
             'browser' => $this->clean($clientSnapshot['browser'] ?? $browser, 80),
             'platform' => $this->clean($platform ?? ($clientSnapshot['platform'] ?? null), 80),
             'device_type' => $this->deviceType($userAgent, $clientSnapshot),

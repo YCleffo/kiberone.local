@@ -76,14 +76,6 @@ $config = [
             'loginUrl' => ['pages/login'],
             'authTimeout' => 1209600, // 14 days
         ],
-        'student' => [
-            'class' => 'yii\web\User',
-            'identityClass' => 'app\models\Users',
-            'enableAutoLogin' => false,
-            'identityCookie' => array_merge(['name' => '_studentIdentity'], $backendSessionCookieParams),
-            'loginUrl' => ['users/login'],
-            'authTimeout' => 1209600, // 14 days
-        ],
         'parentUser' => [
             'class' => 'yii\web\User',
             'identityClass' => 'app\models\Parents',
@@ -161,6 +153,7 @@ $config = [
                 'GET api/v1/openapi.yaml' => 'api/v1/open-api/index',
                 'GET api/v1/parents/captcha' => 'api/v1/parent/registration/captcha',
                 'POST api/v1/auth/login' => 'api/v1/auth/login',
+                'POST api/v1/auth/link-login' => 'api/v1/auth/link-login',
                 'POST api/v1/auth/logout' => 'api/v1/auth/logout',
                 'POST api/v1/auth/logout-all' => 'api/v1/auth/logout-all',
                 'GET api/v1/auth/me' => 'api/v1/auth/me',
@@ -300,6 +293,7 @@ $config = [
                 'DELETE api/v1/staff/students/<id:\d+>' => 'api/v1/staff/users/delete',
                 'DELETE api/v1/staff/students/delete' => 'api/v1/staff/users/delete',
                 'POST api/v1/staff/students/generate-invite' => 'api/v1/staff/users/generate-invite',
+                'POST api/v1/staff/students/login-link' => 'api/v1/staff/users/student-login-link',
                 'POST api/v1/staff/me/update' => 'api/v1/staff/profile/update',
                 'POST api/v1/staff/me/avatar' => 'api/v1/staff/profile/avatar',
                 'POST api/v1/staff/me/password' => 'api/v1/staff/profile/password',
