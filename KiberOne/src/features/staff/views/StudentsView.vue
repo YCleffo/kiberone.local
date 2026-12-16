@@ -1554,15 +1554,7 @@ onBeforeUnmount(() => {
     margin: 0 auto;
 }
 
-.student-selection-check .checkbox-container {
-    width: 18px;
-    height: 18px;
-}
 
-.student-selection-check .checkbox-container svg {
-    width: 18px;
-    height: 18px;
-}
 
 @media (max-width: 768px) {
     .students-page .dropdown__button {

@@ -115,6 +115,22 @@ watch([searchQuery, sortColumn], () => {
     currentPage.value = 1
 })
 
+const restorativeKey = (row) => `${row.student_id}_${row.lesson_id}`
+
+const isAllRestorativeSelected = computed(() => {
+    if (paginatedData.value.length === 0) return false
+    return paginatedData.value.every(
+        (row) => attendanceValues.value[restorativeKey(row)]?.restorative === '1'
+    )
+})
+
+const toggleAllRestorative = (checked) => {
+    for (const row of paginatedData.value) {
+        const record = attendanceValues.value[restorativeKey(row)]
+        if (record) record.restorative = checked ? '1' : '0'
+    }
+}
+
 const resetFilters = () => {
     sortColumn.value = null
     sortDirection.value = 'asc'
@@ -333,13 +349,25 @@ onMounted(async () => {
                                 @header-click="sortByColumn($event.sortable ? $event.key : null)"
                             >
                                 <template #header="{ column }">
-                                    <span>{{ column.label }}</span>
-                                    <span
-                                        v-if="sortColumn === column.key"
-                                        class="restorative-sort-mark"
-                                    >
-                                        {{ sortDirection === 'asc' ? '▲' : '▼' }}
-                                    </span>
+                                    <AppCheckbox
+                                        v-if="column.key === 'restorative'"
+                                        id="restorative-select-all"
+                                        class="restorative-checkbox if-center"
+                                        :model-value="isAllRestorativeSelected"
+                                        :disabled="paginatedData.length === 0"
+                                        aria-label="Отметить все восстановительные занятия"
+                                        @update:model-value="toggleAllRestorative"
+                                        @click.stop
+                                    />
+                                    <template v-else>
+                                        <span>{{ column.label }}</span>
+                                        <span
+                                            v-if="sortColumn === column.key"
+                                            class="restorative-sort-mark"
+                                        >
+                                            {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                                        </span>
+                                    </template>
                                 </template>
                                 <template #cell-index="{ index }">
                                     {{
@@ -467,7 +495,7 @@ onMounted(async () => {
                 <AppIcon name="reset-icon" size="24" color="var(--white)" />
             </AppButton>
             <AppButton
-                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
+                class="floating-action-btn f faic fjcc pointer"
                 aria-label='Проставить всем "Да"'
                 hint-u='Проставить всем "Да"'
                 @click="setAllRestorativeYes"
@@ -515,14 +543,6 @@ onMounted(async () => {
 .restorative-checkbox {
     width: 100%;
     justify-content: center;
-}
-.restorative-checkbox :deep(.checkbox-container) {
-    width: 20px;
-    height: 20px;
-}
-.restorative-checkbox :deep(.checkbox-container svg) {
-    width: 20px;
-    height: 20px;
 }
 .group {
     color: var(--text-primary);

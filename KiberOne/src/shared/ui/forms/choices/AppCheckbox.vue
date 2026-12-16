@@ -62,6 +62,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: 0 0 auto;
 }
 
 .checkbox-wrapper.disabled {
@@ -79,9 +80,10 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 }
 
 .checkbox-container {
-    width: 22px;
-    height: 22px;
-    border-radius: var(--ui-radius);
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    border-radius: 6px;
     background-color: var(--surface-subtle);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
     color: var(--text-primary);
@@ -98,13 +100,13 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 }
 
 .checkbox-active {
-    position: absolute;
-    top: 0;
-    left: 0;
+    width: 16px;
+    height: 16px;
     cursor: pointer;
     opacity: 0;
     transform: scale(0.6);
     color: inherit;
+    pointer-events: none;
     transition:
         opacity var(--motion-duration-standard) var(--motion-ease-material),
         transform var(--motion-duration-standard) var(--motion-ease-material);

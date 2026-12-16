@@ -254,6 +254,9 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         trainers.value = []
         records.value = {}
         userGroup.value = null
+        lastFetchTime.value = 0
+        loadAttendance.reset()
+        loadTrainers.reset()
     }
 
     return {

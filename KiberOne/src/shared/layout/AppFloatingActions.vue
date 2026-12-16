@@ -351,7 +351,6 @@ onUnmounted(() => {
     padding: 0;
     gap: var(--gap-6);
     pointer-events: auto;
-    overflow-x: auto;
 }
 
 .app-floating-actions:has(.floating-bulk-controls) .app-floating-pagination {

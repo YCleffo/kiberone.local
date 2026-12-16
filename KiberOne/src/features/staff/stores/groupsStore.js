@@ -114,6 +114,7 @@ export const useGroupsStore = defineStore('groupsStore', () => {
         groups.value = []
         currentGroup.value = null
         userGroup.value = null
+        loadGroups.reset()
     }
 
     return {

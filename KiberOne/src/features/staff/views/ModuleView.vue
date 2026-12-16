@@ -340,7 +340,7 @@ watch(
 
 <template>
     <div
-        class="modules-page f fdc g16 h-100"
+        class="modules-page f fdc g12 h-100"
         :class="{ full__screen: modalStore.isFullScreen === true }"
     >
         <div class="modules-toolbar f fdc g12">
@@ -660,6 +660,7 @@ watch(
     line-height: 1.35;
     color: var(--blue__white-mutted-7);
     display: -webkit-box;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;

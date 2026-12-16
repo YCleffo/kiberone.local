@@ -977,7 +977,12 @@ onMounted(async () => {
 }
 
 .admin-toolbar {
-    padding: var(--padding-12);
+    padding: var(--padding-6) var(--padding-12);
+}
+
+:global(#app .admin-toolbar .app-search-bar__input) {
+    height: 36px !important;
+    min-height: 36px !important;
 }
 
 .selected-group-heading {
@@ -1167,6 +1172,11 @@ onMounted(async () => {
         gap: var(--gap-6);
     }
 
+    :global(#app .admin-toolbar .app-search-bar__input) {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
     .selected-group-heading {
         min-height: 0;
         display: flex;
@@ -1342,12 +1352,6 @@ onMounted(async () => {
         width: 20px;
         height: 20px;
         margin: 0;
-    }
-
-    .student-select-cell :deep(.checkbox-container),
-    .student-select-cell :deep(.checkbox-container svg) {
-        width: 16px;
-        height: 16px;
     }
 
     .btn-back-group {

@@ -82,6 +82,7 @@ export const useModulesStore = defineStore('modulesStore', () => {
     const resetLocalState = () => {
         modules.value = []
         currentModule.value = null
+        loadModules.reset()
     }
 
     return {

@@ -1883,9 +1883,13 @@ final class StaffApiService
 
                 $attendance->restorative = (int)($recordData['restorative'] ?? 1);
                 $this->stampAttendanceAuthor($attendance, $actor);
-                if (!$attendance->save()) {
+                if (!$attendance->save(false)) {
                     $transaction->rollBack();
-                    return ['success' => false, 'errors' => $attendance->getErrors()];
+                    return [
+                        'success' => false,
+                        'message' => "Не удалось сохранить восстановительное занятие в строке {$index}.",
+                        'errors' => $attendance->getErrors(),
+                    ];
                 }
                 $updated[] = StaffDomainSerializer::attendance($attendance);
             }

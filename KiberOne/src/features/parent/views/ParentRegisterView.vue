@@ -299,7 +299,7 @@ const handleRegister = async () => {
                 v-model="form.password"
                 name="parent_password"
                 type="password"
-                placeholder="***"
+                placeholder="********"
                 required
                 autocomplete="new-password"
                 aria-label="Пароль родителя"
@@ -311,7 +311,7 @@ const handleRegister = async () => {
                 v-model="confirmPassword"
                 name="parent_confirm_password"
                 type="password"
-                placeholder="***"
+                placeholder="********"
                 required
                 autocomplete="new-password"
                 aria-label="Подтверждение пароля"

@@ -1142,7 +1142,7 @@ const handleResize = () => {
 }
 
 const baseColumns = [
-    [40, '40px'],
+    [52, '52px'],
     [48, '48px'],
     [220, '320px'],
     [220, '1.1fr'],
@@ -2439,13 +2439,13 @@ onMounted(() => {
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2) {
     position: sticky;
-    left: 40px;
+    left: 52px;
     z-index: 4;
 }
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(3) {
     position: sticky;
-    left: 88px;
+    left: 100px;
     z-index: 3;
 }
 
@@ -2651,8 +2651,9 @@ onMounted(() => {
     color: var(--blue__white);
     font-size: var(--font-size-14);
     line-height: 1;
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2662,15 +2663,7 @@ onMounted(() => {
     margin: 0 auto;
 }
 
-.attendance-selection-check .checkbox-container {
-    width: 20px;
-    height: 20px;
-}
 
-.attendance-selection-check .checkbox-container svg {
-    width: 20px;
-    height: 20px;
-}
 
 .attendance-selection-check--mobile {
     width: 24px;
@@ -2700,14 +2693,14 @@ onMounted(() => {
 }
 
 .attendance__page .table__grid__row .table__grid__cell:nth-child(2) {
-    left: 40px;
+    left: 52px;
     justify-content: flex-end;
     text-align: right;
 }
 
 .attendance__page .table__grid__row .table__grid__cell:nth-child(3) {
     position: sticky;
-    left: 88px;
+    left: 100px;
     z-index: 3;
 }
 

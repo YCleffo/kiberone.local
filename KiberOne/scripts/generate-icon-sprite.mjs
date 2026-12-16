@@ -112,6 +112,7 @@ const ICON_MAP = {
     group: 'users/users-group-two-rounded',
     homework: 'notes/notebook',
     keyboard: 'devices/keyboard',
+    link: 'text-formatting/link',
     list: 'list/list',
     lk: 'users/user-circle',
     logout: 'arrows-action/logout',
@@ -151,7 +152,19 @@ const ICON_MAP = {
     'volume-mute': 'video/volume-cross'
 }
 
-const PRESERVED_CUSTOM_ICONS = ['close-frame']
+const PRESERVED_CUSTOM_ICONS = [
+    'close-frame',
+    'pitch-minor',
+    'pitch-major',
+    'pitch-fifth',
+    'pitch-up',
+    'pitch-down',
+    'reverb-room',
+    'reverb-hall',
+    'reverb-church',
+    'reverb-cathedral',
+    'reverb-tunnel'
+]
 
 const existingSprite = fs.readFileSync(spritePath, 'utf8')
 const customSymbols = new Map()

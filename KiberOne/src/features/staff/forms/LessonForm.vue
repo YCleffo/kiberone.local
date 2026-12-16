@@ -233,8 +233,8 @@ const close = () => {
 </script>
 
 <template>
-    <AppForm class="f fdc g16 p-8" @submit="submit">
-        <div class="f fdc g16">
+    <AppForm class="f fdc g12 p-8" @submit="submit">
+        <div class="f fdc g12">
             <div class="f fdc g8">
                 <span>Начало занятия</span>
                 <DateTimeComboPicker v-model="startsAt" />

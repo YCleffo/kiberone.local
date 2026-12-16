@@ -163,7 +163,9 @@ const formatDate = (dateString) => {
                     v-if="canManage"
                     type="button"
                     variant="danger"
+                    size="sm"
                     icon-only
+                    class="module-delete-btn"
                     title="Удалить модуль из группы"
                     aria-label="Удалить модуль из группы"
                     hint-u="Удалить модуль из группы"
@@ -310,8 +312,22 @@ const formatDate = (dateString) => {
     color: var(--blue__white-mutted-6);
 }
 
-.module-actions .module-action-btn {
+.module-actions {
+    align-items: center;
+    gap: 12px !important;
+    padding-top: var(--padding-6);
+}
+
+.module-actions .module-action-btn,
+.module-actions .module-delete-btn {
     flex: 0 0 auto;
+    height: var(--control-height-small);
+    min-height: var(--control-height-small);
+}
+
+.module-actions .module-delete-btn {
+    width: var(--control-height-small);
+    flex-basis: var(--control-height-small);
 }
 
 .module-lessons-dropdown {

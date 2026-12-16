@@ -714,6 +714,7 @@ button[aria-disabled='true'],
     padding: 0;
     border-radius: var(--ui-radius);
     background: color-mix(in srgb, var(--main-color) 16%, var(--surface-primary));
+    box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
     color: var(--main-color);
     cursor: pointer;
     font-size: var(--font-size-16);

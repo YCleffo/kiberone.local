@@ -76,7 +76,7 @@ const sanitizeValue = (val, depth = 0) => {
     }
 
     if (typeof val === 'string') {
-        return val.replace(/Bearer\s+[A-Za-z0-9-_.~+/]+=*/gi, 'Bearer ***REDACTED***')
+        return val.replace(/Bearer\s+[A-Za-z0-9-_.~+/]+=*/gi, 'Bearer ********REDACTED********')
     }
 
     if (Array.isArray(val)) {
@@ -87,7 +87,7 @@ const sanitizeValue = (val, depth = 0) => {
         const safe = {}
         for (const [k, v] of Object.entries(val)) {
             if (SENSITIVE_KEY_PATTERN.test(k)) {
-                safe[k] = '***REDACTED***'
+                safe[k] = '********REDACTED********'
             } else {
                 safe[k] = sanitizeValue(v, depth + 1)
             }

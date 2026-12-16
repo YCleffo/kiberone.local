@@ -12,7 +12,7 @@ const devHttps =
     devHttpsKey && devHttpsCert && fs.existsSync(devHttpsKey) && fs.existsSync(devHttpsCert)
         ? { key: fs.readFileSync(devHttpsKey), cert: fs.readFileSync(devHttpsCert) }
         : false
-const apiTarget = process.env.VITE_DEV_API_TARGET || 'http://api.kiberone.local'
+const apiTarget = process.env.VITE_DEV_API_TARGET || 'http://127.0.0.1:8080'
 
 export default defineConfig(({ mode }) => ({
     base: process.env.VITE_APP_BASE || '/',

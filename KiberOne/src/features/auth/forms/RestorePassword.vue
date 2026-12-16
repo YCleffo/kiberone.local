@@ -110,7 +110,7 @@ const goLogin = () => {
                 new-password-name="newPassword"
                 confirm-password-name="confirmPassword"
                 confirm-password-label="Повторите пароль"
-                confirm-password-placeholder="***"
+                confirm-password-placeholder="********"
                 :confirm-password-error="passwordsMismatch ? 'Пароли не совпадают.' : ''"
             />
         </template>

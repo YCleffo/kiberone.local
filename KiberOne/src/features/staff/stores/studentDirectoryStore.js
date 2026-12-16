@@ -227,6 +227,7 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
     const resetLocalState = () => {
         students.value = []
         currentStudent.value = null
+        loadStudents.reset()
     }
 
     return {

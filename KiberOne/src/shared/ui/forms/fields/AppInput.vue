@@ -127,7 +127,7 @@ const handleAutofillAnimation = (event) => {
 
 const effectivePlaceholder = computed(() => {
     if (props.type === 'password') {
-        return '***'
+        return '********'
     }
     const explicit = String(props.placeholder || '').trim()
     if (explicit) {

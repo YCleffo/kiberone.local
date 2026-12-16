@@ -66,11 +66,11 @@ defineProps({
     },
     newPasswordPlaceholder: {
         type: String,
-        default: '***'
+        default: '******************'
     },
     confirmPasswordPlaceholder: {
         type: String,
-        default: '***'
+        default: '******************'
     },
     minlength: {
         type: [Number, String],

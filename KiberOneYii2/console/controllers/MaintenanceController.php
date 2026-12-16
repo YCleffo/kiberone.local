@@ -724,7 +724,7 @@ final class MaintenanceController extends Controller
         }
 
         if ($secret !== '') {
-            $message = str_replace($secret, '***', $message);
+            $message = str_replace($secret, '********', $message);
         }
 
         return $message;

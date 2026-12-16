@@ -415,7 +415,7 @@ const logout = () => {
                 type="password"
                 name="oldPassword"
                 label="Текущий временный пароль"
-                placeholder="***"
+                placeholder="********"
                 autocomplete="current-password"
                 required
                 :error="currentPasswordError"

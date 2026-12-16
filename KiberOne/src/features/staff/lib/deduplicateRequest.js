@@ -9,8 +9,9 @@
 export function createDeduplicatedLoader(targetRef, fetcher) {
     let pendingPromise = null
     let hasLoaded = false
+    let generation = 0
 
-    return async (force = false) => {
+    const load = async (force = false) => {
         if (!force && hasLoaded) {
             return targetRef.value
         }
@@ -19,19 +20,32 @@ export function createDeduplicatedLoader(targetRef, fetcher) {
             return pendingPromise
         }
 
+        const requestGeneration = generation
         pendingPromise = (async () => {
             try {
                 const result = await fetcher()
-                if (result !== undefined) {
-                    targetRef.value = result
+                if (requestGeneration === generation) {
+                    if (result !== undefined) {
+                        targetRef.value = result
+                    }
+                    hasLoaded = true
                 }
-                hasLoaded = true
                 return targetRef.value
             } finally {
-                pendingPromise = null
+                if (requestGeneration === generation) {
+                    pendingPromise = null
+                }
             }
         })()
 
         return pendingPromise
     }
+
+    load.reset = () => {
+        generation += 1
+        hasLoaded = false
+        pendingPromise = null
+    }
+
+    return load
 }

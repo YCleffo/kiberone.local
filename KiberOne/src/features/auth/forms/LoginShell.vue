@@ -30,7 +30,7 @@ const loginRole = ref(accountTypes.includes(storedAccountType) ? storedAccountTy
 const roleOptions = [
     { value: 'student', label: 'Ученик' },
     { value: 'parent', label: 'Родитель' },
-    { value: 'staff', label: 'Учитель / сотрудник' }
+    { value: 'staff', label: 'Учитель' }
 ]
 
 const applyLoginResult = (result, isParentLogin) => {
@@ -177,7 +177,7 @@ const cancelTotp = () => {
                     name="password"
                     autocomplete="current-password"
                     label="Пароль"
-                    placeholder="***"
+                    placeholder="********"
                     required
                     :disabled="isSubmitting"
                 />
