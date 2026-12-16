@@ -150,7 +150,7 @@ void main() {
 
     // Subtle breathing under bass beats. Keep this smooth: visible shaking is too harsh.
     if (uBassEffect > 0.0) {
-        coords *= 1.0 + uBassEffect * 0.015;
+        coords *= 1.0 + uBassEffect * 0.006;
     }
 
     coords = rotate2D(coords, uRotation);
@@ -171,7 +171,7 @@ void main() {
     float tileCount = mix(uOuterLines, uInnerLines, vMask);
     float scaledY = blended.y * tileCount;
     float centerMask = 1.0 - smoothstep(0.16, 1.05, length(blended * vec2(0.72, 1.12)));
-    float bassDrive = clamp(uBassPulse * 1.65, 0.0, 1.0) * centerMask;
+    float bassDrive = clamp(uBassPulse * 0.8, 0.0, 1.0) * centerMask;
     float lineId = floor(scaledY);
     float lineSeed = hashF(lineId * 17.371 + 4.113);
     float lineDir = lineSeed < 0.5 ? -1.0 : 1.0;
@@ -179,8 +179,8 @@ void main() {
     float snakeY = sin(fullT * (2.1 + lineSeed * 1.6) + blended.x * 3.1 + snakePhase);
     snakeY += sin(fullT * (3.2 + lineSeed * 1.2) - blended.x * 1.7 + snakePhase * 1.7) * 0.42;
     float snakeX = sin(fullT * (1.8 + lineSeed * 1.4) + scaledY * 0.12 + snakePhase);
-    float dancedScaledY = scaledY + snakeY * lineDir * bassDrive * 0.26;
-    float dancedX = blended.x + snakeX * lineDir * bassDrive * 0.075;
+    float dancedScaledY = scaledY + snakeY * lineDir * bassDrive * 0.10;
+    float dancedX = blended.x + snakeX * lineDir * bassDrive * 0.03;
     float nY = smoothNoise(abs(dancedScaledY));
 
     float ridge = pow(
@@ -535,9 +535,9 @@ const render = (timestamp) => {
     }
     const avgBass = bassSum / bassBins
     const sensitivity = modalStore.bgSensitivity !== undefined ? modalStore.bgSensitivity : 1.2
-    const rawBassEffect = clamp(avgBass * sensitivity * (isMic ? 0.38 : 0.55), 0, 0.75)
-    const attack = isMic ? 0.03 : 0.08
-    const decay = isMic ? 0.012 : 0.035
+    const rawBassEffect = clamp(avgBass * sensitivity * (isMic ? 0.2 : 0.26), 0, 0.5)
+    const attack = isMic ? 0.02 : 0.025
+    const decay = isMic ? 0.008 : 0.012
     const envelopeSpeed = rawBassEffect > bassEnvelope ? attack : decay
     bassEnvelope += (rawBassEffect - bassEnvelope) * envelopeSpeed
     const bassEffect = bassEnvelope
@@ -554,12 +554,12 @@ const render = (timestamp) => {
                 window.globalPlayerAudioState?.isPlaying && window.globalPlayerAudioState?.hasData
             )
         if (isMic || hasGlobalPlayerAudio) {
-            speedFactor = 1.0 + bassEffect * 0.65
-            warpFactor = 1.0 + bassEffect * 0.28
+            speedFactor = 1.0 + bassEffect * 0.22
+            warpFactor = 1.0 + bassEffect * 0.10
             if (modalStore.bgVisBassShake) {
                 const intensity =
                     modalStore.bgVisBassIntensity !== undefined ? modalStore.bgVisBassIntensity : 10
-                bassShakeVal = bassEffect * (intensity / 10.0) * 0.35
+                bassShakeVal = bassEffect * (intensity / 10.0) * 0.10
             }
         }
 

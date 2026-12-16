@@ -45,14 +45,12 @@ const statusOptions = computed(() => [
         value: 'present',
         label: 'Да',
         id: `attendance-present-${props.studentId}`,
-        class: 'attendance-status-option attendance-status-option--present f faic fjcc',
         ariaLabel: 'Ученик присутствует'
     },
     {
         value: 'absent',
         label: 'Нет',
         id: `attendance-absent-${props.studentId}`,
-        class: 'attendance-status-option attendance-status-option--absent f faic fjcc',
         ariaLabel: 'Ученик отсутствует'
     }
 ])

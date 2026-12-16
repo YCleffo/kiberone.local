@@ -110,6 +110,20 @@ const hasValue = computed(() => {
 
 const currentLength = computed(() => String(model.value || '').length)
 
+const syncModelFromInput = () => {
+    if (!textareaRef.value) return
+    const value = textareaRef.value.value
+    if (model.value !== value) {
+        model.value = value
+    }
+}
+
+const handleAutofillAnimation = (event) => {
+    if (String(event.animationName || '').startsWith('app-textarea-autofill')) {
+        syncModelFromInput()
+    }
+}
+
 const handleInput = () => {
     if (props.autoResize && textareaRef.value) {
         nextTick(() => {
@@ -193,6 +207,8 @@ defineExpose({
                     :class="['input w-100 scrollbar has-floating-placeholder', textareaClass]"
                     v-bind="forwardedAttrs"
                     @input="handleInput"
+                    @change="syncModelFromInput"
+                    @animationstart="handleAutofillAnimation"
                 />
             </label>
         </div>
@@ -232,9 +248,30 @@ defineExpose({
 }
 
 .textarea__cont:focus-within .app-textarea-floating-placeholder,
-.textarea__cont.has-value .app-textarea-floating-placeholder {
+.textarea__cont.has-value .app-textarea-floating-placeholder,
+.textarea__cont:has(.input:not(:placeholder-shown)) .app-textarea-floating-placeholder,
+.textarea__cont:has(.input:is(:autofill, :-webkit-autofill)) .app-textarea-floating-placeholder {
     transform: translateY(-8px) scale(0.96);
     opacity: 0;
+}
+
+.textarea__cont .input:is(:autofill, :-webkit-autofill) {
+    box-shadow: inset 0 0 0 100px var(--autofill-surface);
+    -webkit-text-fill-color: var(--text-primary);
+    caret-color: var(--text-primary);
+    transition: none;
+    animation-name: app-textarea-autofill;
+    animation-duration: var(--motion-duration-reduced);
+}
+
+@keyframes app-textarea-autofill {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -243,7 +280,9 @@ defineExpose({
     }
 
     .textarea__cont:focus-within .app-textarea-floating-placeholder,
-    .textarea__cont.has-value .app-textarea-floating-placeholder {
+    .textarea__cont.has-value .app-textarea-floating-placeholder,
+    .textarea__cont:has(.input:not(:placeholder-shown)) .app-textarea-floating-placeholder,
+    .textarea__cont:has(.input:is(:autofill, :-webkit-autofill)) .app-textarea-floating-placeholder {
         transform: none;
     }
 }

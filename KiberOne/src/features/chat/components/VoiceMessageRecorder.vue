@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useChatVoiceMessagesStore } from '@/features/chat/stores/modules/voiceMessagesStore.js'
 
 const props = defineProps({
@@ -36,9 +37,18 @@ const handleToggle = async () => {
     }
 }
 
-const handleCancel = async () => {
-    await voiceStore.cancelRecording()
-    emit('cancel')
+const handleCancel = () => {
+    confirmAction({
+        title: 'Отменить запись?',
+        message: 'Голосовое сообщение будет удалено и не отправится.',
+        confirmText: 'Отменить запись',
+        cancelText: 'Продолжить',
+        variant: 'danger',
+        action: async () => {
+            await voiceStore.cancelRecording()
+            emit('cancel')
+        }
+    })
 }
 
 const finishAndGetFile = async () => {

@@ -92,6 +92,9 @@ const getHintTarget = (target) => {
     const hintTarget = closest(target, '[hint-u]')
     if (!hintTarget) return null
     if (hintTarget.closest('#app-floating-actions')) return null
+    if (hintTarget.closest('.dropdown__open, .app-select.is-open, .app-dropdown.dropdown__open')) {
+        return null
+    }
     if (hintTarget.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled')) {
         return null
     }

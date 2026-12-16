@@ -689,13 +689,25 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             String(data.reverbMode || 'simple') === 'advanced' ? 'advanced' : 'simple'
         loopEnabled.value = Boolean(data.loopEnabled)
         if (data.repeatMode !== undefined) {
-            repeatMode.value = String(data.repeatMode)
+            const mode = String(data.repeatMode)
+            repeatMode.value = ['none', 'one', 'all'].includes(mode) ? mode : 'none'
         } else if (data.loopEnabled !== undefined) {
             repeatMode.value = data.loopEnabled ? 'one' : 'none'
         } else {
             repeatMode.value = 'none'
         }
         return true
+    }
+
+    const resolveLocalSettingsKey = () => {
+        try {
+            const userStore = useUserStore()
+            const userId = userStore?.user?.id
+            if (userId) return `${LOCAL_EQ_SETTINGS_KEY}.${userId}`
+        } catch {
+            // ignore store access errors outside active pinia
+        }
+        return LOCAL_EQ_SETTINGS_KEY
     }
 
     const loadEqFromUserSettings = (settingsRaw) => {
@@ -705,7 +717,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             restored = applyEqSettingsSnapshot(settingsObject[SETTINGS_ROOT_KEY])
         }
         if (!restored && typeof localStorage !== 'undefined') {
-            restored = applyEqSettingsSnapshot(localStorage.getItem(LOCAL_EQ_SETTINGS_KEY))
+            restored = applyEqSettingsSnapshot(localStorage.getItem(resolveLocalSettingsKey()))
         }
         if (!restored) {
             applyEqPresetById('system-flat')
@@ -714,19 +726,24 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
 
     let persistTimer = 0
     let persistInProgress = false
+    let persistQueued = false
     let suppressAutoPersist = false
 
     const persistEqToLocal = () => {
         if (typeof localStorage === 'undefined') return
         try {
-            localStorage.setItem(LOCAL_EQ_SETTINGS_KEY, JSON.stringify(buildEqSettingsSnapshot()))
+            localStorage.setItem(resolveLocalSettingsKey(), JSON.stringify(buildEqSettingsSnapshot()))
         } catch {
             // ignore storage write errors
         }
     }
 
     const persistEqToBackend = async () => {
-        if (persistInProgress || suppressAutoPersist) return
+        if (suppressAutoPersist) return
+        if (persistInProgress) {
+            persistQueued = true
+            return
+        }
         const userStore = useUserStore()
         if (!userStore?.user?.id) {
             persistEqToLocal()
@@ -738,7 +755,10 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         try {
             const currentRaw = userStore.user?.settings
             let settingsObject = parseObjectSafe(currentRaw) || {}
-            const storageUser = parseObjectSafe(localStorage.getItem('loggedInUser'))
+            const storageUser =
+                typeof localStorage !== 'undefined'
+                    ? parseObjectSafe(localStorage.getItem('loggedInUser'))
+                    : null
             if (
                 (!settingsObject || Object.keys(settingsObject).length === 0) &&
                 storageUser?.settings
@@ -752,11 +772,26 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             }
 
             persistEqToLocal()
-            await userStore.saveSettings(merged)
+            await userStore.saveSettings(merged, { immediate: true })
         } finally {
             isSavingSettings.value = false
             persistInProgress = false
+            if (persistQueued) {
+                persistQueued = false
+                void persistEqToBackend()
+            }
         }
+    }
+
+    const flushPendingEqPersist = () => {
+        if (!persistTimer) return
+        clearTimeout(persistTimer)
+        persistTimer = 0
+        void persistEqToBackend()
+    }
+
+    if (typeof window !== 'undefined') {
+        window.addEventListener('pagehide', flushPendingEqPersist)
     }
 
     const queueSettingsPersist = () => {
@@ -769,7 +804,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         persistTimer = window.setTimeout(() => {
             persistTimer = 0
             void persistEqToBackend()
-        }, 550)
+        }, 300)
     }
 
     const autoDeselectPreset = () => {

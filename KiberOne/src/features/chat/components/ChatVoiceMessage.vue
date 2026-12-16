@@ -5,20 +5,25 @@ import {
     samplePeaksForBars,
     extractPeaksFromAudioBuffer
 } from '@/features/media/components/video/modules/AudioPeakProcessor.js'
+import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const props = defineProps({
     src: { type: String, required: true },
     fileName: { type: String, default: 'Голосовое сообщение' }
 })
 
-const audioRef = ref(null)
+const playerStore = useChatGlobalAudioStore()
 const canvasRef = ref(null)
-const isPlaying = ref(false)
-const currentTime = ref(0)
-const duration = ref(0)
 const peaks = ref([])
 const error = ref('')
+const normalizedSrc = computed(() => normalizeMediaUrl(props.src))
+const trackId = computed(() => `voice:${normalizedSrc.value}`)
+const isActive = computed(() => String(playerStore.trackId || '') === trackId.value)
+const isPlaying = computed(() => isActive.value && Boolean(playerStore.isPlaying))
+const currentTime = computed(() => (isActive.value ? Number(playerStore.currentTime || 0) : 0))
+const duration = computed(() => (isActive.value ? Number(playerStore.duration || 0) : 0))
 const progress = computed(() => (duration.value ? currentTime.value / duration.value : 0))
 
 let resizeObserver = null
@@ -73,7 +78,7 @@ const drawWaveform = () => {
 
 const loadPeaks = async () => {
     try {
-        const response = await fetch(normalizeMediaUrl(props.src))
+        const response = await fetch(normalizedSrc.value)
         if (!response.ok) throw new Error('waveform request failed')
         const AudioContextClass = window.AudioContext || window.webkitAudioContext
         if (!AudioContextClass) return
@@ -88,42 +93,20 @@ const loadPeaks = async () => {
     }
 }
 
-const togglePlayback = async () => {
-    const audio = audioRef.value
-    if (!audio) return
-    try {
-        if (audio.paused) await audio.play()
-        else audio.pause()
-    } catch {
-        error.value = 'Не удалось воспроизвести аудио.'
-    }
+const togglePlayback = () => {
+    error.value = ''
+    playerStore.toggleTrack({
+        id: trackId.value,
+        src: normalizedSrc.value,
+        fileName: props.fileName
+    })
 }
 
 const seek = (event) => {
-    const audio = audioRef.value
-    if (!audio?.duration) return
+    if (!isActive.value || !duration.value) return
     const rect = event.currentTarget.getBoundingClientRect()
-    audio.currentTime = ((event.clientX - rect.left) / rect.width) * audio.duration
-}
-
-const handleTimeUpdate = () => {
-    currentTime.value = audioRef.value?.currentTime || 0
-    drawWaveform()
-}
-
-const handleLoadedMetadata = () => {
-    duration.value = audioRef.value?.duration || 0
-}
-
-const handlePlay = () => {
-    isPlaying.value = true
-}
-const handlePause = () => {
-    isPlaying.value = false
-}
-const handleEnded = () => {
-    isPlaying.value = false
-    currentTime.value = 0
+    const nextTime = ((event.clientX - rect.left) / rect.width) * duration.value
+    playerStore.setCurrentTime(nextTime)
 }
 
 onMounted(() => {
@@ -133,6 +116,9 @@ onMounted(() => {
 })
 
 watch(() => props.src, loadPeaks)
+watch([progress, duration], () => {
+    void nextTick(drawWaveform)
+})
 onBeforeUnmount(() => {
     resizeObserver?.disconnect()
     audioContext?.close?.()
@@ -141,16 +127,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="chat-voice-message" :class="{ 'is-playing': isPlaying }">
-        <audio
-            ref="audioRef"
-            :src="normalizeMediaUrl(src)"
-            preload="metadata"
-            @timeupdate="handleTimeUpdate"
-            @loadedmetadata="handleLoadedMetadata"
-            @play="handlePlay"
-            @pause="handlePause"
-            @ended="handleEnded"
-        />
         <AppButton
             type="button"
             variant="primary"

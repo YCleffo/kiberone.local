@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
             ученику.
         </p>
 
-        <AppFormActions submit-text="Закрыть" submit-type="button" @submit="close" />
+        <AppFormActions submit-text="Закрыть" submit-type="button" submit-variant="primary" @submit="close" />
     </div>
 </template>
 

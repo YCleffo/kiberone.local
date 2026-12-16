@@ -42,7 +42,8 @@ const canManageGroups = computed(() => isAdminRole(authStore.account?.role))
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
+    useFloatingActionsTarget()
 
 const initialQueryGroupId = Number(route.query.group)
 const isGroupPickerOpen = ref(false)
@@ -815,10 +816,19 @@ onMounted(async () => {
                             />
                         </template>
                     </AppDataTable>
-                    <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
                 </section>
             </div>
         </div>
+        <teleport
+            v-if="isFloatingActionsReady && totalPages > 1"
+            :to="floatingPaginationTarget"
+        >
+            <AppPagination
+                v-model:current-page="currentPage"
+                :total-pages="totalPages"
+                floating
+            />
+        </teleport>
     </StaffDirectoryShell>
 </template>
 <style scoped>

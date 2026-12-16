@@ -4,8 +4,10 @@ import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 
 const auditStore = useAuditLogStore()
+const { isFloatingActionsReady, floatingPaginationTarget } = useFloatingActionsTarget()
 
 const expandedEventId = ref(null)
 const sortKey = computed(() => auditStore.sortBy)
@@ -602,14 +604,18 @@ onMounted(() => {
                 </template>
             </div>
 
-            <footer v-if="auditStore.totalPages > 1" class="activity-pagination f fjcc faic">
-                <AppPagination
-                    :current-page="auditStore.page"
-                    :total-pages="auditStore.totalPages"
-                    @update:current-page="auditStore.setPage"
-                />
-            </footer>
         </section>
+        <teleport
+            v-if="isFloatingActionsReady && auditStore.totalPages > 1"
+            :to="floatingPaginationTarget"
+        >
+            <AppPagination
+                :current-page="auditStore.page"
+                :total-pages="auditStore.totalPages"
+                floating
+                @update:current-page="auditStore.setPage"
+            />
+        </teleport>
     </div>
 </template>
 
@@ -1052,12 +1058,6 @@ onMounted(() => {
 .activity-changes-table {
     min-width: 0;
     font-size: var(--font-size-11);
-}
-
-.activity-pagination {
-    flex-shrink: 0;
-    padding: var(--padding-8) var(--padding-12);
-    box-shadow: inset 0 1px 0 var(--blue__white-mutted-2);
 }
 
 @media (min-width: 1041px) {

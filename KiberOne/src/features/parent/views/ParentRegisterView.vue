@@ -40,7 +40,7 @@ const { isDirty: isParentRegisterDirty, resetDirty: resetParentRegisterDirty } =
         searchQuery: searchQuery.value
     })
 )
-useFormSafety(isParentRegisterDirty)
+useFormSafety(isParentRegisterDirty, null, { guardModalClose: false })
 
 const searchResults = ref([])
 const selectedStudent = ref(null)

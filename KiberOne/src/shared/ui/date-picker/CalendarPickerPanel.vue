@@ -1,8 +1,9 @@
 <script setup>
+import { computed } from 'vue'
 import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
 
-defineProps({
+const props = defineProps({
     currentDate: { type: Date, required: true },
     viewMode: { type: String, default: 'days' },
     currentMonthName: { type: String, default: '' },
@@ -19,6 +20,15 @@ defineProps({
     dayTooltip: { type: Boolean, default: false }
 })
 
+const showTodayButton = computed(() => {
+    const today = new Date()
+    return (
+        props.viewMode !== 'days' ||
+        props.currentDate.getFullYear() !== today.getFullYear() ||
+        props.currentDate.getMonth() !== today.getMonth()
+    )
+})
+
 defineEmits([
     'update:viewMode',
     'select-date',
@@ -31,7 +41,8 @@ defineEmits([
     'day-mousemove',
     'month-mouseenter',
     'month-mouseleave',
-    'month-mousemove'
+    'month-mousemove',
+    'select-today'
 ])
 </script>
 
@@ -70,8 +81,16 @@ defineEmits([
                 </AppTooltip>
                 <span v-else class="decade-title">{{ yearsRangeTitle }}</span>
             </div>
-            <div class="f faic g24">
+            <div class="f faic g12">
                 <slot name="actions" />
+                <AppButton
+                    v-if="showTodayButton"
+                    class="month-btn today-btn pointer"
+                    data-btn-anim-skip="true"
+                    @click="$emit('select-today')"
+                >
+                    Сегодня
+                </AppButton>
                 <AppTooltip
                     :text="
                         viewMode === 'days'
@@ -97,7 +116,7 @@ defineEmits([
                         >
                             <path
                                 d="M11.19 8.44L8.56999 11.06C7.79999 11.83 7.79999 13.09 8.56999 13.86L15.09 20.38"
-                                stroke="white"
+                                stroke="currentColor"
                                 stroke-width="1.5"
                                 stroke-miterlimit="10"
                                 stroke-linecap="round"
@@ -105,7 +124,7 @@ defineEmits([
                             />
                             <path
                                 d="M15.09 4.54001L14.05 5.58001"
-                                stroke="white"
+                                stroke="currentColor"
                                 stroke-width="1.5"
                                 stroke-miterlimit="10"
                                 stroke-linecap="round"
@@ -139,7 +158,7 @@ defineEmits([
                         >
                             <path
                                 d="M12.9 8.44L15.52 11.06C16.29 11.83 16.29 13.09 15.52 13.86L9 20.37"
-                                stroke="white"
+                                stroke="currentColor"
                                 stroke-width="1.5"
                                 stroke-miterlimit="10"
                                 stroke-linecap="round"
@@ -147,7 +166,7 @@ defineEmits([
                             />
                             <path
                                 d="M9 4.54001L10.04 5.58001"
-                                stroke="white"
+                                stroke="currentColor"
                                 stroke-width="1.5"
                                 stroke-miterlimit="10"
                                 stroke-linecap="round"
@@ -259,10 +278,9 @@ defineEmits([
 }
 
 .calendar-picker-panel > .header {
-    color: var(--white);
+    color: var(--text-primary);
     font-size: 20px;
     text-transform: capitalize;
-    padding: var(--padding-12) var(--padding-24) var(--padding-6);
     gap: var(--gap-12);
 }
 
@@ -270,8 +288,9 @@ defineEmits([
 .calendar-picker-panel > .header .year-btn {
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--white-mutted-2);
-    color: var(--white);
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
     cursor: pointer;
     transition:
         background-color var(--app-transition-speed),
@@ -283,13 +302,15 @@ defineEmits([
     width: 36px;
     height: 36px;
     border-radius: 100%;
-    background: var(--white-mutted-2);
+    background: var(--surface-subtle);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--border-control);
     cursor: pointer;
     transition: background-color var(--app-transition-speed);
 }
 
 .date-picker-container {
-    color: var(--white);
+    color: var(--text-primary);
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
@@ -347,9 +368,10 @@ defineEmits([
     align-items: center;
     justify-content: center;
     height: 60px;
-    background: var(--main-color-mutted-7);
+    background: var(--surface-subtle);
     border-radius: var(--ui-radius);
-    color: var(--white);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
     font-size: 16px;
     cursor: pointer;
     transition: all var(--app-transition-speed) var(--motion-ease-spring);
@@ -362,13 +384,14 @@ defineEmits([
 
 .month-cell.active,
 .year-cell.active {
-    background-color: var(--red);
-    box-shadow: 0 0 0 2px var(--white);
+    background-color: var(--interactive-color);
+    color: var(--text-on-accent);
+    box-shadow: none;
 }
 
 .month-cell.current,
 .year-cell.current {
-    box-shadow: 0 0 0 2px var(--white) inset;
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
 .date-picker-dropdown .calendar-grid.days {
@@ -422,33 +445,22 @@ defineEmits([
     top: 50%;
     transform: translate(-50%, -50%);
     border-radius: 100%;
-    box-shadow: 0 0 0 0 var(--white);
+    box-shadow: 0 0 0 0 var(--interactive-color);
     transition: box-shadow var(--app-transition-speed) var(--motion-ease-in-out);
     pointer-events: none;
 }
 
 .date-picker-dropdown .calendar-grid .day.today .day__cell::before {
-    box-shadow: 0 0 0 2px var(--white);
+    box-shadow: 0 0 0 2px var(--interactive-color);
 }
 
 .date-picker-dropdown .calendar-grid .day.selected .day__cell {
     transition: all var(--app-transition-speed);
     gap: var(--gap-12);
     position: relative;
-    background-color: var(--red);
+    background-color: var(--interactive-color);
+    color: var(--text-on-accent);
     border-radius: var(--ui-radius);
-    box-shadow: 0 0 0 2px var(--white) inset;
-}
-
-.date-picker-dropdown .calendar-grid .day.selected .day__cell::after {
-    transition: all var(--app-transition-speed);
-    width: 8px;
-    height: 14px;
-    display: block;
-    content: '';
-    background-color: currentColor;
-    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
-    color: var(--white);
 }
 
 .date-picker-dropdown .calendar-grid .weekday {
@@ -517,14 +529,51 @@ defineEmits([
 .date-picker-dropdown .dropdown__menu,
 .dropdown__menu.date-picker-menu {
     top: 80px;
+    width: min(440px, 100%);
+    max-width: 100%;
+    max-height: min(90dvh, 680px);
+    overflow-y: auto;
+    scrollbar-width: none;
+    box-shadow:
+        var(--shadow-elevation-medium),
+        inset 0 0 0 1px var(--main-color-mutted-4);
+}
+
+.date-picker-dropdown .dropdown__menu::-webkit-scrollbar,
+.dropdown__menu.date-picker-menu::-webkit-scrollbar {
+    display: none;
+}
+
+.date-picker-dropdown .calendar-grid .day,
+.date-picker-dropdown .calendar-grid .weekday {
+    color: var(--text-primary);
+}
+
+.date-picker-dropdown .calendar-grid .day.prev,
+.date-picker-dropdown .calendar-grid .day.next {
+    color: var(--text-secondary);
+}
+
+.date-picker-time-step {
+    gap: var(--gap-12);
+}
+
+.date-picker-time-step__date {
+    color: var(--text-primary);
+    font-size: var(--font-size-14);
+    font-weight: 600;
+    text-align: center;
+}
+
+.date-picker-time-step__picker {
+    padding: 0 var(--padding-16) var(--padding-12);
 }
 
 @media (max-width: 1440px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         text-transform: capitalize;
-        font-size: 20px;
-        padding: var(--padding-12) var(--padding-24) var(--padding-6);
+        font-size: 16px;
         gap: var(--gap-12);
     }
 }
@@ -532,8 +581,7 @@ defineEmits([
 @media (max-width: 768px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
-        font-size: 16px;
-        padding: var(--padding-6) var(--padding-12) var(--padding-4);
+        font-size: 14px;
         gap: var(--gap-6);
     }
 }

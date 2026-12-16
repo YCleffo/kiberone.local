@@ -265,10 +265,8 @@ const buildOptimisticAttachment = (attachment) => ({
 
 const toggleAttachment = (e) => {
     e.stopPropagation()
-    if (isMobileTrue.value) {
-        showAttachmentMenu.value = !showAttachmentMenu.value
-        showPicker.value = false
-    }
+    showAttachmentMenu.value = !showAttachmentMenu.value
+    showPicker.value = false
 }
 
 const detectFileType = (file, forcedType = null) => {
@@ -337,8 +335,14 @@ const handleVoiceRecorded = async (file) => {
 }
 
 const handleSendButtonClick = async () => {
-    if (isRecordingVoice.value && voiceRecorderRef.value) {
-        const file = await voiceRecorderRef.value.finishAndGetFile()
+    if (isRecordingVoice.value) {
+        let file = null
+        if (voiceRecorderRef.value?.finishAndGetFile) {
+            file = await voiceRecorderRef.value.finishAndGetFile()
+        }
+        if (!file) {
+            file = await chatStore.stopVoiceRecording?.(true)
+        }
         if (file) {
             await handleVoiceRecorded(file)
         }
@@ -700,9 +704,9 @@ onBeforeUnmount(() => {
 })
 
 const handleClickOutside = () => {
+    showAttachmentMenu.value = false
     if (isMobileTrue.value) {
         showPicker.value = false
-        showAttachmentMenu.value = false
     }
 }
 
@@ -751,38 +755,6 @@ const handleMouseLeaveEmojiPicker = () => {
     hidePickerTimeout.value = setTimeout(() => {
         showPicker.value = false
     }, 300)
-}
-
-const handleMouseMoveAttachment = () => {
-    if (!isMobileTrue.value) {
-        clearTimeout(hideAttachmentTimeout.value)
-        showAttachmentMenu.value = true
-        if (showPicker.value) {
-            showPicker.value = false
-        }
-    }
-}
-
-const handleMouseLeaveAttachment = () => {
-    if (!isMobileTrue.value) {
-        hideAttachmentTimeout.value = setTimeout(() => {
-            showAttachmentMenu.value = false
-        }, 300)
-    }
-}
-
-const handleMouseMoveAttachmentMenu = () => {
-    if (!isMobileTrue.value) {
-        clearTimeout(hideAttachmentTimeout.value)
-    }
-}
-
-const handleMouseLeaveAttachmentMenu = () => {
-    if (!isMobileTrue.value) {
-        hideAttachmentTimeout.value = setTimeout(() => {
-            showAttachmentMenu.value = false
-        }, 300)
-    }
 }
 
 const editingFileObj = ref(null)
@@ -877,10 +849,6 @@ watch(
             <AttachmentMenu
                 :show-attachment-menu="showAttachmentMenu"
                 @change="handleFileChange"
-                @mouse-move="handleMouseMoveAttachment"
-                @mouse-leave="handleMouseLeaveAttachment"
-                @mouse-move-menu="handleMouseMoveAttachmentMenu"
-                @mouse-leave-menu="handleMouseLeaveAttachmentMenu"
                 @click="toggleAttachment"
             />
 

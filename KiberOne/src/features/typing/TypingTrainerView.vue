@@ -416,17 +416,24 @@ onBeforeUnmount(() => {
                         </AppButton>
                         <span class="typing-trainer__divider" />
                     </template>
-                    <AppButton
-                        v-for="level in TYPING_DIFFICULTIES"
-                        :key="level"
-                        type="button"
-                        class="typing-pill typing-pill--outline"
-                        :class="{ 'typing-pill--active': config.difficulty === level }"
-                        :aria-pressed="config.difficulty === level"
-                        @click="updateConfigValue({ difficulty: level })"
+                    <div
+                        class="typing-trainer__segmented typing-trainer__levels-tabs f faic g4"
+                        role="tablist"
+                        aria-label="Уровень сложности"
                     >
-                        Уровень {{ level }}
-                    </AppButton>
+                        <AppButton
+                            v-for="level in TYPING_DIFFICULTIES"
+                            :key="level"
+                            type="button"
+                            role="tab"
+                            class="typing-pill"
+                            :class="{ 'typing-pill--active': config.difficulty === level }"
+                            :aria-selected="config.difficulty === level"
+                            @click="updateConfigValue({ difficulty: level })"
+                        >
+                            Уровень {{ level }}
+                        </AppButton>
+                    </div>
                 </div>
 
                 <div v-if="showCustomEditor" class="typing-trainer__custom">

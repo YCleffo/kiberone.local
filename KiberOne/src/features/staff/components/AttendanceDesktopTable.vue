@@ -34,6 +34,14 @@ const props = defineProps({
     canGenerateLoginLink: {
         type: Boolean,
         default: false
+    },
+    sortKey: {
+        type: String,
+        default: 'name'
+    },
+    sortDirection: {
+        type: String,
+        default: 'asc'
     }
 })
 
@@ -47,7 +55,8 @@ const emit = defineEmits([
     'update:item',
     'toggle-student-selection',
     'toggle-all-selection',
-    'paste-error'
+    'paste-error',
+    'sort-change'
 ])
 
 const isStudentSelected = (student) => {
@@ -76,6 +85,7 @@ const columns = [
         key: 'name',
         label: 'Фамилия Имя',
         headerClass: 'table__grid__cell',
+        sortable: true,
         class: (student) => [
             'table__grid__cell student-name-cell',
             { non__active: isInactiveStudent(student) }
@@ -195,7 +205,19 @@ const pasteRange = (event) => {
             '--attendance-table-min-width': `${tableMinWidth}px`
         }"
         @paste.capture="pasteRange"
+        @header-click="(column) => column?.sortable && emit('sort-change', column.key)"
     >
+        <template #header="{ column }">
+            <span class="attendance-header-label">
+                {{ column.label }}
+                <span
+                    v-if="column.sortable && sortKey === column.key"
+                    class="attendance-sort-mark"
+                >
+                    {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+            </span>
+        </template>
         <template #header-selection>
             <AppCheckbox
                 :model-value="isAllSelected"
@@ -241,30 +263,35 @@ const pasteRange = (event) => {
                 <AppButton
                     v-if="canGenerateLoginLink"
                     type="button"
-                    class="student-name-action-btn student-login-link-btn"
+                    variant="primary"
+                    size="sm"
+                    icon-only
                     title="Ссылка входа"
                     aria-label="Ссылка входа"
                     hint-u="Ссылка входа"
                     @click.stop="emit('generate-login-link', row)"
                 >
-                    <AppIcon name="link" size="14" />
+                    <AppIcon name="link" size="24" />
                 </AppButton>
                 <AppButton
                     type="button"
-                    class="student-name-action-btn edit-student-btn"
+                    variant="primary"
+                    size="sm"
+                    icon-only
                     title="Редактировать"
                     aria-label="Редактировать"
                     hint-u="Редактировать"
                     @click.stop="emit('open-edit-student', row)"
                 >
-                    <AppIcon name="edit" size="14" />
+                    <AppIcon name="edit" size="24" />
                 </AppButton>
                 <AppButton
                     v-if="attendanceValues[index]?.id"
                     type="button"
                     variant="danger"
+                    size="sm"
                     icon-only
-                    class="student-name-action-btn delete-attendance-btn"
+                    class="delete-attendance-btn"
                     title="Удалить отметку посещаемости"
                     aria-label="Удалить отметку посещаемости"
                     hint-u="Удалить отметку посещаемости"
@@ -275,7 +302,7 @@ const pasteRange = (event) => {
                         })
                     "
                 >
-                    <AppIcon name="trash" size="14" color="var(--white)" />
+                    <AppIcon name="trash" size="20" color="var(--white)" />
                 </AppButton>
             </div>
         </template>
@@ -303,6 +330,17 @@ const pasteRange = (event) => {
 </template>
 
 <style scoped>
+.attendance-header-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-4);
+}
+
+.attendance-sort-mark {
+    font-size: var(--font-size-11);
+    line-height: 1;
+}
+
 .table__cell-fill {
     width: 100%;
     height: 100%;

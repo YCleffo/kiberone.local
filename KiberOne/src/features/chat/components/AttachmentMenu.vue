@@ -15,43 +15,36 @@ defineProps({
     }
 })
 
-const emit = defineEmits([
-    'change',
-    'mouse-move',
-    'mouse-leave',
-    'mouse-move-menu',
-    'mouse-leave-menu'
-])
+const emit = defineEmits(['change'])
 </script>
 
 <template>
-    <div>
+    <div class="attachment-menu-anchor">
         <AppButton
             type="button"
             variant="ghost"
             size="sm"
             icon-only
-            @mousemove="emit('mouse-move')"
-            @mouseleave="emit('mouse-leave')"
+            title="Прикрепить файл"
+            aria-label="Прикрепить файл"
         >
             <AppIcon name="paperclip" />
         </AppButton>
-        <transition name="move__bottom">
+        <transition name="attachment-fade">
             <div
                 v-if="showAttachmentMenu"
-                class="attachment-menu f fdc g6"
-                @mousemove="emit('mouse-move-menu')"
-                @mouseleave="emit('mouse-leave-menu')"
+                class="attachment-menu f faic g6"
             >
                 <AppButton
                     type="button"
-                    variant="primary"
+                    variant="ghost"
                     size="sm"
-                    class="attachment-menu__action f faic fjcc g6"
+                    icon-only
+                    title="Фото"
+                    aria-label="Прикрепить фото"
                     @click="imageInputRef?.click()"
                 >
                     <AppIcon name="attach-image" />
-                    <span>Фото</span>
                 </AppButton>
                 <AppFileInput
                     ref="imageInputRef"
@@ -66,13 +59,14 @@ const emit = defineEmits([
                 />
                 <AppButton
                     type="button"
-                    variant="primary"
+                    variant="ghost"
                     size="sm"
-                    class="attachment-menu__action f faic fjcc g6"
+                    icon-only
+                    title="Музыка"
+                    aria-label="Прикрепить музыку"
                     @click="audioInputRef?.click()"
                 >
                     <AppIcon name="attach-audio" />
-                    <span>Музыка</span>
                 </AppButton>
                 <AppFileInput
                     ref="audioInputRef"
@@ -87,13 +81,14 @@ const emit = defineEmits([
                 />
                 <AppButton
                     type="button"
-                    variant="primary"
+                    variant="ghost"
                     size="sm"
-                    class="attachment-menu__action f faic fjcc g6"
+                    icon-only
+                    title="Видео"
+                    aria-label="Прикрепить видео"
                     @click="videoInputRef?.click()"
                 >
                     <AppIcon name="attach-video" />
-                    <span>Видео</span>
                 </AppButton>
                 <AppFileInput
                     ref="videoInputRef"
@@ -108,13 +103,14 @@ const emit = defineEmits([
                 />
                 <AppButton
                     type="button"
-                    variant="primary"
+                    variant="ghost"
                     size="sm"
-                    class="attachment-menu__action f faic fjcc g6"
+                    icon-only
+                    title="Документы"
+                    aria-label="Прикрепить документы"
                     @click="documentInputRef?.click()"
                 >
                     <AppIcon name="attach-doc" />
-                    <span>Документы</span>
                 </AppButton>
                 <AppFileInput
                     ref="documentInputRef"
@@ -131,3 +127,16 @@ const emit = defineEmits([
         </transition>
     </div>
 </template>
+
+
+<style scoped>
+.attachment-fade-enter-active,
+.attachment-fade-leave-active {
+    transition: opacity var(--motion-duration-quick) linear;
+}
+
+.attachment-fade-enter-from,
+.attachment-fade-leave-to {
+    opacity: 0;
+}
+</style>

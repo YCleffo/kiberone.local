@@ -130,7 +130,6 @@ const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
             )
         }
         return (
-            selectedLessonId.value !== (props.lesson_id || null) ||
             newHw.value.title !== '' ||
             newHw.value.description !== '' ||
             newHw.value.deadline_at !== '' ||
@@ -385,24 +384,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <AppForm @submit="submitHomework" class="f fdc g24 form__container scrollbar form">
+    <AppForm @submit="submitHomework" class="homework-form f fdc g24 form__container scrollbar form">
         <template v-if="!isFilesView">
-            <div class="f fdc g12 falis w-100">
-                <span>Дедлайн</span>
+            <div class="f fdc g6 falis w-100">
+                <span class="app-select-label">Дедлайн</span>
                 <DateTimeComboPicker v-model="newHw.deadline_at" />
             </div>
 
             <!-- Edit mode: lesson is fixed, show read-only info -->
-            <div v-if="isEditMode" class="p-12 br-8 bg-subtle text-muted f-s-13">
+            <div v-if="isEditMode" class="homework-lesson-info">
                 Задание привязано к {{ lessonInfoLabel }}
-            </div>
-
-            <!-- If lesson_id is already passed from caller, show simple badge -->
-            <div
-                v-else-if="props.lesson_id"
-                class="p-12 br-8 bg-subtle text-muted f-s-13"
-            >
-                Задание создается для выбранного урока (ID: {{ props.lesson_id }})
             </div>
 
             <!-- Cascading selectors if lesson_id was not passed directly -->
@@ -437,7 +428,7 @@ onBeforeUnmount(() => {
                 />
                 <div
                     v-if="selectedGroupModuleId && optionsLessons.length === 0"
-                    class="p-12 br-8 bg-subtle text-muted f-s-13"
+                    class="homework-lesson-info"
                 >
                     В выбранном модуле ещё нет занятий. Создайте занятие во вкладке «Модули» или
                     через посещаемость.
@@ -452,7 +443,6 @@ onBeforeUnmount(() => {
                 placeholder="Тема задания"
                 autocomplete="off"
                 aria-label="Тема задания"
-                class="g12"
             />
 
             <AppTextarea
@@ -468,17 +458,16 @@ onBeforeUnmount(() => {
 
             <div class="f fdc g12 falis w-100">
                 <AppButton
-                    variant="primary"
-                    class="h-55 w-100 f faic fjcc"
+                    type="button"
+                    variant="secondary"
+                    class="h-55 w-100 f faic fjcc g6"
                     @click="isFilesView = true"
                 >
-                    <span
-                        v-if="attachments.length > 0"
-                        class="text-white font-weight-700 text-ellipsis px-12"
-                    >
+                    <AppIcon name="paperclip" size="20" />
+                    <span v-if="attachments.length > 0" class="homework-attachment-name">
                         Файл: {{ attachments[0].name }}
                     </span>
-                    <span v-else class="text-white font-weight-600"> Прикрепить файл </span>
+                    <span v-else>Прикрепить файл</span>
                 </AppButton>
             </div>
 
@@ -496,15 +485,15 @@ onBeforeUnmount(() => {
         </template>
 
         <template v-else>
-            <div class="f faic fjcsb w-100 mb-12">
+            <div class="f faic fjcsb w-100">
                 <AppButton variant="secondary" class="h-44 f faic g6" @click="isFilesView = false">
                     <AppIcon name="arrow-down" style="transform: rotate(90deg)" />
                     <span>Назад</span>
                 </AppButton>
-                <h3 class="m-0 text-white">Файлы задания</h3>
+                <h3 class="homework-files-title">Файлы задания</h3>
             </div>
 
-            <div class="w-100 mb-16">
+            <div class="w-100">
                 <DragAndDrop
                     @files-dropped="handleFilesDropped"
                     accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar"
@@ -536,7 +525,36 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.bg-subtle {
-    background: var(--surface-raised);
+.homework-form {
+    padding: var(--padding-12) var(--padding-12);
+}
+
+.homework-lesson-info {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: var(--padding-12) var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+    line-height: 1.4;
+    text-align: left;
+}
+
+.homework-attachment-name {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.homework-files-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-16);
+    font-weight: 700;
 }
 </style>

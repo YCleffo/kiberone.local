@@ -49,12 +49,10 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
             class="hidden-checkbox"
         />
         <div class="checkbox-container pointer relative f faic fjcc">
-            <AppIcon name="checkbox-frame" size="24" :color="strokeColor" />
             <AppIcon
                 name="checkbox-check"
-                size="24"
+                size="16"
                 :class="['checkbox-active', modelValue ? 'active' : '']"
-                :color="strokeColor"
             />
         </div>
     </label>
@@ -81,8 +79,22 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 }
 
 .checkbox-container {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-subtle);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+    color: var(--text-primary);
+    transition:
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
+        color var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.checkbox-wrapper input:checked + .checkbox-container {
+    background-color: var(--interactive-color);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+    color: var(--white);
 }
 
 .checkbox-active {
@@ -92,6 +104,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
     cursor: pointer;
     opacity: 0;
     transform: scale(0.6);
+    color: inherit;
     transition:
         opacity var(--motion-duration-standard) var(--motion-ease-material),
         transform var(--motion-duration-standard) var(--motion-ease-material);

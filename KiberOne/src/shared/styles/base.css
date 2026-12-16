@@ -565,8 +565,15 @@ button[aria-disabled='true'],
     align-items: center;
     justify-content: space-between;
     position: relative;
-    padding-right: calc(var(--icon-size-28) + var(--icon-size-28) + var(--padding-12)) !important;
+    padding-right: calc(var(--icon-size-36) + var(--icon-size-36) + var(--padding-12)) !important;
     overflow: hidden;
+}
+
+.attendance__page .student-name-cell:has(.delete-attendance-btn) {
+    padding-right: calc(
+        var(--icon-size-36) + var(--icon-size-36) + var(--icon-size-36) + var(--padding-12) +
+            var(--gap-6)
+    ) !important;
 }
 
 .attendance__page .student-name-text {
@@ -577,33 +584,13 @@ button[aria-disabled='true'],
 }
 
 .attendance__page .student-name-actions {
+    --icon-button-size: var(--icon-size-36);
     position: absolute;
     right: var(--padding-6);
     top: 50%;
     transform: translateY(-50%);
     gap: var(--gap-6);
     z-index: 2;
-}
-
-.attendance__page .student-name-action-btn {
-    position: static;
-    opacity: 1;
-    width: var(--icon-size-28);
-    height: var(--icon-size-28);
-    display: inline-flex;
-    border-radius: 100%;
-    align-items: center;
-    justify-content: center;
-    color: var(--white);
-    background: var(--attendance-main-color);
-    box-shadow: 0 0 0 2px var(--surface-primary);
-    cursor: pointer;
-}
-
-.attendance__page .student-name-actions .student-login-link-btn {
-    color: var(--white);
-    background: var(--attendance-main-color);
-    box-shadow: 0 0 0 2px var(--surface-primary);
 }
 
 .attendance__page .record-broken {
@@ -724,11 +711,10 @@ button[aria-disabled='true'],
 .pagination-btn {
     min-width: var(--control-height-medium);
     height: var(--control-height-medium);
-    padding: 0 var(--padding-12);
+    padding: 0;
     border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
+    background: color-mix(in srgb, var(--main-color) 16%, var(--surface-primary));
+    color: var(--main-color);
     cursor: pointer;
     font-size: var(--font-size-16);
     font-weight: 500;
@@ -739,23 +725,31 @@ button[aria-disabled='true'],
     outline: none;
 }
 
+.pagination-container .btn.pagination-btn {
+    flex: 0 0 var(--control-height-medium);
+    width: var(--control-height-medium);
+    min-width: var(--control-height-medium);
+    padding: 0;
+}
+
 .pagination-btn.active {
     background: var(--main-color) !important;
     color: var(--white) !important;
     font-weight: 600;
-    box-shadow: none !important;
 }
 
 .pagination-btn:disabled {
-    opacity: 0.4;
+    opacity: 1;
+    background: color-mix(in srgb, var(--main-color) 7%, var(--surface-primary));
+    color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
     cursor: not-allowed;
 }
 
 .pagination-btn.disabled {
     cursor: default;
-    background: var(--transparent);
-    opacity: 0.6;
-    box-shadow: none;
+    background: color-mix(in srgb, var(--main-color) 7%, var(--surface-primary));
+    color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
+    opacity: 1;
 }
 
 .app-modal-header {
@@ -1119,7 +1113,7 @@ button[aria-disabled='true'],
     width: var(--avatar-size-lg);
     height: var(--avatar-size-lg);
     border-radius: 100%;
-    background: var(--white-mutted-2, var(--white-mutted-08));
+    background: var(--transparent);
     color: var(--blue__white);
     transition:
         transform var(--app-transition-speed) var(--motion-ease-standard),

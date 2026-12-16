@@ -140,7 +140,8 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 .form-field-frame__label,
 .form__title {
     color: var(--text-primary) !important;
-    font-weight: 600;
+    font-size: var(--font-size-15);
+    font-weight: 500;
 }
 
 .app-select-trigger {
@@ -303,7 +304,11 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     opacity: 1;
 }
 
-.app-file-dropzone__icon-container,
+.app-file-dropzone__icon-container {
+    background: var(--transparent);
+    color: var(--interactive-color);
+}
+
 .app-file-dropzone__thumb {
     background: var(--surface-subtle);
     color: var(--interactive-color);
@@ -360,21 +365,20 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 }
 
 /* Specificity guards against scoped/component styles */
-#app .app-input-field,
-#app .app-select .app-select-trigger,
-#app .select-header {
+:is(#app, .modal) .app-input-field,
+:is(#app, .modal) .app-select .app-select-trigger,
+:is(#app, .modal) .select-header {
     height: 48px !important;
     min-height: 48px !important;
     border-radius: var(--ui-radius) !important;
-    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4) !important;
     background: var(--surface-control) !important;
     color: var(--text-primary) !important;
-    box-shadow: none !important;
     outline: none !important;
     padding: 0 var(--padding-16) !important;
 }
 
-#app .app-input-field .input {
+:is(#app, .modal) .app-input-field .input {
     height: 100% !important;
     padding: 0 !important;
     color: var(--text-primary) !important;
@@ -382,55 +386,55 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     background: var(--transparent) !important;
 }
 
-#app .app-input-field .input.has-floating-placeholder::placeholder,
-#app .app-textarea-field .input.has-floating-placeholder::placeholder,
-#app .textarea__cont textarea.has-floating-placeholder::placeholder {
+:is(#app, .modal) .app-input-field .input.has-floating-placeholder::placeholder,
+:is(#app, .modal) .app-textarea-field .input.has-floating-placeholder::placeholder,
+:is(#app, .modal) .textarea__cont textarea.has-floating-placeholder::placeholder {
     color: var(--transparent) !important;
     opacity: 0 !important;
 }
 
-#app .app-select.is-open .app-select-placeholder {
+:is(#app, .modal) .app-select.is-open .app-select-placeholder {
     opacity: 0.55 !important;
     transform: translateY(-2px);
 }
 
-#app .app-input-field:focus-within,
-#app .app-select.is-open .app-select-trigger,
-#app .app-select .app-select-trigger:focus-visible,
-#app .select-header.active,
-#app .select-header:focus-visible {
+:is(#app, .modal) .app-input-field:focus-within,
+:is(#app, .modal) .app-select.is-open .app-select-trigger,
+:is(#app, .modal) .app-select .app-select-trigger:focus-visible,
+:is(#app, .modal) .select-header.active,
+:is(#app, .modal) .select-header:focus-visible {
     box-shadow:
         inset 0 0 0 1px var(--interactive-color),
         0 0 0 3px var(--surface-selected) !important;
     outline: none !important;
 }
 
-#app .app-select-label,
-#app .app-input-label,
-#app .app-textarea-label,
-#app .form-field-frame__label {
+:is(#app, .modal) .app-select-label,
+:is(#app, .modal) .app-input-label,
+:is(#app, .modal) .app-textarea-label,
+:is(#app, .modal) .form-field-frame__label {
     color: var(--text-primary) !important;
 }
 
-#app .app-select-single,
-#app .app-select-chip,
-#app .app-select-placeholder,
-#app .app-select-label,
-#app .select-label {
+:is(#app, .modal) .app-select-single,
+:is(#app, .modal) .app-select-chip,
+:is(#app, .modal) .app-select-placeholder,
+:is(#app, .modal) .app-select-label,
+:is(#app, .modal) .select-label {
     color: var(--text-primary) !important;
 }
 
-#app .app-select-placeholder {
+:is(#app, .modal) .app-select-placeholder {
     color: var(--text-secondary) !important;
     opacity: 1 !important;
 }
 
-#app .app-select-arrow,
-#app .app-select-clear {
+:is(#app, .modal) .app-select-arrow,
+:is(#app, .modal) .app-select-clear {
     color: var(--interactive-color) !important;
 }
 
-#app .app-select-dropdown {
+:is(#app, .modal) .app-select-dropdown {
     background: var(--surface-primary) !important;
     color: var(--text-primary) !important;
     border-radius: var(--ui-radius) !important;
@@ -439,43 +443,43 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
         inset 0 0 0 1px var(--border-control) !important;
 }
 
-#app .app-select-search {
+:is(#app, .modal) .app-select-search {
     box-shadow: inset 0 -1px 0 var(--border-control) !important;
 }
 
-#app .app-select-search input {
+:is(#app, .modal) .app-select-search input {
     background: var(--surface-control) !important;
     color: var(--text-primary) !important;
     box-shadow: none !important;
     border-radius: var(--ui-radius) !important;
 }
 
-#app .app-select-search input::placeholder {
+:is(#app, .modal) .app-select-search input::placeholder {
     color: var(--text-secondary) !important;
 }
 
-#app .app-select-option,
-#app .app-select-message,
-#app .select-option,
-#app .select-dropdown .select-option {
+:is(#app, .modal) .app-select-option,
+:is(#app, .modal) .app-select-message,
+:is(#app, .modal) .select-option,
+:is(#app, .modal) .select-dropdown .select-option {
     background: var(--transparent) !important;
     color: var(--text-primary) !important;
     border-radius: var(--ui-radius) !important;
 }
 
-#app .app-select-option.is-highlighted {
+:is(#app, .modal) .app-select-option.is-highlighted {
     background: var(--surface-hover) !important;
     color: var(--text-primary) !important;
 }
 
-#app .app-select-option.is-selected,
-#app .select-option.selected {
+:is(#app, .modal) .app-select-option.is-selected,
+:is(#app, .modal) .select-option.selected {
     background: var(--surface-selected) !important;
     color: var(--interactive-color) !important;
 }
 
-#app .select-dropdown,
-#app .app-select-dropdown {
+:is(#app, .modal) .select-dropdown,
+:is(#app, .modal) .app-select-dropdown {
     background: var(--surface-primary) !important;
     color: var(--text-primary) !important;
     border-radius: var(--ui-radius) !important;
@@ -484,21 +488,20 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
         inset 0 0 0 1px var(--border-control) !important;
 }
 
-#app .select-label {
+:is(#app, .modal) .select-label {
     color: var(--text-primary) !important;
 }
 
-#app .select-header {
+:is(#app, .modal) .select-header {
     background: var(--surface-control) !important;
-    box-shadow: none !important;
-    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4) !important;
 }
 
-#app .select-header .select-icon {
+:is(#app, .modal) .select-header .select-icon {
     color: var(--interactive-color) !important;
 }
 
-#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) {
+:is(#app, .modal) .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) {
     min-height: 48px !important;
     height: 48px !important;
     padding: 0 var(--padding-16) !important;
@@ -509,21 +512,21 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     overflow: hidden;
 }
 
-#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input,
-#app .form .input__label input {
+:is(#app, .modal) .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input,
+:is(#app, .modal) .form .input__label input {
     color: var(--text-primary) !important;
     font-size: var(--font-size-15) !important;
     background: var(--transparent) !important;
 }
 
-#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input::placeholder,
-#app .form .input__label input::placeholder {
+:is(#app, .modal) .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input::placeholder,
+:is(#app, .modal) .form .input__label input::placeholder {
     color: var(--text-secondary) !important;
     opacity: 1 !important;
 }
 
-#app .form label.textarea__cont:not(.checkbox-wrapper):not(.btn-radio),
-#app .textarea__cont {
+:is(#app, .modal) .form label.textarea__cont:not(.checkbox-wrapper):not(.btn-radio),
+:is(#app, .modal) .textarea__cont {
     display: block !important;
     height: auto !important;
     min-height: 0 !important;
@@ -533,16 +536,16 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     overflow: visible !important;
 }
 
-#app .textarea__cont textarea,
-#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea,
-#app .form .input__label textarea {
+:is(#app, .modal) .textarea__cont textarea,
+:is(#app, .modal) .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea,
+:is(#app, .modal) .form .input__label textarea {
     display: block;
     width: 100%;
     height: auto !important;
     min-height: 140px;
     padding: var(--padding-12) var(--padding-16) !important;
     border-radius: var(--ui-radius) !important;
-    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4) !important;
     background: var(--surface-control) !important;
     background-image: none !important;
     color: var(--text-primary) !important;
@@ -551,15 +554,15 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     resize: vertical;
 }
 
-#app .textarea__cont textarea:focus,
-#app .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea:focus {
+:is(#app, .modal) .textarea__cont textarea:focus,
+:is(#app, .modal) .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea:focus {
     box-shadow:
         inset 0 0 0 1px var(--interactive-color),
         0 0 0 3px var(--surface-selected) !important;
     outline: none !important;
 }
 
-#app .btn-radio {
+:is(#app, .modal) .btn-radio {
     min-height: 48px !important;
     border-radius: var(--ui-radius) !important;
     background: var(--surface-control) !important;
@@ -567,37 +570,37 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     box-shadow: inset 0 0 0 1px var(--border-control) !important;
 }
 
-#app .btn-radio.selected {
+:is(#app, .modal) .btn-radio.selected {
     background: var(--surface-selected) !important;
     color: var(--interactive-color) !important;
     box-shadow: inset 0 0 0 2px var(--interactive-color) !important;
 }
 
 
-#app .btn:not(.btn--unstyled):active {
+:is(#app, .modal) .btn:not(.btn--unstyled):active {
     transform: none !important;
     scale: 1 !important;
 }
 
-#app .app-dropdown-menu__trigger:active, 
-#app .app-dropdown-menu__item:active {
+:is(#app, .modal) .app-dropdown-menu__trigger:active, 
+:is(#app, .modal) .app-dropdown-menu__item:active {
     transform: none !important;
 }
 
-#app .app-dropdown-menu__trigger {
+:is(#app, .modal) .app-dropdown-menu__trigger {
     color: var(--interactive-color);
 }
 
-#app .app-dropdown-menu__panel {
+:is(#app, .modal) .app-dropdown-menu__panel {
     background: var(--surface-primary) !important;
     color: var(--text-primary) !important;
 }
 
-#app .app-dropdown-menu__item {
+:is(#app, .modal) .app-dropdown-menu__item {
     color: var(--text-primary) !important;
 }
 
-#app .app-dropdown .dropdown__button {
+:is(#app, .modal) .app-dropdown .dropdown__button {
     height: 48px !important;
     min-height: 48px !important;
     padding: 0 var(--padding-16) !important;
@@ -608,29 +611,33 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     box-shadow: none !important;
 }
 
-#app .app-number-input .input {
+:is(#app, .modal) .app-number-input:not(.app-number-input--vertical) .input {
     height: 48px !important;
     min-height: 48px !important;
 }
 
-#app .app-number-input--controlled {
+:is(#app, .modal) .app-number-input--controlled:not(.app-number-input--vertical) {
     height: 48px !important;
     min-height: 48px !important;
 }
 
-#app .app-number-input--controlled .app-number-input__step {
+:is(#app, .modal) .app-number-input--controlled.app-number-input--vertical {
+    width: 48px !important;
+}
+
+:is(#app, .modal) .app-number-input--controlled .app-number-input__step {
     width: 48px !important;
     height: 48px !important;
     min-height: 48px !important;
     flex-basis: 48px !important;
 }
 
-#app .app-search-bar__input {
+:is(#app, .modal) .app-search-bar__input {
     height: 48px !important;
     min-height: 48px !important;
 }
 
-#app .app-dropdown .dropdown__menu {
+:is(#app, .modal) .app-dropdown .dropdown__menu {
     background: var(--surface-primary) !important;
     color: var(--text-primary) !important;
     border-radius: var(--ui-radius) !important;
@@ -639,24 +646,24 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
         inset 0 0 0 1px var(--border-control) !important;
 }
 
-#app .app-file-dropzone__zone {
+:is(#app, .modal) .app-file-dropzone__zone {
     background: var(--surface-control) !important;
     color: var(--text-primary) !important;
-    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    box-shadow: inset 0 0 0 1px var(--main-color-mutted-4) !important;
 }
 
-#app .app-file-dropzone__title,
-#app .app-file-dropzone__card-name {
+:is(#app, .modal) .app-file-dropzone__title,
+:is(#app, .modal) .app-file-dropzone__card-name {
     color: var(--text-primary) !important;
 }
 
-#app .app-file-dropzone__hint,
-#app .app-file-dropzone__card-size {
+:is(#app, .modal) .app-file-dropzone__hint,
+:is(#app, .modal) .app-file-dropzone__card-size {
     color: var(--text-secondary) !important;
     opacity: 1 !important;
 }
 
-#app .app-file-dropzone--drag-active .app-file-dropzone__icon-container,
-#app .app-file-dropzone--drag-active .app-file-dropzone__zone {
+:is(#app, .modal) .app-file-dropzone--drag-active .app-file-dropzone__icon-container,
+:is(#app, .modal) .app-file-dropzone--drag-active .app-file-dropzone__zone {
     transform: none !important;
 }

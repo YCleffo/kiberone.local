@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import VideoViewerControls from '@/features/media/components/video/VideoViewerControls.vue'
 import { useVideoState } from '@/features/media/composables/useVideoState.js'
@@ -86,21 +86,7 @@ const safeCurrentSec = computed(() =>
     Math.max(0, Math.min(Number(videoState.currentTime || 0), safeDurationSec.value))
 )
 const mediaKey = computed(() => `chat-preview-video:${props.title || 'file'}:${props.source || ''}`)
-const controlsLocked = computed(
-    () =>
-        controlsPinned.value ||
-        speedSelectOpen.value ||
-        speedSelectFocused.value ||
-        qualitySelectOpen.value ||
-        qualitySelectFocused.value
-)
-const hiddenChrome = computed(
-    () =>
-        !miniMode.value &&
-        Boolean(props.controlsHidden) &&
-        !controlsLocked.value &&
-        videoState.isPlaying
-)
+const hiddenChrome = computed(() => false)
 const playLabel = computed(() => (videoState.isPlaying ? 'Пауза' : 'Воспроизвести'))
 const muteLabel = computed(() => (videoState.muted ? 'Включить звук' : 'Выключить звук'))
 const fullscreenLabel = computed(() =>
@@ -475,16 +461,66 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-            class="chat-video-player__chrome f fdc g12"
+            class="chat-video-player__chrome f fdc g6"
             @mouseenter="controlsPinned = true"
             @mouseleave="controlsPinned = false"
             @click.stop
         >
-            <div class="chat-video-player__caption f fjcsb faic g12">
-                <span class="chat-video-player__name text-ellipsis" :title="title">{{
-                    title
-                }}</span>
-                <div class="chat-video-player__caption-actions f faic g6">
+            <VideoViewerControls
+                timeline-first
+                controls-row-class="viewer-video-controls-row viewer-video-controls-row--iconic"
+                timeline-class="viewer-video-timeline"
+                time-class="viewer-video-time"
+                timeline-seekbar-class="viewer-video-timeline-slider"
+                :is-playing="videoState.isPlaying"
+                :current-sec="safeCurrentSec"
+                :buffered-sec="bufferedSec"
+                :duration-sec="safeDurationSec"
+                :muted="videoState.muted"
+                :volume="videoState.volume"
+                :speed="videoState.speed"
+                :timeline-model-value="safeCurrentSec"
+                :on-seek="handleSeek"
+                :on-toggle-playback="handlePlaybackToggle"
+                :on-toggle-mute="handleMute"
+                :on-set-volume="handleVolume"
+                :on-set-speed="handleSpeed"
+                :show-speed="!miniMode"
+                :speed-options="speedOptions"
+                speed-hint="Скорость"
+                :show-quality="!miniMode"
+                :quality="selectedQuality"
+                :quality-options="qualityOptions"
+                :quality-hint="qualityHint"
+                quality-label="Качество видео"
+                :on-set-quality="handleQuality"
+                :source-url="activeVideoSource"
+                :preview-source-url="source"
+                :media-key="mediaKey"
+                :timeline-playback-rate="videoState.speed"
+                :timeline-step="0.01"
+                :on-interaction-start="handleInteractionStart"
+                :on-interaction-end="handleInteractionEnd"
+                :on-speed-open="onSpeedSelectOpen"
+                :on-speed-close="onSpeedSelectClose"
+                :on-speed-focus-in="onSpeedSelectFocusIn"
+                :on-speed-focus-out="onSpeedSelectFocusOut"
+                :on-quality-open="onQualitySelectOpen"
+                :on-quality-close="onQualitySelectClose"
+                :on-quality-focus-in="onQualitySelectFocusIn"
+                :on-quality-focus-out="onQualitySelectFocusOut"
+                :play-label="playLabel"
+                :mute-label="muteLabel"
+                volume-label="Громкость"
+                speed-label="Скорость воспроизведения"
+                timeline-aria-label="Позиция видео"
+                volume-slider-name="chat-preview-video-volume"
+                :volume-bar-count="38"
+                :format-duration="formatDuration"
+                test-id-prefix="chat-preview-video"
+            >
+                <template #after>
+                    <div class="chat-video-player__caption-actions f faic g6">
                     <AppButton
                         type="button"
                         variant="secondary"
@@ -545,61 +581,8 @@ onBeforeUnmount(() => {
                         />
                     </AppButton>
                 </div>
-            </div>
-
-            <VideoViewerControls
-                timeline-first
-                controls-row-class="viewer-video-controls-row viewer-video-controls-row--iconic"
-                timeline-class="viewer-video-timeline"
-                time-class="viewer-video-time"
-                timeline-seekbar-class="viewer-video-timeline-slider"
-                :is-playing="videoState.isPlaying"
-                :current-sec="safeCurrentSec"
-                :buffered-sec="bufferedSec"
-                :duration-sec="safeDurationSec"
-                :muted="videoState.muted"
-                :volume="videoState.volume"
-                :speed="videoState.speed"
-                :timeline-model-value="safeCurrentSec"
-                :on-seek="handleSeek"
-                :on-toggle-playback="handlePlaybackToggle"
-                :on-toggle-mute="handleMute"
-                :on-set-volume="handleVolume"
-                :on-set-speed="handleSpeed"
-                :show-speed="!miniMode"
-                :speed-options="speedOptions"
-                speed-hint="Скорость"
-                :show-quality="!miniMode"
-                :quality="selectedQuality"
-                :quality-options="qualityOptions"
-                :quality-hint="qualityHint"
-                quality-label="Качество видео"
-                :on-set-quality="handleQuality"
-                :source-url="activeVideoSource"
-                :preview-source-url="source"
-                :media-key="mediaKey"
-                :timeline-playback-rate="videoState.speed"
-                :timeline-step="0.01"
-                :on-interaction-start="handleInteractionStart"
-                :on-interaction-end="handleInteractionEnd"
-                :on-speed-open="onSpeedSelectOpen"
-                :on-speed-close="onSpeedSelectClose"
-                :on-speed-focus-in="onSpeedSelectFocusIn"
-                :on-speed-focus-out="onSpeedSelectFocusOut"
-                :on-quality-open="onQualitySelectOpen"
-                :on-quality-close="onQualitySelectClose"
-                :on-quality-focus-in="onQualitySelectFocusIn"
-                :on-quality-focus-out="onQualitySelectFocusOut"
-                :play-label="playLabel"
-                :mute-label="muteLabel"
-                volume-label="Громкость"
-                speed-label="Скорость воспроизведения"
-                timeline-aria-label="Позиция видео"
-                volume-slider-name="chat-preview-video-volume"
-                :volume-bar-count="38"
-                :format-duration="formatDuration"
-                test-id-prefix="chat-preview-video"
-            />
+                </template>
+            </VideoViewerControls>
         </div>
     </section>
 </template>
@@ -718,22 +701,20 @@ onBeforeUnmount(() => {
 }
 
 .chat-video-player__chrome {
+    --icon-button-size: 32px;
     position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 18px;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
     z-index: 5;
-    padding: var(--padding-12);
+    gap: var(--gap-6);
+    padding: var(--padding-8);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--cpv-text);
     box-shadow:
-        0 18px 46px var(--black-mutted-3),
-        0 0 0 2px var(--main-color-mutted-1) inset;
-
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(18px);
-    }
+        0 12px 28px var(--black-mutted-3),
+        0 0 0 1px var(--main-color-mutted-1) inset;
 
     transition:
         opacity var(--motion-duration-quick) var(--motion-ease-standard),
@@ -768,6 +749,12 @@ onBeforeUnmount(() => {
 
 .chat-video-player__caption-actions {
     flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.chat-video-player__chrome .btn.btn--secondary {
+    background: var(--surface-subtle);
+    box-shadow: none !important;
 }
 
 .chat-video-player__jump {
@@ -863,11 +850,11 @@ onBeforeUnmount(() => {
 .chat-video-player .video-range-hover-preview-placeholder {
     width: 132px;
     height: 75px;
-    margin-bottom: 6px;
+    margin-bottom: var(--gap-6);
     object-fit: cover;
     border-radius: var(--ui-radius);
     background: var(--transparent__gray);
-    box-shadow: 0 10px 24px var(--black-mutted-3);
+    box-shadow: inset 0 0 0 1px var(--border-control);
 }
 
 .chat-video-player .video-range-hover-dot {
@@ -919,7 +906,7 @@ onBeforeUnmount(() => {
 .chat-video-player .viewer-video-controls-row {
     display: flex;
     align-items: center;
-    gap: var(--gap-12);
+    gap: var(--gap-6);
     min-width: 0;
 }
 
@@ -1092,10 +1079,6 @@ onBeforeUnmount(() => {
         0 18px 46px var(--black-mutted-3),
         0 0 0 1px var(--main-color-mutted-2) inset;
 
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(18px);
-    }
-
     transform-origin: top center;
 }
 
@@ -1175,6 +1158,9 @@ onBeforeUnmount(() => {
 }
 
 .chat-video-player.is-mini .chat-video-player__chrome {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
     left: 0;
     right: 0;
     bottom: 0;
@@ -1340,7 +1326,7 @@ onBeforeUnmount(() => {
     padding: var(--padding-6);
     background: var(--surface-primary);
     color: var(--blue__white);
-    box-shadow: 0 14px 34px var(--black-mutted-3);
+    box-shadow: inset 0 0 0 1px var(--border-control);
 }
 
 .chat-video-player .video-range-hover-preview,
@@ -1352,7 +1338,7 @@ onBeforeUnmount(() => {
     object-fit: cover;
     background: var(--black-solid);
     border-radius: var(--ui-radius);
-    box-shadow: 0 12px 28px var(--black-mutted-3);
+    box-shadow: inset 0 0 0 1px var(--border-control);
 }
 
 .chat-video-player .video-range-hover-preview-placeholder {
@@ -1381,3 +1367,4 @@ onBeforeUnmount(() => {
     pointer-events: none !important;
 }
 </style>
+

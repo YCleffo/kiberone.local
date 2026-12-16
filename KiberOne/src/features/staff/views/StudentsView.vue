@@ -120,7 +120,8 @@ const filters = ref({
 })
 const isOpen = ref(false)
 const mobileCont = ref(null)
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
+    useFloatingActionsTarget()
 
 const toggleDropdownStudent = (studentId, event) => {
     openStudentId.value = openStudentId.value === studentId ? null : studentId
@@ -262,22 +263,22 @@ const birthYearFilterOptions = computed(() => {
         if (year) years.add(year)
     })
     return [
-        { value: '', label: 'Любой год' },
+        { value: '', label: 'Год рождения: любой' },
         ...[...years].sort((a, b) => Number(b) - Number(a)).map((year) => ({
             value: year,
-            label: year
+            label: `Год рождения: ${year}`
         }))
     ]
 })
 
 const birthdateFilterOptions = [
-    { value: 'all', label: 'Все' },
-    { value: 'has', label: 'С датой рождения' },
+    { value: 'all', label: 'День рождения: все' },
+    { value: 'has', label: 'Есть дата рождения' },
     { value: 'missing', label: 'Без даты рождения' }
 ]
 
 const contractFilterOptions = [
-    { value: 'all', label: 'Любой договор' },
+    { value: 'all', label: 'Договор: любой' },
     { value: 'yes', label: 'Договор есть' },
     { value: 'no', label: 'Договора нет' }
 ]
@@ -287,7 +288,7 @@ const statusFilterOptions = computed(() => {
         a.localeCompare(b, 'ru')
     )
     return [
-        { value: 'all', label: 'Любой статус' },
+        { value: 'all', label: 'Статус: любой' },
         ...values.map((value) => ({ value, label: value }))
     ]
 })
@@ -715,17 +716,6 @@ onBeforeUnmount(() => {
             aria-label="Поиск учеников"
             class="mobile__vertical__gap__540 d__none__1040 students-desktop-toolbar"
         >
-            <template #actions>
-                <AppButton
-                    type="button"
-                    :variant="isFilterOpen ? 'primary' : 'secondary'"
-                    class="students-open-filters-btn f faic fjcc g6"
-                    @click="toggleFilter"
-                >
-                    <AppIcon name="filter" size="16" />
-                    <span>Фильтры</span>
-                </AppButton>
-            </template>
         </StaffDirectoryToolbar>
         <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
             <div class="f faic fjcsb g8 w-100">
@@ -748,40 +738,35 @@ onBeforeUnmount(() => {
                     v-model="filters.groupId"
                     :options="groupFilterOptions"
                     placeholder="Все группы"
-                    compact
-                    :searchable="false"
+                                        :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.birthYear"
                     :options="birthYearFilterOptions"
                     placeholder="Год рождения"
-                    compact
-                    :searchable="false"
+                                        :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.birthdateMode"
                     :options="birthdateFilterOptions"
                     placeholder="День рождения"
-                    compact
-                    :searchable="false"
+                                        :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.contractMode"
                     :options="contractFilterOptions"
                     placeholder="Договор"
-                    compact
-                    :searchable="false"
+                                        :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.status"
                     :options="statusFilterOptions"
                     placeholder="Статус"
-                    compact
-                    :searchable="false"
+                                        :searchable="false"
                     class="students-filter-select"
                 />
             </div>
@@ -1083,40 +1068,35 @@ onBeforeUnmount(() => {
                                 v-model="filters.groupId"
                                 :options="groupFilterOptions"
                                 placeholder="Все группы"
-                                compact
-                                :searchable="false"
+                                                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.birthYear"
                                 :options="birthYearFilterOptions"
                                 placeholder="Год рождения"
-                                compact
-                                :searchable="false"
+                                                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.birthdateMode"
                                 :options="birthdateFilterOptions"
                                 placeholder="День рождения"
-                                compact
-                                :searchable="false"
+                                                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.contractMode"
                                 :options="contractFilterOptions"
                                 placeholder="Договор"
-                                compact
-                                :searchable="false"
+                                                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.status"
                                 :options="statusFilterOptions"
                                 placeholder="Статус"
-                                compact
-                                :searchable="false"
+                                                                :searchable="false"
                                 class="students-filter-select"
                             />
                         </div>
@@ -1125,8 +1105,7 @@ onBeforeUnmount(() => {
                                 :model-value="sortColumn || ''"
                                 :options="mobileSortOptions"
                                 placeholder="Сортировка"
-                                compact
-                                class="f-g-1 min-w-0"
+                                                                class="f-g-1 min-w-0"
                                 @update:model-value="sortBy"
                                 :searchable="false"
                             />
@@ -1356,7 +1335,16 @@ onBeforeUnmount(() => {
             </div>
         </StaffDirectoryMobileList>
 
-        <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
+        <teleport
+            v-if="isFloatingActionsReady && totalPages > 1"
+            :to="floatingPaginationTarget"
+        >
+            <AppPagination
+                v-model:current-page="currentPage"
+                :total-pages="totalPages"
+                floating
+            />
+        </teleport>
     </StaffDirectoryShell>
 </template>
 <style>
@@ -1473,14 +1461,16 @@ onBeforeUnmount(() => {
 .students-filter-select {
     flex: 1 1 160px;
     min-width: 0;
+    max-width: 100%;
+}
+
+.students-filter-select .app-select-trigger {
+    min-height: var(--control-height-medium);
+    height: var(--control-height-medium);
 }
 
 .students-mobile-filter-grid .students-filter-select {
     flex: 1 1 140px;
-}
-
-.students-open-filters-btn {
-    white-space: nowrap;
 }
 
 .students-filter-panel {

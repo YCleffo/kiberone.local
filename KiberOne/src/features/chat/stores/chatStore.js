@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+import { defineStore, storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useChatConnectivityStore } from './modules/connectivityStore.js'
 import { useChatMessagesStore } from './modules/messagesStore.js'
@@ -12,6 +12,7 @@ export const useChatStore = defineStore('chatStore', () => {
     const participantsStore = useChatParticipantsStore()
     const mediaStore = useChatMediaStore()
     const voiceMessagesStore = useChatVoiceMessagesStore()
+    const voiceMessagesRefs = storeToRefs(voiceMessagesStore)
 
     // connectivityStore writable computed values
     const chatAuthUserId = computed({
@@ -242,9 +243,9 @@ export const useChatStore = defineStore('chatStore', () => {
         searchChatMedia: mediaStore.searchChatMedia,
 
         // voiceMessagesStore
-        isRecordingVoice: voiceMessagesStore.isRecordingVoice,
-        recordingSeconds: voiceMessagesStore.recordingSeconds,
-        isSubmittingVoice: voiceMessagesStore.isSubmittingVoice,
+        isRecordingVoice: voiceMessagesRefs.isRecordingVoice,
+        recordingSeconds: voiceMessagesRefs.recordingSeconds,
+        isSubmittingVoice: voiceMessagesRefs.isSubmittingVoice,
         startVoiceRecording: voiceMessagesStore.startRecording,
         stopVoiceRecording: voiceMessagesStore.stopRecording,
         cancelVoiceRecording: voiceMessagesStore.cancelRecording,

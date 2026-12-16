@@ -297,7 +297,8 @@ const {
     selectMonth,
     selectYear,
     prevBtnAction,
-    nextBtnAction
+    nextBtnAction,
+    goToToday
 } = useCalendarGrid()
 viewMode.value = 'years'
 
@@ -310,6 +311,11 @@ const formattedDate = computed(() => {
     }
     return null
 })
+
+const selectToday = () => {
+    goToToday()
+    viewMode.value = 'days'
+}
 
 const toggleViewMode = (mode) => {
     viewMode.value = mode
@@ -740,6 +746,7 @@ defineExpose({
                 :is-today="isToday"
                 @update:view-mode="toggleViewMode"
                 @select-date="selectDate"
+                @select-today="selectToday"
                 @select-month="selectMonth"
                 @select-year="selectYear"
                 @previous="prevBtnAction"

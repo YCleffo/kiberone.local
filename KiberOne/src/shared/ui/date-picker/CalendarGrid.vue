@@ -99,7 +99,7 @@ button.day {
     padding: 0;
     width: 100%;
     background: var(--transparent);
-    color: var(--white);
+    color: inherit;
     font: inherit;
     cursor: pointer;
 }

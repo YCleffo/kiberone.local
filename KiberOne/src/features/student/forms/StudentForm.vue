@@ -20,6 +20,7 @@ import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 
 const props = defineProps({
     mode: {
@@ -206,14 +207,24 @@ onMounted(async () => {
                 :options="optionsGroup"
                 :searchable="false"
             />
-            <AppSelect
-                id="student-contract"
-                v-model="formState.contract.value"
-                label="Договор"
-                placeholder="Отсутствует"
-                :options="optionsContract"
-                :searchable="false"
-            />
+            <div class="f fdc g6 falis w-100 app-select-wrapper">
+                <label class="app-select-label">Договор</label>
+                <AppRadioGroup
+                    v-model="formState.contract.value"
+                    :options="optionsContract"
+                    name="student_contract"
+                    gap-class="g6"
+                    input-class="hidden-radio"
+                    class="w-100 student-radio-tabs"
+                >
+                    <template #option="{ option, selected }">
+                        <span class="f faic fjcc g6">
+                            {{ option.label }}
+                            <AppIcon v-if="selected" name="check" size="14" />
+                        </span>
+                    </template>
+                </AppRadioGroup>
+            </div>
         </div>
         <div class="f g12 falis w-100 mobile__vertical__gap">
             <div class="f fdc g6 falis w-100 app-select-wrapper">
@@ -265,6 +276,7 @@ onMounted(async () => {
                                 :is-today="formState.isToday"
                                 @update:view-mode="formState.toggleViewMode"
                                 @select-date="formState.selectDate"
+                                @select-today="formState.selectToday"
                                 @select-month="formState.selectMonth"
                                 @select-year="formState.selectYear"
                                 @previous="formState.prevBtnAction"
@@ -274,14 +286,24 @@ onMounted(async () => {
                     </transition>
                 </div>
             </div>
-            <AppSelect
-                id="student-status"
-                v-model="formState.status.value"
-                label="Статус"
-                placeholder="Не выбран"
-                :options="optionsStatus"
-                :searchable="false"
-            />
+            <div class="f fdc g6 falis w-100 app-select-wrapper">
+                <label class="app-select-label">Статус</label>
+                <AppRadioGroup
+                    v-model="formState.status.value"
+                    :options="optionsStatus"
+                    name="student_status"
+                    gap-class="g6"
+                    input-class="hidden-radio"
+                    class="w-100 student-radio-tabs"
+                >
+                    <template #option="{ option, selected }">
+                        <span class="f faic fjcc g6">
+                            {{ option.label }}
+                            <AppIcon v-if="selected" name="check" size="14" />
+                        </span>
+                    </template>
+                </AppRadioGroup>
+            </div>
         </div>
         <div class="f g12 mobile__vertical__gap__768">
             <AppInput
@@ -372,6 +394,21 @@ onMounted(async () => {
     </AppForm>
 </template>
 <style scoped>
+.student-radio-tabs {
+    flex-wrap: nowrap;
+}
+
+.student-radio-tabs :deep(.btn-radio) {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+}
+
+.student-radio-tabs :deep(.option-content) {
+    width: 100%;
+    justify-content: center;
+}
+
 .student-birthday-select .dropdown__menu {
     position: absolute;
     top: calc(100% + 6px);

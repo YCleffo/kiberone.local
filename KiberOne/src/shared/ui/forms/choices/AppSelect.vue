@@ -961,7 +961,7 @@ defineExpose({
                     (compact
                         ? singleSelectedOption?.label || effectivePlaceholder
                         : effectivePlaceholder) ||
-                    'Р’С‹Р±РѕСЂ'
+                    'Выбор'
                 "
                 :title="
                     compact ? singleSelectedOption?.label || effectivePlaceholder : undefined
@@ -1077,7 +1077,7 @@ defineExpose({
                         <ul
                             :id="listboxId"
                             ref="listRef"
-                            class="app-select-list"
+                            class="app-select-list scrollbar"
                             :style="{ maxHeight: listMaxHeight }"
                             role="listbox"
                             :aria-labelledby="selectId"
@@ -1479,6 +1479,9 @@ defineExpose({
 }
 
 .app-select-list {
+    --scrollbar-thumb: var(--white-mutted-25);
+    --scrollbar-border: var(--transparent);
+    --scrollbar-track: var(--transparent);
     list-style: none;
     margin: 0;
     padding: var(--padding-6);

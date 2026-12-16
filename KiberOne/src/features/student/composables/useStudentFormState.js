@@ -30,7 +30,8 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         selectMonth,
         selectYear,
         prevBtnAction,
-        nextBtnAction
+        nextBtnAction,
+        goToToday
     } = useCalendarGrid()
     viewMode.value = 'years'
 
@@ -132,6 +133,11 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         return formattedSelectedDate.value || formattedBirthdate.value || 'Выберите день рождения'
     })
 
+    const selectToday = () => {
+        goToToday()
+        viewMode.value = 'days'
+    }
+
     const selectDate = (dateObj) => {
         selectedDate.value = dateObj.date
         currentDate.value = new Date(dateObj.date)
@@ -174,6 +180,7 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         toggleCalendar,
         setOpenDropdown,
         selectDate,
+        selectToday,
         selectMonth,
         selectYear,
         prevBtnAction,

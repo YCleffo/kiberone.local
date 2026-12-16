@@ -1,9 +1,7 @@
 <script setup>
-import { ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
-import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 
-defineProps({
+const props = defineProps({
     repeatMode: { type: String, default: 'none' },
     playbackRate: { type: Number, default: 1 },
     showEqualizer: { type: Boolean, default: false },
@@ -13,16 +11,18 @@ defineProps({
 
 const emit = defineEmits(['toggle-repeat', 'set-speed', 'toggle-equalizer'])
 
-const speedMenuOpen = ref(false)
-
-const selectSpeed = (rate) => {
-    speedMenuOpen.value = false
-    emit('set-speed', rate)
+const cycleSpeed = () => {
+    const options = Array.isArray(props.speedOptions) && props.speedOptions.length
+        ? props.speedOptions
+        : [0.5, 0.75, 1, 1.25, 1.5, 2]
+    const currentIndex = options.findIndex((rate) => Number(rate) === Number(props.playbackRate))
+    const next = options[(currentIndex + 1) % options.length]
+    emit('set-speed', next)
 }
 </script>
 
 <template>
-    <div class="audio-playback-options f faic g12">
+    <div class="audio-playback-options f faic g6">
         <AppButton
             variant="ghost"
             size="sm"
@@ -41,40 +41,23 @@ const selectSpeed = (rate) => {
             @click="$emit('toggle-repeat')"
         />
 
-        <AppDropdown
-            v-model="speedMenuOpen"
-            class="audio-speed-control"
-            menu-class="audio-speed-menu"
+        <AppButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="audio-speed-btn"
+            :title="`Скорость воспроизведения: ${playbackRate}x`"
+            @click="cycleSpeed"
         >
-            <template #header="{ isOpen }">
-                <AppButton
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    :class="{ active: isOpen }"
-                    title="Скорость воспроизведения"
-                >
-                    <span>{{ playbackRate }}x</span>
-                </AppButton>
-            </template>
-            <AppButton
-                v-for="rate in speedOptions"
-                :key="rate"
-                type="button"
-                :variant="playbackRate === rate ? 'primary' : 'ghost'"
-                size="sm"
-                class="w-100"
-                @click="selectSpeed(rate)"
-            >
-                {{ rate }}x
-            </AppButton>
-        </AppDropdown>
+            <span>{{ playbackRate }}x</span>
+        </AppButton>
 
         <AppButton
             variant="ghost"
             size="sm"
             icon="audio-equalizer"
             icon-size="14"
+            class="audio-eq-toggle"
             :class="{ active: showEqualizer }"
             title="Эквалайзер"
             @click="$emit('toggle-equalizer')"

@@ -55,7 +55,6 @@ const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)
 
 const attachmentClickTimers = new Map()
-const videoHoverTimers = new WeakMap()
 
 const getMessageAttachments = getMessageFileItems
 const isImageAttachment = isImageFileItem
@@ -142,7 +141,7 @@ function handleAttachmentTileClick(message, attachment, index) {
     clearAttachmentClickTimer(key)
     const timer = window.setTimeout(() => {
         attachmentClickTimers.delete(key)
-        openAttachmentPreview(attachment)
+        openAttachmentPreview(attachment, message)
     }, 180)
     attachmentClickTimers.set(key, timer)
 }
@@ -183,35 +182,6 @@ function handleAttachmentContextMenu(event, message, attachment) {
     ]
     const menuStore = useContextMenuStore()
     menuStore.showMenu(event, items, message)
-}
-
-function handleVideoTileMouseEnter(event, attachment) {
-    if (!isVideoAttachment(attachment)) return
-    const tile = event.currentTarget
-    const video = tile?.querySelector?.('.message-media-video')
-    if (!(video instanceof HTMLVideoElement)) return
-
-    const timer = window.setTimeout(() => {
-        video.currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0
-        video.play?.().catch(() => {})
-    }, 180)
-    videoHoverTimers.set(video, timer)
-}
-
-function handleVideoTileMouseLeave(event, attachment) {
-    if (!isVideoAttachment(attachment)) return
-    const video = event.currentTarget?.querySelector?.('.message-media-video')
-    if (!(video instanceof HTMLVideoElement)) return
-
-    const timer = videoHoverTimers.get(video)
-    if (timer) window.clearTimeout(timer)
-    videoHoverTimers.delete(video)
-    video.pause?.()
-    try {
-        video.currentTime = 0
-    } catch {
-        // Metadata can be unavailable while the browser is still loading the file.
-    }
 }
 
 function getSingleVisualBox(message, attachment, index) {
@@ -264,16 +234,25 @@ function getAttachmentStatusText(message, attachment) {
     return ''
 }
 
-function buildPreviewNode(attachment) {
+function buildPreviewNode(attachment, message) {
     return buildPreviewFileNode(attachment, {
-        extra: { chat_id: chatStore.currentChat?.id || null }
+        extra: {
+            chat_id: chatStore.currentChat?.id || null,
+            sender_name:
+                message?.author ||
+                message?.sender_name ||
+                message?.sender ||
+                message?.from_name ||
+                '',
+            sent_at: message?.date || message?.created_at || ''
+        }
     })
 }
 
-function openAttachmentPreview(attachment) {
+function openAttachmentPreview(attachment, message) {
     const url = normalizeMediaUrl(attachment?.url)
     if (!url) return
-    modalStore.openPreview(buildPreviewNode(attachment), url)
+    modalStore.openPreview(buildPreviewNode(attachment, message), url)
 }
 
 function isVoiceMessage(attachment) {
@@ -304,8 +283,6 @@ onBeforeUnmount(() => {
         @click.stop="handleAttachmentTileClick(message, att, idx)"
         @dblclick.stop.prevent="handleAttachmentTileDblClick(message, idx)"
         @contextmenu.stop.prevent="handleAttachmentContextMenu($event, message, att)"
-        @mouseenter="handleVideoTileMouseEnter($event, att)"
-        @mouseleave="handleVideoTileMouseLeave($event, att)"
     >
         <template v-if="isImageAttachment(att)">
             <img
@@ -322,7 +299,6 @@ onBeforeUnmount(() => {
                 muted
                 playsinline
                 preload="metadata"
-                loop
                 @loadedmetadata="setMediaNaturalMeta(message, idx, $event)"
             />
             <span class="message-media-play f faic fjcc">

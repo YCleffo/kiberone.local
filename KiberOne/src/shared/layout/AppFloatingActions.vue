@@ -51,6 +51,7 @@ const showFloatingTooltipFor = async (target) => {
     const el = target instanceof Element ? target.closest('[hint-u], [aria-label], [title]') : null
     if (
         !el ||
+        el.closest('#app-floating-pagination') ||
         !el.closest('#app-floating-actions') ||
         el.matches(':disabled, [aria-disabled="true"], .disabled, .is-disabled')
     ) {
@@ -289,6 +290,7 @@ onUnmounted(() => {
                         color="var(--white)"
                     />
                 </AppButton>
+                <div id="app-floating-pagination" class="app-floating-pagination"></div>
                 <div
                     v-show="floatingTooltip.visible"
                     ref="floatingTooltipRef"
@@ -303,6 +305,13 @@ onUnmounted(() => {
     </Teleport>
 </template>
 <style>
+:root {
+    --floating-pagination-bottom: 32px;
+    --floating-pagination-clearance: calc(
+        var(--control-height-medium) + var(--padding-24) + var(--padding-24)
+    );
+}
+
 .app-floating-actions {
     position: fixed;
     bottom: 32px;
@@ -316,6 +325,55 @@ onUnmounted(() => {
     align-items: center;
     justify-content: flex-end;
     max-width: calc(calc(100vw / var(--ui-scale, 1)) - 64px);
+}
+
+.app-floating-pagination {
+    position: fixed;
+    left: 50%;
+    bottom: var(--floating-pagination-bottom);
+    transform: translateX(-50%);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(calc(100vw / var(--ui-scale, 1)) - 64px);
+    pointer-events: none;
+}
+
+.app-floating-pagination:empty {
+    display: none;
+}
+
+#app-floating-pagination .pagination-container {
+    width: auto;
+    max-width: 100%;
+    margin-top: 0 !important;
+    padding: 0;
+    gap: var(--gap-6);
+    pointer-events: auto;
+    overflow-x: auto;
+}
+
+.app-floating-actions:has(.floating-bulk-controls) .app-floating-pagination {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+body.has-floating-pagination .app-data-table,
+body.has-floating-pagination .staff-directory-mobile-list,
+body.has-floating-pagination .activity-panel__scroll {
+    padding-bottom: var(--floating-pagination-clearance) !important;
+    scroll-padding-bottom: var(--floating-pagination-clearance);
+}
+
+@media (max-width: 1440px) {
+    :root {
+        --floating-pagination-bottom: 24px;
+        --floating-pagination-clearance: calc(
+            var(--control-height-medium) + var(--padding-24) + var(--padding-24)
+        );
+    }
 }
 
 .app-floating-actions--calendar {
@@ -510,6 +568,14 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1040px) {
+    :root {
+        --floating-pagination-bottom: calc(64px + var(--safe-area-inset-bottom));
+        --floating-pagination-clearance: calc(
+            64px + var(--control-height-medium) + var(--padding-24) +
+                var(--safe-area-inset-bottom)
+        );
+    }
+
     .app-floating-actions .fullscreen-btn {
         display: none !important;
     }
@@ -523,6 +589,10 @@ onUnmounted(() => {
         justify-content: flex-end;
         align-content: flex-end;
         gap: var(--gap-6);
+    }
+
+    .app-floating-pagination {
+        max-width: calc(calc(100vw / var(--ui-scale, 1)) - 28px);
     }
 
     .app-floating-actions .floating-action-btn,

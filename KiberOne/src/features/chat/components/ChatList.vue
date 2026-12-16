@@ -229,14 +229,22 @@ onBeforeUnmount(() => {
                 <div
                     v-if="addChatView"
                     ref="addChatInputRef"
-                    class="add__chat__input f fdc g6 faic fjcc"
+                    class="add__chat__input f fdc"
                 >
-                    <AppButton variant="primary" class="f-s-14 w-100 h-55" @click="openChatForm(1)">
-                        Групповой чат
-                    </AppButton>
-                    <AppButton variant="primary" class="f-s-14 w-100 h-55" @click="openChatForm(0)">
-                        Личное сообщение
-                    </AppButton>
+                    <button
+                        type="button"
+                        class="content__menu__item f faic w-100"
+                        @click="openChatForm(1)"
+                    >
+                        <span class="content__menu__label">Групповой чат</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="content__menu__item f faic w-100"
+                        @click="openChatForm(0)"
+                    >
+                        <span class="content__menu__label">Личное сообщение</span>
+                    </button>
                 </div>
             </transition>
         </div>

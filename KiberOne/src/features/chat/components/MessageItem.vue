@@ -52,6 +52,16 @@ function hasOnlyAudioAttachments(message) {
     return attachments.length > 0 && attachments.every(isAudioAttachment)
 }
 
+function getOrderedMessageAttachments(message) {
+    const attachments = getMessageAttachments(message)
+    const rank = (attachment) => {
+        if (isAudioAttachment(attachment)) return 2
+        if (isVisualAttachment(attachment)) return 0
+        return 1
+    }
+    return [...attachments].sort((a, b) => rank(a) - rank(b))
+}
+
 function isMediaOnlyMessage(message) {
     const attachments = getMessageAttachments(message)
     return (
@@ -61,8 +71,8 @@ function isMediaOnlyMessage(message) {
     )
 }
 
-function shouldOverlayMessageMeta(message) {
-    return isMediaOnlyMessage(message)
+function shouldOverlayMessageMeta() {
+    return false
 }
 
 function getSingleVisualBox(message, attachment, index) {
@@ -109,6 +119,7 @@ function getMediaGridClass(message) {
         visualCount === attachments.length
             ? 'message-media-grid--visual-only'
             : 'message-media-grid--mixed',
+        visualCount === 1 && attachments.length > 1 ? 'message-media-grid--single-visual' : '',
         audioCount === attachments.length ? 'message-media-grid--audio-only' : '',
         isMediaOnlyMessage(message) ? 'message-media-grid--media-only' : ''
     ]
@@ -180,7 +191,6 @@ function getMessageReferenceText(reference) {
                     @update:model-value="chatStore.toggleSelection(message.id)"
                 />
             </div>
-            <template>
                 <AppButton
                     v-if="message.reply_to"
                     type="button"
@@ -212,7 +222,7 @@ function getMessageReferenceText(reference) {
                     :style="getAttachmentsContainerStyle(message)"
                 >
                     <MessageMediaTile
-                        v-for="(att, idx) in getMessageAttachments(message)"
+                        v-for="(att, idx) in getOrderedMessageAttachments(message)"
                         :key="`${message.id}-att-${idx}`"
                         :message="message"
                         :att="att"
@@ -303,7 +313,6 @@ function getMessageReferenceText(reference) {
                         <span>Удалить</span>
                     </AppButton>
                 </div>
-            </template>
         </div>
     </div>
 </template>

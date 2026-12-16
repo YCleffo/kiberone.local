@@ -162,9 +162,35 @@ const isChatVisualPreview = computed(
         isChatPreview.value &&
         (isImageFile(modalStore.previewNode) || isVideoFile(modalStore.previewNode))
 )
-const shouldHideChatPreviewControls = computed(
-    () => isChatVisualPreview.value && !previewControlsVisible.value
+const shouldHideChatPreviewControls = computed(() =>
+    isVideoFile(modalStore.previewNode)
+        ? false
+        : isChatVisualPreview.value && !previewControlsVisible.value
 )
+const previewModalMetaText = computed(() => {
+    const node = modalStore.previewNode || {}
+    const parts = []
+    const size = Number(node.size_bytes || 0)
+    if (size > 0) parts.push(formatPreviewSize(size))
+    const sender = String(node.sender_name || node.author || '').trim()
+    if (sender) parts.push(sender)
+    const rawDate = String(node.sent_at || node.created_at || node.date || '').trim()
+    if (rawDate) {
+        const parsed = new Date(rawDate.includes('T') ? rawDate : rawDate.replace(' ', 'T'))
+        if (!Number.isNaN(parsed.getTime())) {
+            parts.push(
+                parsed.toLocaleString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+            )
+        }
+    }
+    return parts.join(' · ')
+})
 const previewControlIconColor = computed(() =>
     isChatPreview.value ? 'var(--white)' : 'var(--blue__white)'
 )
@@ -638,7 +664,6 @@ onMounted(async () => {
                     ref="regularModalRef"
                     class="modal"
                     tabindex="-1"
-                    @pointerdown.self="closeModal"
                     @mousedown.stop
                     @mouseup.stop
                     role="dialog"
@@ -762,14 +787,22 @@ onMounted(async () => {
                         @click.stop
                     >
                         <div class="preview-modal-header f fjcsb faic w-100">
-                            <h3 class="preview-modal-title">{{ modalStore.previewNode?.name }}</h3>
+                            <div class="preview-modal-title-wrap f fdc g4">
+                                <h3 class="preview-modal-title">{{ modalStore.previewNode?.name }}</h3>
+                                <span v-if="previewModalMetaText" class="preview-modal-meta">{{
+                                    previewModalMetaText
+                                }}</span>
+                            </div>
                             <div class="preview-modal-actions f faic g12">
                                 <div
                                     id="preview-modal-file-actions"
                                     class="preview-modal-file-actions f faic g6"
                                 />
                                 <AppButton
-                                    v-if="modalStore.previewNode?.type === 'file'"
+                                    v-if="
+                                        modalStore.previewNode?.type === 'file' &&
+                                        !isVideoFile(modalStore.previewNode)
+                                    "
                                     @click.stop="handleDownloadPreviewNode"
                                     class="preview-download-btn f faic fjcc"
                                     aria-label="Скачать"
@@ -782,7 +815,7 @@ onMounted(async () => {
                                     />
                                 </AppButton>
                                 <AppButton
-                                    v-if="isChatPreview"
+                                    v-if="isChatPreview && !isVideoFile(modalStore.previewNode)"
                                     @click.stop="togglePreviewFullscreen"
                                     class="preview-fullscreen-btn fullscreen-btn f faic fjcc"
                                     aria-label="Во весь экран"
@@ -1314,15 +1347,36 @@ onMounted(async () => {
     background: var(--surface-primary);
 }
 
+.preview-modal-title-wrap {
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+}
+
 .preview-modal-title {
     font-size: 20px;
     font-weight: 500;
     color: var(--blue__white);
     margin: 0;
-    max-width: 70%;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.preview-modal-meta {
+    color: var(--blue__white-mutted-6);
+    font-size: var(--font-size-12);
+    line-height: 1.25;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.preview-modal--chat-visual .preview-modal-meta {
+    color: var(--text-on-accent);
+    opacity: 0.82;
 }
 
 .preview-modal-actions {

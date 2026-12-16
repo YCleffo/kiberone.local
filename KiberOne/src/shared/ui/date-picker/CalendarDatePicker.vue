@@ -51,7 +51,8 @@ const {
     selectMonth,
     selectYear,
     prevBtnAction,
-    nextBtnAction
+    nextBtnAction,
+    goToToday
 } = useCalendarGrid()
 
 const selectedDates = ref([])
@@ -468,6 +469,7 @@ onMounted(() => {
                 :day-style="getDayStyle"
                 @update:view-mode="viewMode = $event"
                 @select-date="selectDate"
+                @select-today="goToToday"
                 @select-month="selectMonth"
                 @select-year="selectYear"
                 @previous="prevBtnAction"

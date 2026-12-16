@@ -53,6 +53,15 @@ const props = defineProps({
         type: Boolean,
         default: false
     },
+    orientation: {
+        type: String,
+        default: 'horizontal',
+        validator: (value) => ['horizontal', 'vertical'].includes(value)
+    },
+    label: {
+        type: String,
+        default: ''
+    },
     disabled: {
         type: Boolean,
         default: false
@@ -71,6 +80,7 @@ const emit = defineEmits(['update:modelValue', 'change'])
 
 const attrs = useAttrs()
 const inputRef = ref(null)
+const isVertical = computed(() => props.orientation === 'vertical')
 const generatedId = useId()
 const inputId = computed(() => props.id || `input-number-${generatedId}`)
 const inputName = computed(() => props.name || inputId.value.replace(/-/g, '_'))
@@ -199,8 +209,21 @@ const changeByStep = (direction) => {
 </script>
 
 <template>
-    <div class="app-number-input-area f fdc g6 w-100">
-        <div class="app-number-input f faic" :class="{ 'app-number-input--controlled': controls }">
+    <div
+        class="app-number-input-area f fdc g6 w-100"
+        :class="{
+            'app-number-input-area--vertical': isVertical,
+            'app-number-input-area--disabled': disabled
+        }"
+    >
+        <span v-if="label" class="app-number-input-label">{{ label }}</span>
+        <div
+            class="app-number-input f faic"
+            :class="{
+                'app-number-input--controlled': controls,
+                'app-number-input--vertical': isVertical
+            }"
+        >
             <AppButton
                 v-if="controls"
                 type="button"
@@ -274,8 +297,19 @@ const changeByStep = (direction) => {
     color: var(--text-secondary);
 }
 
+.app-number-input-label {
+    display: block;
+    width: 100%;
+    color: var(--text-primary);
+    font-size: var(--font-size-12);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+}
+
 .app-number-input--controlled {
-    width: min(220px, 100%);
+    --app-number-input-length: 220px;
+    width: min(var(--app-number-input-length), 100%);
     min-width: 156px;
     margin-left: auto;
     height: var(--control-height-medium);
@@ -295,6 +329,21 @@ const changeByStep = (direction) => {
     box-shadow: var(--shadow-focus-ring);
 }
 
+.app-number-input--controlled.app-number-input--vertical {
+    flex-direction: column-reverse;
+    width: var(--control-height-medium);
+    height: var(--app-number-input-length);
+    min-width: 0;
+    margin-left: auto;
+    margin-right: auto;
+    background: var(--surface-subtle);
+}
+
+.app-number-input--controlled.app-number-input--vertical:focus-within {
+    background: var(--surface-subtle);
+    box-shadow: var(--shadow-outline-surface);
+}
+
 .app-number-input--controlled .input {
     min-width: 0;
     padding: 0 var(--padding-12);
@@ -306,6 +355,14 @@ const changeByStep = (direction) => {
     font-weight: 600;
     letter-spacing: 0;
     box-shadow: none;
+}
+
+.app-number-input--vertical .input {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0 var(--padding-4);
 }
 
 .app-number-input--controlled .input:disabled {
@@ -323,6 +380,12 @@ const changeByStep = (direction) => {
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard),
         opacity var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.app-number-input--vertical .app-number-input__step {
+    width: 100%;
+    height: auto;
+    flex: 0 0 var(--control-height-medium);
 }
 
 .app-number-input__step:disabled {

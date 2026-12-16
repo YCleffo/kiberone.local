@@ -544,8 +544,9 @@
             <path d="M17.9691 20C17.81 17.1085 16.9247 15 11.9999 15C7.07521 15 6.18991 17.1085 6.03076 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
             <symbol id="icon-link" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M10 13.5C10.7 14.4 11.8 15 13 15C15.2 15 17 13.2 17 11C17 8.8 15.2 7 13 7H11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M14 10.5C13.3 9.6 12.2 9 11 9C8.8 9 7 10.8 7 13C7 15.2 8.8 17 11 17H13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M10 13C10.5 13.6 11.2 14 12 14C13.9 14 15.5 12.4 15.5 10.5C15.5 8.6 13.9 7 12 7H10.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M14 11C13.5 10.4 12.8 10 12 10C10.1 10 8.5 11.6 8.5 13.5C8.5 15.4 10.1 17 12 17H13.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M9.5 12H14.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
             <symbol id="icon-logout" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -734,6 +735,44 @@
             pathLength="1"
             />
             </g>
+            </symbol>
+            <symbol id="icon-pitch-minor" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M8 16V6l7-1.5V13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="5.5" cy="16" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <ellipse cx="12.5" cy="13" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            </symbol>
+            <symbol id="icon-pitch-major" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M8 18V6l7-1.5V11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="5.5" cy="18" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <ellipse cx="12.5" cy="11" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            </symbol>
+            <symbol id="icon-pitch-fifth" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M8 17V6l7-2v11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="5.5" cy="17" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <ellipse cx="12.5" cy="15" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <ellipse cx="16.5" cy="9" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            </symbol>
+            <symbol id="icon-pitch-up" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M6 12L12 6L18 12M6 19L12 13L18 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-pitch-down" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M6 5L12 11L18 5M6 12L12 18L18 12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-reverb-room" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <rect x="4" y="7" width="16" height="13" rx="2" stroke="currentColor" stroke-width="inherit"/>
+            <path d="M4 11H20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            </symbol>
+            <symbol id="icon-reverb-hall" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M3 21H21M5 21V8L12 4L19 8V21M9 21V14H15V21M9 9H15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-reverb-church" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M12 2V7M10 4.5H14M6 21V10L12 7L18 10V21M10 21V15H14V21" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-reverb-cathedral" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M12 2V7M10 4.5H14M3 21H21M6 21V9L9 7L12 9L15 7L18 9V21M9 21V15H15V21M10 10V11M14 10V11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-reverb-tunnel" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M4 21V11A8 8 0 0120 11V21M8 21V11A4 4 0 0116 11V21" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
         </defs>
     </svg>

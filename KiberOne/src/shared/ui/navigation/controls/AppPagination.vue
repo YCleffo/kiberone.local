@@ -48,9 +48,17 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { calculatePaginationPages } from '@/shared/lib/composables/usePagination.js'
+
+let floatingPaginationOwners = 0
+
+const syncFloatingPaginationClass = (active) => {
+    if (typeof document === 'undefined') return
+    floatingPaginationOwners = Math.max(0, floatingPaginationOwners + (active ? 1 : -1))
+    document.body.classList.toggle('has-floating-pagination', floatingPaginationOwners > 0)
+}
 
 const props = defineProps({
     currentPage: {
@@ -66,10 +74,33 @@ const props = defineProps({
     maxVisible: {
         type: Number,
         default: 7
+    },
+    floating: {
+        type: Boolean,
+        default: false
     }
 })
 
 const emit = defineEmits(['update:currentPage', 'change'])
+
+const shouldMarkPage = computed(() => props.floating && props.totalPages > 1)
+let ownsFloatingClass = false
+
+watch(
+    shouldMarkPage,
+    (active) => {
+        if (active === ownsFloatingClass) return
+        ownsFloatingClass = active
+        syncFloatingPaginationClass(active)
+    },
+    { immediate: true }
+)
+
+onBeforeUnmount(() => {
+    if (!ownsFloatingClass) return
+    ownsFloatingClass = false
+    syncFloatingPaginationClass(false)
+})
 
 const pages = computed(() =>
     calculatePaginationPages(props.currentPage, props.totalPages, props.maxVisible)

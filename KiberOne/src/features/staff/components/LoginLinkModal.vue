@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppQrCode from '@/shared/ui/system/AppQrCode.vue'
@@ -25,47 +25,46 @@ const modalStore = useModalStore()
 const copied = ref(false)
 let copiedTimer = null
 
-const expiresLabel = computed(() => {
-    if (!props.expiresAt) return ''
-    const raw = String(props.expiresAt).includes('T')
-        ? String(props.expiresAt)
-        : String(props.expiresAt).replace(' ', 'T')
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return props.expiresAt
-    return date.toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    })
-})
+const copyTextFallback = () => {
+    const textarea = document.createElement('textarea')
+    textarea.value = props.url
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.top = '0'
+    textarea.style.left = '0'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.focus()
+    textarea.select()
+    textarea.setSelectionRange(0, props.url.length)
+    try {
+        return document.execCommand('copy')
+    } catch {
+        return false
+    } finally {
+        document.body.removeChild(textarea)
+    }
+}
 
 const copyLink = async () => {
     if (!props.url) return
-    try {
-        if (navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(props.url)
-        } else {
-            const textarea = document.createElement('textarea')
-            textarea.value = props.url
-            textarea.setAttribute('readonly', '')
-            textarea.style.position = 'fixed'
-            textarea.style.opacity = '0'
-            document.body.appendChild(textarea)
-            textarea.select()
-            document.execCommand('copy')
-            document.body.removeChild(textarea)
-        }
-        copied.value = true
-        if (copiedTimer) clearTimeout(copiedTimer)
-        copiedTimer = setTimeout(() => {
-            copied.value = false
-            copiedTimer = null
-        }, 2000)
-    } catch {
-        copied.value = false
+    let success = false
+    if (navigator?.clipboard?.writeText) {
+        success = await navigator.clipboard.writeText(props.url).then(
+            () => true,
+            () => false
+        )
     }
+    if (!success) {
+        success = copyTextFallback()
+    }
+    copied.value = success
+    if (!success) return
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+        copied.value = false
+        copiedTimer = null
+    }, 2000)
 }
 
 const close = () => {
@@ -79,14 +78,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="f fdc g24 form__container login-link-modal text-left">
-        <p class="desc-text">
-            {{
-                studentName
-                    ? `Ссылка для входа ученика ${studentName}:`
-                    : 'Ссылка для входа ученика:'
-            }}
-        </p>
-
         <div class="login-link-modal__box f fdc g8">
             <span class="login-link-modal__label">Одноразовая ссылка</span>
             <div class="f faic fjcsb g12 fwrap">
@@ -104,23 +95,13 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <p v-if="expiresLabel" class="login-link-modal__notice">
-            Действует до {{ expiresLabel }}. После первого открытия ссылка перестанет работать.
-        </p>
-
-        <p class="login-link-modal__notice">
-            * Ученик сразу войдёт в дневник со всеми правами ученика на 14 дней. Не пересылайте
-            ссылку посторонним.
-        </p>
-
         <div class="login-link-modal__qr f fdc faic g12">
             <div class="login-link-modal__qr-frame f faic fjcc">
                 <AppQrCode :value="url" label="QR-код ссылки для входа ученика" />
             </div>
-            <span class="login-link-modal__qr-caption">QR-код для быстрого открытия ссылки</span>
         </div>
 
-        <AppFormActions submit-text="Закрыть" submit-type="button" @submit="close" />
+        <AppFormActions submit-text="Закрыть" submit-type="button" submit-variant="primary" @submit="close" />
     </div>
 </template>
 
@@ -149,23 +130,10 @@ onBeforeUnmount(() => {
     color: var(--text-primary);
 }
 
-.login-link-modal__notice {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--text-secondary);
-}
-
 .login-link-modal__qr-frame {
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.login-link-modal__qr-caption {
-    font-size: 12px;
-    text-align: center;
-    color: var(--text-secondary);
 }
 </style>

@@ -89,12 +89,14 @@ defineExpose({
 </script>
 
 <template>
-    <div>
+    <div class="emoji-picker-anchor">
         <AppButton
             type="button"
             variant="ghost"
             size="sm"
             icon-only
+            title="Эмодзи"
+            aria-label="Выбрать эмодзи"
             @mousemove="emit('mouse-move')"
             @mouseleave="emit('mouse-leave')"
             @click="toggleEmoji"

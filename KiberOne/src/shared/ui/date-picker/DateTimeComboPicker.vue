@@ -1,6 +1,7 @@
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppTimePicker from '@/shared/ui/forms/fields/AppTimePicker.vue'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
@@ -25,12 +26,13 @@ const props = defineProps({
     },
     absoluteMenu: {
         type: Boolean,
-        default: false
+        default: true
     }
 })
 const emit = defineEmits(['update:modelValue'])
 
 const isOpen = ref(false)
+const step = ref('date')
 const selectedDate = ref(null)
 const selectedTime = ref('12:00')
 
@@ -67,16 +69,42 @@ const {
     selectMonth,
     selectYear,
     prevBtnAction,
-    nextBtnAction
+    nextBtnAction,
+    goToToday
 } = useCalendarGrid()
+
+const selectedDateLabel = computed(() => {
+    if (!selectedDate.value) return ''
+    return selectedDate.value.toLocaleDateString('ru-RU', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    })
+})
+
+const selectToday = () => {
+    goToToday()
+}
 
 const selectDate = (dateObj) => {
     selectedDate.value = dateObj.date
     emitValue()
     if (props.dateOnly) {
         isOpen.value = false
+        return
     }
+    step.value = 'time'
 }
+
+const confirmTime = () => {
+    emitValue()
+    isOpen.value = false
+}
+
+watch(isOpen, (open) => {
+    if (open) step.value = 'date'
+})
 
 const isSelected = (dateObj) => {
     return (
@@ -232,6 +260,7 @@ onBeforeUnmount(() => {
 
         <div class="f fdc g24">
             <CalendarPickerPanel
+                v-if="dateOnly || step === 'date'"
                 :current-date="currentDate"
                 :view-mode="viewMode"
                 :current-month-name="currentMonthName"
@@ -245,19 +274,34 @@ onBeforeUnmount(() => {
                 :is-today="isToday"
                 @update:view-mode="viewMode = $event"
                 @select-date="selectDate"
+                @select-today="selectToday"
                 @select-month="selectMonth"
                 @select-year="selectYear"
                 @previous="prevBtnAction"
                 @next="nextBtnAction"
             />
 
-            <div
-                v-if="!dateOnly"
-                class="f fdc g12"
-                style="padding: 0 var(--padding-16) var(--padding-16)"
-            >
-                <span class="f faic">Время</span>
-                <AppTimePicker v-model="selectedTime" />
+            <div v-else class="date-picker-time-step f fdc g12">
+                <div class="f faic fjcsb g12">
+                    <AppButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        @click="step = 'date'"
+                    >
+                        Назад
+                    </AppButton>
+                    <span class="date-picker-time-step__date">{{ selectedDateLabel }}</span>
+                </div>
+                <div class="date-picker-time-step__picker f fdc g12">
+                    <span class="f faic">Время</span>
+                    <AppTimePicker v-model="selectedTime" />
+                </div>
+                <div class="f fjcc">
+                    <AppButton type="button" variant="primary" size="sm" @click="confirmTime">
+                        Готово
+                    </AppButton>
+                </div>
             </div>
         </div>
     </AppDropdown>

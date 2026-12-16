@@ -141,7 +141,7 @@ const goLogin = () => {
 
         <template #actions>
             <AppButton
-                type="submit"
+                :type="'submit'"
                 variant="primary"
                 class="w-100 h-55"
                 :disabled="passwordsMismatch"

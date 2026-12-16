@@ -32,7 +32,8 @@ const studentDirectoryStore = useStudentDirectoryStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const successModalStore = useSuccessModalStore()
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
+    useFloatingActionsTarget()
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 
 const mergedAttendance = computed(() => {
@@ -169,7 +170,7 @@ const { isDirty: isRestorativeDirty, resetDirty: resetRestorativeDirty } = useDi
     () => attendanceValues.value,
     { initialValue: {} }
 )
-useFormSafety(isRestorativeDirty)
+useFormSafety(isRestorativeDirty, null, { guardModalClose: false })
 
 const submitRestorative = async () => {
     const formattedAttendance = Object.entries(attendanceValues.value)
@@ -440,10 +441,6 @@ onMounted(async () => {
                                 </AppMobileListItem>
                             </StaffDirectoryMobileList>
 
-                            <AppPagination
-                                v-model:current-page="currentPage"
-                                :total-pages="totalPages"
-                            />
                         </AppForm>
                         <AppEmptyState
                             v-else-if="!isRestorativeLoading"
@@ -478,13 +475,23 @@ onMounted(async () => {
                 <AppIcon name="check-double" size="24" color="var(--white)" />
             </AppButton>
             <AppButton
-                class="floating-action-btn f faic fjcc pointer"
+                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
                 aria-label="Сохранить"
                 hint-u="Сохранить"
                 @click="confirmSubmitRestorative"
             >
                 <AppIcon name="check" size="24" color="var(--white)" />
             </AppButton>
+        </teleport>
+        <teleport
+            v-if="isFloatingActionsReady && totalPages > 1"
+            :to="floatingPaginationTarget"
+        >
+            <AppPagination
+                v-model:current-page="currentPage"
+                :total-pages="totalPages"
+                floating
+            />
         </teleport>
     </StaffDirectoryShell>
 </template>

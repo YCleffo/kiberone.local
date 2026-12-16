@@ -427,20 +427,23 @@ onMounted(() => {
                     </template>
                     <template v-for="(item, index) in chatMenuItems" :key="index">
                         <hr v-if="item.divider" class="chat__options__divider" />
-                        <AppButton
+                        <button
                             v-else
                             type="button"
-                            variant="secondary"
-                            class="chat__options__item f fdc faifs g4 w-100"
+                            class="content__menu__item chat__options__item f faic w-100"
+                            :class="{
+                                'content__menu__item--danger': item.danger,
+                                'is-disabled': item.disabled
+                            }"
                             :disabled="item.disabled"
                             @click="handleChatMenuAction(item)"
                         >
-                            <span class="f faic g8">
-                                <AppIcon v-if="item.icon" :name="item.icon" :size="16" />
-                                <span>{{ item.label }}</span>
+                            <AppIcon v-if="item.icon" :name="item.icon" :size="16" />
+                            <span class="chat-option-content">
+                                <span class="chat-option-label">{{ item.label }}</span>
+                                <small v-if="item.sublabel">{{ item.sublabel }}</small>
                             </span>
-                            <small v-if="item.sublabel">{{ item.sublabel }}</small>
-                        </AppButton>
+                        </button>
                     </template>
                 </AppDropdown>
             </div>
@@ -459,14 +462,5 @@ onMounted(() => {
     margin: var(--padding-4) 0;
     border: 0;
     background-color: var(--border-color-card);
-}
-
-.chat__options__item.btn {
-    justify-content: flex-start;
-    align-items: flex-start;
-    text-align: left;
-    text-transform: none;
-    white-space: normal;
-    line-height: 1.2;
 }
 </style>

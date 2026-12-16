@@ -436,29 +436,7 @@ onMounted(async () => {
                 aria-label="Поиск родителей"
                 class="parents-toolbar d__none__1040"
             >
-                <template #actions>
-                    <div class="parents-filter">
-                        <AppSelect
-                            id="parents-status-filter"
-                            v-model="statusFilter"
-                            :options="statusFilterOptions"
-                            placeholder="Все статусы"
-                            :searchable="false"
-                            aria-label="Фильтр по статусу"
-                        />
-                    </div>
-                    <AppButton
-                        type="button"
-                        variant="secondary"
-                        icon-only
-                        title="Обновить список"
-                        aria-label="Обновить список"
-                        hint-u="Обновить список"
-                        @click="reloadParents()"
-                    >
-                        <AppIcon name="reset-icon" size="18" />
-                    </AppButton>
-                </template>
+
             </StaffDirectoryToolbar>
 
             <AppEmptyState
@@ -545,29 +523,6 @@ onMounted(async () => {
                             placeholder="Поиск по ФИО, email или телефону"
                             aria-label="Поиск родителей"
                         />
-                    </div>
-                    <div class="f faic g6 fw w-100">
-                        <div class="parents-filter f-g-1 min-w-0">
-                            <AppSelect
-                                id="parents-mobile-status-filter"
-                                v-model="statusFilter"
-                                :options="statusFilterOptions"
-                                placeholder="Все статусы"
-                                :searchable="false"
-                                aria-label="Фильтр по статусу"
-                            />
-                        </div>
-                        <AppButton
-                            type="button"
-                            variant="secondary"
-                            icon-only
-                            title="Обновить список"
-                            aria-label="Обновить список"
-                            hint-u="Обновить список"
-                            @click="reloadParents()"
-                        >
-                            <AppIcon name="reset-icon" size="18" />
-                        </AppButton>
                     </div>
                 </div>
                 <div v-if="isLoading" class="parents-mobile-state">Загрузка родителей...</div>
@@ -674,17 +629,6 @@ onMounted(async () => {
                     <strong class="parents-section-title">Приглашения родителей</strong>
                     <span class="parents-section-subtitle">Всего: {{ parentInvites.length }}</span>
                 </div>
-                <AppButton
-                    type="button"
-                    variant="secondary"
-                    icon-only
-                    title="Обновить приглашения"
-                    aria-label="Обновить приглашения"
-                    hint-u="Обновить приглашения"
-                    @click="reloadInvites()"
-                >
-                    <AppIcon name="reset-icon" size="18" />
-                </AppButton>
             </div>
 
             <AppEmptyState
@@ -807,6 +751,26 @@ onMounted(async () => {
         </template>
 
         <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <div v-if="activeTab === 'parents'" class="parents-floating-filter">
+                <AppSelect
+                    id="parents-floating-status-filter"
+                    v-model="statusFilter"
+                    :options="statusFilterOptions"
+                    placeholder="Все статусы"
+                    :searchable="false"
+                    aria-label="Фильтр по статусу"
+                />
+            </div>
+            <AppButton
+                type="button"
+                class="floating-action-btn f faic fjcc pointer"
+                :title="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
+                :aria-label="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
+                :hint-u="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
+                @click="activeTab === 'parents' ? reloadParents() : reloadInvites()"
+            >
+                <AppIcon name="reset-icon" size="24" color="var(--white)" />
+            </AppButton>
             <AppButton
                 v-if="activeTab === 'parents'"
                 class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
@@ -844,9 +808,26 @@ onMounted(async () => {
     justify-content: flex-end;
 }
 
-.parents-filter {
-    min-width: 220px;
-    max-width: 300px;
+.parents-floating-filter {
+    width: 200px;
+    max-width: 44vw;
+    pointer-events: auto;
+}
+
+.parents-floating-filter :deep(.app-select-trigger) {
+    min-height: var(--control-height-medium);
+    height: var(--control-height-medium);
+    padding: 0 var(--padding-12);
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-primary);
+    color: var(--text-primary);
+    font-size: var(--font-size-14);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.parents-floating-filter :deep(.app-select-value),
+.parents-floating-filter :deep(.app-select-placeholder) {
+    font-size: var(--font-size-14);
 }
 
 .parents-invites-toolbar {

@@ -308,6 +308,7 @@ defineExpose({
 
 .app-input-field:focus-within .app-input-floating-placeholder,
 .app-input-field.has-value .app-input-floating-placeholder,
+.app-input-field:has(.input:not(:placeholder-shown)) .app-input-floating-placeholder,
 .app-input-field:has(.input:is(:autofill, :-webkit-autofill)) .app-input-floating-placeholder {
     transform: translateY(-50%) translateY(-10px) scale(0.92);
     opacity: 0;
@@ -387,6 +388,7 @@ defineExpose({
 
     .app-input-field:focus-within .app-input-floating-placeholder,
     .app-input-field.has-value .app-input-floating-placeholder,
+    .app-input-field:has(.input:not(:placeholder-shown)) .app-input-floating-placeholder,
     .app-input-field:has(.input:is(:autofill, :-webkit-autofill))
         .app-input-floating-placeholder {
         transform: translateY(-50%);

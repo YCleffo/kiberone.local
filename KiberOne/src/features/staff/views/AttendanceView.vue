@@ -37,6 +37,18 @@ const attendanceStore = useAttendanceStore()
 const groupModulesStore = useGroupModulesStore()
 const lessonsStore = useLessonsStore()
 const currentLesson = ref(null)
+const attendanceSortKey = ref('name')
+const attendanceSortDirection = ref('asc')
+
+const toggleAttendanceSort = (columnKey) => {
+    if (!columnKey) return
+    if (attendanceSortKey.value === columnKey) {
+        attendanceSortDirection.value = attendanceSortDirection.value === 'asc' ? 'desc' : 'asc'
+    } else {
+        attendanceSortKey.value = columnKey
+        attendanceSortDirection.value = 'asc'
+    }
+}
 
 const isFullscreen = computed(() => modalStore.isFullScreen)
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
@@ -209,8 +221,13 @@ const {
     selectMonth,
     selectYear,
     prevBtnAction,
-    nextBtnAction
+    nextBtnAction,
+    goToToday
 } = useCalendarGrid()
+
+const selectToday = () => {
+    goToToday()
+}
 
 const selectDate = (dateObj) => {
     checkSafety(() => {
@@ -264,7 +281,7 @@ const stickyRight = 150
 const stickyBottom = 50
 
 const isDirty = ref(false)
-const { checkSafety } = useFormSafety(isDirty)
+const { checkSafety } = useFormSafety(isDirty, null, { guardModalClose: false })
 
 let isInitializing = false
 watch(
@@ -530,15 +547,23 @@ const selectedDateTopLabel = computed(() =>
     selectedDate.value ? `Выбранная дата: ${selectedDateLabel.value}` : 'Выберите дату'
 )
 
-const filteredStudents = computed(() =>
-    selectedGroupId.value
-        ? studentDirectoryStore.students.filter(
-              (student) =>
-                  Number(student.current_membership?.group_id ?? student.group_id) ===
-                  Number(selectedGroupId.value)
-          )
-        : []
-)
+const filteredStudents = computed(() => {
+    if (!selectedGroupId.value) return []
+    const students = studentDirectoryStore.students.filter(
+        (student) =>
+            Number(student.current_membership?.group_id ?? student.group_id) ===
+            Number(selectedGroupId.value)
+    )
+    if (attendanceSortKey.value === 'name') {
+        const direction = attendanceSortDirection.value === 'desc' ? -1 : 1
+        return [...students].sort((a, b) => {
+            const nameA = `${a.first_name || ''} ${a.last_name || ''}`.trim()
+            const nameB = `${b.first_name || ''} ${b.last_name || ''}`.trim()
+            return nameA.localeCompare(nameB, 'ru', { sensitivity: 'base' }) * direction
+        })
+    }
+    return students
+})
 
 const attendanceSelection = useSelectionSet(filteredStudents)
 const selectedAttendanceIds = computed(() => [...attendanceSelection.selectedIds.value])
@@ -1119,9 +1144,9 @@ const handleResize = () => {
 const baseColumns = [
     [40, '40px'],
     [48, '48px'],
-    [240, '1.6fr'],
-    [180, '1fr'],
-    [150, '0.9fr']
+    [220, '320px'],
+    [220, '1.1fr'],
+    [150, '0.7fr']
 ]
 
 const gridColumns = computed(() =>
@@ -1323,7 +1348,7 @@ onMounted(() => {
                                         <AppButton
                                             class="dropdown__button attendance-top-dropdown__button f-s-16 w-100 h-45 f faic fjcsb"
                                             :class="{ active: isOpen }"
-                                            hint-u="Выбрать группу"
+                                            :hint-u="!topDropdownStates.groupDropdown ? 'Выбрать группу' : ''"
                                         >
                                             <span>{{ selectedGroupTopLabel }}</span>
                                             <AppIcon
@@ -1377,7 +1402,7 @@ onMounted(() => {
                                             class="dropdown__button attendance-top-dropdown__button f-s-16 w-100 h-45 f faic fjcsb"
                                             :class="{ active: isOpen, disabled: !selectedGroupId }"
                                             :disabled="!selectedGroupId"
-                                            :hint-u="selectedGroupId ? 'Выбрать дату' : ''"
+                                            :hint-u="selectedGroupId && !topDropdownStates.datePickerDropdown ? 'Выбрать дату' : ''"
                                         >
                                             <span>{{ selectedDateTopLabel }}</span>
                                             <AppIcon
@@ -1407,6 +1432,7 @@ onMounted(() => {
                                             :is-today="isToday"
                                             :day-tooltip="true"
                                             @select-date="selectDate"
+                                            @select-today="selectToday"
                                             @select-month="selectMonth"
                                             @select-year="selectYear"
                                             @previous="prevBtnAction"
@@ -1504,6 +1530,9 @@ onMounted(() => {
                                 :selected-student-ids="selectedAttendanceIds"
                                 :is-all-selected="attendanceSelection.isAllSelected.value"
                                 :can-generate-login-link="canGenerateLoginLink"
+                                :sort-key="attendanceSortKey"
+                                :sort-direction="attendanceSortDirection"
+                                @sort-change="toggleAttendanceSort"
                                 @open-view-student="openViewStudent"
                                 @open-edit-student="openEditStudent"
                                 @generate-login-link="generateStudentLoginLink"
@@ -1549,7 +1578,7 @@ onMounted(() => {
                         :to="floatingActionsTarget"
                     >
                         <AppButton
-                            class="floating-action-btn f faic fjcc pointer"
+                            class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
                             aria-label="Сохранить посещаемость"
                             hint-u="Сохранить посещаемость"
                             @click="confirmSubmitAttendance"
@@ -1662,18 +1691,6 @@ onMounted(() => {
                                     class="attendance-floating-popover attendance-floating-popover--groups"
                                     @click.stop
                                 >
-                                    <div class="attendance-floating-popover__head f faic fjcsb g12">
-                                        <span>Группы</span>
-                                        <AppIcon
-                                            v-if="selectedGroupId"
-                                            name="reset-icon"
-                                            color="currentColor"
-                                            hint-u="Сбросить выбранную группу"
-                                            class="pointer"
-                                            style="width: 18px; height: 18px"
-                                            @click.stop="resetGroup"
-                                        />
-                                    </div>
                                     <div class="attendance-floating-group-list scrollbar f fdc g6">
                                         <AppButton
                                             v-for="group in groupsStore.groups"
@@ -1768,6 +1785,7 @@ onMounted(() => {
                                             :is-today="isToday"
                                             :day-tooltip="true"
                                             @select-date="selectDate"
+                                            @select-today="selectToday"
                                             @select-month="selectMonth"
                                             @select-year="selectYear"
                                             @previous="prevBtnAction"
@@ -2198,7 +2216,7 @@ onMounted(() => {
     border-radius: var(--ui-radius);
     box-shadow:
         var(--shadow-elevation-medium),
-        inset 0 0 0 1px var(--border-control);
+        inset 0 0 0 1px var(--main-color-mutted-4);
     transform-origin: bottom right;
 }
 
@@ -2359,7 +2377,6 @@ onMounted(() => {
 .attendance-floating-calendar-body .calendar-grid .day.selected .day__cell {
     background-color: var(--interactive-color);
     color: var(--text-on-accent);
-    box-shadow: 0 0 0 2px var(--surface-primary) inset;
 }
 
 .attendance-floating-calendar-body .calendar-grid .weekday {
@@ -2428,7 +2445,7 @@ onMounted(() => {
 
 .attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(3) {
     position: sticky;
-    left: 90px;
+    left: 88px;
     z-index: 3;
 }
 
@@ -2690,7 +2707,7 @@ onMounted(() => {
 
 .attendance__page .table__grid__row .table__grid__cell:nth-child(3) {
     position: sticky;
-    left: 90px;
+    left: 88px;
     z-index: 3;
 }
 
@@ -2723,26 +2740,6 @@ onMounted(() => {
     text-overflow: ellipsis;
     white-space: nowrap;
     flex-grow: 1;
-}
-
-.edit-student-btn {
-    position: absolute;
-    right: 8px;
-    opacity: 0;
-    width: 28px;
-    height: 28px;
-    display: flex;
-    border-radius: 100%;
-    align-items: center;
-    justify-content: center;
-    color: var(--attendance-main-color);
-    background: var(--transparent);
-    cursor: pointer;
-}
-
-
-.edit-student-btn:focus-visible {
-    opacity: 1;
 }
 
 @media (max-width: 1440px) {
@@ -2783,32 +2780,6 @@ onMounted(() => {
         overflow-y: auto;
         padding-right: var(--padding-6);
     }
-}
-
-.attendance-status-option {
-    min-height: var(--control-height-small);
-    padding-inline: var(--padding-6);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-control);
-    color: var(--attendance-main-color);
-    font-size: var(--font-size-14);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.attendance-status-option--present:has(input:checked) {
-    box-shadow: inset 0 0 0 1px var(--attendance-main-color);
-    background-color: color-mix(in srgb, var(--attendance-main-color) 10%, var(--surface-primary));
-}
-
-.attendance-status-option--absent:has(input:checked) {
-    box-shadow: inset 0 0 0 1px var(--status-danger-text);
-    background-color: var(--status-danger-soft-12);
-}
-
-.attendance-status-option:focus-within {
-    box-shadow: var(--shadow-focus-ring);
 }
 
 .attendance__container {

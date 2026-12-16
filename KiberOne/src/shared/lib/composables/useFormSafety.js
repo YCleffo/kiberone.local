@@ -1,10 +1,11 @@
-import { onMounted, onUnmounted } from 'vue'
+﻿import { onMounted, onUnmounted } from 'vue'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { registerUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
-export function useFormSafety(isDirty, customBeforeClose = null) {
+export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
     const modalStore = useModalStore()
+    const guardModalClose = options.guardModalClose !== false
 
     const readDirty = () => {
         try {
@@ -63,25 +64,27 @@ export function useFormSafety(isDirty, customBeforeClose = null) {
         return true
     }
 
-    // Перехват закрытия/перезагрузки вкладки браузера
-    // Браузеры не позволяют кастомные диалоги в beforeunload — используем стандартный
     const handleBeforeUnload = (e) => {
         if (readDirty()) {
             e.preventDefault()
-            e.returnValue = '' // Обязательно для Chrome
+            e.returnValue = ''
         }
     }
 
     let unregisterUnsaved = null
 
     onMounted(() => {
-        modalStore.pushOnBeforeCloseHandler(beforeClose)
+        if (guardModalClose) {
+            modalStore.pushOnBeforeCloseHandler(beforeClose)
+        }
         window.addEventListener('beforeunload', handleBeforeUnload)
         unregisterUnsaved = registerUnsavedChanges(readDirty)
     })
 
     onUnmounted(() => {
-        modalStore.popOnBeforeCloseHandler(beforeClose)
+        if (guardModalClose) {
+            modalStore.popOnBeforeCloseHandler(beforeClose)
+        }
         window.removeEventListener('beforeunload', handleBeforeUnload)
         if (unregisterUnsaved) unregisterUnsaved()
     })

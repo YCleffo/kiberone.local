@@ -588,12 +588,24 @@ watch(
     }
 )
 
+const handleEqOutsidePointerDown = (event) => {
+    if (!playerStore.showEqualizer) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest('.chat-global-player-eq-popover') || target.closest('.audio-eq-toggle')) {
+        return
+    }
+    playerStore.showEqualizer = false
+}
+
 onMounted(() => {
+    document.addEventListener('pointerdown', handleEqOutsidePointerDown, true)
     void refreshChatTargetAvailability()
     window.addEventListener('chat-audio-play', onExternalPlayerPlay)
 })
 
 onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', handleEqOutsidePointerDown, true)
     window.removeEventListener('chat-audio-play', onExternalPlayerPlay)
     pauseAudio()
     destroyAudioGraph()
@@ -691,7 +703,7 @@ onBeforeUnmount(() => {
                             />
                         </template>
                         <template #trailing>
-                            <div v-if="isInChat" class="audio-extra-controls f faic g12">
+                            <div v-if="isInChat" class="audio-extra-controls f faic g6">
                                 <AudioPlaybackOptions
                                     :repeat-mode="playerStore.repeatMode"
                                     :playback-rate="playerStore.playbackRate"
@@ -777,7 +789,7 @@ onBeforeUnmount(() => {
                         </template>
                     </AudioPlayerShell>
 
-                    <div v-if="!isInChat" class="chat-global-player-row-bottom f faic fjcsb g12">
+                    <div v-if="!isInChat" class="chat-global-player-row-bottom f faic fjcsb g6">
                         <AudioPlaybackOptions
                             :repeat-mode="playerStore.repeatMode"
                             :playback-rate="playerStore.playbackRate"
@@ -788,7 +800,7 @@ onBeforeUnmount(() => {
                                 playerStore.showEqualizer = !playerStore.showEqualizer
                             "
                         />
-                        <div class="f faic g12">
+                        <div class="f faic g6">
                             <div class="audio-volume-control f faic g6">
                                 <AppButton
                                     variant="ghost"

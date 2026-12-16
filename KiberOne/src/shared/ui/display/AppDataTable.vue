@@ -175,10 +175,14 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                 :aria-sort="column.ariaSort"
                 @click="$emit('header-click', column)"
             >
-                <slot name="header" :column="column" :index="columnIndex">
-                    <slot :name="`header-${column.key}`" :column="column" :index="columnIndex">
-                        {{ column.label }}
-                    </slot>
+                <slot
+                    v-if="$slots[`header-${column.key}`]"
+                    :name="`header-${column.key}`"
+                    :column="column"
+                    :index="columnIndex"
+                />
+                <slot v-else name="header" :column="column" :index="columnIndex">
+                    {{ column.label }}
                 </slot>
             </div>
         </div>
