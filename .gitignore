@@ -76,6 +76,7 @@ code-check-reports/
 # Database dumps and local backups
 backups/
 *.sql
+*.zip
 *.xlsx
 *.sql.gz
 *.sqlite
