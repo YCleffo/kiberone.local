@@ -111,6 +111,13 @@ const mobileSortOptions = studentSortOptions.map((option) => ({
 }))
 const searchQuery = ref('')
 const sortColumn = ref(null)
+const filters = ref({
+    groupId: '',
+    birthYear: '',
+    birthdateMode: 'all',
+    contractMode: 'all',
+    status: 'all'
+})
 const isOpen = ref(false)
 const mobileCont = ref(null)
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
@@ -151,6 +158,13 @@ const resetFilters = () => {
     searchQuery.value = ''
     sortColumn.value = null
     sortDirections.value = {}
+    filters.value = {
+        groupId: '',
+        birthYear: '',
+        birthdateMode: 'all',
+        contractMode: 'all',
+        status: 'all'
+    }
 }
 
 const getGroupName = (group_id) => {
@@ -218,6 +232,92 @@ const combinedData = computed(() => {
         }
     })
 })
+
+const getStudentBirthYear = (student) => {
+    if (!student?.birthdate) return ''
+    const date = new Date(student.birthdate)
+    return Number.isNaN(date.getTime()) ? '' : String(date.getFullYear())
+}
+
+const studentHasContract = (student) => {
+    const value = String(student?.contract ?? '')
+        .trim()
+        .toLowerCase()
+    if (!value) return false
+    return !['нет', 'no', '0', 'false', 'отсутствует'].includes(value)
+}
+
+const getStudentStatusLabel = (student) => String(student?.status ?? '').trim() || 'Отсутствует'
+
+const groupFilterOptions = computed(() => [
+    { value: '', label: 'Все группы' },
+    { value: 'none', label: 'Без группы' },
+    ...groupsStore.groups.map((group) => ({ value: String(group.id), label: group.name }))
+])
+
+const birthYearFilterOptions = computed(() => {
+    const years = new Set()
+    combinedData.value.forEach((student) => {
+        const year = getStudentBirthYear(student)
+        if (year) years.add(year)
+    })
+    return [
+        { value: '', label: 'Любой год' },
+        ...[...years].sort((a, b) => Number(b) - Number(a)).map((year) => ({
+            value: year,
+            label: year
+        }))
+    ]
+})
+
+const birthdateFilterOptions = [
+    { value: 'all', label: 'Все' },
+    { value: 'has', label: 'С датой рождения' },
+    { value: 'missing', label: 'Без даты рождения' }
+]
+
+const contractFilterOptions = [
+    { value: 'all', label: 'Любой договор' },
+    { value: 'yes', label: 'Договор есть' },
+    { value: 'no', label: 'Договора нет' }
+]
+
+const statusFilterOptions = computed(() => {
+    const values = [...new Set(combinedData.value.map(getStudentStatusLabel))].sort((a, b) =>
+        a.localeCompare(b, 'ru')
+    )
+    return [
+        { value: 'all', label: 'Любой статус' },
+        ...values.map((value) => ({ value, label: value }))
+    ]
+})
+
+const hasActiveFilters = computed(() => {
+    const current = filters.value
+    return Boolean(
+        current.groupId ||
+            current.birthYear ||
+            current.birthdateMode !== 'all' ||
+            current.contractMode !== 'all' ||
+            current.status !== 'all'
+    )
+})
+
+const matchesStudentFilters = (student) => {
+    const current = filters.value
+    if (current.groupId === 'none') {
+        if (student?.current_membership?.group_id) return false
+    } else if (current.groupId) {
+        if (String(getStudentGroupId(student) ?? '') !== String(current.groupId)) return false
+    }
+    if (current.birthdateMode === 'has' && !student?.birthdate) return false
+    if (current.birthdateMode === 'missing' && student?.birthdate) return false
+    if (current.birthYear && getStudentBirthYear(student) !== String(current.birthYear)) return false
+    if (current.contractMode === 'yes' && !studentHasContract(student)) return false
+    if (current.contractMode === 'no' && studentHasContract(student)) return false
+    if (current.status !== 'all' && getStudentStatusLabel(student) !== current.status) return false
+    return true
+}
 
 const openViewStudent = (student) => {
     if (!student) return
@@ -455,6 +555,8 @@ const filteredAndSortedData = computed(() => {
         })
     }
 
+    data = data.filter(matchesStudentFilters)
+
     if (sortColumn.value) {
         const direction = sortDirections.value[sortColumn.value] || 'asc'
 
@@ -501,62 +603,7 @@ const filteredAndSortedData = computed(() => {
     return data
 })
 
-const filteredAndSortedDataMobile = computed(() => {
-    let data = [...combinedData.value]
-
-    if (searchQuery.value) {
-        const query = searchQuery.value.toLowerCase()
-        data = data.filter((student) => {
-            const fullName = `${student.first_name} ${student.last_name}`.toLowerCase()
-            return fullName.includes(query)
-        })
-    }
-
-    if (sortColumn.value) {
-        const direction = sortDirections.value[sortColumn.value] || 'asc'
-
-        data.sort((a, b) => {
-            let valA, valB
-
-            switch (sortColumn.value) {
-                case 'name':
-                    valA = `${a.first_name} ${a.last_name}`
-                    valB = `${b.first_name} ${b.last_name}`
-                    break
-                case 'group':
-                    valA = getStudentGroupName(a)
-                    valB = getStudentGroupName(b)
-                    break
-                case 'birthdate':
-                    valA = a.birthdate ? new Date(a.birthdate) : new Date(0)
-                    valB = b.birthdate ? new Date(b.birthdate) : new Date(0)
-                    break
-                case 'status':
-                    valA = a.status ? 'Активный' : 'Неактивный'
-                    valB = b.status ? 'Активный' : 'Неактивный'
-                    break
-                case 'last_visit':
-                    valA = a.last_visit
-                        ? new Date(String(a.last_visit).replace(' ', 'T')).getTime()
-                        : 0
-                    valB = b.last_visit
-                        ? new Date(String(b.last_visit).replace(' ', 'T')).getTime()
-                        : 0
-                    break
-                case 'contract':
-                    valA = a.contract ? 'Да' : 'Нет'
-                    valB = b.contract ? 'Да' : 'Нет'
-                    break
-            }
-
-            if (valA < valB) return direction === 'asc' ? -1 : 1
-            if (valA > valB) return direction === 'asc' ? 1 : -1
-            return 0
-        })
-    }
-
-    return data
-})
+const filteredAndSortedDataMobile = computed(() => filteredAndSortedData.value)
 
 const currentPage = ref(1)
 const itemsPerPage = computed(() => modalStore.itemsPerPage || 100)
@@ -566,11 +613,22 @@ const totalPages = computed(() => {
     return Math.ceil(filteredAndSortedData.value.length / itemsPerPage.value)
 })
 
-watch([searchQuery, sortColumn], () => {
-    currentPage.value = 1
-    studentSelection.clearSelection({ notify: false })
-    resetBulkControls()
-})
+watch(
+    [
+        searchQuery,
+        sortColumn,
+        () => filters.value.groupId,
+        () => filters.value.birthYear,
+        () => filters.value.birthdateMode,
+        () => filters.value.contractMode,
+        () => filters.value.status
+    ],
+    () => {
+        currentPage.value = 1
+        studentSelection.clearSelection({ notify: false })
+        resetBulkControls()
+    }
+)
 
 const paginatedData = computed(() => {
     if (!isPaginationEnabled.value) return filteredAndSortedData.value
@@ -657,10 +715,78 @@ onBeforeUnmount(() => {
             aria-label="Поиск учеников"
             class="mobile__vertical__gap__540 d__none__1040 students-desktop-toolbar"
         >
+            <template #actions>
+                <AppButton
+                    type="button"
+                    :variant="isFilterOpen ? 'primary' : 'secondary'"
+                    class="students-open-filters-btn f faic fjcc g6"
+                    @click="toggleFilter"
+                >
+                    <AppIcon name="filter" size="16" />
+                    <span>Фильтры</span>
+                </AppButton>
+            </template>
         </StaffDirectoryToolbar>
         <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
+            <div class="f faic fjcsb g8 w-100">
+                <span class="students-filter-panel__title f faic g6">
+                    <AppIcon name="filter" size="16" />
+                    Фильтры
+                </span>
+                <AppButton
+                    v-if="hasActiveFilters || sortColumn || searchQuery"
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    @click="resetFilters"
+                >
+                    Сбросить
+                </AppButton>
+            </div>
+            <div class="students-filter-panel__filters f g6 fw-w">
+                <AppSelect
+                    v-model="filters.groupId"
+                    :options="groupFilterOptions"
+                    placeholder="Все группы"
+                    compact
+                    :searchable="false"
+                    class="students-filter-select"
+                />
+                <AppSelect
+                    v-model="filters.birthYear"
+                    :options="birthYearFilterOptions"
+                    placeholder="Год рождения"
+                    compact
+                    :searchable="false"
+                    class="students-filter-select"
+                />
+                <AppSelect
+                    v-model="filters.birthdateMode"
+                    :options="birthdateFilterOptions"
+                    placeholder="День рождения"
+                    compact
+                    :searchable="false"
+                    class="students-filter-select"
+                />
+                <AppSelect
+                    v-model="filters.contractMode"
+                    :options="contractFilterOptions"
+                    placeholder="Договор"
+                    compact
+                    :searchable="false"
+                    class="students-filter-select"
+                />
+                <AppSelect
+                    v-model="filters.status"
+                    :options="statusFilterOptions"
+                    placeholder="Статус"
+                    compact
+                    :searchable="false"
+                    class="students-filter-select"
+                />
+            </div>
             <span class="students-filter-panel__title f faic g6">
-                <AppIcon name="filter" size="16" />
+                <AppIcon name="arrow-down" size="16" />
                 Сортировка
             </span>
             <div class="students-filter-panel__grid f g6 fw-w">
@@ -689,16 +815,20 @@ onBeforeUnmount(() => {
         <AppEmptyState
             v-if="filteredAndSortedData.length === 0"
             icon="search"
-            :title="searchQuery || sortColumn ? 'Ученики не найдены' : 'Список учеников пока пуст'"
+            :title="
+                searchQuery || sortColumn || hasActiveFilters
+                    ? 'Ученики не найдены'
+                    : 'Список учеников пока пуст'
+            "
             :description="
-                searchQuery || sortColumn
+                searchQuery || sortColumn || hasActiveFilters
                     ? 'Попробуйте изменить параметры поиска или сбросить фильтры'
                     : 'Добавьте первого ученика в систему'
             "
             class="table__no-data"
         >
             <AppButton
-                v-if="searchQuery || sortColumn"
+                v-if="searchQuery || sortColumn || hasActiveFilters"
                 variant="outline"
                 class="h-40 px-16 f-s-11"
                 @click="resetFilters"
@@ -921,7 +1051,7 @@ onBeforeUnmount(() => {
                             <AppIcon name="user-add" size="24" color="var(--white)" />
                         </AppButton>
                         <AppButton
-                            v-if="sortColumn || searchQuery"
+                            v-if="sortColumn || searchQuery || hasActiveFilters"
                             class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
                             title="Сбросить фильтры"
                             aria-label="Сбросить фильтры"
@@ -947,26 +1077,72 @@ onBeforeUnmount(() => {
                     </teleport>
                 </div>
                 <div class="f fdc g12 mob__filter">
-                    <div v-if="isFilterOpen" class="f faic g6 fw students-mobile-filter-panel w-100">
-                        <AppSelect
-                            :model-value="sortColumn || ''"
-                            :options="mobileSortOptions"
-                            placeholder="Сортировка"
-                            compact
-                            class="f-g-1 min-w-0"
-                            @update:model-value="sortBy" :searchable="false" />
-                        <AppButton
-                            v-if="sortColumn || searchQuery"
-                            type="button"
-                            variant="secondary"
-                            icon-only
-                            title="Сбросить фильтры"
-                            aria-label="Сбросить фильтры"
-                            hint-u="Сбросить фильтры"
-                            @click="resetFilters"
-                        >
-                            <AppIcon name="reset-icon" size="18" />
-                        </AppButton>
+                    <div v-if="isFilterOpen" class="f fdc g6 students-mobile-filter-panel w-100">
+                        <div class="students-mobile-filter-grid f g6 fw w-100">
+                            <AppSelect
+                                v-model="filters.groupId"
+                                :options="groupFilterOptions"
+                                placeholder="Все группы"
+                                compact
+                                :searchable="false"
+                                class="students-filter-select"
+                            />
+                            <AppSelect
+                                v-model="filters.birthYear"
+                                :options="birthYearFilterOptions"
+                                placeholder="Год рождения"
+                                compact
+                                :searchable="false"
+                                class="students-filter-select"
+                            />
+                            <AppSelect
+                                v-model="filters.birthdateMode"
+                                :options="birthdateFilterOptions"
+                                placeholder="День рождения"
+                                compact
+                                :searchable="false"
+                                class="students-filter-select"
+                            />
+                            <AppSelect
+                                v-model="filters.contractMode"
+                                :options="contractFilterOptions"
+                                placeholder="Договор"
+                                compact
+                                :searchable="false"
+                                class="students-filter-select"
+                            />
+                            <AppSelect
+                                v-model="filters.status"
+                                :options="statusFilterOptions"
+                                placeholder="Статус"
+                                compact
+                                :searchable="false"
+                                class="students-filter-select"
+                            />
+                        </div>
+                        <div class="f faic g6 w-100">
+                            <AppSelect
+                                :model-value="sortColumn || ''"
+                                :options="mobileSortOptions"
+                                placeholder="Сортировка"
+                                compact
+                                class="f-g-1 min-w-0"
+                                @update:model-value="sortBy"
+                                :searchable="false"
+                            />
+                            <AppButton
+                                v-if="sortColumn || searchQuery || hasActiveFilters"
+                                type="button"
+                                variant="secondary"
+                                icon-only
+                                title="Сбросить фильтры"
+                                aria-label="Сбросить фильтры"
+                                hint-u="Сбросить фильтры"
+                                @click="resetFilters"
+                            >
+                                <AppIcon name="reset-icon" size="18" />
+                            </AppButton>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1287,8 +1463,24 @@ onBeforeUnmount(() => {
 }
 
 .students-mobile-filter-panel {
-    flex-wrap: nowrap;
     min-width: 0;
+}
+
+.students-mobile-filter-grid {
+    min-width: 0;
+}
+
+.students-filter-select {
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+.students-mobile-filter-grid .students-filter-select {
+    flex: 1 1 140px;
+}
+
+.students-open-filters-btn {
+    white-space: nowrap;
 }
 
 .students-filter-panel {
