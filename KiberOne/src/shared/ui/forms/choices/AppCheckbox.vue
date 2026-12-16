@@ -83,7 +83,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius);
     background-color: var(--surface-subtle);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
     color: var(--text-primary);

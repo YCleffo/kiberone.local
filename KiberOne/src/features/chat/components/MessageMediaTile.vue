@@ -55,6 +55,7 @@ const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)
 
 const attachmentClickTimers = new Map()
+const videoHoverTimers = new WeakMap()
 
 const getMessageAttachments = getMessageFileItems
 const isImageAttachment = isImageFileItem
@@ -184,6 +185,35 @@ function handleAttachmentContextMenu(event, message, attachment) {
     menuStore.showMenu(event, items, message)
 }
 
+function handleVideoTileMouseEnter(event, attachment) {
+    if (!isVideoAttachment(attachment)) return
+    const tile = event.currentTarget
+    const video = tile?.querySelector?.('.message-media-video')
+    if (!(video instanceof HTMLVideoElement)) return
+
+    const timer = window.setTimeout(() => {
+        video.currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0
+        video.play?.().catch(() => {})
+    }, 180)
+    videoHoverTimers.set(video, timer)
+}
+
+function handleVideoTileMouseLeave(event, attachment) {
+    if (!isVideoAttachment(attachment)) return
+    const video = event.currentTarget?.querySelector?.('.message-media-video')
+    if (!(video instanceof HTMLVideoElement)) return
+
+    const timer = videoHoverTimers.get(video)
+    if (timer) window.clearTimeout(timer)
+    videoHoverTimers.delete(video)
+    video.pause?.()
+    try {
+        video.currentTime = 0
+    } catch {
+        // Metadata can be unavailable while the browser is still loading the file.
+    }
+}
+
 function getSingleVisualBox(message, attachment, index) {
     return calculateSingleVisualBox({
         message,
@@ -283,6 +313,8 @@ onBeforeUnmount(() => {
         @click.stop="handleAttachmentTileClick(message, att, idx)"
         @dblclick.stop.prevent="handleAttachmentTileDblClick(message, idx)"
         @contextmenu.stop.prevent="handleAttachmentContextMenu($event, message, att)"
+        @mouseenter="handleVideoTileMouseEnter($event, att)"
+        @mouseleave="handleVideoTileMouseLeave($event, att)"
     >
         <template v-if="isImageAttachment(att)">
             <img
@@ -297,6 +329,7 @@ onBeforeUnmount(() => {
                 :src="normalizeMediaUrl(att.url)"
                 class="message-media-video"
                 muted
+                loop
                 playsinline
                 preload="metadata"
                 @loadedmetadata="setMediaNaturalMeta(message, idx, $event)"

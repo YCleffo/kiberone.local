@@ -110,6 +110,7 @@ watch(
     />
 
     <input
+        :id="volumeSliderName"
         :data-testid="resolveTestId('volume')"
         type="range"
         class="video-volume-range"
