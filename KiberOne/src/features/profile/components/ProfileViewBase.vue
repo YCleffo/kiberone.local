@@ -647,11 +647,6 @@ const startOrSaveInlineEdit = (field, value) => {
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.profile-group-card:hover {
-    background: var(--surface-hover);
-    box-shadow: inset 0 0 0 1px var(--main-color-mutted-3);
-}
-
 .profile-group-initials {
     width: var(--control-height-small);
     height: var(--control-height-small);
@@ -692,27 +687,6 @@ const startOrSaveInlineEdit = (field, value) => {
     color: var(--blue__white-mutted-7);
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .profile-groups-edit,
-    .avatar__change {
-        opacity: 0;
-        pointer-events: none;
-        transform: scale(0.9);
-        transition:
-            opacity var(--app-transition-speed) var(--motion-ease-standard),
-            transform var(--app-transition-speed) var(--motion-ease-standard);
-    }
-
-    .profile-groups-panel:hover .profile-groups-edit,
-    .profile-groups-panel:focus-within .profile-groups-edit,
-    .avatar__hover:hover .avatar__change,
-    .avatar__hover:focus-within .avatar__change,
-    .avatar__change.selected-field {
-        opacity: 1;
-        pointer-events: auto;
-        transform: none;
-    }
-}
 
 @media (max-width: 768px) {
     .profile-card {

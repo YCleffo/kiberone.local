@@ -286,7 +286,8 @@ function getMessageReferenceText(reference) {
                     <span class="failed-message-text">Не отправлено</span>
                     <AppButton
                         type="button"
-                        class="btn-retry-msg f faic g4 pointer"
+                        variant="ghost"
+                        size="sm"
                         @click="chatStore.retrySendMessage(message)"
                     >
                         <AppIcon name="refresh" size="14" />
@@ -294,7 +295,8 @@ function getMessageReferenceText(reference) {
                     </AppButton>
                     <AppButton
                         type="button"
-                        class="btn-remove-msg f faic g4 pointer"
+                        variant="ghost"
+                        size="sm"
                         @click="chatStore.removeFailedMessage(message.id)"
                     >
                         <AppIcon name="cross" size="14" />

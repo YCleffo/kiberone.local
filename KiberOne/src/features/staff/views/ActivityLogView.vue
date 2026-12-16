@@ -707,10 +707,6 @@ onMounted(() => {
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.activity-date-pill:hover {
-    background-color: var(--main-color-mutted-1);
-}
-
 .activity-date-pill.active {
     background-color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--interactive-color);
@@ -820,7 +816,7 @@ onMounted(() => {
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.activity-th:hover,
+
 .activity-th.is-active {
     color: var(--blue__white);
 }

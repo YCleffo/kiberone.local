@@ -203,20 +203,6 @@ const parseTimeMetricValue = (value) => {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
-const typingRecordFields = [
-    'typing_time',
-    'typing_typed',
-    'typed_word',
-    'typing_speed',
-    'typing_accuracy'
-]
-
-const hasTypingValue = (value) =>
-    value !== null && value !== undefined && value.toString().trim() !== ''
-
-const hasTypingRecordValue = (record) =>
-    typingRecordFields.some((field) => hasTypingValue(record?.[field]))
-
 const normalizeTypingRecord = (record = {}) => ({
     id: record.id ?? null,
     selected_trainer: record.selected_trainer ?? '',
@@ -400,11 +386,7 @@ watch(gridColumnsView, (newVal) => {
     document.documentElement.style.setProperty('--grid-columns', newVal)
 })
 
-const totalPresent = computed(() => studentAttendanceDays.value.filter((a) => a.present).length)
-const totalAbsent = computed(() => studentAttendanceDays.value.filter((a) => !a.present).length)
-const totalCyberon = computed(() =>
-    studentAttendanceDays.value.reduce((sum, a) => sum + (Number(a.cyberon) || 0), 0)
-)
+
 
 const activeTab = ref('history')
 const studentTabs = [
@@ -565,32 +547,6 @@ const fetchAllTrainersRecords = async (userId) => {
     await Promise.all(options.value.map((opt) => fetchRecordsForTrainer(opt.value, userId)))
 }
 
-const pickBestRecord = (field, mode = 'max') => {
-    let best = null
-    for (const row of studentTypingRows.value) {
-        if (!hasTypingRecordValue(row)) continue
-        const numeric =
-            field === 'typing_time'
-                ? parseTimeMetricValue(row[field])
-                : parseMetricValue(row[field])
-        if (numeric === null) continue
-        if (best === null || (mode === 'min' ? numeric < best.numeric : numeric > best.numeric)) {
-            best = {
-                value: row[field],
-                numeric,
-                trainer: row.selected_trainer
-            }
-        }
-    }
-    return best
-}
-
-const summarySpeed = computed(() => pickBestRecord('typing_speed'))
-const summaryAccuracy = computed(() => pickBestRecord('typing_accuracy'))
-const summaryTypedWord = computed(() => pickBestRecord('typed_word'))
-const summaryTyped = computed(() => pickBestRecord('typing_typed'))
-const summaryTime = computed(() => pickBestRecord('typing_time', 'min'))
-
 onMounted(async () => {
     document.documentElement.style.setProperty('--grid-columns-view', gridColumnsView.value)
     await attendanceStore.loadAttendance()
@@ -674,42 +630,6 @@ onMounted(async () => {
                 }}</template>
             </AppDataTable>
 
-            <AppDataTable
-                v-if="filteredAttendance.length > 0"
-                class="view-history-summary"
-                :columns="viewHistoryColumns"
-                :rows="[{}]"
-                :columns-template="gridColumnsView"
-                row-key="summary"
-            >
-                <template #cell-index>Итого</template>
-                <template #cell-date></template>
-                <template #cell-present>
-                    <AppBadge variant="success" size="sm">Был {{ totalPresent }}</AppBadge>
-                    <AppBadge variant="danger" size="sm">Не был {{ totalAbsent }}</AppBadge>
-                </template>
-                <template #cell-cyberon>{{ totalCyberon }}</template>
-                <template #cell-typed_word>{{ summaryTypedWord?.value ?? '—' }}</template>
-                <template #cell-speed>{{
-                    summarySpeed
-                        ? summarySpeed.value + ' (' + getTrainerLabel(summarySpeed.trainer) + ')'
-                        : '—'
-                }}</template>
-                <template #cell-accuracy>{{ summaryAccuracy?.value ?? '—' }}</template>
-                <template #cell-typing_time>{{ summaryTime?.value ?? '—' }}</template>
-                <template #cell-typing_typed>{{ summaryTyped?.value ?? '—' }}</template>
-                <template #cell-trainerName
-                    >Рекорд:
-                    {{
-                        summarySpeed
-                            ? summarySpeed.value +
-                              ' зн/мин (' +
-                              getTrainerLabel(summarySpeed.trainer) +
-                              ')'
-                            : '—'
-                    }}</template
-                >
-            </AppDataTable>
         </div>
 
         <div v-else-if="activeTab === 'charts'" class="charts-tab f fdc falis">
@@ -986,10 +906,6 @@ onMounted(async () => {
         color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-:deep(.chart-select-menu .dropdown__menu__iteam__white:hover) {
-    background-color: var(--student-chart-hover);
-}
-
 :deep(.chart-select-menu .dropdown__menu__iteam__white.active) {
     background-color: var(--student-chart-active);
     font-weight: 600;
@@ -1112,20 +1028,11 @@ onMounted(async () => {
     min-height: 0;
     overflow: hidden;
 }
-.view-history-table :deep(.app-data-table:not(.view-history-summary)) {
+.view-history-table :deep(.app-data-table) {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
     overflow: auto;
-}
-.view-history-summary {
-    flex: 0 0 auto;
-    min-width: 0;
-    max-width: 100%;
-    overflow: auto;
-}
-.view-history-summary :deep(.app-data-table__cell) {
-    font-weight: 700;
 }
 .view-sort-mark {
     font-size: var(--font-size-11);

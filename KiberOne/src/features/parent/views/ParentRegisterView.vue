@@ -583,7 +583,6 @@ const handleRegister = async () => {
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.parent-student-item:hover,
 .parent-student-item.active {
     background: var(--parent-accent);
     color: var(--parent-on-accent);

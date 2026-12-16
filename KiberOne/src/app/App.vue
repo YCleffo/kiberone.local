@@ -231,7 +231,6 @@ const anyModalVisible = computed(
 )
 const modalTitle = computed(() => modalStore.modalTitle)
 const modalContent = computed(() => modalStore.modalContent)
-const regularModalPointerStartedOnBackdrop = ref(false)
 const BACKGROUND_FADE_MS = 800
 const isThemeBackgroundMounted = ref(modalStore.isBackVideo === true)
 const isBackgroundVisible = ref(false)
@@ -356,21 +355,6 @@ onUnmounted(() => {
     mediaQuery.removeEventListener('change', handleScreenChange)
     customCursorMediaQuery.removeEventListener('change', handleCustomCursorMediaChange)
 })
-
-const handleRegularModalPointerDown = (event) => {
-    regularModalPointerStartedOnBackdrop.value = event.target === event.currentTarget
-}
-
-const closeRegularModalOnOutsideClick = (event) => {
-    if (
-        isModalVisible.value &&
-        regularModalPointerStartedOnBackdrop.value &&
-        event.target === event.currentTarget
-    ) {
-        closeModal()
-    }
-    regularModalPointerStartedOnBackdrop.value = false
-}
 
 const requestPreviewCloseConfirmation = async () => {
     if (!modalStore.isPreviewVisible || confirmApi.state.isOpen) return
@@ -654,13 +638,13 @@ onMounted(async () => {
                     ref="regularModalRef"
                     class="modal"
                     tabindex="-1"
-                    @pointerdown.stop="handleRegularModalPointerDown"
+                    @pointerdown.self="closeModal"
                     @mousedown.stop
                     @mouseup.stop
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="app-modal-title"
-                    @click.stop="closeRegularModalOnOutsideClick"
+                    @click.self="closeModal"
                     @keydown.enter="handleModalKeyDown"
                 >
                     <div
@@ -1167,8 +1151,9 @@ onMounted(async () => {
 }
 
 .modal-content.modal-content--student-profile {
-    height: 100%;
-    max-height: min(860px, 100%);
+    width: min(1400px, 100%);
+    height: min(720px, 100%);
+    max-height: min(720px, 100%);
     overflow: hidden;
 }
 

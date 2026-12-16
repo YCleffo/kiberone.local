@@ -846,7 +846,13 @@ watch(
                 <p>Редактирование сообщения:</p>
                 <strong>{{ chatStore.editingMessage.text }}</strong>
             </div>
-            <AppButton type="button" @click="cancelEdit" class="pointer">
+            <AppButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon-only
+                @click="cancelEdit"
+            >
                 <AppIcon name="back-arrow" />
             </AppButton>
         </div>
@@ -859,8 +865,10 @@ watch(
             </div>
             <AppButton
                 type="button"
+                variant="ghost"
+                size="sm"
+                icon-only
                 @click="chatStore.clearReplyToMessage()"
-                class="pointer reply-btn"
             >
                 <AppIcon name="back-arrow" />
             </AppButton>
@@ -903,8 +911,10 @@ watch(
 
             <AppButton
                 type="button"
+                variant="primary"
+                size="sm"
+                icon-only
                 @click="handleSendButtonClick"
-                class="pointer f faic fjcc p-0 send__btn"
                 :aria-label="
                     isRecordingVoice ? 'Отправить голосовое сообщение' : 'Отправить сообщение'
                 "

@@ -424,11 +424,6 @@ const feedbackModifier = computed(() =>
         box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.homework-card :deep(.homework-attachments__button:hover) {
-    background-color: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--blue__white);
-}
-
 .homework-card a,
 .homework-card .file-link {
     color: var(--blue__white);

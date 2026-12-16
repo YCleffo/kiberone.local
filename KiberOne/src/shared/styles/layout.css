@@ -174,14 +174,6 @@
     color: var(--blue__white);
 }
 
-/* .nav .nav__link__a.router-link-active {
-    box-shadow: var(--blue__white) 0 -1px 0 0 inset;
-}
-
-.nav .nav__link:hover {
-    box-shadow: var(--blue__white-mutted-6) 0 -1px 0 0 inset;
-} */
-
 .nav .nav__link {
     background-color: var(--surface-primary);
     color: var(--interactive-color);

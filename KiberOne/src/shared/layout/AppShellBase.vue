@@ -1299,10 +1299,6 @@ onUnmounted(() => {
     box-shadow: inset 0 0 0 1px var(--accent-color);
 }
 
-.right__menu .btn.btn--outline.router-link-exact-active:hover {
-    background-color: var(--accent-color);
-}
-
 .mobile__btn__dot__logo,
 .mobile-menu-toggle {
     display: none;
@@ -1525,11 +1521,6 @@ onUnmounted(() => {
         transition:
             background-color var(--app-transition-speed),
             box-shadow var(--app-transition-speed);
-    }
-
-    .nav__mobile__head__links .nav__link:hover {
-        background-color: var(--surface-hover);
-        box-shadow: inset 0 0 0 1px var(--interactive-color);
     }
 
     .nav__mobile__head__links .nav__link svg {
@@ -1772,10 +1763,6 @@ onUnmounted(() => {
     justify-content: center;
 }
 
-.notifications-bell:hover {
-    background: var(--white-mutted-1);
-}
-
 .notifications-badge {
     position: absolute;
     top: 2px;
@@ -1901,11 +1888,6 @@ onUnmounted(() => {
         transition:
             background-color var(--app-transition-speed),
             box-shadow var(--app-transition-speed);
-    }
-
-    .nav__mobile__head__links .nav__link:hover {
-        background-color: var(--surface-hover);
-        box-shadow: inset 0 0 0 1px var(--interactive-color);
     }
 
     .nav__mobile__head__links .nav__link svg {

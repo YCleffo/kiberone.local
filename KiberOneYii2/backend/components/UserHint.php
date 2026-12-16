@@ -149,9 +149,6 @@ class UserHint extends Widget
     transition: border-color var(--app-transition-speed) var(--app-transition-ease);
     display: inline-block;
 }
-.user-hint-trigger:hover {
-    border-bottom-color: transparent;
-}
 CSS
         );
 

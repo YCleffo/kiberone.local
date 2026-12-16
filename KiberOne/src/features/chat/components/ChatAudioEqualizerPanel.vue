@@ -209,7 +209,7 @@ const resetReverb = () => {
             <strong>Эквалайзер</strong>
             <AppButton
                 type="button"
-                class="audio-eq-icon-btn f faic fjcc pointer"
+                variant="ghost" size="sm" icon-only
                 title="Сбросить эквалайзер"
                 @click="playerStore.resetEqualizer()"
             >
@@ -230,7 +230,7 @@ const resetReverb = () => {
             />
             <AppButton
                 type="button"
-                class="audio-eq-icon-btn f faic fjcc pointer"
+                variant="ghost" size="sm" icon-only
                 :disabled="playerStore.isSavingSettings"
                 title="Сохранить пресет"
                 @click.stop="onSavePreset"
@@ -239,7 +239,7 @@ const resetReverb = () => {
             </AppButton>
             <AppButton
                 type="button"
-                class="audio-eq-icon-btn f faic fjcc pointer"
+                variant="ghost" size="sm" icon-only
                 :disabled="playerStore.isSavingSettings"
                 title="Добавить пресет"
                 @click.stop="onAddPreset"
@@ -248,7 +248,7 @@ const resetReverb = () => {
             </AppButton>
             <AppButton
                 type="button"
-                class="audio-eq-icon-btn f faic fjcc pointer"
+                variant="ghost" size="sm" icon-only
                 :disabled="playerStore.isSavingSettings"
                 title="Удалить выбранный пресет"
                 @click="onDeleteSelectedPreset"
@@ -264,8 +264,9 @@ const resetReverb = () => {
                 <template #header="{ isOpen }">
                     <AppButton
                         type="button"
-                        class="audio-eq-icon-btn f faic fjcc pointer"
-                        :class="{ 'is-active': isOpen }"
+                        :variant="isOpen ? 'primary' : 'ghost'"
+                        size="sm"
+                        icon-only
                         title="Название пресета"
                     >
                         <AppIcon name="edit" size="16" />
@@ -306,7 +307,7 @@ const resetReverb = () => {
                 <strong>Темп и тональность</strong>
                 <AppButton
                     type="button"
-                    class="audio-eq-icon-btn f faic fjcc pointer"
+                    variant="ghost" size="sm" icon-only
                     title="Сбросить темп и тональность"
                     @click="resetPlaybackTransform"
                 >
@@ -324,7 +325,7 @@ const resetReverb = () => {
                         <span class="global-eq-musician-limit">0,50x</span>
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             @click="stepPlaybackRate(-1)"
                         >
                             -
@@ -342,7 +343,7 @@ min="0.5"
                         />
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             @click="stepPlaybackRate(1)"
                         >
                             +
@@ -360,7 +361,7 @@ min="0.5"
                         <span class="global-eq-musician-limit">-12 st</span>
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             @click="stepPitch(-1)"
                         >
                             -
@@ -378,7 +379,7 @@ min="-12"
                         />
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             @click="stepPitch(1)"
                         >
                             +
@@ -433,7 +434,7 @@ min="-12"
                     </div>
                     <AppButton
                         type="button"
-                        class="audio-eq-icon-btn f faic fjcc pointer"
+                        variant="ghost" size="sm" icon-only
                         title="Сбросить реверберацию"
                         @click="resetReverb"
                     >
@@ -464,7 +465,7 @@ min="-12"
                         <span class="global-eq-musician-limit">0%</span>
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbDryWet(-1)"
                         >
@@ -486,7 +487,7 @@ min="0"
                         />
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbDryWet(1)"
                         >
@@ -505,7 +506,7 @@ min="0"
                         <span class="global-eq-musician-limit">0,1 с</span>
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbDecay(-1)"
                         >
@@ -525,7 +526,7 @@ min="0.1"
                         />
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbDecay(1)"
                         >
@@ -544,7 +545,7 @@ min="0.1"
                         <span class="global-eq-musician-limit">0 мс</span>
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbPreDelay(-1)"
                         >
@@ -566,7 +567,7 @@ min="0"
                         />
                         <AppButton
                             type="button"
-                            class="global-eq-musician-step-btn pointer"
+                            variant="secondary" size="sm"
                             :disabled="!playerStore.reverbEnabled"
                             @click="stepReverbPreDelay(1)"
                         >
@@ -602,7 +603,7 @@ min="0"
             <span>Преамп</span>
             <AppButton
                 type="button"
-                class="global-eq-musician-step-btn pointer"
+                variant="secondary" size="sm"
                 @click="stepPreamp(-1)"
             >
                 -
@@ -620,7 +621,7 @@ min="0"
             />
             <AppButton
                 type="button"
-                class="global-eq-musician-step-btn pointer"
+                variant="secondary" size="sm"
                 @click="stepPreamp(1)"
             >
                 +
@@ -646,7 +647,7 @@ min="0"
                 </div>
                 <AppButton
                     type="button"
-                    class="global-eq-band-step-btn pointer"
+                    variant="secondary" size="sm"
                     :disabled="!playerStore.eqBandsEnabled"
                     @click.stop="stepBand(band.index, 1)"
                 >
@@ -669,7 +670,7 @@ orient="vertical"
                 </div>
                 <AppButton
                     type="button"
-                    class="global-eq-band-step-btn pointer"
+                    variant="secondary" size="sm"
                     :disabled="!playerStore.eqBandsEnabled"
                     @click.stop="stepBand(band.index, -1)"
                 >

@@ -44,8 +44,8 @@ final class UserHintRegressionTest extends TestCase
         $this->assertStringContainsString('public function actionAjaxInfo($id)', $controller);
         $this->assertStringContainsString('Yii::$app->user->isGuest', $controller);
         $this->assertStringContainsString('ForbiddenHttpException', $controller);
-        $this->assertStringContainsString('$isTutor', $controller);
-        $this->assertStringContainsString('$tutorGroupIds', $controller);
+        $this->assertStringContainsString('assertObjectAllowed', $controller);
+        $this->assertStringContainsString('adminPanelScope()', $controller);
     }
 
     private function repoFile(string $path): string

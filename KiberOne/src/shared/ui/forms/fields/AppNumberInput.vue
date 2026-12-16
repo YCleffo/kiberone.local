@@ -325,10 +325,6 @@ const changeByStep = (direction) => {
         opacity var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.app-number-input__step:hover:not(:disabled) {
-    background: var(--surface-hover);
-}
-
 .app-number-input__step:disabled {
     cursor: default;
     opacity: 0.35;

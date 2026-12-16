@@ -1273,22 +1273,10 @@ defineExpose({
     flex: 0 0 auto;
 }
 
-.select-option:hover {
-    background-color: var(--interactive-color);
-    box-shadow: 0 0 0 2px var(--white) inset;
-    color: var(--white);
-}
-
 .select-option.selected {
     background-color: var(--main-color-mutted-1);
     box-shadow: 0 0 0 2px var(--main-color-mutted-2) inset;
     color: var(--interactive-color);
-}
-
-.select-option.selected:hover {
-    background-color: var(--interactive-color);
-    box-shadow: 0 0 0 2px var(--white) inset;
-    color: var(--white);
 }
 
 .select-option--back {
@@ -1510,8 +1498,7 @@ defineExpose({
         color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.app-select-option.is-highlighted,
-.app-select-option:not(.is-disabled):hover,
+.app-select-option.is-highlighted, 
 .app-select-option.is-selected {
     background: var(--white-mutted-2);
     color: var(--white);

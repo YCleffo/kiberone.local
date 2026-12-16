@@ -127,17 +127,9 @@ const handleLinkClick = () => {
     flex-direction: column;
 }
 
-.notification-item:hover {
-    background: var(--white-mutted-1);
-}
-
 .notification-item.unread {
     background: var(--main-color-mutted-1);
     box-shadow: inset 3px 0 0 var(--blue__white);
-}
-
-.notification-item.unread:hover {
-    background: var(--main-color-mutted-2);
 }
 
 .notification-type {
@@ -199,19 +191,9 @@ const handleLinkClick = () => {
         transform var(--app-transition-speed);
 }
 
-.history-item:hover {
-    background: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
-}
-
 .history-item.unread {
     background: var(--main-color-mutted-1);
     color: var(--blue__white);
-    box-shadow: inset 0 0 0 2px var(--blue__white);
-}
-
-.history-item.unread:hover {
-    background: var(--main-color-mutted-2);
     box-shadow: inset 0 0 0 2px var(--blue__white);
 }
 

@@ -143,6 +143,7 @@ onMounted(async () => {
 
 <template>
     <AppButton
+        variant="ghost"
         class="chat__item f faic g12 w-100"
         :aria-current="String(chatStore.currentChat?.id) === String(chat.id) ? 'true' : undefined"
         @click="emit('select', chat)"

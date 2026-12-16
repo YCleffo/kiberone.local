@@ -193,10 +193,6 @@ onUnmounted(() => {
     width: fit-content;
 }
 
-.undo-btn:hover {
-    opacity: 0.7;
-}
-
 .toast-close-btn {
     background: none;
     cursor: pointer;
@@ -206,10 +202,5 @@ onUnmounted(() => {
     opacity: 0.6;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
     flex-shrink: 0;
-}
-
-.toast-close-btn:hover {
-    opacity: 1;
-    background: var(--surface-primary);
 }
 </style>

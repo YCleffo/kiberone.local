@@ -1117,11 +1117,11 @@ const handleResize = () => {
 }
 
 const baseColumns = [
+    [40, '40px'],
     [48, '48px'],
-    [56, '56px'],
-    [300, '1.6fr'],
-    [200, '1fr'],
-    [200, '0.9fr']
+    [240, '1.6fr'],
+    [180, '1fr'],
+    [150, '0.9fr']
 ]
 
 const gridColumns = computed(() =>
@@ -1938,11 +1938,6 @@ onMounted(() => {
     width: 100%;
 }
 
-.module-dropdown-btn:hover {
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-    background-color: var(--surface-raised);
-}
-
 .module-dropdown-item {
     display: flex;
     align-items: center;
@@ -1957,7 +1952,6 @@ onMounted(() => {
     box-shadow: 0 0 0 1px var(--transparent) inset;
 }
 
-.module-dropdown-item:hover,
 .module-dropdown-item.active {
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color) !important;
@@ -1967,11 +1961,6 @@ onMounted(() => {
 .module-dropdown-item.create-new {
     color: var(--interactive-color) !important;
     justify-content: center;
-}
-
-.module-dropdown-item.create-new:hover {
-    background-color: var(--interactive-color);
-    color: var(--white) !important;
 }
 
 .lesson-count-badge {
@@ -2099,8 +2088,7 @@ onMounted(() => {
     box-shadow: inset 0 0 0 1px var(--border-control) !important;
 }
 
-.attendance-top-dropdown__button.active,
-.attendance-top-dropdown__button:hover {
+.attendance-top-dropdown__button.active {
     background-color: var(--surface-hover) !important;
     color: var(--text-primary) !important;
     box-shadow: inset 0 0 0 1px var(--interactive-color) !important;
@@ -2169,11 +2157,6 @@ onMounted(() => {
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.attendance-top-dropdown__item:hover {
-    background: var(--surface-hover);
-    color: var(--text-primary) !important;
 }
 
 .attendance-top-dropdown__item.active {
@@ -2256,12 +2239,6 @@ onMounted(() => {
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.attendance-floating-group-option:hover {
-    color: var(--text-primary);
-    background: var(--surface-hover);
-    box-shadow: none;
-}
-
 .attendance-floating-group-option.active {
     color: var(--interactive-color);
     background: var(--surface-selected);
@@ -2337,9 +2314,8 @@ onMounted(() => {
     box-shadow: inset 0 0 0 1px var(--border-control);
 }
 
-.attendance-floating-calendar-body .month-cell:hover,
-.attendance-floating-calendar-body .year-cell:hover,
-.attendance-floating-calendar-body .month-cell.active,
+
+.attendance-floating-calendar-body .month-cell.active, 
 .attendance-floating-calendar-body .year-cell.active {
     background: var(--interactive-color);
     color: var(--text-on-accent);
@@ -2376,11 +2352,7 @@ onMounted(() => {
     box-shadow: 0 0 0 0 var(--interactive-color);
 }
 
-.attendance-floating-calendar-body .calendar-grid .day.today .day__cell::before,
-.attendance-floating-calendar-body
-    .calendar-grid
-    .day:hover:not(.selected):not(.prev):not(.next):not(.today)
-    .day__cell::before {
+.attendance-floating-calendar-body .calendar-grid .day.today .day__cell::before {
     box-shadow: 0 0 0 2px var(--interactive-color);
 }
 
@@ -2400,6 +2372,19 @@ onMounted(() => {
 
 .attendance__page {
     --attendance-main-color: var(--interactive-color);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.attendance__page > .scrollbar,
+.attendance__page .max__height__scroll__container,
+.attendance__page .attendance__container,
+.attendance__page .table__attendance__form {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
 }
 
 :root[data-theme='dark'] .attendance__page {
@@ -2505,14 +2490,6 @@ onMounted(() => {
     background-color: color-mix(
         in srgb,
         var(--attendance-main-color) 14%,
-        var(--surface-primary)
-    ) !important;
-}
-
-.attendance__page .table__grid .table__grid__row:hover .table__grid__cell.highlight {
-    background-color: color-mix(
-        in srgb,
-        var(--attendance-main-color) 20%,
         var(--surface-primary)
     ) !important;
 }
@@ -2763,14 +2740,9 @@ onMounted(() => {
     cursor: pointer;
 }
 
-.student-name-cell:hover .edit-student-btn,
+
 .edit-student-btn:focus-visible {
     opacity: 1;
-}
-
-.edit-student-btn:hover {
-    background: var(--surface-hover);
-    color: var(--interactive-color);
 }
 
 @media (max-width: 1440px) {
@@ -2825,13 +2797,11 @@ onMounted(() => {
     cursor: pointer;
 }
 
-.attendance-status-option--present:hover,
 .attendance-status-option--present:has(input:checked) {
     box-shadow: inset 0 0 0 1px var(--attendance-main-color);
     background-color: color-mix(in srgb, var(--attendance-main-color) 10%, var(--surface-primary));
 }
 
-.attendance-status-option--absent:hover,
 .attendance-status-option--absent:has(input:checked) {
     box-shadow: inset 0 0 0 1px var(--status-danger-text);
     background-color: var(--status-danger-soft-12);
@@ -2851,6 +2821,7 @@ onMounted(() => {
     flex: 1 1 0 !important;
     min-height: 0 !important;
     max-height: 100% !important;
+    overflow-x: hidden !important;
     overflow-y: auto !important;
 }
 
@@ -2909,15 +2880,6 @@ onMounted(() => {
     .select-header span {
         transition: color var(--app-transition-speed);
         color: var(--main-color-mutted-7);
-    }
-
-    .select-component:hover span {
-        color: var(--interactive-color);
-    }
-
-    .dropdown__menu__iteam .select-component .select-header:hover,
-    .dropdown__menu__iteam .select-component.active .select-header:hover {
-        box-shadow: none !important;
     }
 
     .dropdown__menu__iteam .select-component.active,

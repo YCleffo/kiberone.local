@@ -281,7 +281,9 @@ onMounted(() => {
                 <AppButton
                     v-if="isMobileTrue"
                     type="button"
-                    class="chat__back chat-header-plain-btn h-44 f faic fjcc pointer"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
                     aria-label="Вернуться к списку чатов"
                     @click="$emit('come-back')"
                 >
@@ -319,7 +321,9 @@ onMounted(() => {
                 <transition name="move__left__pos">
                     <AppButton
                         type="button"
-                        class="message__select__reset chat-header-plain-btn pointer f faic fjcc g6"
+                        variant="ghost"
+                        size="sm"
+                        class="message__select__reset f faic fjcc g6"
                         aria-label="Сбросить выделение сообщений"
                         @click="resetSelection"
                         v-if="messages.filter((m) => m.isSelected).length > 0"
@@ -331,7 +335,9 @@ onMounted(() => {
                 <transition name="move__left">
                     <AppButton
                         type="button"
-                        class="message__del chat-header-plain-btn pointer"
+                        variant="ghost"
+                        size="sm"
+                        icon-only
                         aria-label="Удалить выбранные сообщения"
                         v-if="messages.filter((m) => m.isSelected).length > 0"
                         @click="deleteMessages"
@@ -359,7 +365,10 @@ onMounted(() => {
                                     <span class="chat__search__status">{{ searchStatusText }}</span>
                                     <AppButton
                                         type="button"
-                                        class="chat__search__nav chat__search__nav--up pointer"
+                                        variant="secondary"
+                                        size="sm"
+                                        icon-only
+                                        class="chat__search__nav chat__search__nav--up"
                                         :disabled="!searchResultsCount"
                                         @click="$emit('go-to-search-result', -1)"
                                     >
@@ -367,7 +376,10 @@ onMounted(() => {
                                     </AppButton>
                                     <AppButton
                                         type="button"
-                                        class="chat__search__nav pointer"
+                                        variant="secondary"
+                                        size="sm"
+                                        icon-only
+                                        class="chat__search__nav"
                                         :disabled="!searchResultsCount"
                                         @click="$emit('go-to-search-result', 1)"
                                     >
@@ -379,7 +391,9 @@ onMounted(() => {
                     </transition>
                     <AppButton
                         type="button"
-                        class="chat__search__btn chat-header-plain-btn pointer"
+                        variant="ghost"
+                        size="sm"
+                        icon-only
                         :aria-label="isSearchVisible ? 'Закрыть поиск' : 'Открыть поиск'"
                         @click="$emit('toggle-search')"
                     >
@@ -401,7 +415,9 @@ onMounted(() => {
                     <template #header="{ isOpen }">
                         <AppButton
                             type="button"
-                            class="chat__options__btn chat-header-plain-btn"
+                            variant="ghost"
+                            size="sm"
+                            icon-only
                             aria-label="Открыть действия чата"
                             :aria-expanded="isOpen"
                             title="Действия чата"
@@ -414,7 +430,8 @@ onMounted(() => {
                         <AppButton
                             v-else
                             type="button"
-                            class="chat__options__item f fdc faifs g4"
+                            variant="secondary"
+                            class="chat__options__item f fdc faifs g4 w-100"
                             :disabled="item.disabled"
                             @click="handleChatMenuAction(item)"
                         >
@@ -444,15 +461,12 @@ onMounted(() => {
     background-color: var(--border-color-card);
 }
 
-.chat-header-plain-btn {
-    padding: 0;
-    background: none;
-    color: var(--interactive-color);
-    font: inherit;
-}
-
-.chat-header-plain-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+.chat__options__item.btn {
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    line-height: 1.2;
 }
 </style>

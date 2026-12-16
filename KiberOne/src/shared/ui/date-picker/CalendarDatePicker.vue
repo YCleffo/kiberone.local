@@ -628,10 +628,7 @@ onMounted(() => {
     line-height: 1;
 }
 
-.header-title button:hover,
-.header-title span:hover {
-    opacity: 0.8;
-}
+
 
 .datepicker {
     user-select: none;
@@ -1003,10 +1000,6 @@ onMounted(() => {
         background-color var(--app-transition-speed) var(--motion-ease-standard) !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header button:hover) {
-    background: var(--white-mutted-4) !important;
-}
-
 .datepicker :deep(.calendar-picker-panel > .header .month-btn) {
     flex: 1.85 1 0 !important;
     margin-left: 0 !important;
@@ -1100,11 +1093,6 @@ onMounted(() => {
     transition:
         opacity var(--motion-duration-fast) var(--motion-ease-standard),
         transform var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.datepicker :deep(.day:not(.selected):not(.prev):not(.next):hover .day__cell::before) {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
 }
 
 @media (max-width: 768px) {

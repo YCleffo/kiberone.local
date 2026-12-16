@@ -208,10 +208,6 @@ hr {
     transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
-.copy-password-btn:hover {
-    background-color: var(--accent-cyan);
-}
-
 .password-modal-warning {
     font-size: var(--font-size-12);
     color: var(--status-warning-text);
@@ -377,18 +373,8 @@ hr {
     border-radius: var(--ui-radius);
 }
 
-.content__menu__item:hover {
-    background-color: var(--surface-selected);
-    color: var(--interactive-color);
-}
-
 .content__menu__item--danger {
     color: var(--red);
-}
-
-.content__menu__item--danger:hover {
-    background-color: var(--red);
-    color: var(--white);
 }
 
 .content__menu__item.is-disabled {
@@ -450,8 +436,8 @@ button[aria-disabled='true'],
     pointer-events: none;
 }
 
-.close__btn:hover .close__btn__cross,
-.close__btn:active .close__btn__cross,
+
+.close__btn:active .close__btn__cross, 
 .close__btn:focus-visible .close__btn__cross {
     transform: translate(-50%, -50%) rotate(180deg);
 }
@@ -579,7 +565,7 @@ button[aria-disabled='true'],
     align-items: center;
     justify-content: space-between;
     position: relative;
-    padding-right: calc(var(--padding-24) + var(--padding-24)) !important;
+    padding-right: calc(var(--icon-size-28) + var(--icon-size-28) + var(--padding-12)) !important;
     overflow: hidden;
 }
 
@@ -601,41 +587,23 @@ button[aria-disabled='true'],
 
 .attendance__page .student-name-action-btn {
     position: static;
-    opacity: 0;
-    transform: translateX(12px);
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard),
-        opacity var(--app-transition-speed) var(--motion-ease-standard),
-        transform var(--app-transition-speed) var(--motion-ease-standard);
+    opacity: 1;
     width: var(--icon-size-28);
     height: var(--icon-size-28);
-    display: flex;
+    display: inline-flex;
     border-radius: 100%;
     align-items: center;
     justify-content: center;
     color: var(--white);
-    background: var(--transparent);
+    background: var(--attendance-main-color);
+    box-shadow: 0 0 0 2px var(--surface-primary);
     cursor: pointer;
 }
 
 .attendance__page .student-name-actions .student-login-link-btn {
-    opacity: 1;
-    transform: none;
-    color: var(--attendance-main-color);
-    background: var(--surface-control);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.attendance__page .student-name-cell:hover .student-name-action-btn,
-.attendance__page .student-name-cell:focus-within .student-name-action-btn {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.attendance__page .student-name-action-btn:hover {
-    background: var(--surface-primary);
-    color: var(--interactive-color);
+    color: var(--white);
+    background: var(--attendance-main-color);
+    box-shadow: 0 0 0 2px var(--surface-primary);
 }
 
 .attendance__page .record-broken {
@@ -719,11 +687,6 @@ button[aria-disabled='true'],
     flex: 1 1 auto;
 }
 
-.btn-radio:hover {
-    background-color: var(--surface-hover);
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
-}
-
 .btn-radio.selected {
     background-color: var(--surface-selected);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
@@ -774,12 +737,6 @@ button[aria-disabled='true'],
     justify-content: center;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
     outline: none;
-}
-
-.pagination-btn:hover:not(:disabled):not(.disabled) {
-    background: var(--surface-raised);
-    color: var(--interactive-color);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
 }
 
 .pagination-btn.active {
@@ -963,11 +920,6 @@ button[aria-disabled='true'],
         transform var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.app-dropdown-menu__trigger:hover:not(:disabled) {
-    background-color: var(--main-color-site-10, var(--white-mutted-08));
-    color: var(--interactive-color);
-}
-
 .app-dropdown-menu__trigger:active:not(:disabled) {
     transform: scale(0.95);
 }
@@ -1047,10 +999,6 @@ button[aria-disabled='true'],
     box-sizing: border-box;
 }
 
-.app-dropdown-menu__item:hover:not(:disabled) {
-    background-color: var(--white__gray, var(--black-solid-mutted-04));
-}
-
 .app-dropdown-menu__item:active:not(:disabled) {
     transform: translateY(1px);
 }
@@ -1086,11 +1034,6 @@ button[aria-disabled='true'],
 }
 
 .app-dropdown-menu__item--danger {
-    color: var(--main-color-red);
-}
-
-.app-dropdown-menu__item--danger:hover:not(:disabled) {
-    background-color: var(--status-danger-soft-12);
     color: var(--main-color-red);
 }
 
@@ -1152,7 +1095,6 @@ button[aria-disabled='true'],
     box-sizing: border-box;
 }
 
-.app-file-dropzone__zone:hover:not(:disabled),
 .app-file-dropzone__zone:focus-visible {
     box-shadow: 0 0 0 2px var(--main-color, var(--main-color-site)) inset;
     background: var(--main-color-site-10, var(--legacy-accent-soft-05));
@@ -1185,7 +1127,6 @@ button[aria-disabled='true'],
         color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.app-file-dropzone__zone:hover .app-file-dropzone__icon-container,
 .app-file-dropzone--drag-active .app-file-dropzone__icon-container {
     background: var(--main-color, var(--main-color-site));
     color: var(--white);
@@ -1233,10 +1174,6 @@ button[aria-disabled='true'],
     box-shadow: inset 0 0 0 1px var(--border-color-card, var(--white-mutted-08));
 }
 
-.app-file-dropzone__card:hover {
-    box-shadow: inset 0 0 0 1px var(--main-color-site-20, var(--legacy-accent-soft-2));
-}
-
 .app-file-dropzone__thumb {
     width: var(--avatar-size-md);
     height: var(--avatar-size-md);
@@ -1279,12 +1216,6 @@ button[aria-disabled='true'],
         color var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.app-file-dropzone__card-remove:hover {
-    opacity: 1;
-    background-color: var(--status-danger-soft-15);
-    color: var(--main-color-red);
-}
-
 .app-file-dropzone__compact {
     width: 100%;
 }
@@ -1315,11 +1246,6 @@ button[aria-disabled='true'],
     transition:
         opacity var(--motion-duration-quick) var(--motion-ease-standard),
         color var(--motion-duration-quick) var(--motion-ease-standard);
-}
-
-.app-file-dropzone__compact-clear:hover {
-    opacity: 1;
-    color: var(--main-color-red);
 }
 
 .app-file-dropzone__compact-placeholder {

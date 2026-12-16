@@ -450,7 +450,7 @@ onUnmounted(() => {
     z-index: 14;
 }
 
-.app-floating-actions .floating-action-btn:hover,
+
 .app-floating-actions .floating-action-btn:active {
     transition-delay: var(--motion-delay-none) !important;
 }

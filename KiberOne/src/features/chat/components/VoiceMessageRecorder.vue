@@ -58,7 +58,9 @@ defineExpose({
         <span>{{ formattedTime }}</span>
         <AppButton
             type="button"
-            class="voice-recording-cancel"
+            variant="ghost"
+            size="sm"
+            icon-only
             aria-label="Отменить запись"
             :disabled="props.disabled"
             @click="handleCancel"
@@ -70,7 +72,9 @@ defineExpose({
     <AppButton
         v-else
         type="button"
-        class="pointer f faic fjcc voice-record-btn"
+        variant="ghost"
+        size="sm"
+        icon-only
         aria-label="Записать голосовое сообщение"
         hint-u="Голосовое сообщение"
         :disabled="props.disabled"

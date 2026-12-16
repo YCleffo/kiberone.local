@@ -262,10 +262,6 @@ const getContrastColor = (hexColor) => {
     transition: background-color var(--motion-duration-standard);
 }
 
-.custom-color-row-trigger:hover {
-    background-color: var(--main-color-mutted-1);
-}
-
 .color-value-text-lbl {
     font-size: 12px;
     font-weight: 500;
@@ -288,21 +284,12 @@ const getContrastColor = (hexColor) => {
     justify-content: center;
 }
 
-.custom-color-row-trigger:hover .color-trigger-btn {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 1px var(--blue__white) inset;
-}
-
 .color-trigger-inner-dot {
     width: 6px;
     height: 6px;
     border-radius: 100%;
     opacity: 0.7;
     transition: transform var(--motion-duration-standard);
-}
-
-.custom-color-row-trigger:hover .color-trigger-inner-dot {
-    transform: scale(1.2);
 }
 
 .settings-label-row {
@@ -442,10 +429,6 @@ const getContrastColor = (hexColor) => {
     }
 }
 
-.settings-right .settings-reset-icon-btn:hover {
-    background-color: var(--main-color-mutted-2);
-}
-
 .settings-right .settings-reset-icon-btn:active {
     background-color: var(--main-color-mutted-2);
 }
@@ -494,10 +477,6 @@ const getContrastColor = (hexColor) => {
         opacity var(--motion-duration-standard) var(--motion-ease-standard);
     flex-shrink: 0;
     z-index: 2;
-}
-
-.settings-reset-icon-btn:hover {
-    background-color: var(--main-color-mutted-2);
 }
 
 .settings-reset-icon-btn:active {

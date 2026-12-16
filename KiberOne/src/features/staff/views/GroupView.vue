@@ -1018,7 +1018,6 @@ onMounted(async () => {
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.sort-th:hover,
 .sort-th.is-active {
     color: var(--blue__white);
 }
@@ -1500,10 +1499,6 @@ onMounted(async () => {
     text-align: left;
     cursor: pointer;
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.group-picker-item:hover {
-    background: var(--surface-hover);
 }
 
 .group-picker-item.active {

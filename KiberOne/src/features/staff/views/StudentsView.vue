@@ -1233,7 +1233,7 @@ onBeforeUnmount(() => {
     white-space: nowrap;
 }
 
-.student-name-link:hover,
+
 .student-index:hover {
     text-decoration: underline;
 }
@@ -1515,12 +1515,6 @@ onBeforeUnmount(() => {
 
 .student-btn-info {
     flex-shrink: 0;
-}
-
-.student-btn-info:hover,
-.student-btn-edit:hover,
-.student-btn-delete:hover {
-    opacity: 0.85;
 }
 
 

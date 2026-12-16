@@ -818,10 +818,6 @@ function playChokedMotor(pauseMs) {
     box-shadow: inset 0 0 0 1px var(--white-mutted-3);
 }
 
-.copy-btn:hover {
-    background: var(--white-mutted-2);
-}
-
 .builder-actions {
     margin-bottom: 14px;
 }
@@ -838,19 +834,10 @@ function playChokedMotor(pauseMs) {
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
-.act-btn:hover {
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--main-color);
-}
-
 .btn-add-pair {
     background: var(--surface-subtle);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--focus-ring-color);
-}
-
-.btn-add-pair:hover {
-    background: var(--surface-hover);
 }
 
 .btn-reset {
@@ -924,11 +911,6 @@ function playChokedMotor(pauseMs) {
     cursor: pointer;
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
-}
-
-.step-delete-btn:hover {
-    color: var(--status-danger-text);
-    background: var(--status-danger-mutted-45);
 }
 
 .ctrl-btn {
@@ -1107,19 +1089,10 @@ function playChokedMotor(pauseMs) {
     color: var(--text-on-accent);
 }
 
-.btn-play:hover {
-    background: var(--main-color);
-}
-
 .btn-load {
     background: var(--surface-subtle);
     color: var(--text-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
-}
-
-.btn-load:hover {
-    background: var(--divider-color);
-    box-shadow: inset 0 0 0 1px var(--text-secondary);
 }
 
 .muffling-card {
@@ -1205,11 +1178,6 @@ function playChokedMotor(pauseMs) {
     color: var(--text-secondary);
 }
 
-.choke-btn:hover {
-    background: var(--surface-subtle);
-    box-shadow: inset 0 0 0 1px var(--main-color);
-}
-
 .choke-btn:active {
     transform: scale(0.95);
 }
@@ -1276,10 +1244,6 @@ function playChokedMotor(pauseMs) {
     cursor: pointer;
     transition: all var(--motion-duration-instant) var(--motion-ease-standard);
     box-shadow: inset 0 0 0 1px var(--status-success-mutted-2);
-}
-
-.audio-preset-chip:hover {
-    background: var(--status-success-mutted-2);
 }
 
 .audio-preset-chip:active,

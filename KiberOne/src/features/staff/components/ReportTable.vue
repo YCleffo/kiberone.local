@@ -145,7 +145,6 @@ const getRowKey = (row, index) => {
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.report-table :deep(.app-data-table__cell.is-sortable:hover),
 .report-table :deep(.app-data-table__cell.is-active) {
     color: var(--blue__white);
 }

@@ -1917,11 +1917,6 @@ onUnmounted(() => {
     flex: 0 0 36px;
 }
 
-.schedule-nav-btn:hover {
-    background-color: var(--main-color-mutted-1);
-    box-shadow: inset 0 0 0 2px var(--blue__white);
-}
-
 .schedule-empty {
     color: var(--blue__white-mutted-6);
     font-size: 12px;
@@ -2229,11 +2224,6 @@ onUnmounted(() => {
     transition:
         background-color var(--app-transition-speed),
         box-shadow var(--app-transition-speed);
-}
-
-.time__cell:hover {
-    background-color: var(--main-color-mutted-95);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-4);
 }
 
 .time__cell span {

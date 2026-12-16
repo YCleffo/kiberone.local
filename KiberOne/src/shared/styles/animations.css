@@ -743,18 +743,6 @@
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.btn-reset-rotate:hover .icon,
-.btn-reset-rotate:hover svg,
-.btn-reset-rotate.icon:hover,
-.reset__button:hover .icon,
-.reset__button:hover svg,
-.reset__btn__fixed:hover .icon,
-.reset__btn__fixed:hover svg,
-.settings-reset-icon-btn:hover .icon,
-.settings-reset-icon-btn:hover svg {
-    transform: rotate(-180deg);
-}
-
 .btn-reset-rotate:active .icon,
 .btn-reset-rotate:active svg,
 .btn-reset-rotate.icon:active,

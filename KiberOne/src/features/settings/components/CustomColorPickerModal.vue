@@ -880,7 +880,6 @@ onBeforeUnmount(() => {
     transition: box-shadow var(--app-transition-speed);
 }
 
-.preset-box:hover,
 .preset-box.selected {
     box-shadow: inset 0 0 0 4px var(--white__gray);
     border-radius: 0;

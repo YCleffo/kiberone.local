@@ -464,7 +464,9 @@ onBeforeUnmount(() => {
             <AppButton
                 v-if="!videoState.started && !videoState.isPlaying"
                 type="button"
-                class="chat-video-player__big-play f faic fjcc"
+                variant="primary"
+                icon-only
+                class="chat-video-player__big-play"
                 :aria-label="playLabel"
                 @click.stop="handlePlaybackToggle"
             >
@@ -485,7 +487,10 @@ onBeforeUnmount(() => {
                 <div class="chat-video-player__caption-actions f faic g6">
                     <AppButton
                         type="button"
-                        class="viewer-icon-btn f faic fjcc"
+                        variant="secondary"
+                        size="sm"
+                        icon-only
+                        class="viewer-icon-btn"
                         :aria-label="miniLabel"
                         :title="miniLabel"
                         :hint-u="miniLabel"
@@ -499,7 +504,10 @@ onBeforeUnmount(() => {
                     </AppButton>
                     <AppButton
                         type="button"
-                        class="viewer-icon-btn chat-video-player__fullscreen f faic fjcc"
+                        variant="secondary"
+                        size="sm"
+                        icon-only
+                        class="viewer-icon-btn chat-video-player__fullscreen"
                         :aria-label="fullscreenLabel"
                         :title="fullscreenLabel"
                         :hint-u="fullscreenLabel"
@@ -521,7 +529,10 @@ onBeforeUnmount(() => {
                     <AppButton
                         v-if="miniMode"
                         type="button"
-                        class="viewer-icon-btn chat-video-player__close f faic fjcc"
+                        variant="secondary"
+                        size="sm"
+                        icon-only
+                        class="viewer-icon-btn chat-video-player__close"
                         aria-label="Закрыть"
                         title="Закрыть"
                         hint-u="Закрыть"
@@ -698,41 +709,12 @@ onBeforeUnmount(() => {
 }
 
 .chat-video-player__big-play {
+    --icon-button-size: 88px;
     position: absolute;
     left: 50%;
     top: 50%;
     z-index: 4;
-    all: unset;
-    box-sizing: border-box;
-    width: 88px;
-    height: 88px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 100%;
-    background: var(--cpv-bg);
-    color: var(--cpv-accent);
-    cursor: pointer;
     transform: translate(-50%, -50%);
-    box-shadow:
-        0 18px 42px var(--black-mutted-3),
-        0 0 0 2px var(--main-color-mutted-2) inset;
-
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(14px);
-    }
-
-    transition:
-        transform var(--motion-duration-quick) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
-        background var(--motion-duration-quick) var(--motion-ease-standard);
-}
-
-.chat-video-player__big-play:hover {
-    transform: translate(-50%, -50%) scale(1.04);
-    box-shadow:
-        0 22px 54px var(--black-mutted-4),
-        0 0 0 2px var(--main-color) inset;
 }
 
 .chat-video-player__chrome {
@@ -945,44 +927,6 @@ onBeforeUnmount(() => {
     flex-wrap: nowrap;
 }
 
-.chat-video-player .viewer-icon-btn {
-    all: unset;
-    box-sizing: border-box;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--ui-radius);
-    background: var(--cpv-bg-soft);
-    color: var(--cpv-text);
-    cursor: pointer;
-    box-shadow:
-        0 10px 24px var(--black-mutted-1),
-        0 0 0 1px var(--main-color-mutted-2) inset;
-    transition:
-        background var(--motion-duration-quick) var(--motion-ease-standard),
-        color var(--motion-duration-quick) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
-}
-
-.chat-video-player .viewer-icon-btn:hover,
-.chat-video-player .viewer-icon-btn.is-active {
-    background: var(--cpv-accent);
-    color: var(--white);
-    box-shadow:
-        0 14px 30px var(--main-color-mutted-3),
-        0 0 0 1px var(--main-color) inset;
-}
-
-.chat-video-player .viewer-icon-btn svg,
-.chat-video-player .viewer-icon-btn .icon {
-    width: 20px;
-    height: 20px;
-    display: block;
-}
-
 .chat-video-player .tone-slider,
 .chat-video-player .tone-slider.generated-volume-inline {
     --tone-rail-inset-x: var(--padding-10);
@@ -1104,7 +1048,7 @@ onBeforeUnmount(() => {
         transform var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.chat-video-player .viewer-video-speed-select .app-select-trigger:hover,
+
 .chat-video-player .viewer-video-speed-select .app-select.is-open .app-select-trigger {
     background: var(--cpv-accent);
     color: var(--white);
@@ -1182,8 +1126,7 @@ onBeforeUnmount(() => {
         transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.app-select-option.is-highlighted,
-.app-select-option:not(.is-disabled):hover,
+.app-select-option.is-highlighted, 
 .app-select-option.is-selected {
     background: var(--main-color);
     color: var(--white);
@@ -1217,12 +1160,6 @@ onBeforeUnmount(() => {
 
 .chat-video-player.is-mini .viewer-video-controls-row {
     gap: var(--gap-6);
-}
-
-.chat-video-player.is-mini .viewer-icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--ui-radius);
 }
 
 .chat-video-player.is-mini .tone-slider.generated-volume-inline {
@@ -1331,12 +1268,6 @@ onBeforeUnmount(() => {
         gap: var(--gap-6);
     }
 
-    .chat-video-player .viewer-icon-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: var(--ui-radius);
-    }
-
     .chat-video-player .tone-slider.generated-volume-inline,
     .chat-video-player .viewer-video-speed-select {
         display: none;
@@ -1364,9 +1295,7 @@ onBeforeUnmount(() => {
     text-shadow: none !important;
 }
 
-.chat-video-player .viewer-icon-btn:hover,
-.chat-video-player .viewer-icon-btn.is-active,
-.chat-video-player .viewer-video-speed-select .app-select-trigger:hover,
+
 .chat-video-player .viewer-video-speed-select .app-select.is-open .app-select-trigger {
     box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset !important;
     transform: none !important;

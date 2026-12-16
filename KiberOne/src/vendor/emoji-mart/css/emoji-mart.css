@@ -122,7 +122,7 @@
     grid-template-columns: repeat(9, 1fr);
 }
 
-.emoji-mart-category .emoji-mart-emoji:hover:before,
+
 .emoji-mart-emoji-selected:before {
     z-index: 0;
     content: '';
@@ -136,7 +136,7 @@
     opacity: 0;
 }
 
-.emoji-mart-category .emoji-mart-emoji:hover:before,
+
 .emoji-mart-emoji-selected:before {
     opacity: 0.5;
 }
@@ -166,8 +166,4 @@
 
 .emoji-mart-no-results .emoji-mart-category-label {
     display: none;
-}
-
-.emoji-mart-no-results .emoji-mart-emoji:hover:before {
-    content: none;
 }

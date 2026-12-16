@@ -200,11 +200,6 @@ const selectTab = (item, index) => {
     color: var(--white);
 }
 
-.app-tabs__item--active:hover,
-.app-tabs__item.active:hover {
-    background-color: var(--interactive-color);
-}
-
 .app-tabs__icon {
     width: 18px;
     height: 18px;
@@ -261,11 +256,6 @@ const selectTab = (item, index) => {
     background-color: var(--accent-color);
     color: var(--text-on-accent);
     box-shadow: none;
-}
-
-.app-tabs--pills .app-tabs__item--active:hover,
-.app-tabs--pills .app-tabs__item.active:hover {
-    background-color: var(--accent-color);
 }
 
 .app-tabs--pills .app-tabs__badge {

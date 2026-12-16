@@ -92,7 +92,9 @@ defineExpose({
     <div>
         <AppButton
             type="button"
-            class="emoji-button pointer f faic fjcc"
+            variant="ghost"
+            size="sm"
+            icon-only
             @mousemove="emit('mouse-move')"
             @mouseleave="emit('mouse-leave')"
             @click="toggleEmoji"

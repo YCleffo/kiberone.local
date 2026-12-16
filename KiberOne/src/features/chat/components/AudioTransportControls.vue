@@ -13,7 +13,9 @@ defineEmits(['previous', 'toggle', 'next'])
 <template>
     <div class="audio-nav-controls f faic g6">
         <AppButton
-            class="audio-nav-btn pointer f faic fjcc"
+            variant="ghost"
+            size="sm"
+            icon-only
             icon="audio-prev"
             icon-size="14"
             title="Предыдущий трек"
@@ -21,14 +23,18 @@ defineEmits(['previous', 'toggle', 'next'])
             @click="$emit('previous')"
         />
         <AppButton
-            class="audio-control f faic fjcc pointer"
+            variant="primary"
+            size="sm"
+            icon-only
             :icon="isPlaying ? 'pause' : 'play'"
             icon-size="16"
             title="Воспроизведение / Пауза"
             @click="$emit('toggle')"
         />
         <AppButton
-            class="audio-nav-btn pointer f faic fjcc"
+            variant="ghost"
+            size="sm"
+            icon-only
             icon="audio-next"
             icon-size="14"
             title="Следующий трек"

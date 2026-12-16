@@ -153,7 +153,9 @@ onBeforeUnmount(() => {
         />
         <AppButton
             type="button"
-            class="chat-voice-message__play"
+            variant="primary"
+            size="sm"
+            icon-only
             :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
             @click="togglePlayback"
         >
@@ -193,18 +195,6 @@ onBeforeUnmount(() => {
 
 .chat-voice-message audio {
     display: none;
-}
-
-.chat-voice-message__play {
-    width: 36px;
-    height: 36px;
-    border-radius: 100%;
-    background: var(--main-color);
-    color: var(--white);
-    display: grid;
-    place-items: center;
-    flex: 0 0 36px;
-    cursor: pointer;
 }
 
 .chat-voice-message__body {

@@ -1155,7 +1155,6 @@ onBeforeUnmount(() => {
     transition: color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.bulk-table :deep(.app-data-table__cell.is-sortable:hover),
 .bulk-table :deep(.app-data-table__cell.is-active) {
     color: var(--blue__white);
 }

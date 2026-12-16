@@ -278,12 +278,6 @@ defineEmits([
         opacity var(--app-transition-speed);
 }
 
-.calendar-picker-panel > .header .month-btn:hover,
-.calendar-picker-panel > .header .year-btn:hover {
-    background: var(--white-mutted-4);
-    opacity: 1;
-}
-
 .calendar-picker-panel > .header .prev__btn,
 .calendar-picker-panel > .header .next__btn {
     width: 36px;
@@ -292,11 +286,6 @@ defineEmits([
     background: var(--white-mutted-2);
     cursor: pointer;
     transition: background-color var(--app-transition-speed);
-}
-
-.calendar-picker-panel > .header .prev__btn:hover,
-.calendar-picker-panel > .header .next__btn:hover {
-    background: var(--white-mutted-4);
 }
 
 .date-picker-container {
@@ -334,19 +323,11 @@ defineEmits([
     will-change: transform;
 }
 
-.calendar-picker-panel .header-title button:hover {
-    opacity: 0.8;
-}
-
 .date-picker-dropdown .header-title span,
 .datepicker .header-title span {
     transition: opacity var(--motion-duration-standard);
 }
 
-.date-picker-dropdown .header-title span:hover,
-.datepicker .header-title span:hover {
-    opacity: 0.8;
-}
 
 .date-picker-dropdown .combo-picker-content {
     background: var(--surface-raised);
@@ -377,12 +358,6 @@ defineEmits([
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
-}
-
-.month-cell:hover,
-.year-cell:hover {
-    background: var(--main-color);
-    box-shadow: 0 0 0 2px var(--white);
 }
 
 .month-cell.active,
@@ -453,13 +428,6 @@ defineEmits([
 }
 
 .date-picker-dropdown .calendar-grid .day.today .day__cell::before {
-    box-shadow: 0 0 0 2px var(--white);
-}
-
-.date-picker-dropdown
-    .calendar-grid
-    .day:hover:not(.selected):not(.prev):not(.next):not(.today)
-    .day__cell::before {
     box-shadow: 0 0 0 2px var(--white);
 }
 

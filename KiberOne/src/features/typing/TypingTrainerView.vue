@@ -843,11 +843,6 @@ onBeforeUnmount(() => {
     transform: rotate(-45deg);
 }
 
-.typing-trainer__restart:hover,
-.typing-trainer__secondary-btn:hover {
-    background: var(--surface-hover);
-}
-
 .typing-trainer__primary-btn {
     background: var(--accent-color);
     color: var(--text-on-accent);

@@ -125,11 +125,6 @@ onMounted(() => {
         opacity var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.calendar-filter-item:hover {
-    background-color: var(--surface-hover);
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
-}
-
 .calendar-filter-item:not(.is-active) {
     opacity: 0.55;
 }

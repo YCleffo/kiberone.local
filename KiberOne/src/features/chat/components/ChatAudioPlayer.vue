@@ -58,7 +58,8 @@ const onToggle = () => {
         >
             <template #leading>
                 <AppButton
-                    class="audio-control f faic fjcc pointer"
+                    variant="primary"
+                    icon-only
                     :icon="isPlaying ? 'pause' : 'play'"
                     icon-size="24"
                     title="Воспроизведение / Пауза"

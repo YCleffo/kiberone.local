@@ -1064,10 +1064,6 @@ onMounted(async () => {
     justify-content: space-between !important;
 }
 
-.mobile-menu-item:hover {
-    background-color: var(--main-color-mutted-1) !important;
-}
-
 .mobile-menu-item.active {
     background-color: var(--main-color-mutted-1) !important;
     box-shadow: inset 0 0 0 2px var(--interactive-color) !important;
@@ -1249,7 +1245,6 @@ onMounted(async () => {
     box-shadow: none;
 }
 
-.overlay-item:hover,
 .overlay-item.active {
     background-color: var(--main-color-mutted-1);
 }

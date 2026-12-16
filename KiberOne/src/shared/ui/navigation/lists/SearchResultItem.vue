@@ -136,7 +136,6 @@ const handleQuickAction = (action) => {
     border-radius: var(--ui-radius);
 }
 
-.search-result-item:hover,
 .search-result-item.is-selected {
     background-color: var(--main-color-mutted-1);
 }
@@ -153,14 +152,6 @@ const handleQuickAction = (action) => {
 }
 
 .search-result-quick-actions {
-    opacity: 0;
-    visibility: hidden;
-    transition:
-        opacity var(--motion-duration-standard) var(--motion-ease-standard),
-        visibility var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.search-result-item:hover .search-result-quick-actions {
     opacity: 1;
     visibility: visible;
 }

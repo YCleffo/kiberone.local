@@ -368,7 +368,7 @@ defineExpose({
     color: var(--text-secondary);
 }
 
-.eye-btn:hover,
+
 .eye-btn:focus-visible {
     color: var(--interactive-color);
 }
@@ -430,11 +430,6 @@ defineExpose({
 .form .input__label input,
 .form .input__label input::placeholder {
     color: var(--white) !important;
-}
-
-.form .input__label:hover.avatar__label {
-    background-color: var(--surface-primary);
-    color: var(--blue__white);
 }
 
 .form .input__label.avatar__label {

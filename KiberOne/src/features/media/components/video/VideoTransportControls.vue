@@ -62,7 +62,9 @@ function callHandler(handler, ...args) {
 
 <template>
     <AppButton
-        class="viewer-icon-btn"
+        variant="secondary"
+        size="sm"
+        icon-only
         :icon="isPlaying ? 'pause' : 'play'"
         icon-size="20"
         :data-testid="resolveTestId('play-toggle')"
@@ -72,7 +74,9 @@ function callHandler(handler, ...args) {
     />
 
     <AppButton
-        class="viewer-icon-btn"
+        variant="secondary"
+        size="sm"
+        icon-only
         :icon="volumeIconName"
         icon-size="20"
         :data-testid="resolveTestId('mute')"

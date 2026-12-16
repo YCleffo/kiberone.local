@@ -214,9 +214,11 @@ onBeforeUnmount(() => {
                 </span>
             </h1>
             <AppButton
-                class="add__chat f faic fjcc"
-                :class="{ active: addChatView }"
+                variant="secondary"
+                size="sm"
+                icon-only
                 ref="toggleButtonRef"
+                :class="{ active: addChatView }"
                 :aria-expanded="addChatView"
                 aria-label="Создать чат"
                 @click="toggleAddChat"

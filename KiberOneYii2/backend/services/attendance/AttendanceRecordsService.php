@@ -109,8 +109,17 @@ final class AttendanceRecordsService
 
         if (!$this->hasTypingAggregate($globalRecord)) {
             return [
-                'success' => false,
-                'message' => 'Рекорды не найдены (пустая посещаемость)',
+                'success' => true,
+                'data' => [
+                    'all' => [
+                        'user_id' => $userId,
+                        'typing_time' => '',
+                        'typing_speed' => '',
+                        'typing_accuracy' => '',
+                        'typing_typed' => '',
+                        'typed_word' => '',
+                    ],
+                ],
             ];
         }
 

@@ -24,9 +24,11 @@ const selectSpeed = (rate) => {
 <template>
     <div class="audio-playback-options f faic g12">
         <AppButton
-            class="audio-loop-btn pointer f faic fjcc relative"
-            :class="{ 'repeat-one': repeatMode === 'one' }"
-            :active="repeatMode !== 'none'"
+            variant="ghost"
+            size="sm"
+            icon-only
+            class="relative"
+            :class="{ 'repeat-one': repeatMode === 'one', active: repeatMode !== 'none' }"
             :icon="repeatMode === 'one' ? 'audio-repeat-one' : 'audio-repeat'"
             icon-size="14"
             :title="
@@ -47,7 +49,8 @@ const selectSpeed = (rate) => {
             <template #header="{ isOpen }">
                 <AppButton
                     type="button"
-                    class="audio-speed-btn pointer"
+                    variant="secondary"
+                    size="sm"
                     :class="{ active: isOpen }"
                     title="Скорость воспроизведения"
                 >
@@ -58,8 +61,9 @@ const selectSpeed = (rate) => {
                 v-for="rate in speedOptions"
                 :key="rate"
                 type="button"
-                class="speed-menu-item pointer"
-                :class="{ active: playbackRate === rate }"
+                :variant="playbackRate === rate ? 'primary' : 'ghost'"
+                size="sm"
+                class="w-100"
                 @click="selectSpeed(rate)"
             >
                 {{ rate }}x
@@ -67,10 +71,11 @@ const selectSpeed = (rate) => {
         </AppDropdown>
 
         <AppButton
-            class="audio-eq-btn pointer f faic fjcc g4"
+            variant="ghost"
+            size="sm"
             icon="audio-equalizer"
             icon-size="14"
-            :active="showEqualizer"
+            :class="{ active: showEqualizer }"
             title="Эквалайзер"
             @click="$emit('toggle-equalizer')"
         >

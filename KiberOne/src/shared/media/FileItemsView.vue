@@ -421,7 +421,7 @@ watch(
     box-shadow: inset 0 -1px 0 var(--main-color);
 }
 
-.file-item-action-btn.is-danger:hover,
+
 .file-item-action-btn.is-danger:focus-visible {
     background: var(--status-danger-file-soft);
     color: var(--red);
@@ -488,7 +488,7 @@ watch(
     color: var(--white-mutted);
 }
 
-.file-items-view--attached .file-item-action-btn:hover,
+
 .file-items-view--attached .file-item-action-btn:focus-visible {
     background: var(--white-mutted-1);
     color: var(--white);

@@ -881,10 +881,6 @@ onBeforeUnmount(() => {
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.admin-radio-option:hover {
-    background-color: var(--main-color-mutted-1);
-}
-
 .admin-radio-option.is-active {
     background-color: var(--interactive-color);
     color: var(--white);
@@ -1125,7 +1121,7 @@ onBeforeUnmount(() => {
     line-height: 1.25;
 }
 
-.admin-profile-link:hover,
+
 .admin-profile-link:focus-visible {
     text-decoration: underline;
 }

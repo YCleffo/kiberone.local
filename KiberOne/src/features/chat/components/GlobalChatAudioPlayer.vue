@@ -621,7 +621,9 @@ onBeforeUnmount(() => {
                     class="chat-global-player-collapsed-content f faic fjcsb w-100"
                 >
                     <AppButton
-                        class="audio-control f faic fjcc pointer mini-play-btn"
+                        variant="primary"
+                        size="sm"
+                        icon-only
                         :icon="playerStore.isPlaying ? 'pause' : 'play'"
                         icon-size="14"
                         title="Воспроизведение / Пауза"
@@ -639,14 +641,18 @@ onBeforeUnmount(() => {
 
                     <div class="f faic g6">
                         <AppButton
-                            class="audio-mini-expand-btn pointer f faic fjcc"
+                            variant="ghost"
+                            size="sm"
+                            icon-only
                             icon="audio-expand"
                             icon-size="16"
                             title="Развернуть"
                             @click="isCollapsed = false"
                         />
                         <AppButton
-                            class="audio-close-btn pointer f faic fjcc"
+                            variant="ghost"
+                            size="sm"
+                            icon-only
                             icon="close-cross"
                             icon-size="14"
                             title="Закрыть"
@@ -699,7 +705,9 @@ onBeforeUnmount(() => {
                                 />
                                 <div class="audio-volume-control f faic g6">
                                     <AppButton
-                                        class="audio-volume-btn pointer f faic fjcc"
+                                        variant="ghost"
+                                        size="sm"
+                                        icon-only
                                         :icon="
                                             playerStore.volume > 0
                                                 ? 'audio-volume-high'
@@ -722,7 +730,9 @@ onBeforeUnmount(() => {
                                     />
                                 </div>
                                 <AppButton
-                                    class="audio-close-btn pointer f faic fjcc"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon-only
                                     icon="close-cross"
                                     icon-size="14"
                                     title="Закрыть"
@@ -731,14 +741,18 @@ onBeforeUnmount(() => {
                             </div>
                             <div v-else class="f faic g6">
                                 <AppButton
-                                    class="audio-mini-collapse-btn pointer f faic fjcc"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon-only
                                     icon="audio-collapse"
                                     icon-size="16"
                                     title="Свернуть"
                                     @click="isCollapsed = true"
                                 />
                                 <AppButton
-                                    class="audio-close-btn pointer f faic fjcc"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon-only
                                     icon="close-cross"
                                     icon-size="14"
                                     title="Закрыть"
@@ -777,7 +791,9 @@ onBeforeUnmount(() => {
                         <div class="f faic g12">
                             <div class="audio-volume-control f faic g6">
                                 <AppButton
-                                    class="audio-volume-btn pointer f faic fjcc"
+                                    variant="ghost"
+                                    size="sm"
+                                    icon-only
                                     :icon="
                                         playerStore.volume > 0
                                             ? 'audio-volume-high'

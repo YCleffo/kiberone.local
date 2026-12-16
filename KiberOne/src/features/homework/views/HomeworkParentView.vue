@@ -145,10 +145,6 @@ watch(
     transition: background-color var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.parent-back-btn:hover {
-    background: var(--surface-hover);
-}
-
 .parent-icon-rotate-90 {
     transform: rotate(90deg);
 }
