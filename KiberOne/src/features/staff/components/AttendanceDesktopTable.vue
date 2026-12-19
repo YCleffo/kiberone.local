@@ -212,7 +212,7 @@ const pasteRange = (event) => {
                 {{ column.label }}
                 <span
                     v-if="column.sortable && sortKey === column.key"
-                    class="attendance-sort-mark"
+                    class="app-data-table__sort-mark"
                 >
                     {{ sortDirection === 'asc' ? '▲' : '▼' }}
                 </span>
@@ -334,11 +334,6 @@ const pasteRange = (event) => {
     display: inline-flex;
     align-items: center;
     gap: var(--gap-4);
-}
-
-.attendance-sort-mark {
-    font-size: var(--font-size-11);
-    line-height: 1;
 }
 
 .table__cell-fill {

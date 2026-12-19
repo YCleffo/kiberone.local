@@ -8,5 +8,5 @@ onMounted(() => {
 </script>
 
 <template>
-    <span aria-hidden="true" style="display: none" />
+    <span aria-hidden="true" class="d__none" />
 </template>

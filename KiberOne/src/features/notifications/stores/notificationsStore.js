@@ -1,3 +1,4 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
@@ -43,7 +44,7 @@ const resolveNotificationEndpoints = () => {
     const actorType = account.actor_type
     const role = account.role
     const isParent = actorType === 'parent' || role === 'parent' || role === 'Родитель'
-    const isStudent = actorType === 'student' || role === 'Ученик' || role === 'student'
+    const isStudent = isStudentAccount(account)
     if (isParent || isStudent) {
         return {
             list: apiConfig.notificationsUser,

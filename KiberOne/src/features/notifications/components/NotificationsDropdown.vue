@@ -112,7 +112,7 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
     min-height: 120px;
     padding: var(--padding-24) var(--padding-24);
     text-align: center;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     font-weight: 600;
 }

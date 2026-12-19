@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
@@ -29,7 +29,7 @@ const props = defineProps({
     }
 })
 
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const userStore = useUserStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
@@ -190,7 +190,7 @@ const { isLoading: isSubmitting, execute: executeSubmitTask } = useAsyncAction(
             if (result && result.success) {
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                successModalStore.opensuccessModal('Успех', 'Мероприятие отредактировано!')
+                toastStore.addToast({ message: 'Мероприятие отредактировано!' })
                 return
             }
             const errorMessage = result?.errors
@@ -206,7 +206,7 @@ const { isLoading: isSubmitting, execute: executeSubmitTask } = useAsyncAction(
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
                 const label = taskTypeTranslations[taskType.value] || 'Задача'
-                successModalStore.opensuccessModal('Успех', `${label} добавлена!`)
+                toastStore.addToast({ message: `${label} добавлена!` })
                 modalStore.closeDatepicker()
                 taskStore.loadTasks(true)
                 resetForm()

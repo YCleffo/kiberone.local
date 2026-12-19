@@ -1,9 +1,10 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import {
@@ -21,7 +22,7 @@ const submissionLabels = {
 
 export const useHomeworkStore = defineStore('homework', () => {
     const errorModalStore = useErrorModalStore()
-    const successModalStore = useSuccessModalStore()
+    const toastStore = useToastStore()
     const userStore = useUserStore()
     const parentStore = useParentStore()
 
@@ -63,7 +64,7 @@ export const useHomeworkStore = defineStore('homework', () => {
             if (parentStore.isAuthenticated) {
                 url = apiConfig.homeworkIndexParent
                 requestConfig.withStudentContext = true
-            } else if (userStore.user?.role === 'Ученик') {
+            } else if (isStudentAccount(userStore.user)) {
                 url = apiConfig.homeworkIndexStudent
             }
             const response = await api.get(url, requestConfig)
@@ -89,7 +90,7 @@ export const useHomeworkStore = defineStore('homework', () => {
             }
             const response = await api.post(apiConfig.homeworkCreate, hwData, config)
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Задание успешно создано!')
+                toastStore.addToast({ message: 'Задание успешно создано!' })
                 fetchHomeworks(true)
                 return true
             } else {
@@ -110,7 +111,7 @@ export const useHomeworkStore = defineStore('homework', () => {
             }
             const response = await api.post(apiConfig.homeworkUpdate(homeworkId), hwData, config)
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Задание успешно обновлено!')
+                toastStore.addToast({ message: 'Задание успешно обновлено!' })
                 fetchHomeworks(true)
                 return true
             } else {
@@ -131,7 +132,7 @@ export const useHomeworkStore = defineStore('homework', () => {
         try {
             const response = await api.delete(apiConfig.deleteHomeworkSubmission(submissionId))
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Ответ успешно удалён!')
+                toastStore.addToast({ message: 'Ответ успешно удалён!' })
                 await fetchHomeworks(true)
                 return true
             } else {
@@ -159,7 +160,7 @@ export const useHomeworkStore = defineStore('homework', () => {
 
             const response = await api.post(apiConfig.homeworkSubmit(assignmentId), formData)
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Решение отправлено на проверку!')
+                toastStore.addToast({ message: 'Решение отправлено на проверку!' })
                 fetchHomeworks(true)
                 return true
             } else {
@@ -193,7 +194,7 @@ export const useHomeworkStore = defineStore('homework', () => {
                 tutor_comment: tutorComment
             })
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Оценка сохранена!')
+                toastStore.addToast({ message: 'Оценка сохранена!' })
                 return true
             } else {
                 errorModalStore.openErrorModal(getApiErrorMessage(response, 'Ошибка сохранения'))
@@ -209,7 +210,7 @@ export const useHomeworkStore = defineStore('homework', () => {
         try {
             const response = await api.delete(apiConfig.homeworkDelete(homeworkId))
             if (isSuccessfulResponse(response)) {
-                successModalStore.opensuccessModal('Задание успешно удалено!')
+                toastStore.addToast({ message: 'Задание успешно удалено!' })
                 await fetchHomeworks(true)
                 return true
             } else {

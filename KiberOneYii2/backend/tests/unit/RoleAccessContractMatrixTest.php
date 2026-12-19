@@ -325,6 +325,27 @@ final class RoleAccessContractMatrixTest extends TestCase
         self::assertSame('role-denied', $unknown['body']['error']['code'] ?? null);
     }
 
+    public function testLegacyAssistantHasTheSameWebAndApiPermissionsAndCanonicalRole(): void
+    {
+        $assistant = $this->createAdmin('Помощник');
+        $allowed = $this->createGroup('LegacyAssistantAllowed');
+        $denied = $this->createGroup('LegacyAssistantDenied');
+        $this->linkTutorToGroup($assistant, $allowed);
+        Yii::$app->user->setIdentity($assistant);
+        self::assertTrue(\backend\components\AuthComponent::isAssistant());
+        self::assertFalse(\backend\components\AuthComponent::isTutor());
+        self::assertFalse(\backend\components\AuthComponent::isAdmin());
+        self::assertSame('assistant', \backend\serializers\AccountSerializer::serialize('staff', $assistant)['role']);
+        $token = $this->issueToken('staff', (int)$assistant->id);
+        $response = $this->runEndpoint(GroupsController::class, 'index', [], [], [], $token);
+        self::assertSame(200, $response['status']);
+        $ids = $this->groupIdsFromResponse($response['body']);
+        self::assertContains((int)$allowed->id, $ids);
+        self::assertNotContains((int)$denied->id, $ids);
+        $restricted = $this->runEndpoint(AuditEventsController::class, 'index', [], [], [], $token);
+        self::assertSame(403, $restricted['status']);
+    }
+
     private function issueToken(string $actorType, int $actorId): string
     {
         $token = bin2hex(random_bytes(32));

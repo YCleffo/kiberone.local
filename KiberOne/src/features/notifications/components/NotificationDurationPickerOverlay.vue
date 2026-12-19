@@ -61,8 +61,8 @@ const handleSelect = (value) => {
         @select="handleSelect"
         @close="emit('close')"
     >
-        <Transition name="dropdown-fade">
-            <div v-if="isCustomOpen" class="custom-duration-input" style="margin-top: 16px">
+        <Transition name="k-scale">
+            <div v-if="isCustomOpen" class="custom-duration-input g24">
                 <label class="input__label" for="notification-duration-custom">
                     Укажите время в секундах
                 </label>

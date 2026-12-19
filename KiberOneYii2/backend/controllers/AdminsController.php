@@ -2,6 +2,8 @@
 
 namespace backend\controllers;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use app\models\ChangePasswordForm;
 use app\models\Groups;
@@ -604,7 +606,7 @@ class AdminsController extends AdminCrudController
 
     private function isSuperAdminRole(?string $role): bool
     {
-        return in_array(mb_strtolower((string)$role, 'UTF-8'), ['superadmin', 'суперадмин'], true);
+        return Role::normalize($role) === 'superadmin';
     }
 
     private function deleteAvatarFile(Admins $model): void

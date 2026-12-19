@@ -30,7 +30,7 @@ const emit = defineEmits(['change'])
         >
             <AppIcon name="paperclip" />
         </AppButton>
-        <transition name="attachment-fade">
+        <transition name="k-scale">
             <div
                 v-if="showAttachmentMenu"
                 class="attachment-menu f faic g6"
@@ -127,16 +127,3 @@ const emit = defineEmits(['change'])
         </transition>
     </div>
 </template>
-
-
-<style scoped>
-.attachment-fade-enter-active,
-.attachment-fade-leave-active {
-    transition: opacity var(--motion-duration-quick) linear;
-}
-
-.attachment-fade-enter-from,
-.attachment-fade-leave-to {
-    opacity: 0;
-}
-</style>

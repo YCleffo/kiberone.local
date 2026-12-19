@@ -1,3 +1,4 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
@@ -231,7 +232,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
             return
         }
         const role = userStore.user?.role
-        if (role === 'Ученик' || role === 'student' || role === 'parent') {
+        if (isStudentAccount(userStore.user) || role === 'parent') {
             return
         }
 

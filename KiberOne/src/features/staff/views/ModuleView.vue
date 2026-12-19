@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
@@ -12,7 +12,7 @@ import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import ModuleForm from '@/features/staff/forms/ModuleForm.vue'
 import LessonForm from '@/features/staff/forms/LessonForm.vue'
@@ -29,7 +29,7 @@ const groupsStore = useGroupsStore()
 const modulesStore = useModulesStore()
 const groupModulesStore = useGroupModulesStore()
 const studentDirectoryStore = useStudentDirectoryStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const lessonsStore = useLessonsStore()
 
@@ -215,7 +215,7 @@ const handleActivateGroupModule = async (gm) => {
     try {
         const res = await groupModulesStore.activateGroupModule(gm.id, selectedGroupId.value)
         if (res && res.success !== false) {
-            successModalStore.opensuccessModal('Успех', 'Модуль группы активирован!')
+            toastStore.addToast({ message: 'Модуль группы активирован!' })
             await refreshModuleData(gm.id)
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось активировать модуль.')
@@ -239,7 +239,7 @@ const handleDeleteGroupModule = async (gm) => {
                     syncModulesQuery()
                 }
                 await refreshModuleData()
-                successModalStore.opensuccessModal('Успех', 'Модуль удалён из группы.')
+                toastStore.addToast({ message: 'Модуль удалён из группы.' })
                 return true
             }
             errorModalStore.openErrorModal(
@@ -254,7 +254,7 @@ const handleCompleteGroupModule = async (gm) => {
     try {
         const res = await groupModulesStore.completeGroupModule(gm.id, selectedGroupId.value)
         if (res && res.success !== false) {
-            successModalStore.opensuccessModal('Успех', 'Модуль группы завершен!')
+            toastStore.addToast({ message: 'Модуль группы завершен!' })
             await refreshModuleData(gm.id)
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось завершить модуль.')
@@ -280,7 +280,7 @@ const handleAssignModuleToGroup = async () => {
         if (res && res.success !== false) {
             isAssigningModule.value = false
             selectedAssignModuleId.value = ''
-            successModalStore.opensuccessModal('Успех', 'Модуль назначен группе!')
+            toastStore.addToast({ message: 'Модуль назначен группе!' })
         } else {
             errorModalStore.openErrorModal(res?.message || 'Не удалось назначить модуль группе.')
         }
@@ -535,7 +535,7 @@ watch(
 
 <style scoped>
 .modules-page {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .modules-toolbar {
@@ -580,7 +580,7 @@ watch(
 }
 
 .module-fact strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-weight: 700;
 }
 
@@ -624,7 +624,7 @@ watch(
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard);
@@ -651,7 +651,7 @@ watch(
     font-size: var(--font-size-14);
     font-weight: 700;
     line-height: 1.25;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .catalog-card__desc {
@@ -690,7 +690,7 @@ watch(
 .empty-title {
     font-size: var(--font-size-15);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .empty-desc {

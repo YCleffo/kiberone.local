@@ -60,29 +60,135 @@ const resolveSpecifier = (sourceFile, specifier) => {
     ].some((candidate) => fs.existsSync(candidate))
 }
 
-const importPattern = /(?:\bfrom\s*|\bimport\s*\()\s*['"]([^'"]+)['"]/gu
+const staticImportPattern =
+    /(?:\bfrom\s*|\bexport\s+[^;]*?\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/gu
+const dynamicImportPattern = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/gu
 const removedRootPattern = /(?:@\/(?:components|composables|router|services|stores|utils|views)\/|features\/shared\/)/gu
+const aliasPrefixes = [...aliases.keys()]
+const matchesKnownAlias = (specifier) =>
+    aliasPrefixes.some((prefix) => specifier === prefix.slice(0, -1) || specifier.startsWith(prefix))
+const resolvesInNodeModules = (specifier) => {
+    const parts = specifier.split('/')
+    const packageName = specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+    return packageName !== '' && fs.existsSync(path.join(projectRoot, 'node_modules', packageName))
+}
 const failures = []
+const staticGraph = new Map()
+const fullGraph = new Map()
+
+const resolveImportTarget = (sourceFile, specifier) => {
+    const cleanSpecifier = specifier.split(/[?#]/u, 1)[0]
+    let target = null
+    if (cleanSpecifier.startsWith('.')) {
+        target = path.resolve(path.dirname(sourceFile), cleanSpecifier)
+    } else {
+        for (const [prefix, aliasRoot] of aliases) {
+            if (cleanSpecifier.startsWith(prefix)) {
+                target = path.join(aliasRoot, cleanSpecifier.slice(prefix.length))
+                break
+            }
+        }
+    }
+    if (!target) return null
+    const candidates = [
+        target,
+        `${target}.js`,
+        `${target}.ts`,
+        `${target}.vue`,
+        `${target}.json`,
+        path.join(target, 'index.js'),
+        path.join(target, 'index.ts'),
+        path.join(target, 'index.vue')
+    ]
+    return candidates.find((candidate) => fs.existsSync(candidate)) ?? null
+}
 
 for (const sourceFile of walk(sourceRoot)) {
     const source = fs.readFileSync(sourceFile, 'utf8')
-    for (const match of source.matchAll(importPattern)) {
-        if (!resolveSpecifier(sourceFile, match[1])) {
-            const line = source.slice(0, match.index).split(/\r\n|\r|\n/u).length
-            failures.push(`${path.relative(projectRoot, sourceFile)}:${line} -> ${match[1]}`)
+    const staticDependencies = new Set()
+    const allDependencies = new Set()
+    const registerEdge = (specifier, matchIndex, isDynamic) => {
+        const resolved = resolveImportTarget(sourceFile, specifier)
+        if (resolved) {
+            allDependencies.add(resolved)
+            if (!isDynamic) staticDependencies.add(resolved)
+        }
+        const line = source.slice(0, matchIndex).split(/\r\n|\r|\n/u).length
+        if (!resolveSpecifier(sourceFile, specifier)) {
+            failures.push(`${path.relative(projectRoot, sourceFile)}:${line} -> ${specifier}`)
+        } else if (
+            specifier.startsWith('@') &&
+            !matchesKnownAlias(specifier) &&
+            !resolvesInNodeModules(specifier)
+        ) {
+            failures.push(
+                `${path.relative(projectRoot, sourceFile)}:${line} -> unknown alias ${specifier}`
+            )
         }
     }
+    for (const match of source.matchAll(staticImportPattern))
+        registerEdge(match[1], match.index, false)
+    for (const match of source.matchAll(dynamicImportPattern))
+        registerEdge(match[1], match.index, true)
 
     for (const match of source.matchAll(removedRootPattern)) {
         const line = source.slice(0, match.index).split(/\r\n|\r|\n/u).length
         failures.push(`${path.relative(projectRoot, sourceFile)}:${line} -> removed source root ${match[0]}`)
     }
+    staticGraph.set(sourceFile, staticDependencies)
+    fullGraph.set(sourceFile, allDependencies)
 }
 
 if (failures.length > 0) {
     console.error(`Import resolution failed (${failures.length}):`)
     console.error(failures.join('\n'))
     process.exit(1)
+}
+
+const findCycle = (dependencyGraph) => {
+    const cycle = []
+    const visiting = new Set()
+    const visited = new Set()
+    const visit = (file, stack) => {
+        if (visiting.has(file)) {
+            const index = stack.indexOf(file)
+            cycle.push(...stack.slice(index >= 0 ? index : 0), file)
+            return true
+        }
+        if (visited.has(file)) return false
+        visiting.add(file)
+        for (const dependency of dependencyGraph.get(file) ?? []) {
+            if (visit(dependency, [...stack, file])) {
+                visiting.delete(file)
+                return true
+            }
+        }
+        visiting.delete(file)
+        visited.add(file)
+        return false
+    }
+
+    for (const file of dependencyGraph.keys()) {
+        if (visit(file, [])) break
+    }
+    return cycle
+}
+
+const formatCycle = (cycle) =>
+    cycle.map((file) => path.relative(projectRoot, file).replaceAll('\\', '/')).join(' -> ')
+
+const staticCycle = findCycle(staticGraph)
+if (staticCycle.length > 0) {
+    console.error(`Circular dependency detected: ${formatCycle(staticCycle)}`)
+    process.exit(1)
+}
+
+// Lazy import() cycles are a tolerated pattern in this project: the bundler
+// warns about them, but these stores are loaded on demand and never at module
+// evaluation time. They are reported for visibility without failing the check.
+const lazyCycle = findCycle(fullGraph)
+if (lazyCycle.length > 0) {
+    console.warn(`Tolerated lazy import cycle: ${formatCycle(lazyCycle)}`)
 }
 
 console.log('Import resolution check passed.')

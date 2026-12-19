@@ -1,0 +1,11 @@
+.parent-scope {
+    --parent-surface: var(--surface-primary);
+    --parent-surface-soft: var(--white-mutted-1);
+    --parent-surface-muted: var(--white-mutted-2);
+    --parent-text: var(--interactive-color);
+    --parent-text-muted: var(--white-mutted-3);
+    --parent-accent: var(--main-color);
+    --parent-danger: var(--red);
+    --parent-on-accent: var(--white);
+    color: var(--parent-text);
+}

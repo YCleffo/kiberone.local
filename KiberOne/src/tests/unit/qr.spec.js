@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
     createQrMatrix,
     createQrPath,
-    getQrByteCapacity,
     getQrViewBox
 } from '../../shared/lib/qr.js'
 
@@ -76,8 +75,9 @@ describe('qr.js', () => {
         expect(size).toBeGreaterThanOrEqual(21)
         expect(size).toBeLessThanOrEqual(57)
         expect((size - 17) % 4).toBe(0)
-        expect(getQrByteCapacity(1)).toBe(14)
-        expect(getQrByteCapacity(10)).toBe(213)
+        expect(createQrMatrix('a'.repeat(14))).toHaveLength(21)
+        expect(createQrMatrix('a'.repeat(15))).toHaveLength(25)
+        expect(createQrMatrix('a'.repeat(213))).toHaveLength(57)
     })
 
     it('writes matching format information copies with valid BCH bits for level M', () => {

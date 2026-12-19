@@ -4,7 +4,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useStudentFormState } from '@/features/student/composables/useStudentFormState.js'
 import {
@@ -34,7 +34,7 @@ const props = defineProps({
     }
 })
 
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
@@ -66,10 +66,7 @@ const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncActio
                 formState.resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                successModalStore.opensuccessModal(
-                    'Успех',
-                    `${currentStudent.value.first_name} ${currentStudent.value.last_name} – информация успешно обновлена`
-                )
+                toastStore.addToast({ message: `${currentStudent.value.first_name} ${currentStudent.value.last_name} — информация успешно обновлена` })
                 formState.selectedDate.value = null
             } else {
                 const errorMessage = result?.errors
@@ -83,10 +80,7 @@ const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncActio
                 formState.resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                successModalStore.opensuccessModal(
-                    'Успех:',
-                    `${formState.first_name.value} ${formState.last_name.value} был успешно добавлен`
-                )
+                toastStore.addToast({ message: `${formState.first_name.value} ${formState.last_name.value} был успешно добавлен` })
             } else {
                 const errorMessage = result?.errors
                     ? Object.values(result.errors).flat().join(', ')
@@ -143,10 +137,7 @@ const { isLoading: isGeneratingInvite, execute: executeGenerateInvite } = useAsy
             student_id: currentStudent.value.id
         })
         if (response.data.success) {
-            successModalStore.opensuccessModal(
-                'Код сгенерирован!',
-                `Отправьте этот код родителю: ${response.data.code}`
-            )
+            toastStore.addToast({ message: `Код сгенерирован! Отправьте этот код родителю: ${response.data.code}` })
         } else {
             errorModalStore.openErrorModal(response.data.message || 'Ошибка генерации кода')
         }
@@ -257,7 +248,7 @@ onMounted(async () => {
                             </span>
                         </span>
                     </span>
-                    <transition name="move-scale">
+                    <transition name="k-scale">
                         <div
                             v-if="formState.isCalendarOpen.value"
                             class="dropdown__menu f fdc g12 scrollbar"

@@ -208,10 +208,18 @@ for (const file of cssFiles) {
 }
 
 // Vue style blocks must follow the same color/border rules as global CSS
+let staticInlineStyleCount = 0
 for (const file of sourceFiles.filter((candidate) => candidate.endsWith('.vue'))) {
     const relative = path.relative(root, file).replaceAll('\\', '/')
     if (relative.startsWith('src/vendor/')) continue
     const source = fs.readFileSync(file, 'utf8')
+    for (const match of source.matchAll(/<[^>]+\sstyle=(?:"[^"]*"|'[^']*'|[^\s>]+)/gu)) {
+        staticInlineStyleCount += 1
+        const line = source.slice(0, match.index).split('\n').length
+        errors.push(
+            `${relative}:${line}: статический inline style запрещён — вынесите правила в класс или используйте динамический :style`
+        )
+    }
     for (const match of source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
         const styleSource = match[1]
         const offset = source.slice(0, match.index).split('\n').length
@@ -361,4 +369,6 @@ if (errors.length > 0) {
     process.exit(1)
 }
 
-console.log(`Style architecture: OK (${cssFiles.length} CSS files checked)`)
+console.log(
+    `Style architecture: OK (${cssFiles.length} CSS files checked, ${staticInlineStyleCount} static inline styles reported)`
+)

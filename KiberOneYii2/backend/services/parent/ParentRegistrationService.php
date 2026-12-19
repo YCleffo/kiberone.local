@@ -7,6 +7,7 @@ use app\models\ParentInvites;
 use app\models\Parents;
 use app\models\ParentStudent;
 use app\models\Users;
+use backend\components\validators\PasswordStrengthValidator;
 use backend\services\audit\SecurityEventService;
 use backend\services\security\RateLimitService;
 use Exception;
@@ -129,6 +130,15 @@ final class ParentRegistrationService
             return [
                 'success' => false,
                 'message' => 'Требуются имя, фамилия, email и пароль.',
+            ];
+        }
+
+        $passwordValidator = new PasswordStrengthValidator();
+        $passwordError = null;
+        if (!$passwordValidator->validate($password, $passwordError)) {
+            return [
+                'success' => false,
+                'message' => (string) $passwordError,
             ];
         }
 

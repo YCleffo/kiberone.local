@@ -4,7 +4,7 @@ import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
 import { useConfirm, confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { setActivePinia, createPinia } from 'pinia'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 describe('AppConfirmDialog.vue', () => {
     let attachTarget
@@ -289,10 +289,10 @@ describe('AppConfirmDialog.vue', () => {
             expect(confirm.state.isOpen).toBe(false)
         })
 
-        it('triggers successModalStore with successMessage string or function', async () => {
+        it('triggers toast with successMessage string or function', async () => {
             const confirm = useConfirm()
-            const successStore = useSuccessModalStore()
-            const openSpy = vi.spyOn(successStore, 'opensuccessModal')
+            const toastStore = useToastStore()
+            const addSpy = vi.spyOn(toastStore, 'addToast')
 
             const promise = confirmAction({
                 message: 'Удалить ученика?',
@@ -304,7 +304,7 @@ describe('AppConfirmDialog.vue', () => {
             const result = await promise
 
             expect(result).toEqual({ name: 'Иван' })
-            expect(openSpy).toHaveBeenCalledWith('Готово', 'Ученик Иван удален')
+            expect(addSpy).toHaveBeenCalledWith({ message: 'Ученик Иван удален' })
         })
 
         it('resets loading and isOpen and rejects when action throws an error', async () => {

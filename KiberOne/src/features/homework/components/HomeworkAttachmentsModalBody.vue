@@ -261,7 +261,7 @@ const handleFileContextMenu = ({ event, file }) => {
 .homework-attachment-link {
     color: var(--accent-color);
     text-decoration: none;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     transition: opacity var(--motion-duration-quick);
 }
 

@@ -54,7 +54,7 @@ const emit = defineEmits(['mark-all'])
     border-radius: var(--ui-pill-radius);
     background: var(--main-color-mutted-1);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     gap: 10px;
 }
 

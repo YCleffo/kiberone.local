@@ -63,7 +63,7 @@ onMounted(() => {
 .notifications-page {
     height: 100%;
     min-height: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .notifications-state {
@@ -72,14 +72,14 @@ onMounted(() => {
     padding: var(--padding-16);
     border-radius: var(--ui-radius);
     text-align: center;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .notifications-state h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .notifications-history {

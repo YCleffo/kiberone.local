@@ -19,5 +19,3 @@ export const getUiScale = () => {
     }
     return 1
 }
-
-export const toUiLayoutPx = (value) => Number(value || 0) / getUiScale()

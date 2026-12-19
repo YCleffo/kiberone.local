@@ -177,17 +177,17 @@ const computedAriaLabel = computed(() => {
 
 .btn--sm:not(.btn--unstyled) {
     min-height: var(--control-height-small);
-    font-size: 10px;
+    font-size: var(--font-size-10);
 }
 
 .btn--md:not(.btn--unstyled) {
     min-height: var(--control-height-medium);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .btn--lg:not(.btn--unstyled) {
     min-height: var(--control-height-large);
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .btn--block {

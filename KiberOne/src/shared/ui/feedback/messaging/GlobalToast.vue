@@ -90,7 +90,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <transition name="toast-slide">
+    <transition name="k-toast">
         <div v-if="toastStore.isShowing && current" class="toast-container f faic g24">
             <div
                 v-if="!isManualMode"
@@ -170,7 +170,7 @@ onUnmounted(() => {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     color: var(--interactive-color);
 }
 
@@ -180,15 +180,15 @@ onUnmounted(() => {
 }
 
 .toast-msg {
-    color: var(--blue__white);
-    font-size: 16px;
+    color: var(--interactive-color);
+    font-size: var(--font-size-16);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .undo-btn {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     padding: 0 var(--padding-12);
     width: fit-content;
 }
@@ -198,7 +198,7 @@ onUnmounted(() => {
     cursor: pointer;
     padding: var(--padding-6);
     border-radius: 100%;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.6;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
     flex-shrink: 0;

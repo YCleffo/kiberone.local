@@ -2,6 +2,8 @@
 
 namespace backend\controllers;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use backend\filters\AuditActionFilter;
 use backend\policies\AdminPanelAccessPolicy;
@@ -113,22 +115,8 @@ class AdminWebController extends Controller
             return '';
         }
 
-        if ($identity->isSuperAdmin()) {
-            return 'admin';
-        }
-
-        $role = mb_strtolower((string)$identity->role, 'UTF-8');
-        if (in_array($role, ['администратор', 'admin', 'суперадмин', 'superadmin'], true)) {
-            return 'admin';
-        }
-        if (in_array($role, ['тьютор', 'tutor'], true)) {
-            return 'tutor';
-        }
-        if (in_array($role, ['помощник', 'ассистент', 'assistant'], true)) {
-            return 'assistant';
-        }
-
-        return $role;
+        $role = Role::forStaff($identity);
+        return $role === 'superadmin' ? 'admin' : $role;
     }
 
     protected function currentAdmin(): Admins

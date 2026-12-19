@@ -452,7 +452,7 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $this->assertStringContainsString("'can_edit' => \$actor->isAdmin() && (\$isSelf || !\$admin->isSuperAdmin())", $profileService);
         $this->assertStringContainsString("'isSuperAdmin' => \$admin->isSuperAdmin()", $usersController);
         $this->assertStringContainsString('$isSuperAdmin = $actor instanceof Admins && $actor->isSuperAdmin();', $accountSerializer);
-        $this->assertStringContainsString("\$account['role'] = \$isSuperAdmin ? 'superadmin' : (\$actor->role ?? 'staff');", $accountSerializer);
+        $this->assertStringContainsString("Role::normalize(\$actor->role ?? null)", $accountSerializer);
         $this->assertStringContainsString("\$account['isSuperAdmin'] = \$isSuperAdmin;", $accountSerializer);
     }
 

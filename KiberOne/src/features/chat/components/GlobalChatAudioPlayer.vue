@@ -618,7 +618,7 @@ onBeforeUnmount(() => {
 
 <template>
     <teleport :to="effectiveTeleportTarget">
-        <transition name="move__bottom">
+        <transition name="k-fade">
             <div
                 v-if="playerStore.isVisible && playerStore.currentTrack"
                 class="chat-global-player f fdc scrollbar"
@@ -834,7 +834,7 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <transition name="move__bottom">
+                    <transition name="k-fade">
                         <div
                             v-if="playerStore.showEqualizer"
                             class="chat-global-player-eq-popover scrollbar scrollbar--hidden"

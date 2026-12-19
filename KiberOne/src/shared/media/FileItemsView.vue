@@ -325,7 +325,7 @@ watch(
 .file-item-select {
     width: 22px;
     height: 22px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .file-item-check-active {

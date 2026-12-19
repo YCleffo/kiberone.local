@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../KiberOneYii2/common/config/env.php';
+require_once __DIR__ . '/test-database.php';
 kiberone_env_bootstrap();
 
 $options = getopt('', ['out::', 'prefix::', 'skip-clean']);
@@ -42,12 +43,19 @@ foreach (explode(';', $dsn) as $chunk) {
 $host = $parts['host'] ?? '127.0.1.31';
 $port = isset($parts['port']) ? (int)$parts['port'] : 3306;
 $dbName = $parts['dbname'] ?? 'KiberOne';
+$isolated = getenv('E2E_ISOLATED_DB') === '1';
+if ($isolated) {
+    assertIsolatedTestDatabase($dbName);
+}
 $username = (string)(getenv('DB_USERNAME') ?: 'root');
 $password = (string)(getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '');
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $db = new mysqli($host, $username, $password, $dbName, $port);
 $db->set_charset('utf8mb4');
+if ($isolated) {
+    assertTestDatabaseEmpty($db);
+}
 
 $rand = isset($options['prefix']) && is_string($options['prefix']) && $options['prefix'] !== ''
     ? preg_replace('/[^a-z0-9]/i', '', $options['prefix'])
@@ -55,6 +63,7 @@ $rand = isset($options['prefix']) && is_string($options['prefix']) && $options['
 
 $staffEmail = 'e2e_admin_' . $rand . '@example.test';
 $studentEmail = 'e2e_student_' . $rand . '@example.test';
+$parentEmail = 'e2e_parent_' . $rand . '@example.test';
 $onboardEmail = 'e2e_onboard_' . $rand . '@kiberone.local';
 $onboardNewEmail = 'e2e_onboard_new_' . $rand . '@example.test';
 $onboardSkipEmail = 'e2e_onboard_skip_' . $rand . '@kiberone.local';
@@ -140,6 +149,19 @@ try {
         'password' => $passwordHash,
         'status' => 'Активный',
         'must_change' => 0,
+    ]);
+
+    $parentId = $insert($db, 'parents', [
+        'email' => $parentEmail,
+        'email_normalized' => $parentEmail,
+        'first_name' => 'E2E',
+        'last_name' => 'Parent ' . $rand,
+        'password' => $passwordHash,
+        'status' => 'active',
+    ]);
+    $insert($db, 'parent_student', [
+        'parent_id' => $parentId,
+        'student_id' => $studentId,
     ]);
 
     $activeModuleId = $insert($db, 'modules', [
@@ -247,11 +269,14 @@ try {
 }
 
 $payload = [
+    'database' => ['host' => $host, 'port' => $port, 'name' => $dbName],
     'env' => [
         'E2E_STAFF_EMAIL' => $staffEmail,
         'E2E_STAFF_PASSWORD' => $plainPassword,
         'E2E_STUDENT_EMAIL' => $studentEmail,
         'E2E_STUDENT_PASSWORD' => $plainPassword,
+        'E2E_PARENT_EMAIL' => $parentEmail,
+        'E2E_PARENT_PASSWORD' => $plainPassword,
         'E2E_ONBOARD_ID' => (string)$onboardStudentId,
         'E2E_ONBOARD_EMAIL' => $onboardEmail,
         'E2E_ONBOARD_PASSWORD' => $plainPassword,
@@ -274,6 +299,8 @@ $payload = [
         'staff_email' => $staffEmail,
         'student_id' => $studentId,
         'student_email' => $studentEmail,
+        'parent_id' => $parentId,
+        'parent_email' => $parentEmail,
         'group_id' => $groupId,
         'group_name' => $groupName,
         'student_name' => $studentDisplayName,
@@ -311,6 +338,9 @@ $outDir = dirname($outFile);
 if (!is_dir($outDir)) {
     mkdir($outDir, 0775, true);
 }
-file_put_contents($outFile, $json . PHP_EOL);
+if (file_put_contents($outFile, $json . PHP_EOL, LOCK_EX) === false) {
+    fwrite(STDERR, 'Failed to write fixture manifest.' . PHP_EOL);
+    exit(1);
+}
 
 echo $json . PHP_EOL;

@@ -474,7 +474,7 @@ onMounted(async () => {
 
 <style scoped>
 .reports-page {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     min-height: 0;
 }
 
@@ -501,7 +501,7 @@ onMounted(async () => {
 .reports-filters-grid :deep(.app-select-label) {
     font-size: var(--font-size-11);
     font-weight: 600;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .reports-date-field {
@@ -514,7 +514,7 @@ onMounted(async () => {
     padding: 0 var(--padding-12) !important;
     border-radius: var(--ui-radius) !important;
     background: var(--surface-control) !important;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     box-shadow: var(--shadow-outline-surface) !important;
     font-size: var(--font-size-13) !important;
     font-weight: 500 !important;
@@ -535,7 +535,7 @@ onMounted(async () => {
     width: 18px;
     height: 18px;
     flex: 0 0 18px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .reports-filters :deep(.date-picker-menu) {
@@ -566,7 +566,7 @@ onMounted(async () => {
     margin: 0;
     font-size: var(--font-size-15);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .report-muted {
@@ -584,7 +584,7 @@ onMounted(async () => {
     margin: 0;
     font-size: var(--font-size-14);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 @media (max-width: 1040px) {

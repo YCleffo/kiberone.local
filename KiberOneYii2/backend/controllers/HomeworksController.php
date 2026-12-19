@@ -5,11 +5,56 @@ namespace backend\controllers;
 use app\models\Homework;
 use app\models\HomeworkSearch;
 use backend\components\crud\CrudGridConfig;
+use backend\services\homework\HomeworkService;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
 
 class HomeworksController extends AdminCrudController
 {
+    public function actionCreate()
+    {
+        if (!$this->request->isPost) {
+            return parent::actionCreate();
+        }
+
+        $model = new Homework();
+        if ($this->loadCrudModel($model)) {
+            $this->assertAdminPanelTargetAllowed($model);
+            if ($model->validate()) {
+                $result = (new HomeworkService())->createForStaff(
+                    $this->currentAdmin(),
+                    $model->getAttributes(['lesson_id', 'title', 'description', 'deadline_at']),
+                    [],
+                    (int)$model->author_id
+                );
+                if ($result['success'] ?? false) {
+                    $created = Homework::findOne((int)$result['homework']['id']);
+                    $this->recordCrudAudit('create', $created, ['metadata' => ['attributes' => $created->attributes]]);
+                    return $this->redirectToCrudView($created);
+                }
+                $model->addError('title', (string)($result['message'] ?? 'Не удалось создать домашнее задание.'));
+            }
+        }
+
+        return $this->render('create', [
+            'model' => $model,
+            'fields' => $this->crudFields(),
+            'title' => $this->crudCreateTitle(),
+        ]);
+    }
+
+    protected function loadCrudModel(ActiveRecord $model): bool
+    {
+        if (!parent::loadCrudModel($model)) {
+            return false;
+        }
+        if (!$model->isNewRecord && (int)$model->lesson_id !== (int)$model->getOldAttribute('lesson_id')) {
+            $model->addError('lesson_id', 'Нельзя изменить занятие домашнего задания.');
+            return false;
+        }
+        return true;
+    }
+
     protected function crudModelClass(): string
     {
         return Homework::class;
@@ -71,7 +116,6 @@ class HomeworksController extends AdminCrudController
                 },
             ],
             [
-                'attribute' => 'group_module_id',
                 'label' => 'Модуль группы',
                 'value' => static function (Homework $model): string {
                     return $model->groupModule && $model->groupModule->module ? $model->groupModule->module->name : '-';
@@ -106,7 +150,6 @@ class HomeworksController extends AdminCrudController
                 },
             ],
             [
-                'attribute' => 'group_module_id',
                 'label' => 'Модуль группы',
                 'value' => static function (Homework $model): string {
                     return $model->groupModule && $model->groupModule->module ? $model->groupModule->module->name : '-';
@@ -135,10 +178,6 @@ class HomeworksController extends AdminCrudController
             'lesson_id' => [
                 'type' => 'textInput',
                 'label' => 'Занятие (ID)',
-            ],
-            'group_module_id' => [
-                'type' => 'textInput',
-                'label' => 'Модуль группы (ID)',
             ],
             'title' => [
                 'type' => 'textInput',

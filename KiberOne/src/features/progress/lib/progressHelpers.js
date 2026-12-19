@@ -1,3 +1,4 @@
+import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 const toFiniteNumber = (value) => {
     if (value === null || value === undefined || value === '') return null
     const numeric = Number(value)
@@ -102,12 +103,12 @@ const normalizeAttendance = (raw, summary) => {
     if (Array.isArray(source)) {
         const total = source.length
         const present = source.filter((item) =>
-            ['present', 'attended', 'visited', '1', 'true'].includes(
+            [ATTENDANCE_STATUS.PRESENT, ATTENDANCE_STATUS.LATE, 'attended', 'visited', '1', 'true'].includes(
                 String(item?.status ?? item?.attended ?? item?.present ?? '').toLowerCase()
             )
         ).length
         const absent = source.filter((item) =>
-            ['absent', 'missed', 'excused', '0', 'false'].includes(
+            [ATTENDANCE_STATUS.ABSENT, 'missed', ATTENDANCE_STATUS.EXCUSED, '0', 'false'].includes(
                 String(item?.status ?? item?.attended ?? item?.absent ?? '').toLowerCase()
             )
         ).length
@@ -277,7 +278,7 @@ const normalizeLessons = (raw) => {
             source.attendance?.status,
             source.attendance,
             hasLessonStatus ? source.status : '',
-            typeof source.is_visit === 'boolean' ? (source.is_visit ? 'present' : 'absent') : ''
+            typeof source.is_visit === 'boolean' ? (source.is_visit ? ATTENDANCE_STATUS.PRESENT : ATTENDANCE_STATUS.ABSENT) : ''
         )
         return {
             id: source.id ?? source.lesson_id ?? `lesson-${index}`,

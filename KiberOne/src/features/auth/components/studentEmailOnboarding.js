@@ -1,3 +1,4 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 
@@ -10,16 +11,7 @@ export const EMAIL_ONBOARDING_STAGE = Object.freeze({
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export const isStudentAccount = (account) => {
-    if (!account || typeof account !== 'object') return false
-    const actorType = String(account.actor_type || '')
-        .trim()
-        .toLowerCase()
-    const role = String(account.role || '')
-        .trim()
-        .toLowerCase()
-    return actorType === 'student' || role === 'student' || role === 'ученик'
-}
+export { isStudentAccount }
 
 export const isStudentEmailOnboardingEligible = (account) => {
     if (!isStudentAccount(account)) return false
@@ -29,7 +21,7 @@ export const isStudentEmailOnboardingEligible = (account) => {
     return account.mustChangePassword === true && isPlaceholderEmail(account.email)
 }
 
-export const normalizeEmailInput = (value) => String(value ?? '').trim()
+const normalizeEmailInput = (value) => String(value ?? '').trim()
 
 export const validateEmailInput = (value) => {
     const email = normalizeEmailInput(value)

@@ -608,7 +608,7 @@ onMounted(async () => {
             >
                 <template #header="{ column }">
                     <span>{{ column.label }}</span>
-                    <span v-if="attendanceSortColumn === column.key" class="view-sort-mark">
+                    <span v-if="attendanceSortColumn === column.key" class="app-data-table__sort-mark">
                         {{ attendanceSortDirection === 'asc' ? '▲' : '▼' }}
                     </span>
                 </template>
@@ -885,7 +885,7 @@ onMounted(async () => {
 
 .control-label {
     font-size: var(--font-size-13);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-weight: 500;
 }
 
@@ -971,7 +971,7 @@ onMounted(async () => {
 }
 
 .no-data-msg {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-16);
     font-weight: 500;
 }
@@ -997,7 +997,7 @@ onMounted(async () => {
 .card-title {
     font-size: var(--font-size-15);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     margin: 0;
     padding-bottom: var(--padding-6);
 }
@@ -1012,7 +1012,7 @@ onMounted(async () => {
 
 .metric-value {
     font-weight: 600;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .metric-value.highlighted {
@@ -1033,8 +1033,5 @@ onMounted(async () => {
     min-width: 0;
     min-height: 0;
     overflow: auto;
-}
-.view-sort-mark {
-    font-size: var(--font-size-11);
 }
 </style>

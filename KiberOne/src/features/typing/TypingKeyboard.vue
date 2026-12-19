@@ -475,13 +475,7 @@ const keyClasses = (key) => ({
     background: var(--red);
     box-shadow: inset 0 0 0 1px var(--red);
     color: var(--white);
-    animation: caps-pulse var(--motion-duration-long) var(--motion-ease-standard) infinite;
-}
-
-@keyframes caps-pulse {
-    50% {
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, var(--transparent));
-    }
+    animation: k-caps-pulse var(--motion-duration-long) var(--motion-ease-standard) infinite;
 }
 
 .typing-key--pressed {

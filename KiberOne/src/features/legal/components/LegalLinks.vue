@@ -13,8 +13,8 @@ defineEmits(['click'])
 .legal-links {
     width: 100%;
     flex-wrap: wrap;
-    color: var(--blue__white);
-    font-size: 11px;
+    color: var(--interactive-color);
+    font-size: var(--font-size-11);
     line-height: 1.35;
     text-align: center;
 }
@@ -28,6 +28,6 @@ defineEmits(['click'])
 
 .legal-links a:hover,
 .legal-links a:focus-visible {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 </style>

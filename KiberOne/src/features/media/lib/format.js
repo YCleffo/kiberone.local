@@ -9,15 +9,3 @@ export function formatDuration(valueSeconds, { allowHours = true } = {}) {
     const compactMinutes = allowHours ? minutes : Math.floor(total / 60)
     return `${String(compactMinutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
-
-export function formatDurationMs(valueMs, options = {}) {
-    return formatDuration(Number(valueMs || 0) / 1000, options)
-}
-
-export function fileTitle(item, { fallbackPrefix = 'Элемент', idField = 'id' } = {}) {
-    const title = String(item?.title || '').trim()
-    if (title) return title
-    const originalName = String(item?.originalName || '').trim()
-    if (originalName) return originalName
-    return `${fallbackPrefix} #${String(item?.[idField] || '').trim() || '?'}`
-}

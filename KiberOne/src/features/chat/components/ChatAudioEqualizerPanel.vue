@@ -21,9 +21,8 @@ import {
 } from '@/features/chat/stores/chatGlobalAudioStore.js'
 
 const playerStore = useChatGlobalAudioStore()
-const eqBandColumnCount = computed(() =>
-    Math.max(1, Math.ceil(playerStore.equalizerBands.length / 2))
-)
+// One single-row strip: all bands side by side, horizontal scroll when the panel is narrow.
+const eqBandColumnCount = computed(() => Math.max(1, playerStore.equalizerBands.length))
 
 const EQ_TABS = Object.freeze([
     { value: 'eq', label: 'Эквалайзер' },

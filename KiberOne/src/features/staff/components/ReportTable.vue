@@ -93,7 +93,7 @@ const getRowKey = (row, index) => {
                 <span>{{ column.label }}</span>
                 <span
                     v-if="column.sortable !== false"
-                    class="report-sort-mark"
+                    class="app-data-table__sort-mark app-data-table__sort-mark--hint"
                     aria-hidden="true"
                 >
                     {{
@@ -114,7 +114,7 @@ const getRowKey = (row, index) => {
 .report-table {
     width: 100%;
     min-width: 520px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: 12.5px;
 }
 
@@ -131,7 +131,7 @@ const getRowKey = (row, index) => {
 }
 
 .report-table :deep(.app-data-table__cell--head) {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -146,23 +146,11 @@ const getRowKey = (row, index) => {
 }
 
 .report-table :deep(.app-data-table__cell.is-active) {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .report-table :deep(.app-data-table__row:last-child .app-data-table__cell) {
     box-shadow: none;
-}
-
-.report-sort-mark {
-    display: inline-block;
-    margin-left: 4px;
-    font-size: 8px;
-    line-height: 1;
-    opacity: 0.45;
-}
-
-.report-table :deep(.app-data-table__cell.is-active) .report-sort-mark {
-    opacity: 1;
 }
 
 @media (max-width: 768px) {
@@ -172,7 +160,7 @@ const getRowKey = (row, index) => {
 
     .report-table {
         min-width: 0;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .report-table :deep(.app-data-table__row--head) {
@@ -218,7 +206,7 @@ const getRowKey = (row, index) => {
     .report-table :deep(.app-data-table__row .app-data-table__cell:first-child) {
         padding-top: var(--padding-4);
         font-weight: 700;
-        color: var(--blue__white);
+        color: var(--interactive-color);
     }
 }
 

@@ -1,4 +1,5 @@
 <script setup>
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { onMounted, computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -14,6 +15,10 @@ import { useUserStore } from '@/features/student/stores/userStore.js'
 import PrivacySettingsPanel from '@/features/privacy/components/PrivacySettingsPanel.vue'
 import { usePrivacySettingsStore } from '@/features/privacy/stores/privacySettingsStore.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
+import {
+    getSettingsSliderProgress,
+    normalizeSettingsColorHex
+} from '@/features/settings/lib/settingsUtils.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +29,7 @@ const privacySettingsStore = usePrivacySettingsStore()
 const { width } = useWindowSize()
 const isDesktop = computed(() => width.value > 768)
 
-const isStudent = computed(() => userStore.user?.role === 'Ученик')
+const isStudent = computed(() => isStudentAccount(userStore.user))
 
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 const isFullscreen = computed(() => modalStore.isFullScreen)
@@ -186,12 +191,8 @@ const toggleBackVideo = () => {
     modalStore.toggleSetting('isBackVideo')
 }
 
-const sliderProgress = (value, min, max) => {
-    const numeric = Number(value)
-    if (!Number.isFinite(numeric)) return '0%'
-    const normalized = Math.max(0, Math.min(1, (numeric - min) / (max - min)))
-    return `${normalized * 100}%`
-}
+const sliderProgress = (value, min, max) =>
+    `${getSettingsSliderProgress(value, min, max)}%`
 
 const commitBackgroundSettings = () => {
     modalStore.saveStateToLocalStorage()
@@ -231,33 +232,7 @@ const changeTheme = (themeName) => {
 
 import CustomColorPickerModal from '@/features/settings/components/CustomColorPickerModal.vue'
 
-const normalizeColorHex = (raw, fallback = '#2260ff') => {
-    if (typeof raw !== 'string') return fallback
-    const value = raw.trim()
-    const hexMatch = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-    if (hexMatch) {
-        const hex = hexMatch[1]
-        if (hex.length === 3) {
-            return '#' + [...hex].map((char) => char.repeat(2)).join('')
-        }
-        return '#' + hex
-    }
-    const rgbMatch = value.match(/rgba?\(([^)]+)\)/i)
-    if (rgbMatch) {
-        const channels = rgbMatch[1].split(',').map((channel) => Number.parseFloat(channel.trim()))
-        if (
-            channels.length >= 3 &&
-            channels.slice(0, 3).every((channel) => Number.isFinite(channel))
-        ) {
-            const toHex = (channel) =>
-                Math.round(Math.max(0, Math.min(255, channel)))
-                    .toString(16)
-                    .padStart(2, '0')
-            return `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`
-        }
-    }
-    return fallback
-}
+const normalizeColorHex = normalizeSettingsColorHex
 
 const themeWaveColorHex = computed(() => {
     themeStore.currentTheme
@@ -589,7 +564,7 @@ onMounted(async () => {
                     </div>
                 </aside>
 
-                <main class="settings-detail">
+                <div class="settings-detail">
                     <div class="overlay-header settings-detail-header f faic">
                         <AppButton
                             v-if="!isDesktop"
@@ -603,7 +578,7 @@ onMounted(async () => {
                     </div>
 
                     <div class="settings-detail-body">
-                        <Transition name="fade-tab" mode="out-in">
+                        <Transition name="k-fade" mode="out-in">
                             <div
                                 :key="activeCategoryPage || 'empty'"
                                 class="settings-tab-content scrollbar"
@@ -771,7 +746,7 @@ onMounted(async () => {
                         </Transition>
                     </div>
 
-                    <Transition name="slide-in-overlay">
+                    <Transition name="k-fade">
                         <ThemePickerOverlay
                             v-if="activeMobileSubPage === 'theme'"
                             :current-theme="themeStore.currentTheme"
@@ -780,7 +755,7 @@ onMounted(async () => {
                         />
                     </Transition>
 
-                    <Transition name="slide-in-overlay">
+                    <Transition name="k-fade">
                         <TransitionSpeedPickerOverlay
                             v-if="activeMobileSubPage === 'animations'"
                             :current-speed="transitionSpeed"
@@ -789,7 +764,7 @@ onMounted(async () => {
                         />
                     </Transition>
 
-                    <Transition name="slide-in-overlay">
+                    <Transition name="k-fade">
                         <NotificationDurationPickerOverlay
                             v-if="activeMobileSubPage === 'notificationDuration'"
                             :current-duration="notificationDuration"
@@ -797,7 +772,7 @@ onMounted(async () => {
                             @close="navigateSubPage(null)"
                         />
                     </Transition>
-                </main>
+                </div>
             </div>
         </div>
     </div>
@@ -844,7 +819,7 @@ onMounted(async () => {
     font-size: var(--font-size-13);
     font-weight: 600;
     line-height: 1.25;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .settings-description {
@@ -865,7 +840,7 @@ onMounted(async () => {
     width: 100%;
     max-width: 100%;
     font-size: var(--font-size-14);
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .custom-duration-input .input {
@@ -1055,7 +1030,7 @@ onMounted(async () => {
         color var(--app-transition-speed) var(--motion-ease-standard),
         opacity var(--app-transition-speed) var(--motion-ease-standard),
         transform var(--app-transition-speed) var(--motion-ease-standard) !important;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     font-size: var(--font-size-13) !important;
     font-weight: 600 !important;
     line-height: 1.2 !important;
@@ -1116,7 +1091,7 @@ onMounted(async () => {
 .mobile-only-picker-link .current-value {
     font-size: var(--font-size-12);
     font-weight: 600;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .chevron-right {
@@ -1125,7 +1100,7 @@ onMounted(async () => {
     height: 18px;
     flex: 0 0 18px;
     opacity: 0.7;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
@@ -1178,7 +1153,7 @@ onMounted(async () => {
     transform: translateY(-50%);
     background: var(--transparent);
     outline: none;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-13);
     font-weight: 600;
     gap: 4px;
@@ -1187,7 +1162,7 @@ onMounted(async () => {
 .overlay-title {
     font-size: var(--font-size-15);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: center;
     flex: 1;
 }
@@ -1232,7 +1207,7 @@ onMounted(async () => {
     cursor: pointer;
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
     box-shadow: inset 0 -1px 0 var(--divider-color);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-13);
     font-weight: 500;
     display: flex;

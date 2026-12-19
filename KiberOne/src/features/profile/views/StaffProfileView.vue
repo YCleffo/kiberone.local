@@ -78,7 +78,7 @@ watch(staffId, loadProfile)
     <AppLoading v-if="isLoading" text="Загружаем профиль..." class="profile-page-state h-100" />
 
     <div v-else-if="!profile" class="profile-page-state f fdc faic fjcc g12 h-100">
-        <AppIcon name="lk" size="48" color="var(--blue__white)" />
+        <AppIcon name="lk" size="48" color="var(--interactive-color)" />
         <strong>Профиль сотрудника недоступен</strong>
     </div>
 
@@ -109,6 +109,6 @@ watch(staffId, loadProfile)
 </template>
 <style scoped>
 .profile-page-state {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 </style>

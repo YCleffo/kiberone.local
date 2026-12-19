@@ -30,20 +30,20 @@ class TrainersController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createTrainer($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(int $id): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->updateTrainer($this->getActor(), $id, $body));
     }
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $trainerId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $trainerId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($trainerId <= 0) {
             return $this->fail('validation_error', 'Требуется ID тренажёра.', 422);
         }

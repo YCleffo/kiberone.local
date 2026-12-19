@@ -1,9 +1,8 @@
 <script setup>
-import { computed } from 'vue'
 import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
 
-const props = defineProps({
+defineProps({
     currentDate: { type: Date, required: true },
     viewMode: { type: String, default: 'days' },
     currentMonthName: { type: String, default: '' },
@@ -15,18 +14,10 @@ const props = defineProps({
     years: { type: Array, required: true },
     isSelected: { type: Function, required: true },
     isToday: { type: Function, required: true },
+    showToday: { type: Boolean, default: true },
     dayClass: { type: Function, default: () => ({}) },
     dayStyle: { type: Function, default: () => ({}) },
     dayTooltip: { type: Boolean, default: false }
-})
-
-const showTodayButton = computed(() => {
-    const today = new Date()
-    return (
-        props.viewMode !== 'days' ||
-        props.currentDate.getFullYear() !== today.getFullYear() ||
-        props.currentDate.getMonth() !== today.getMonth()
-    )
 })
 
 defineEmits([
@@ -49,7 +40,8 @@ defineEmits([
 <template>
     <div class="f fdc calendar-picker-panel g12">
         <div class="header f faic fjcsb">
-            <div class="header-title f faic g6">
+            <div class="header-bar">
+                <div class="header-title f faic g6">
                 <template v-if="viewMode === 'days'">
                     <AppTooltip text="Выбрать месяц" size="sm">
                         <AppButton
@@ -83,14 +75,15 @@ defineEmits([
             </div>
             <div class="f faic g12">
                 <slot name="actions" />
-                <AppButton
-                    v-if="showTodayButton"
-                    class="month-btn today-btn pointer"
-                    data-btn-anim-skip="true"
-                    @click="$emit('select-today')"
-                >
-                    Сегодня
-                </AppButton>
+                <Transition name="header-btn">
+                    <AppButton
+                        v-if="showToday"
+                        class="month-btn today-btn pointer"
+                        @click="$emit('select-today')"
+                    >
+                        Сегодня
+                    </AppButton>
+                </Transition>
                 <AppTooltip
                     :text="
                         viewMode === 'days'
@@ -175,6 +168,7 @@ defineEmits([
                         </svg>
                     </AppButton>
                 </AppTooltip>
+            </div>
             </div>
         </div>
 
@@ -279,9 +273,13 @@ defineEmits([
 
 .calendar-picker-panel > .header {
     color: var(--text-primary);
-    font-size: 20px;
+    font-size: var(--font-size-20);
     text-transform: capitalize;
     gap: var(--gap-12);
+}
+
+.calendar-picker-panel > .header > .header-bar {
+    display: contents;
 }
 
 .calendar-picker-panel > .header .month-btn,
@@ -372,7 +370,7 @@ defineEmits([
     border-radius: var(--ui-radius);
     color: var(--text-primary);
     box-shadow: inset 0 0 0 1px var(--border-control);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     cursor: pointer;
     transition: all var(--app-transition-speed) var(--motion-ease-spring);
     position: relative;
@@ -476,14 +474,14 @@ defineEmits([
 
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
-        font-size: 16px;
+        font-size: var(--font-size-16);
         padding: var(--padding-6) var(--padding-12) var(--padding-4);
         gap: var(--gap-6);
     }
 
     .calendar-picker-panel > .header .month-btn,
     .calendar-picker-panel > .header .year-btn {
-        font-size: 14px;
+        font-size: var(--font-size-14);
         padding: var(--padding-4) var(--padding-10);
         border-radius: var(--ui-radius);
     }
@@ -503,7 +501,7 @@ defineEmits([
     .month-cell,
     .year-cell {
         height: 38px;
-        font-size: 13px;
+        font-size: var(--font-size-13);
         border-radius: var(--ui-radius);
     }
 
@@ -517,11 +515,11 @@ defineEmits([
     }
 
     .date-picker-dropdown .calendar-grid .day__number {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .date-picker-dropdown .calendar-grid .weekday {
-        font-size: 12px;
+        font-size: var(--font-size-12);
         height: 30px;
     }
 }
@@ -573,7 +571,7 @@ defineEmits([
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         text-transform: capitalize;
-        font-size: 16px;
+        font-size: var(--font-size-16);
         gap: var(--gap-12);
     }
 }
@@ -581,7 +579,7 @@ defineEmits([
 @media (max-width: 768px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
-        font-size: 14px;
+        font-size: var(--font-size-14);
         gap: var(--gap-6);
     }
 }

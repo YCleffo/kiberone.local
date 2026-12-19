@@ -20,7 +20,7 @@ export const formatNotificationType = (type) => {
     return NOTIFICATION_TYPE_LABELS[type] || 'Уведомление'
 }
 
-export const parseNotificationPayload = (item) => {
+const parseNotificationPayload = (item) => {
     if (!item?.payload) return null
     if (typeof item.payload === 'object') return item.payload
 
@@ -58,7 +58,7 @@ const formatDateValue = (value) => {
     })
 }
 
-export const formatNotificationDeadline = (item) => {
+const formatNotificationDeadline = (item) => {
     const payload = parseNotificationPayload(item)
     if (!payload) return ''
     const deadline = firstNonEmpty(
@@ -175,7 +175,7 @@ export const formatNotificationTime = (timestamp) => {
     })
 }
 
-export const isHomeworkNotification = (item) => {
+const isHomeworkNotification = (item) => {
     return HOMEWORK_NOTIFICATION_TYPES.has(item?.type)
 }
 

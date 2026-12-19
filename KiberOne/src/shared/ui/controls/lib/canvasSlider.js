@@ -24,7 +24,7 @@ export function readCssColorList(style, variableNames, fallback = '') {
     return fallback
 }
 
-export function parseHexColor(color) {
+function parseHexColor(color) {
     const match = String(color || '')
         .trim()
         .match(/^#([0-9a-f]{3,8})$/i)

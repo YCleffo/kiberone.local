@@ -1,17 +1,12 @@
 const roleLabels = {
     admin: 'Администратор',
-    administrator: 'Администратор',
     superadmin: 'Суперадмин',
     tutor: 'Тьютор',
     assistant: 'Помощник',
     student: 'Ученик',
     parent: 'Родитель',
-    Администратор: 'Администратор',
-    Суперадмин: 'Суперадмин',
-    Тьютор: 'Тьютор',
-    Помощник: 'Помощник',
-    Ученик: 'Ученик',
-    Родитель: 'Родитель'
+    staff: 'Сотрудник',
+    system: 'Система'
 }
 
 const roleDbMap = {
@@ -23,24 +18,33 @@ const roleDbMap = {
     тьютор: 'tutor',
     tutor: 'tutor',
     помощник: 'assistant',
+    ассистент: 'assistant',
     assistant: 'assistant',
     ученик: 'student',
     student: 'student',
     родитель: 'parent',
-    parent: 'parent'
+    parent: 'parent',
+    сотрудник: 'staff',
+    система: 'system'
 }
 
 export const roleMapToDb = (role) => {
     const key = String(role || '')
         .trim()
         .toLowerCase()
-    return roleDbMap[key] || role
+    return Object.hasOwn(roleDbMap, key) ? roleDbMap[key] : role
 }
 
 export const getRoleLabel = (role, fallback = 'Не указана') => {
     const raw = String(role || '').trim()
     if (!raw) return fallback
-    return roleLabels[raw] || roleLabels[raw.toLowerCase()] || raw
+    const key = roleMapToDb(raw).toLowerCase()
+    return Object.hasOwn(roleLabels, key) ? roleLabels[key] : raw
 }
 
 export const isAdminRole = (role) => ['admin', 'superadmin'].includes(roleMapToDb(role))
+
+export const isStudentAccount = (account) => {
+    const type = String(account?.actor_type || account?.account_type || '').trim().toLowerCase()
+    return type ? type === 'student' : roleMapToDb(account?.role) === 'student'
+}

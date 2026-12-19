@@ -19,6 +19,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../KiberOneYii2/common/config/env.php';
+require_once __DIR__ . '/test-database.php';
 kiberone_env_bootstrap();
 
 $options = getopt('', ['file::', 'staff-email::', 'student-email::', 'prefix::', 'keep-file', 'quiet']);
@@ -43,12 +44,14 @@ $fixtureEmails = [];
 $fixturePrefixes = [];
 
 $fixtureFileParsed = false;
+$fixtureDatabase = null;
 $removeFile = false;
 if (is_file($file)) {
     $rawFixture = @file_get_contents($file);
     $decoded = is_string($rawFixture) ? json_decode($rawFixture, true) : null;
     if (is_array($decoded)) {
         $fixtureFileParsed = true;
+        $fixtureDatabase = $decoded['database'] ?? null;
         $f = is_array($decoded['fixtures'] ?? null) ? $decoded['fixtures'] : $decoded;
         foreach (['staff_id', 'onboard_staff_id'] as $key) {
             $staffIds[] = (int)($f[$key] ?? 0);
@@ -149,6 +152,13 @@ foreach (explode(';', $dsn) as $chunk) {
 $host = $parts['host'] ?? '127.0.1.31';
 $port = isset($parts['port']) ? (int)$parts['port'] : 3306;
 $dbName = $parts['dbname'] ?? 'KiberOne';
+if (is_array($fixtureDatabase) && $fixtureDatabase !== ['host' => $host, 'port' => $port, 'name' => $dbName]) {
+    throw new RuntimeException('Fixture manifest belongs to a different database. Use its original DB_DSN.');
+}
+$isolated = getenv('E2E_ISOLATED_DB') === '1';
+if ($isolated) {
+    assertIsolatedTestDatabase($dbName);
+}
 $username = (string)(getenv('DB_USERNAME') ?: 'root');
 $password = (string)(getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '');
 
@@ -977,10 +987,17 @@ try {
         []
     ));
 
-    // No actor/IP marker exists in rate_limit_bucket; only drop expired transient buckets.
-    $countDelete('rate_limit_bucket', $execute('DELETE FROM rate_limit_bucket WHERE expires_at <= NOW(6)', []));
+    // Unexpired buckets have no fixture identity. Every bucket in a dedicated
+    // empty test schema was created by tests, so it can also be removed.
+    $countDelete('rate_limit_bucket', $execute(
+        $isolated ? 'DELETE FROM rate_limit_bucket' : 'DELETE FROM rate_limit_bucket WHERE expires_at <= NOW(6)',
+        []
+    ));
 
     $db->commit();
+    if ($isolated) {
+        assertTestDatabaseEmpty($db);
+    }
 
     $removedMediaFiles = [];
     $skippedMediaFiles = [];

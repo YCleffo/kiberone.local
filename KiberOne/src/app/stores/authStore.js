@@ -1,3 +1,4 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
@@ -46,7 +47,7 @@ const normalizeAccountForPresentation = (accountData = null) => {
     normalized.last_name = normalized.last_name ?? normalized.lastName ?? ''
     normalized.last_visit = normalized.last_visit ?? normalized.lastVisit ?? null
     normalized.online = normalized.online ?? normalized.onLine ?? false
-    if (normalized.actor_type === 'student' || normalized.role === 'student') {
+    if (isStudentAccount(normalized)) {
         normalized.actor_type = 'student'
         normalized.role = '\u0423\u0447\u0435\u043d\u0438\u043a'
     }
@@ -445,9 +446,8 @@ export const useAuthStore = defineStore('auth', () => {
 
             if (!silent && reason === 'manual') {
                 try {
-                    const { useSuccessModalStore } =
-                        await import('@/app/stores/interface/successModalStore.js')
-                    useSuccessModalStore().opensuccessModal('Выход успешно выполнен')
+                    const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+                    useToastStore().addToast({ message: 'Выход успешно выполнен' })
                 } catch (error) {
                     void error
                 }

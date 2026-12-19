@@ -1,14 +1,4 @@
-export const daysMapping = {
-    1: 'Пн',
-    2: 'Вт',
-    3: 'Ср',
-    4: 'Чт',
-    5: 'Пт',
-    6: 'Сб',
-    0: 'Вс'
-}
-
-export const reverseDaysMapping = {
+const reverseDaysMapping = {
     вс: 0,
     'вс.': 0,
     воскресенье: 0,
@@ -46,9 +36,9 @@ export const reverseDaysMapping = {
     saturday: 6
 }
 
-export const CLASS_DURATION_MINUTES = 120
-export const GROUP_WINDOW_BEFORE_MINUTES = 15
-export const GROUP_WINDOW_AFTER_MINUTES = 15
+const CLASS_DURATION_MINUTES = 120
+const GROUP_WINDOW_BEFORE_MINUTES = 15
+const GROUP_WINDOW_AFTER_MINUTES = 15
 
 const normalizeDay = (day) => (day ? day.toString().toLowerCase().trim() : '')
 

@@ -38,7 +38,7 @@ class HomeworkController extends BaseApiController
             return $this->fail('forbidden', 'Требуется аккаунт ученика.', 403);
         }
 
-        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $payload = $this->requestBody();
         if ($id > 0 && empty($payload['homework_assignment_id'])) {
             $payload['homework_assignment_id'] = $id;
         }

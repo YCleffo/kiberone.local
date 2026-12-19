@@ -94,7 +94,7 @@ const titleId = useId()
 
 .restore-kicker {
     color: var(--interactive-color);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
 }
 

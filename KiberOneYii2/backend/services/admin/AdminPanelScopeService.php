@@ -2,6 +2,8 @@
 
 namespace backend\services\admin;
 
+use backend\components\auth\Role;
+
 use app\models\AdminNotifications;
 use app\models\Admins;
 use app\models\Groups;
@@ -24,22 +26,8 @@ final class AdminPanelScopeService
 
     public function role(Admins $actor): string
     {
-        if ($actor->isSuperAdmin()) {
-            return 'admin';
-        }
-
-        $role = mb_strtolower(trim((string)$actor->role), 'UTF-8');
-        if (in_array($role, ['admin', 'администратор', 'superadmin', 'суперадмин'], true)) {
-            return 'admin';
-        }
-        if (in_array($role, ['tutor', 'тьютор'], true)) {
-            return 'tutor';
-        }
-        if (in_array($role, ['assistant', 'ассистент', 'помощник'], true)) {
-            return 'assistant';
-        }
-
-        return $role;
+        $role = Role::forStaff($actor);
+        return $role === 'superadmin' ? 'admin' : $role;
     }
 
     /**

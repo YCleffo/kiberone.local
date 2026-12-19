@@ -8,7 +8,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
@@ -36,7 +36,7 @@ const modalStore = useModalStore()
 const lessonsStore = useLessonsStore()
 const attendanceStore = useAttendanceStore()
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 
 const isSaving = ref(false)
 const isRescheduling = ref(false)
@@ -94,7 +94,11 @@ onMounted(() => {
 
 const finishSuccess = async (result, successTitle, successMessage, errorFallback) => {
     if (result && result.success !== false) {
-        successModalStore.opensuccessModal(successTitle, successMessage)
+        toastStore.addToast({
+            message: ['Успех', 'Успех:', 'Готово'].includes(successTitle)
+                ? successMessage
+                : successTitle
+        })
         if (typeof props.onSaved === 'function') {
             await props.onSaved(result)
         }
@@ -210,7 +214,7 @@ const submit = async () => {
 
         if (result && result.success !== false) {
             if (props.mode === 'edit' && result.success !== false) {
-                successModalStore.opensuccessModal('Успех', 'Занятие сохранено.')
+                toastStore.addToast({ message: 'Занятие сохранено.' })
             }
             if (typeof props.onSaved === 'function') {
                 await props.onSaved(result)

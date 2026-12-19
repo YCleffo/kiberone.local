@@ -103,7 +103,7 @@ defineExpose({
         >
             <AppIcon name="smiley" />
         </AppButton>
-        <transition name="move__bottom">
+        <transition name="k-fade">
             <div
                 v-if="pickerMounted"
                 v-show="showPicker"

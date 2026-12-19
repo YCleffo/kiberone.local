@@ -1,4 +1,4 @@
-export const SEARCH_RESULT_TYPES = {
+const SEARCH_RESULT_TYPES = {
     student: {
         icon: 'students',
         label: 'Ученик'

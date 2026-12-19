@@ -1,6 +1,6 @@
 import { nextTick, onBeforeUnmount, watch } from 'vue'
 
-export const FOCUSABLE_SELECTOR = [
+const FOCUSABLE_SELECTOR = [
     'a[href]',
     'area[href]',
     'button:not([disabled])',
@@ -14,7 +14,7 @@ export const FOCUSABLE_SELECTOR = [
     '[tabindex]:not([tabindex="-1"])'
 ].join(', ')
 
-export const getFocusableElements = (container) => {
+const getFocusableElements = (container) => {
     if (!container || typeof container.querySelectorAll !== 'function') return []
 
     return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter((element) => {

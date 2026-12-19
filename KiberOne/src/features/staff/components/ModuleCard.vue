@@ -189,7 +189,7 @@ const formatDate = (dateString) => {
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     overflow: hidden;
     transition:
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
@@ -201,7 +201,7 @@ const formatDate = (dateString) => {
 }
 
 .module-card.active-module {
-    box-shadow: inset 0 0 0 2px var(--blue__white);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
 .module-card-head {
@@ -210,7 +210,7 @@ const formatDate = (dateString) => {
     padding: var(--padding-12) var(--padding-16);
     text-align: left;
     font: inherit;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     cursor: pointer;
 }
 
@@ -239,7 +239,7 @@ const formatDate = (dateString) => {
     font-size: var(--font-size-15);
     font-weight: 700;
     line-height: 1.25;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     overflow-wrap: anywhere;
 }
 
@@ -268,11 +268,11 @@ const formatDate = (dateString) => {
 .module-progress-value {
     font-size: var(--font-size-13);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .module-chevron {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 

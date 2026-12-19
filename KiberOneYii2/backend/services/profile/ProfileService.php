@@ -2,6 +2,8 @@
 
 namespace backend\services\profile;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use app\models\Attendance;
 use app\models\Groups;
@@ -141,11 +143,11 @@ final class ProfileService
 
         if (isset($data['role'])) {
             $newRoleLower = mb_strtolower(trim((string)$data['role']), 'UTF-8');
-            if (in_array($newRoleLower, ['superadmin', 'суперадмин'], true)) {
+            if (Role::normalize($newRoleLower) === 'superadmin') {
                 return $this->fail('Superadmin is controlled by system settings.');
             }
 
-            $isNewRoleAdmin = ($newRoleLower === 'admin' || $newRoleLower === 'администратор' || $newRoleLower === 'superadmin' || $newRoleLower === 'суперадмин');
+            $isNewRoleAdmin = in_array(Role::normalize($newRoleLower), ['admin', 'superadmin'], true);
 
             // Protect last admin from demotion
             if ($admin->isAdmin() && !$isNewRoleAdmin) {

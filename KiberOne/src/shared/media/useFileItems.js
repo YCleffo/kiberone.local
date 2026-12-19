@@ -7,7 +7,7 @@ import {
     normalizeMediaUrl
 } from '@/shared/media/fileHelpers.js'
 
-export const FILE_PREVIEW_EXTENSIONS = {
+const FILE_PREVIEW_EXTENSIONS = {
     image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'],
     video: ['mp4', 'webm', 'ogg', 'mov', 'avi', 'flv', 'mpeg'],
     audio: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'wma', 'mid']
@@ -40,7 +40,7 @@ export const getFileItemName = (file, fallbackIndex = 0) => {
     )
 }
 
-export const getFileItemId = (file, fallbackIndex = 0) => {
+const getFileItemId = (file, fallbackIndex = 0) => {
     const url = getFileItemRawUrl(file)
     return String(
         file?.id ||
@@ -50,7 +50,7 @@ export const getFileItemId = (file, fallbackIndex = 0) => {
     )
 }
 
-export const getFileItemExtension = (file) =>
+const getFileItemExtension = (file) =>
     getFileExtension(getFileItemName(file) || getFileItemRawUrl(file))
 
 export const getFileItemExtensionLabel = (file) =>
@@ -59,7 +59,7 @@ export const getFileItemExtensionLabel = (file) =>
 export const getFileItemIcon = (file) =>
     file?.icon || getFileIconName(getFileItemName(file) || getFileItemRawUrl(file))
 
-export const getFileItemSize = (file) =>
+const getFileItemSize = (file) =>
     Number(file?.size || file?.size_bytes || file?.file?.size || 0)
 
 export const formatFileItemSize = (file) => {
@@ -139,7 +139,7 @@ export const normalizeFileItem = (raw, fallbackIndex = 0, options = {}) => {
     }
 }
 
-export const normalizeFileItems = (files, options = {}) =>
+const normalizeFileItems = (files, options = {}) =>
     (Array.isArray(files) ? files : [])
         .map((file, index) => normalizeFileItem(file, index, options))
         .filter(Boolean)

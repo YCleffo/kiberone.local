@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
                 @input="updateContent"
             />
 
-            <transition name="move__rigrht">
+            <transition name="k-fade">
                 <div v-if="showPlaceholder" class="placeholder" @click="keepFocus">
                     Введите сообщение...
                 </div>

@@ -356,10 +356,13 @@ final class HomeworkService
         return array_map(fn(Homework $homework): array => $this->serializeStaffHomework($homework), $items);
     }
 
-    public function createForStaff($actor, array $data, array $uploadedFiles): array
+    public function createForStaff($actor, array $data, array $uploadedFiles, ?int $authorId = null): array
     {
         $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
         $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
+        if ($authorId !== null && !$isAdmin && $authorId !== $tutorId) {
+            return ['success' => false, 'message' => 'Недостаточно прав для выбора автора задания.'];
+        }
 
         $lessonId = !empty($data['lesson_id']) ? (int)$data['lesson_id'] : 0;
         if ($lessonId <= 0) {
@@ -381,7 +384,7 @@ final class HomeworkService
 
         $homework = new Homework();
         $homework->lesson_id = (int)$lesson->id;
-        $homework->author_id = $tutorId;
+        $homework->author_id = $authorId ?? $tutorId;
 
         $homework->title = trim((string)($data['title'] ?? ''));
         if ($homework->title === '') {

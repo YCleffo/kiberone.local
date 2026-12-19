@@ -1,4 +1,5 @@
 <script setup>
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/features/student/stores/userStore.js'
@@ -59,8 +60,7 @@ const applyLoginResult = (result, isParentLogin) => {
     }
     if (isParentLogin) return true
 
-    const role = userStore.user?.role
-    if (userStore.user?.actor_type === 'student' || role === 'Ученик') {
+    if (isStudentAccount(userStore.user)) {
         router.push({ name: 'student-home' })
     } else {
         router.push({ name: 'home' })

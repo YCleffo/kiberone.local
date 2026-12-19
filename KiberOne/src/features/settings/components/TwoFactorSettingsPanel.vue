@@ -3,6 +3,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
@@ -198,17 +199,12 @@ const disableTwoFactor = async () => {
 
 const copyText = async (value, label = 'Скопировано') => {
     if (!value) return
-    try {
-        if (navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(String(value))
-        }
-        copyFeedback.value = label
-        setTimeout(() => {
-            if (copyFeedback.value === label) copyFeedback.value = ''
-        }, 2500)
-    } catch {
-        copyFeedback.value = 'Не удалось скопировать. Скопируйте значение вручную.'
-    }
+    const copied = await copyToClipboard(value)
+    const message = copied ? label : 'Не удалось скопировать. Скопируйте значение вручную.'
+    copyFeedback.value = message
+    setTimeout(() => {
+        if (copyFeedback.value === message) copyFeedback.value = ''
+    }, 2500)
 }
 
 const copyRecoveryCodes = () => {
@@ -452,15 +448,15 @@ onMounted(() => {
     padding: var(--padding-12) var(--padding-14);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
 .two-factor-title {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .two-factor-subtitle,
@@ -475,14 +471,14 @@ onMounted(() => {
     margin: 0;
     font-size: 12.5px;
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .two-factor-alert {
     padding: var(--padding-10) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: 11.5px;
 }
 
@@ -516,7 +512,7 @@ onMounted(() => {
 }
 
 .two-factor-label {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     color: var(--blue__white-mutted-6);
     text-transform: uppercase;
@@ -526,9 +522,9 @@ onMounted(() => {
     padding: var(--padding-6) var(--padding-10);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: monospace;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     overflow-wrap: anywhere;
 }
 
@@ -546,9 +542,9 @@ onMounted(() => {
     padding: var(--padding-6) var(--padding-10);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: monospace;
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 @media (prefers-reduced-motion: reduce) {

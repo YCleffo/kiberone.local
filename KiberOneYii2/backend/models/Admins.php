@@ -2,6 +2,8 @@
 
 namespace app\models;
 
+use backend\components\auth\Role;
+
 use app\models\traits\IdentityLifecycleTrait;
 use app\models\traits\NormalizedEmailTrait;
 use Yii;
@@ -85,11 +87,6 @@ class Admins extends ActiveRecord implements IdentityInterface
         return parent::beforeValidate();
     }
 
-    // public function getGroups()
-    // {
-    //     return $this->hasMany(Groups::class, ['id' => 'group_id'])
-    //         ->viaTable('admin_group', ['admin_id' => 'id']);
-    // }
     public function getGroups()
     {
         return $this->hasMany(Groups::class, ['id' => 'group_id'])
@@ -164,8 +161,7 @@ class Admins extends ActiveRecord implements IdentityInterface
             return true;
         }
 
-        $role = mb_strtolower((string)$this->role, 'UTF-8');
-        return in_array($role, ['admin', 'администратор', 'superadmin', 'суперадмин'], true);
+        return in_array(Role::normalize($this->role), ['admin', 'superadmin'], true);
     }
 
     public function isSuperAdmin(): bool
@@ -244,7 +240,7 @@ class Admins extends ActiveRecord implements IdentityInterface
 
     private function isSuperAdminRoleValue(?string $role): bool
     {
-        return in_array(mb_strtolower((string)$role, 'UTF-8'), ['superadmin', 'суперадмин'], true);
+        return Role::normalize($role) === 'superadmin';
     }
 
     protected static function accessTokenTimestampAttribute(): string

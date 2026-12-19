@@ -223,7 +223,7 @@ const handleRegister = async () => {
     <div class="parent-scope parent-register-page login f faic fjcc">
         <div v-if="isPendingScreen" class="parent-register-card f fdc faic g24 w-100">
             <div class="parent-register-icon f faic fjcc">
-                <AppIcon name="user-check" color="var(--blue__white)" size="64" />
+                <AppIcon name="user-check" color="var(--interactive-color)" size="64" />
             </div>
             <h2>Заявка принята</h2>
             <p>
@@ -452,19 +452,9 @@ const handleRegister = async () => {
     </div>
 </template>
 
-<style scoped>
-.parent-scope {
-    --parent-surface: var(--white__gray);
-    --parent-surface-soft: var(--white-mutted-1);
-    --parent-surface-muted: var(--white-mutted-2);
-    --parent-text: var(--blue__white);
-    --parent-text-muted: var(--white-mutted-3);
-    --parent-accent: var(--main-color);
-    --parent-danger: var(--red);
-    --parent-on-accent: var(--white);
-    color: var(--parent-text);
-}
+<style src="../styles/parent.css"></style>
 
+<style scoped>
 .parent-register-page {
     min-height: calc(100dvh / var(--ui-scale, 1));
     padding: var(--padding-24);

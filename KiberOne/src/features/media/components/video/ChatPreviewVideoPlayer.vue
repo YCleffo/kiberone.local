@@ -1,7 +1,8 @@
-﻿<script setup>
+<script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import VideoViewerControls from '@/features/media/components/video/VideoViewerControls.vue'
 import { useVideoState } from '@/features/media/composables/useVideoState.js'
+import { normalizeVideoQuality, appendVideoQuality } from './videoQualityUtils.js'
 
 const props = defineProps({
     source: {
@@ -99,51 +100,6 @@ const qualityHint = computed(() => {
 })
 const activeVideoSource = computed(() => appendVideoQuality(props.source, selectedQuality.value))
 
-function normalizeQualityValue(value) {
-    const normalized = String(value || 'auto')
-        .trim()
-        .toLowerCase()
-    if (normalized === 'source' || normalized === 'original' || normalized === 'full') return 'full'
-    if (
-        normalized === '1080' ||
-        normalized === '720' ||
-        normalized === '480' ||
-        normalized === '360'
-    )
-        return normalized
-    return 'auto'
-}
-
-function appendVideoQuality(url, quality) {
-    const rawUrl = String(url || '').trim()
-    if (!rawUrl) return ''
-
-    const normalizedQuality = normalizeQualityValue(quality)
-    try {
-        const parsed = new URL(
-            rawUrl,
-            typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
-        )
-        parsed.searchParams.delete('vq')
-        parsed.searchParams.delete('video_quality')
-        if (normalizedQuality !== 'auto' && normalizedQuality !== 'full') {
-            parsed.searchParams.set('vq', normalizedQuality)
-        }
-        return parsed.toString()
-    } catch {
-        const [path, hash = ''] = rawUrl.split('#')
-        const [basePath, search = ''] = path.split('?')
-        const params = new URLSearchParams(search)
-        params.delete('vq')
-        params.delete('video_quality')
-        if (normalizedQuality !== 'auto' && normalizedQuality !== 'full') {
-            params.set('vq', normalizedQuality)
-        }
-        const query = params.toString()
-        return `${basePath}${query ? `?${query}` : ''}${hash ? `#${hash}` : ''}`
-    }
-}
-
 function touchActivity() {
     emit('activity')
 }
@@ -240,7 +196,7 @@ function handleSpeed(value) {
 }
 
 function handleQuality(value) {
-    const nextQuality = normalizeQualityValue(value)
+    const nextQuality = normalizeVideoQuality(value)
     if (selectedQuality.value === nextQuality) {
         touchActivity()
         return
@@ -588,16 +544,16 @@ onBeforeUnmount(() => {
 </template>
 <style>
 .chat-video-player {
-    --cpv-bg: var(--white__gray);
+    --cpv-bg: var(--surface-primary);
     --cpv-bg-soft: var(--transparent__gray);
     --cpv-bg-soft-2: var(--blue__white-mutted-1);
     --video-range-played-color: var(--interactive-color);
     --video-range-unplayed-color: var(--blue__white-mutted-2);
     --video-range-buffered-color: var(--blue__white-mutted-3);
     --video-range-thumb-color: var(--interactive-color);
-    --video-range-thumb-border-color: var(--white__gray);
+    --video-range-thumb-border-color: var(--surface-primary);
     --video-range-hover-line-color: var(--interactive-color);
-    --cpv-text: var(--blue__white);
+    --cpv-text: var(--interactive-color);
     --cpv-muted: var(--blue__white-mutted-6);
     --cpv-accent: var(--main-color);
     --cpv-accent-soft: var(--main-color-mutted-1);
@@ -742,7 +698,7 @@ onBeforeUnmount(() => {
 .chat-video-player__name {
     min-width: 0;
     color: var(--cpv-text);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 700;
     line-height: 1.2;
 }
@@ -758,7 +714,7 @@ onBeforeUnmount(() => {
 }
 
 .chat-video-player__jump {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 800;
     letter-spacing: -0.02em;
 }
@@ -834,8 +790,8 @@ onBeforeUnmount(() => {
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
-    font-size: 11px;
+    color: var(--interactive-color);
+    font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1;
     text-align: center;
@@ -894,7 +850,7 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     gap: var(--gap-12);
     color: var(--cpv-muted);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1;
     font-variant-numeric: tabular-nums;
     -webkit-user-select: none;
@@ -974,8 +930,8 @@ onBeforeUnmount(() => {
     padding: var(--padding-6) var(--padding-6);
     border-radius: 100%;
     background: var(--surface-primary);
-    color: var(--blue__white);
-    font-size: 11px;
+    color: var(--interactive-color);
+    font-size: var(--font-size-11);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
     text-align: center;
@@ -1049,7 +1005,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 800;
     line-height: 1;
 }
@@ -1074,7 +1030,7 @@ onBeforeUnmount(() => {
     overflow: hidden;
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow:
         0 18px 46px var(--black-mutted-3),
         0 0 0 1px var(--main-color-mutted-2) inset;
@@ -1095,7 +1051,7 @@ onBeforeUnmount(() => {
     padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     color: currentColor;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
     line-height: 1;
     cursor: pointer;
@@ -1261,10 +1217,10 @@ onBeforeUnmount(() => {
 }
 
 .chat-video-player {
-    --video-range-unplayed-color: var(--white__gray);
+    --video-range-unplayed-color: var(--surface-primary);
     --video-range-buffered-color: var(--blue__white-mutted-2);
     --video-range-playback-color: var(--blue__white-mutted-3);
-    --video-range-thumb-border-color: var(--white__gray);
+    --video-range-thumb-border-color: var(--surface-primary);
 }
 
 .chat-video-player:fullscreen .chat-video-player__video,
@@ -1276,7 +1232,7 @@ onBeforeUnmount(() => {
 
 .chat-video-player .viewer-video-time,
 .chat-video-player .viewer-video-time span {
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     opacity: 1 !important;
     text-shadow: none !important;
 }
@@ -1325,7 +1281,7 @@ onBeforeUnmount(() => {
     z-index: 2147483640;
     padding: var(--padding-6);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--border-control);
 }
 
@@ -1347,7 +1303,7 @@ onBeforeUnmount(() => {
 
 .chat-video-player .media-timeline-slider,
 .chat-video-player .canvas-range-base {
-    --video-range-unplayed-color: var(--white__gray);
+    --video-range-unplayed-color: var(--surface-primary);
     --video-range-playback-color: var(--blue__white-mutted-3);
 }
 

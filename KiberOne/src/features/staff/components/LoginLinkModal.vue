@@ -5,6 +5,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppQrCode from '@/shared/ui/system/AppQrCode.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 
 const props = defineProps({
     studentName: {
@@ -25,39 +26,9 @@ const modalStore = useModalStore()
 const copied = ref(false)
 let copiedTimer = null
 
-const copyTextFallback = () => {
-    const textarea = document.createElement('textarea')
-    textarea.value = props.url
-    textarea.setAttribute('readonly', '')
-    textarea.style.position = 'fixed'
-    textarea.style.top = '0'
-    textarea.style.left = '0'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.focus()
-    textarea.select()
-    textarea.setSelectionRange(0, props.url.length)
-    try {
-        return document.execCommand('copy')
-    } catch {
-        return false
-    } finally {
-        document.body.removeChild(textarea)
-    }
-}
-
 const copyLink = async () => {
     if (!props.url) return
-    let success = false
-    if (navigator?.clipboard?.writeText) {
-        success = await navigator.clipboard.writeText(props.url).then(
-            () => true,
-            () => false
-        )
-    }
-    if (!success) {
-        success = copyTextFallback()
-    }
+    const success = await copyToClipboard(props.url)
     copied.value = success
     if (!success) return
     if (copiedTimer) clearTimeout(copiedTimer)
@@ -114,7 +85,7 @@ onBeforeUnmount(() => {
 }
 
 .login-link-modal__label {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 600;
     color: var(--text-secondary);
 }
@@ -123,7 +94,7 @@ onBeforeUnmount(() => {
     display: block;
     max-width: 100%;
     min-width: 0;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.45;
     white-space: normal;
     word-break: break-all;

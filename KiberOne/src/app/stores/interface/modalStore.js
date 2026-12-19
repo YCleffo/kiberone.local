@@ -2,17 +2,14 @@ import { defineStore } from 'pinia'
 
 let popstateListener = null
 import { markRaw } from 'vue'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
-import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { setThemeChangedListener, useThemeStore } from '@/app/stores/themeStore.js'
 import {
     getAppAudioContext,
     migrateNotificationSoundDefaults,
     syncSystemSoundsEnabled
 } from '@/features/settings/lib/systemAudio.js'
 import { syncHapticsEnabled, syncHapticAudioEnabled } from '@/shared/lib/directives/vVibrate.js'
+import { useUserStore } from '@/features/student/stores/userStore.js'
 
 const UI_SHAPE_BASE_PX = 12
 const UI_SHAPE_MIN_PX = 0
@@ -420,17 +417,20 @@ export const useModalStore = defineStore('modalStore', {
             }
         },
 
-        closeLastOpenItem() {
+        async closeLastOpenItem() {
+            const { useConfirm } = await import('@/shared/lib/composables/useConfirm.js')
             const confirmApi = useConfirm()
+            const { useErrorModalStore } = await import('@/app/stores/interface/errorModalStore.js')
             const errorStore = useErrorModalStore()
-            const successStore = useSuccessModalStore()
+            const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+            const toastStore = useToastStore()
 
             if (confirmApi.state.isOpen) {
                 confirmApi.handleCancel()
             } else if (errorStore.isErrorModalVisible) {
                 errorStore.closeErrorModal()
-            } else if (successStore.isSuccessModalVisible) {
-                successStore.closeSuccessModal()
+            } else if (toastStore.isShowing) {
+                toastStore.closeCurrent()
             } else if (this.activeMobileSubPage) {
                 this.activeMobileSubPage = null
             } else if (this.activeCategoryPage) {
@@ -832,3 +832,7 @@ export const useModalStore = defineStore('modalStore', {
         }
     }
 })
+
+// themeStore must not import modalStore back (that would be a circular
+// dependency), so it notifies this listener after a theme change instead.
+setThemeChangedListener(() => useModalStore().syncWithDatabase())

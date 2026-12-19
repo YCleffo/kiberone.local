@@ -265,7 +265,7 @@ const startOrSaveInlineEdit = (field, value) => {
                             @click="startOrSaveInlineEdit('first_name', firstName)">
                             <strong>Имя</strong>
                             <AppIcon v-if="canEdit" :name="inlineEditField === 'first_name' ? 'check' : 'edit'"
-                                class="edit-action-icon" color="var(--blue__white)" />
+                                class="edit-action-icon" color="var(--interactive-color)" />
                         </div>
                         <div class="u__cont w-100 f faic" @click="
                             canEdit &&
@@ -289,7 +289,7 @@ const startOrSaveInlineEdit = (field, value) => {
                             @click="startOrSaveInlineEdit('last_name', lastName)">
                             <strong>Фамилия</strong>
                             <AppIcon v-if="canEdit" :name="inlineEditField === 'last_name' ? 'check' : 'edit'"
-                                class="edit-action-icon" color="var(--blue__white)" />
+                                class="edit-action-icon" color="var(--interactive-color)" />
                         </div>
                         <div class="u__cont w-100 f faic" @click="
                             canEdit &&
@@ -312,7 +312,7 @@ const startOrSaveInlineEdit = (field, value) => {
                         <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
                             @click="editField('email', email)">
                             <strong>Эл. почта</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--interactive-color)" />
                         </div>
                         <span class="u__cont w-100 f faic">{{ email || 'Не указана' }}</span>
                     </div>
@@ -322,7 +322,7 @@ const startOrSaveInlineEdit = (field, value) => {
                         <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
                             @click="editField('password', '')">
                             <strong>Пароль</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--interactive-color)" />
                         </div>
                         <span class="u__cont w-100 f faic">••••••••••••</span>
                     </div>
@@ -332,7 +332,7 @@ const startOrSaveInlineEdit = (field, value) => {
                         <div class="f fjcsb w-100 u__title" :class="{ pointer: canEdit }"
                             @click="editField('birthdate', formattedBirthdate)">
                             <strong>Дата рождения</strong>
-                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--blue__white)" />
+                            <AppIcon v-if="canEdit" name="edit" class="edit-action-icon" color="var(--interactive-color)" />
                         </div>
                         <span class="u__cont w-100 f faic">{{
                             formattedBirthdate || 'Выберите дату'
@@ -351,7 +351,7 @@ const startOrSaveInlineEdit = (field, value) => {
                     </div>
                     <AppButton v-if="canEditGroups" class="profile-groups-edit f faic fjcc pointer"
                         title="Изменить группы" @click="editField('groups', userGroups)">
-                        <AppIcon name="edit" color="var(--blue__white)" />
+                        <AppIcon name="edit" color="var(--interactive-color)" />
                     </AppButton>
                 </header>
 
@@ -366,7 +366,7 @@ const startOrSaveInlineEdit = (field, value) => {
                             <small class="text-truncate">{{ groupStudentsLabel(group) }}</small>
                         </span>
                         <AppIcon name="arrow-down" class="profile-group-arrow f-sh rotate-minus-90"
-                            color="var(--blue__white)" />
+                            color="var(--interactive-color)" />
                     </AppButton>
                 </div>
                 <AppEmptyState v-else title="Групп пока нет" class="profile-groups-empty" />
@@ -384,7 +384,7 @@ const startOrSaveInlineEdit = (field, value) => {
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     padding: 0;
 }
 
@@ -415,7 +415,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-header__info h2 {
     max-width: 100%;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-20);
     font-weight: 700;
     line-height: 1.2;
@@ -523,7 +523,7 @@ const startOrSaveInlineEdit = (field, value) => {
 
 .profile-section-header h3,
 .profile-groups-header strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-16);
     font-weight: 700;
 }
@@ -548,7 +548,7 @@ const startOrSaveInlineEdit = (field, value) => {
     overflow: hidden;
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--divider-color);
     transition:
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
@@ -577,7 +577,7 @@ const startOrSaveInlineEdit = (field, value) => {
 .user__info__item .u__cont {
     min-width: 0;
     padding: var(--padding-4) var(--padding-14) var(--padding-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-15);
     font-weight: 600;
     text-align: left;
@@ -603,7 +603,7 @@ const startOrSaveInlineEdit = (field, value) => {
     padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: inherit;
     font-size: var(--font-size-14);
     text-align: left;
@@ -639,7 +639,7 @@ const startOrSaveInlineEdit = (field, value) => {
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: left;
     box-shadow: inset 0 0 0 1px var(--divider-color);
     transition:
@@ -653,7 +653,7 @@ const startOrSaveInlineEdit = (field, value) => {
     flex: 0 0 var(--control-height-small);
     border-radius: 100%;
     background: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;
 }
@@ -664,7 +664,7 @@ const startOrSaveInlineEdit = (field, value) => {
 }
 
 .profile-group-card-main strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     font-weight: 700;
 }

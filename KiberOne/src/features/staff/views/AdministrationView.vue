@@ -5,6 +5,7 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
@@ -18,7 +19,7 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -37,7 +38,7 @@ const modalStore = useModalStore()
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const chatStore = useChatStore()
 const userStore = useUserStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const { getAvatarUrl } = useAvatarUrl()
 const menuStore = useContextMenuStore()
@@ -65,8 +66,6 @@ const staffSortKey = ref('')
 const staffSortDirection = ref('asc')
 const failedAvatarIds = ref(new Set())
 let presenceRefreshInterval = null
-const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
-
 const adminSectionTabs = [
     { value: 'staff', label: 'Сотрудники', icon: 'students' },
     { value: 'activity', label: 'Журнал активности', icon: 'list' }
@@ -209,43 +208,11 @@ const loadStudentsPresence = async () => {
     }
 }
 
-const parsePresenceTime = (value) => {
-    if (!value) return 0
-    const numericValue = Number(value)
-    if (Number.isFinite(numericValue)) {
-        return numericValue > 1000000000000 ? numericValue : numericValue * 1000
-    }
-    const parsed = new Date(value).getTime()
-    return Number.isNaN(parsed) ? 0 : parsed
-}
+const isStudentOnline = (student) =>
+    isEntityOnline(student, chatStore.usersLastVisit)
 
-const isFreshPresence = (value) => {
-    const lastSeenAt = parsePresenceTime(value)
-    return lastSeenAt > 0 && Date.now() - lastSeenAt <= ONLINE_PRESENCE_TTL_MS
-}
-
-const isStudentOnline = (student) => {
-    const presence =
-        chatStore.usersLastVisit?.[student.id] || chatStore.usersLastVisit?.[String(student.id)]
-    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
-        if (!presence.is_online) return false
-        return !presence.last_visit || isFreshPresence(presence.last_visit)
-    }
-    const lastVisit = student?.last_visit || student?.last_seen_at || student?.updated_at
-    return Boolean(Number(student?.is_online ?? 0)) && isFreshPresence(lastVisit)
-}
-
-const isStaffOnline = (user) => {
-    if (!user?.id) return false
-    const presence =
-        chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
-    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
-        if (!presence.is_online) return false
-        return !presence.last_visit || isFreshPresence(presence.last_visit)
-    }
-    const lastVisit = user?.last_visit || user?.last_seen_at || user?.updated_at
-    return Boolean(Number(user?.online ?? user?.is_online ?? 0)) && isFreshPresence(lastVisit)
-}
+const isStaffOnline = (user) =>
+    isEntityOnline(user, chatStore.usersLastVisit)
 
 const getStaffLastVisit = (user) => {
     const presence =
@@ -412,7 +379,7 @@ const executeDeleteStaff = async (user) => {
             params: { id: user.id }
         })
         if (response.data?.success) {
-            successModalStore.opensuccessModal('Сотрудник удалён', 'Сотрудник успешно удалён.')
+            toastStore.addToast({ message: 'Сотрудник удалён' })
             await loadStaff()
         } else {
             errorModalStore.openErrorModal(
@@ -441,10 +408,7 @@ const executeResetStaffPassword = async (user) => {
                 errorModalStore.openErrorModal('Не удалось сбросить пароль.')
                 return
             }
-            successModalStore.opensuccessModal(
-                'Пароль сброшен',
-                'Новый временный пароль сгенерирован.'
-            )
+            toastStore.addToast({ message: 'Пароль сброшен' })
             modalStore.openModal('Новый пароль', ShowPasswordModal, {
                 generatedPassword: tempPassword
             })
@@ -609,7 +573,7 @@ onBeforeUnmount(() => {
                         <span>{{ column.label }}</span>
                         <span
                             v-if="column.sortable && staffSortKey === column.key"
-                            class="admin-sort-mark"
+                            class="app-data-table__sort-mark"
                         >
                             {{ staffSortDirection === 'asc' ? '▲' : '▼' }}
                         </span>
@@ -840,90 +804,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.admin-radio-switch {
-    position: relative;
-    margin: 0;
-    padding: var(--padding-4);
-    border: none;
-    border-radius: var(--ui-pill-radius);
-    background-color: var(--surface-primary);
-    box-shadow: var(--shadow-outline-surface);
-    min-width: 0;
-}
-
-.admin-radio-switch__legend {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-}
-
-.admin-radio-option {
-    position: relative;
-    min-height: 36px;
-    padding: 0 var(--padding-12);
-    border-radius: var(--ui-pill-radius);
-    color: var(--blue__white);
-    font-size: var(--font-size-11);
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    line-height: 1.15;
-    text-transform: uppercase;
-    white-space: nowrap;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard),
-        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.admin-radio-option.is-active {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    box-shadow: 0 0 0 1px var(--interactive-color);
-}
-
-.admin-radio-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.admin-radio-mark {
-    width: 14px;
-    height: 14px;
-    flex: 0 0 14px;
-    border-radius: 100%;
-    box-shadow: inset 0 0 0 2px currentColor;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.admin-radio-mark::after {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 100%;
-    background-color: currentColor;
-    transform: scale(0);
-    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.admin-radio-option.is-active .admin-radio-mark::after {
-    transform: scale(1);
-}
-
-.admin-radio-option svg {
-    flex: 0 0 auto;
-}
 
 .admin-page {
     color: var(--interactive-color);
@@ -979,10 +859,6 @@ onBeforeUnmount(() => {
     font-weight: 700;
 }
 
-.admin-toolbar {
-    align-items: center;
-}
-
 .admin-create-btn {
     flex-shrink: 0;
     white-space: nowrap;
@@ -1024,10 +900,6 @@ onBeforeUnmount(() => {
 
 .admin-mobile-card:last-child {
     box-shadow: none;
-}
-
-.admin-toolbar {
-    flex-shrink: 0;
 }
 
 .admin-search {
@@ -1165,29 +1037,6 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-12);
     font-weight: 600;
     color: var(--interactive-color);
-}
-
-.admin-sort-mark {
-    flex: 0 0 auto;
-    font-size: 9px;
-    line-height: 1;
-    color: var(--interactive-color);
-}
-
-@media (max-width: 768px) {
-    .admin-radio-switch {
-        width: 100%;
-        border-radius: var(--ui-radius);
-        flex-wrap: wrap;
-    }
-
-    .admin-radio-option {
-        flex: 1 1 140px;
-        justify-content: center;
-        min-height: 34px;
-        padding: 0 var(--padding-10);
-        font-size: var(--font-size-10);
-    }
 }
 
 @media (max-width: 1040px) {

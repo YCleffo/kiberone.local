@@ -89,11 +89,10 @@ export const useParentStore = defineStore('parent', () => {
                     validated: true
                 })
 
-                sessionStorage.setItem('showWelcomeModal', 'true')
-                sessionStorage.setItem(
-                    'welcomeMessage',
-                    'Добро пожаловать, ' + parent.value.first_name
-                )
+                const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+                useToastStore().addToast({
+                    message: 'Добро пожаловать, ' + parent.value.first_name
+                })
 
                 if (
                     ['blocked', 'rejected'].includes(

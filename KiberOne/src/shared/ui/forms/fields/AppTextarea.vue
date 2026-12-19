@@ -119,7 +119,7 @@ const syncModelFromInput = () => {
 }
 
 const handleAutofillAnimation = (event) => {
-    if (String(event.animationName || '').startsWith('app-textarea-autofill')) {
+    if (String(event.animationName || '').startsWith('k-autofill')) {
         syncModelFromInput()
     }
 }
@@ -260,18 +260,8 @@ defineExpose({
     -webkit-text-fill-color: var(--text-primary);
     caret-color: var(--text-primary);
     transition: none;
-    animation-name: app-textarea-autofill;
+    animation-name: k-autofill;
     animation-duration: var(--motion-duration-reduced);
-}
-
-@keyframes app-textarea-autofill {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 1;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

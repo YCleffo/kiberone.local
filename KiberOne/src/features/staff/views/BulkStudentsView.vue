@@ -5,6 +5,7 @@ import apiConfig from '@/apiConfig'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 import {
     buildCredentialQrValue,
     defaultExportFilename,
@@ -12,6 +13,7 @@ import {
     normalizeCredentials,
     normalizeImportResult,
     parseFilenameFromContentDisposition,
+    sortBulkRows,
     triggerBlobDownload
 } from '@/features/staff/lib/bulkHelpers.js'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
@@ -194,22 +196,6 @@ const previewColumns = computed(() => {
 
 const previewSort = ref({ key: '', direction: 'asc' })
 const credentialSort = ref({ key: '', direction: 'asc' })
-const sortCollator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
-
-const sortRows = (rows, sort, getValue) => {
-    const list = [...(rows || [])]
-    if (!sort?.key) return list
-    const direction = sort.direction === 'desc' ? -1 : 1
-    return list.sort((a, b) => {
-        const left = getValue(a, sort.key)
-        const right = getValue(b, sort.key)
-        if (typeof left === 'number' && typeof right === 'number') {
-            return (left - right) * direction
-        }
-        return sortCollator.compare(String(left ?? ''), String(right ?? '')) * direction
-    })
-}
-
 const toggleSortState = (state, key) => {
     if (state.value.key === key) {
         state.value = { key, direction: state.value.direction === 'asc' ? 'desc' : 'asc' }
@@ -222,11 +208,11 @@ const togglePreviewSort = (key) => toggleSortState(previewSort, key)
 const toggleCredentialSort = (key) => toggleSortState(credentialSort, key)
 
 const sortedPreviewRows = computed(() =>
-    sortRows(previewResult.value?.rows || [], previewSort.value, (row, key) => row?.[key] ?? '')
+    sortBulkRows(previewResult.value?.rows || [], previewSort.value, (row, key) => row?.[key] ?? '')
 )
 
 const sortedCredentials = computed(() =>
-    sortRows(credentials.value || [], credentialSort.value, (row, key) => {
+    sortBulkRows(credentials.value || [], credentialSort.value, (row, key) => {
         if (key === 'fullName') return row?.fullName || ''
         if (key === 'email') return row?.email || ''
         if (key === 'group') return row?.group || ''
@@ -435,15 +421,10 @@ const resetPasswords = async () => {
 const copyAllCredentials = async () => {
     if (credentials.value.length === 0) return
     const text = formatCredentialsForCopy(credentials.value)
-    try {
-        if (navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text)
-        }
-        copyStatus.value = 'Все логины и пароли скопированы в буфер обмена.'
-    } catch {
-        copyStatus.value =
-            'Не удалось скопировать автоматически. Выделите таблицу и скопируйте вручную.'
-    }
+    const copied = await copyToClipboard(text)
+    copyStatus.value = copied
+        ? 'Все логины и пароли скопированы в буфер обмена.'
+        : 'Не удалось скопировать автоматически. Выделите таблицу и скопируйте вручную.'
 }
 
 const clearCredentials = () => {
@@ -702,7 +683,7 @@ onBeforeUnmount(() => {
                         >
                             <template #header="{ column }">
                                 <span>{{ column.label }}</span>
-                                <span class="bulk-sort-mark" aria-hidden="true">
+                                <span class="app-data-table__sort-mark app-data-table__sort-mark--hint" aria-hidden="true">
                                     {{
                                         previewSort.key === column.key
                                             ? previewSort.direction === 'asc'
@@ -973,7 +954,7 @@ onBeforeUnmount(() => {
                         <span>{{ column.label }}</span>
                         <span
                             v-if="column.sortable"
-                            class="bulk-sort-mark"
+                            class="app-data-table__sort-mark app-data-table__sort-mark--hint"
                             aria-hidden="true"
                         >
                             {{
@@ -1007,7 +988,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .bulk-page {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     min-height: 0;
 }
 
@@ -1027,14 +1008,14 @@ onBeforeUnmount(() => {
     margin: 0;
     font-size: var(--font-size-16);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .bulk-subtitle {
     margin: 0;
     font-size: var(--font-size-13);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .bulk-text,
@@ -1049,7 +1030,7 @@ onBeforeUnmount(() => {
     padding: var(--padding-10) var(--padding-14);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
 }
 
@@ -1088,11 +1069,11 @@ onBeforeUnmount(() => {
 .bulk-file-label {
     font-size: var(--font-size-12);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .bulk-file-input {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
 }
 
@@ -1127,7 +1108,7 @@ onBeforeUnmount(() => {
 
 .bulk-table {
     min-width: 520px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
 }
 
@@ -1156,19 +1137,7 @@ onBeforeUnmount(() => {
 }
 
 .bulk-table :deep(.app-data-table__cell.is-active) {
-    color: var(--blue__white);
-}
-
-.bulk-sort-mark {
-    display: inline-block;
-    margin-left: 4px;
-    font-size: 8px;
-    line-height: 1;
-    opacity: 0.45;
-}
-
-.bulk-table :deep(.app-data-table__cell.is-active) .bulk-sort-mark {
-    opacity: 1;
+    color: var(--interactive-color);
 }
 
 .bulk-table :deep(.app-data-table__row:last-child .app-data-table__cell) {
@@ -1198,14 +1167,14 @@ onBeforeUnmount(() => {
 
 .bulk-student-name {
     font-size: var(--font-size-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     overflow-wrap: anywhere;
 }
 
 .bulk-password {
     font-family: monospace;
     font-size: var(--font-size-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     background: var(--surface-control);
     padding: var(--padding-4) var(--padding-8);
     border-radius: var(--ui-radius);

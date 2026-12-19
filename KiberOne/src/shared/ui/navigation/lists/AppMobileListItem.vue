@@ -50,7 +50,7 @@ const emit = defineEmits(['toggle'])
                     </div>
                     <AppIcon
                         name="arrow-down"
-                        color="var(--blue__white)"
+                        color="var(--interactive-color)"
                         class="chevron-icon"
                         :class="{ 'rotate-180': isOpen }"
                     />
@@ -83,7 +83,7 @@ const emit = defineEmits(['toggle'])
 
 .dropdown-student-name {
     display: block;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

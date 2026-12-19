@@ -427,15 +427,16 @@ abstract class AdminCrudController extends AdminWebController
     {
         $pageSize = Yii::$app->request->get('pageSize');
         if ($pageSize) {
+            $pageSize = max(1, min((int) $pageSize, 200));
             Yii::$app->response->cookies->add(new Cookie([
                 'name' => 'pageSize',
-                'value' => $pageSize,
+                'value' => (string) $pageSize,
             ]));
 
-            return (int) $pageSize;
+            return $pageSize;
         }
 
-        return (int) Yii::$app->request->cookies->getValue('pageSize', 50);
+        return max(1, min((int) Yii::$app->request->cookies->getValue('pageSize', 50), 200));
     }
 
     protected function redirectToCrudView(ActiveRecord $model): Response

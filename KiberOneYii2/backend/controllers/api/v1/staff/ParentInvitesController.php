@@ -35,8 +35,8 @@ class ParentInvitesController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $inviteId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $inviteId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($inviteId <= 0) {
             return $this->fail('validation_error', 'Требуется ID приглашения.', 422);
         }

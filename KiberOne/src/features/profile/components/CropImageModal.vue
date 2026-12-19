@@ -172,7 +172,7 @@ const handleBackdropClick = (event) => {
     background: var(--white-mutted-05);
     border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-12);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     outline: none;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
 }

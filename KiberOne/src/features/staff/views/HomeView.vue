@@ -59,35 +59,44 @@ function resetSelectedDates() {
 
 <template>
     <main class="main f g24">
-        <div v-if="isDatepickerOpen" class="datepicker-backdrop" @click="closeDatePicker"></div>
-        <div
-            :class="[
-                'left__side f fdc g12 scrollbar scrollbar--hidden',
-                { open: isDatepickerOpen },
-                { full__screen: modalStore.isFullScreen }
-            ]"
-        >
-            <div v-if="isDatepickerOpen" class="left__side__head f faic fjcsb">
-                <span class="left__side__title">Календарь</span>
-                <AppButton
-                    class="left__side__close-btn f faic fjcc pointer"
-                    aria-label="Закрыть календарь"
-                    title="Закрыть календарь"
-                    hint-u="Закрыть календарь"
-                    @click="closeDatePicker"
-                >
-                    <AppIcon name="cross" size="20" color="var(--white)" />
-                </AppButton>
+        <Transition name="k-fade">
+            <div
+                v-show="isDatepickerOpen"
+                class="datepicker-backdrop"
+                @click="closeDatePicker"
+            ></div>
+        </Transition>
+        <Transition name="k-modal">
+            <div
+                v-show="isDatepickerOpen"
+                :class="[
+                    'left__side f fdc g12 scrollbar scrollbar--hidden',
+                    { open: isDatepickerOpen },
+                    { full__screen: modalStore.isFullScreen }
+                ]"
+            >
+                <div v-show="isDatepickerOpen" class="left__side__head f faic fjcsb">
+                    <span class="left__side__title">Календарь</span>
+                    <AppButton
+                        class="left__side__close-btn f faic fjcc pointer"
+                        aria-label="Закрыть календарь"
+                        title="Закрыть календарь"
+                        hint-u="Закрыть календарь"
+                        @click="closeDatePicker"
+                    >
+                        <AppIcon name="cross" size="20" color="var(--white)" />
+                    </AppButton>
+                </div>
+                <CalendarDatePicker
+                    ref="calendarDatePickerRef"
+                    :month="activeCalendarMonth"
+                    @datesSelected="updateSelectedDates"
+                    @reset-dates="handleResetDates"
+                    @month-change="updateCalendarMonth"
+                    class="calendar-date-picker"
+                />
             </div>
-            <CalendarDatePicker
-                ref="calendarDatePickerRef"
-                :month="activeCalendarMonth"
-                @datesSelected="updateSelectedDates"
-                @reset-dates="handleResetDates"
-                @month-change="updateCalendarMonth"
-                class="calendar-date-picker"
-            />
-        </div>
+        </Transition>
         <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
             <AppButton
                 class="floating-action-btn calendar-reset-dates-btn f faic fjcc pointer"
@@ -115,10 +124,6 @@ function resetSelectedDates() {
     color: var(--white);
 }
 
-.left__side {
-    display: none;
-}
-
 .hidden {
     display: none !important;
 }
@@ -140,10 +145,9 @@ function resetSelectedDates() {
     background: var(--black-solid-mutted-6);
 }
 
-.left__side.open {
+.left__side {
     background-color: var(--surface-primary);
     overflow: auto;
-    display: flex !important;
     align-items: center;
     position: fixed;
     z-index: 10000002;
@@ -165,6 +169,19 @@ function resetSelectedDates() {
     z-index: 10000002;
 }
 
+.left__side.k-modal-enter-active,
+.left__side.k-modal-leave-active {
+    transition:
+        opacity var(--motion-duration-medium, 220ms) var(--motion-ease-standard, ease),
+        transform var(--motion-duration-medium, 220ms) var(--motion-ease-standard, ease);
+}
+
+.left__side.k-modal-enter-from,
+.left__side.k-modal-leave-to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+}
+
 .left__side__head {
     position: sticky;
     top: 0;
@@ -177,7 +194,7 @@ function resetSelectedDates() {
 .left__side__title {
     font-size: var(--font-size-15);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .left__side__close-btn {

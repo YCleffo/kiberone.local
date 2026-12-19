@@ -1,5 +1,3 @@
-/* Unified breakpoints: 1580 / 1440 / 1240 / 1040 / 768 / 540 / 420.
-   Complementary min-width pairs: 769 / 1041 / 1241. */
 
 .g2 {
     gap: var(--gap-2);
@@ -123,7 +121,7 @@
 
 .blue-white,
 .text-blue-white {
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
 }
 
 .w-100 {
@@ -366,9 +364,9 @@
     height: var(--control-height-small);
     border-radius: 100%;
     box-shadow:
-        inset 0 4px 0 var(--blue__white),
+        inset 0 4px 0 var(--interactive-color),
         0 0 0 4px var(--white-mutted-1) inset;
-    animation: spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
+    animation: k-spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
 }
 
 @media (max-width: 1440px) {

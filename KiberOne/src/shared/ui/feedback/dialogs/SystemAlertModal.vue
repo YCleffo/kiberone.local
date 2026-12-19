@@ -156,7 +156,7 @@ const handleBackdropClick = (event) => {
     max-height: 100%;
     overflow: auto;
     background: var(--surface-primary) !important;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     padding: var(--padding-24);
     border-radius: var(--ui-radius);
     text-align: center;
@@ -165,16 +165,16 @@ const handleBackdropClick = (event) => {
 }
 
 .modal__error__content h3 {
-    font-size: 20px;
+    font-size: var(--font-size-20);
     text-transform: uppercase;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     margin: 0;
     font-weight: 700;
 }
 
 .modal__error__content p {
-    font-size: 18px;
-    color: var(--blue__white) !important;
+    font-size: var(--font-size-18);
+    color: var(--interactive-color) !important;
     margin: 0;
     overflow-wrap: anywhere;
     line-height: 1.4;
@@ -182,7 +182,7 @@ const handleBackdropClick = (event) => {
 
 .modal__error__content .btn {
     border-radius: var(--ui-radius);
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.02em;

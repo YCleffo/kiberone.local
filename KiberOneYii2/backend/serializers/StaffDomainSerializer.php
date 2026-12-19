@@ -2,6 +2,8 @@
 
 namespace backend\serializers;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use app\models\Attendance;
 use app\models\GroupModule;
@@ -64,7 +66,7 @@ final class StaffDomainSerializer
             'email' => $admin['email'] ?? $admin->email ?? null,
             'first_name' => $admin['first_name'] ?? $admin->first_name ?? null,
             'last_name' => $admin['last_name'] ?? $admin->last_name ?? null,
-            'role' => $isSuperAdmin ? 'superadmin' : ($admin['role'] ?? $admin->role ?? null),
+            'role' => $isSuperAdmin ? 'superadmin' : Role::normalize($admin['role'] ?? $admin->role ?? null),
             'isSuperAdmin' => $isSuperAdmin,
             'avatar' => $admin['avatar'] ?? $admin->avatar ?? null,
             'birthdate' => $admin['birthdate'] ?? $admin->birthdate ?? null,

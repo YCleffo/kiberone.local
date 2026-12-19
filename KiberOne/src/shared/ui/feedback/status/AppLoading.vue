@@ -18,7 +18,7 @@ defineProps({
 </script>
 
 <template>
-    <div class="app-loading f faic fjcc g12">
+    <div class="app-loading f faic fjcc g12" role="status" aria-live="polite" aria-busy="true">
         <slot name="spinner">
             <AppSpinner :class="spinnerClass" :size="size" />
         </slot>

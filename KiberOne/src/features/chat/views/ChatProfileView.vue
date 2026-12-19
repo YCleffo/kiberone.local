@@ -241,7 +241,7 @@ onMounted(loadProfile)
                 :is-online="Number(profile.is_online || 0) === 1 || profile.is_online === true"
                 :name="fullName"
                 :initials="initials"
-                :avatar-size="128"
+                :avatar-size="142"
                 class="chat-profile-hero"
             >
                 <template #subtitle> {{ roleLabel }} · {{ onlineText }} </template>
@@ -289,47 +289,6 @@ onMounted(loadProfile)
     text-align: center;
 }
 
-.chat-profile-avatar {
-    position: relative;
-    width: 142px;
-    height: 142px;
-    border-radius: 100%;
-    background: var(--surface-raised);
-    color: var(--blue__white);
-    box-shadow:
-        inset 0 0 0 6px var(--white-mutted-26),
-        0 18px 44px var(--shadow-slate-medium);
-    overflow: visible;
-}
-
-.chat-profile-avatar :deep(.chat-profile-avatar-img) {
-    width: 128px;
-    height: 128px;
-    border-radius: 100%;
-    object-fit: cover;
-}
-
-.chat-profile-initials {
-    font-size: 42px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-}
-
-.chat-profile-online-dot {
-    position: absolute;
-    right: 14px;
-    bottom: 12px;
-    width: 22px;
-    height: 22px;
-    border-radius: 100%;
-    background: var(--gray);
-    box-shadow: inset 0 0 0 4px var(--white);
-}
-
-.chat-profile-online-dot.active {
-    background: var(--green);
-}
-
 .chat-profile-title h1,
 .chat-profile-title p,
 .chat-profile-card h2,
@@ -353,7 +312,7 @@ onMounted(loadProfile)
 }
 
 .chat-profile-card h2 {
-    font-size: 24px;
+    font-size: var(--font-size-24);
     font-weight: 600;
 }
 
@@ -384,7 +343,7 @@ onMounted(loadProfile)
 }
 
 .chat-profile-spin {
-    animation: chat-profile-spin var(--motion-duration-long) var(--motion-ease-linear) infinite;
+    animation: k-spin var(--motion-duration-long) var(--motion-ease-linear) infinite;
 }
 
 @media (max-width: 768px) {

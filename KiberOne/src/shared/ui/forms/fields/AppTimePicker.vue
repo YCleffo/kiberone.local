@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
     border: 0;
     border-radius: var(--ui-radius);
     scroll-snap-align: center;
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 500;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
 }
 
 .time-wheel-suffix {
-    font-size: 11px;
+    font-size: var(--font-size-11);
     color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.04em;

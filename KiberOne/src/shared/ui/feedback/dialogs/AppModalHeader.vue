@@ -83,13 +83,13 @@ const emit = defineEmits(['close'])
                     <AppIcon
                         name="close-frame"
                         :size="36"
-                        color="var(--blue__white)"
+                        color="var(--interactive-color)"
                         viewBox="0 0 36 36"
                     />
                     <AppIcon
                         name="close-cross"
                         :size="18"
-                        color="var(--blue__white)"
+                        color="var(--interactive-color)"
                         class="close__btn__cross"
                     />
                 </AppButton>

@@ -4,6 +4,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppQrCode from '@/shared/ui/system/AppQrCode.vue'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 
 const props = defineProps({
     studentName: {
@@ -47,29 +48,17 @@ const showDeliveryWarning = computed(() => isPlaceholder.value || !props.emailed
 
 const copyText = async (text, field) => {
     if (!text) return
-    try {
-        if (navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text)
-        } else {
-            const textarea = document.createElement('textarea')
-            textarea.value = text
-            textarea.setAttribute('readonly', '')
-            textarea.style.position = 'fixed'
-            textarea.style.opacity = '0'
-            document.body.appendChild(textarea)
-            textarea.select()
-            document.execCommand('copy')
-            document.body.removeChild(textarea)
-        }
-        copiedField.value = field
-        if (copiedTimer) clearTimeout(copiedTimer)
-        copiedTimer = setTimeout(() => {
-            copiedField.value = ''
-            copiedTimer = null
-        }, 2000)
-    } catch {
+    const copied = await copyToClipboard(text)
+    if (!copied) {
         copiedField.value = ''
+        return
     }
+    copiedField.value = field
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+        copiedField.value = ''
+        copiedTimer = null
+    }, 2000)
 }
 
 const close = () => {

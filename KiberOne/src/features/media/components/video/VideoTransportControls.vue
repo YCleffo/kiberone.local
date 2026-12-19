@@ -147,34 +147,36 @@ watch(
         <div v-if="showQuality" class="video-settings-section f fdc g6">
             <span class="video-settings-label">{{ resolvedQualityLabel }}</span>
             <div class="video-settings-grid video-settings-grid--quality">
-                <button
+                <AppButton
                     v-for="option in resolvedQualityOptions"
                     :key="`quality-${option.value}`"
                     type="button"
+                    variant="unstyled"
                     class="video-settings-chip f faic fjcc g4"
                     :class="{ 'is-active': quality === option.value }"
                     @click="chooseQuality(option.value)"
                 >
                     <span>{{ option.label }}</span>
                     <AppIcon v-if="quality === option.value" name="check" :size="12" />
-                </button>
+                </AppButton>
             </div>
         </div>
 
         <div v-if="showSpeed" class="video-settings-section f fdc g6">
             <span class="video-settings-label">{{ resolvedSpeedLabel }}</span>
             <div class="video-settings-grid video-settings-grid--speed">
-                <button
+                <AppButton
                     v-for="option in resolvedSpeedOptions"
                     :key="`speed-${option.value}`"
                     type="button"
+                    variant="unstyled"
                     class="video-settings-chip f faic fjcc g4"
                     :class="{ 'is-active': Number(speed) === Number(option.value) }"
                     @click="chooseSpeed(option.value)"
                 >
                     <span>{{ option.label }}</span>
                     <AppIcon v-if="Number(speed) === Number(option.value)" name="check" :size="12" />
-                </button>
+                </AppButton>
             </div>
         </div>
     </AppDropdown>

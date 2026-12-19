@@ -7,7 +7,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
@@ -33,7 +33,7 @@ const props = defineProps({
 })
 
 const modalStore = useModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const parentsStore = useParentsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -184,12 +184,9 @@ const handleSave = async () => {
             `Родитель сохранён, но не все связи с учениками обновлены: ${linkErrors.join(' ')}`
         )
     } else {
-        successModalStore.opensuccessModal(
-            isEditMode.value ? 'Родитель обновлён' : 'Родитель создан',
-            isEditMode.value
-                ? 'Данные родителя успешно сохранены.'
-                : 'Новый родитель успешно добавлен.'
-        )
+        toastStore.addToast({
+            message: isEditMode.value ? 'Родитель обновлён' : 'Родитель создан'
+        })
     }
 
     if (!isEditMode.value && tempPassword) {
@@ -223,8 +220,7 @@ onMounted(async () => {
 
 <template>
     <AppForm
-        class="parent-form f fdc g12 w-100"
-        style="color: var(--blue__white)"
+        class="parent-form f fdc g12 w-100 blue-white-text"
         @submit="saveParent"
     >
         <div class="f g12 falis w-100 mobile__vertical__gap">

@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { applyPaletteToRoot, THEME_OPTIONS } from '@/app/theme/palette.js'
 
 export const AVAILABLE_THEMES = Object.freeze(THEME_OPTIONS.map((theme) => theme.value))
@@ -10,7 +9,22 @@ const normalizeTheme = (theme) => {
     return theme
 }
 
-export function updateThemeColor() {
+let themeChangedListener = null
+
+export const setThemeChangedListener = (listener) => {
+    themeChangedListener = typeof listener === 'function' ? listener : null
+}
+
+const notifyThemeChanged = () => {
+    if (typeof themeChangedListener !== 'function') return
+    try {
+        themeChangedListener()
+    } catch {
+        // Persisting theme settings must never break theme switching.
+    }
+}
+
+function updateThemeColor() {
     const root = document.documentElement
     const color = getComputedStyle(root).getPropertyValue('--surface-page').trim()
     if (color) {
@@ -45,8 +59,7 @@ export const useThemeStore = defineStore('theme', () => {
         const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % AVAILABLE_THEMES.length
         setTheme(AVAILABLE_THEMES[nextIndex])
 
-        const modalStore = useModalStore()
-        modalStore.syncWithDatabase()
+        notifyThemeChanged()
     }
 
     const setTheme = (theme) => {
@@ -72,8 +85,7 @@ export const useThemeStore = defineStore('theme', () => {
     const resetTheme = () => {
         localStorage.removeItem('theme')
         detectSystemTheme()
-        const modalStore = useModalStore()
-        modalStore.syncWithDatabase()
+        notifyThemeChanged()
     }
 
     const updateSystemTheme = (event) => {

@@ -158,10 +158,6 @@ hr {
     opacity: 0.4;
 }
 
-.relative {
-    position: relative;
-}
-
 .light,
 .dark {
     background-color: var(--interactive-color) !important;
@@ -175,7 +171,7 @@ hr {
 }
 
 .password-modal-container {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .password-modal-text {
@@ -195,7 +191,7 @@ hr {
     font-size: var(--font-size-20);
     font-weight: 700;
     letter-spacing: var(--divider-thickness);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     word-break: break-all;
 }
 
@@ -302,7 +298,7 @@ hr {
 }
 
 .large__font__24 {
-    font-size: 24px;
+    font-size: var(--font-size-24);
 }
 
 .error-text {
@@ -390,6 +386,38 @@ hr {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.content__menu__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-2);
+    min-width: 0;
+    text-align: left;
+}
+
+.content__menu__sublabel {
+    color: var(--text-secondary);
+    font-size: var(--font-size-11);
+    font-weight: 400;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.content__menu__item--with-sublabel {
+    height: auto;
+    min-height: 40px;
+    padding: var(--padding-8) var(--padding-12);
+}
+
+.content__menu__divider {
+    width: 100%;
+    height: 1px;
+    margin: var(--padding-4) 0;
+    border: 0;
+    background-color: var(--border-color-card);
 }
 
 .content__menu__body {
@@ -497,52 +525,35 @@ button[aria-disabled='true'],
     border-radius: var(--ui-radius);
 }
 
-.page__title,
-.page-header {
-    height: var(--nav-shadow-mobile-height);
+.admin-toolbar {
     flex-shrink: 0;
-    white-space: nowrap;
-    width: 100%;
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-24);
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-primary);
+    box-shadow: var(--shadow-outline-surface);
+    padding: var(--padding-6) var(--padding-12);
 }
 
-.page__title.width__auto,
-.page-header.width__auto {
-    flex-wrap: wrap;
+.admin-toolbar .app-search-bar__input {
+    height: 36px !important;
+    min-height: 36px !important;
 }
 
-.page__title h1,
-.page__title h2,
-.page__title h3,
-.page-header h1,
-.page-header h2,
-.page-header h3 {
-    font-size: var(--font-size-20);
-    font-weight: 700;
-    margin: 0;
-    line-height: 1.2;
-    color: var(--text-primary);
-}
+@media (max-width: 768px) {
+    .admin-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-6);
+        border-radius: 0;
+        padding: 0;
+        background-color: var(--transparent);
+        box-shadow: none;
+    }
 
-.page__title p,
-.page-header p,
-.page-subtitle,
-.page-header__subtitle {
-    font-size: var(--font-size-14);
-    font-weight: 500;
-    color: var(--grey-text);
-    line-height: 1.35;
-}
-
-.reset__btn__fixed:active {
-    transform: none;
+    .admin-toolbar .app-search-bar__input {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
 }
 
 .full__screen .attendance__modile {
@@ -604,7 +615,7 @@ button[aria-disabled='true'],
     font-size: 1.1em;
     display: inline-block;
     vertical-align: middle;
-    animation: flame-pulse var(--motion-duration-linger) infinite alternate
+    animation: k-flame-pulse var(--motion-duration-linger) infinite alternate
         var(--motion-ease-in-out);
 }
 
@@ -754,7 +765,7 @@ button[aria-disabled='true'],
 }
 
 .app-modal-header {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: left;
     width: 100%;
     padding: var(--padding-24);
@@ -771,13 +782,13 @@ button[aria-disabled='true'],
 .app-modal-header__title {
     font-size: var(--font-size-18);
     font-weight: 700;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     line-height: 1.3;
 }
 
 .app-modal-header__subtitle {
     font-size: var(--font-size-13);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.75;
     line-height: 1.3;
 }
@@ -886,13 +897,10 @@ button[aria-disabled='true'],
 
 .app-switch__description {
     font-size: var(--font-size-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.75;
 }
 
-/* ==========================================================================
-   APP DROPDOWN MENU / ACTION MENU (STEP 15)
-   ========================================================================== */
 
 .app-dropdown-menu {
     position: relative;
@@ -905,7 +913,7 @@ button[aria-disabled='true'],
     justify-content: center;
     gap: var(--gap-6);
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     border-radius: var(--ui-radius);
     padding: var(--padding-6);
     cursor: pointer;
@@ -978,7 +986,7 @@ button[aria-disabled='true'],
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: inherit;
     font-size: var(--font-size-14);
     font-weight: 600;
@@ -1061,9 +1069,6 @@ button[aria-disabled='true'],
     transform: scale(0.94) translateY(-4px);
 }
 
-/* ==========================================================================
-   APP FILE DROPZONE / FILE INPUT (STEP 16)
-   ========================================================================== */
 
 .app-file-dropzone {
     width: 100%;
@@ -1081,7 +1086,7 @@ button[aria-disabled='true'],
     background: var(--surface-primary);
     text-align: center;
     min-height: var(--textarea-min-height-sm);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition:
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -1115,7 +1120,7 @@ button[aria-disabled='true'],
     height: var(--avatar-size-lg);
     border-radius: 100%;
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition:
         transform var(--app-transition-speed) var(--motion-ease-standard),
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -1137,7 +1142,7 @@ button[aria-disabled='true'],
 
 .app-file-dropzone__hint {
     font-size: var(--font-size-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.75;
     line-height: 1.3;
 }
@@ -1174,7 +1179,7 @@ button[aria-disabled='true'],
     height: var(--avatar-size-md);
     border-radius: var(--ui-radius);
     background: var(--white-mutted-2, var(--white-mutted-08));
-    color: var(--blue__white);
+    color: var(--interactive-color);
     overflow: hidden;
 }
 
@@ -1193,7 +1198,7 @@ button[aria-disabled='true'],
 
 .app-file-dropzone__card-size {
     font-size: var(--font-size-11);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.7;
     margin-top: var(--gap-2);
 }
@@ -1203,7 +1208,7 @@ button[aria-disabled='true'],
     height: var(--avatar-size-sm);
     border-radius: var(--ui-radius);
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.7;
     transition:
         opacity var(--motion-duration-quick) var(--motion-ease-standard),
@@ -1227,7 +1232,7 @@ button[aria-disabled='true'],
 
 .app-file-dropzone__compact-size {
     font-size: var(--font-size-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.7;
 }
 
@@ -1236,7 +1241,7 @@ button[aria-disabled='true'],
     height: var(--avatar-size-xs);
     border-radius: var(--ui-radius);
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.7;
     transition:
         opacity var(--motion-duration-quick) var(--motion-ease-standard),
@@ -1245,13 +1250,10 @@ button[aria-disabled='true'],
 
 .app-file-dropzone__compact-placeholder {
     font-size: var(--font-size-13);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.6;
 }
 
-/* ==========================================================================
-   AppConfirmDialog Component Styles
-   ========================================================================== */
 
 .app-confirm-dialog__backdrop {
     position: fixed;
@@ -1271,7 +1273,7 @@ button[aria-disabled='true'],
 
 .app-confirm-dialog__card {
     width: 100%;
-    background: var(--white__gray, var(--white));
+    background: var(--surface-primary, var(--white));
     color: var(--interactive-color);
     border-radius: var(--ui-radius);
     padding: var(--padding-24) var(--padding-24) var(--padding-24);
@@ -1377,22 +1379,6 @@ button[aria-disabled='true'],
     font-weight: 600;
 }
 
-.app-confirm-fade-enter-active,
-.app-confirm-fade-leave-active {
-    transition:
-        opacity var(--motion-duration-standard) var(--motion-ease-standard),
-        transform var(--motion-duration-standard) var(--motion-ease-emphasized);
-}
-
-.app-confirm-fade-enter-from,
-.app-confirm-fade-leave-to {
-    opacity: 0;
-    transform: scale(0.94);
-}
-
-/* ==========================================================================
-   AppCard Component Styles
-   ========================================================================== */
 
 .app-card {
     display: flex;
@@ -1405,14 +1391,14 @@ button[aria-disabled='true'],
 }
 
 .app-card--panel {
-    background-color: var(--white__gray, var(--white));
+    background-color: var(--surface-primary, var(--white));
     box-shadow:
         inset 0 0 0 1px var(--border-color-card, var(--white-mutted-08)),
         0 0 0 1px var(--blue__white-mutted-2, var(--black-solid-mutted-05)) inset;
 }
 
 .app-card--card {
-    background-color: var(--white__gray, var(--white));
+    background-color: var(--surface-primary, var(--white));
     box-shadow:
         inset 0 0 0 1px var(--border-color-card, var(--white-mutted-08)),
         0 4px 16px var(--black-solid-mutted-06);
@@ -1424,7 +1410,7 @@ button[aria-disabled='true'],
 }
 
 .app-card--flat {
-    background-color: var(--white__gray, var(--white));
+    background-color: var(--surface-primary, var(--white));
     box-shadow: none;
 }
 
@@ -1521,8 +1507,6 @@ button[aria-disabled='true'],
 body,
 .app-container,
 .main,
-.page__title,
-.settings-card,
 .settings-row,
 .theme-chip,
 .slider,
@@ -1579,10 +1563,6 @@ label {
         min-height: 0;
     }
 
-    .page__title {
-        gap: var(--gap-12) !important;
-    }
-
     .full__screen__on {
         padding: var(--padding-12);
     }
@@ -1629,7 +1609,7 @@ label {
     }
 
     .form label:not(.app-input-field, .app-select-label) input {
-        font-size: 15px !important;
+        font-size: var(--font-size-15) !important;
     }
 
     .select-header {
@@ -1638,18 +1618,18 @@ label {
     }
 
     .select-label {
-        font-size: 15px !important;
+        font-size: var(--font-size-15) !important;
     }
 
     .dropdown__button {
         height: 44px !important;
         padding: 0 var(--padding-12) !important;
-        font-size: 15px !important;
+        font-size: var(--font-size-15) !important;
     }
 
     .sticky__bottom .btn {
         height: 44px !important;
-        font-size: 15px !important;
+        font-size: var(--font-size-15) !important;
     }
 
     .btn__pin__right span {
@@ -1691,10 +1671,6 @@ label {
         display: none;
     }
 
-    .page__title .pc__title {
-        display: none;
-    }
-
     .main {
         gap: var(--gap-6) !important;
         width: 100%;
@@ -1705,25 +1681,6 @@ label {
 
     .table {
         display: none;
-    }
-
-    .page__title {
-        gap: var(--gap-6);
-    }
-
-    .page__title div {
-        width: 100%;
-    }
-
-    .page__title h3 {
-        font-size: 17px;
-        white-space: wrap;
-        text-align: center;
-        background-color: var(--interactive-color);
-        color: var(--white);
-        border-radius: var(--ui-radius);
-        padding: var(--padding-12) var(--padding-24);
-        width: 100%;
     }
 
     .message__empty__blue {
@@ -1759,7 +1716,6 @@ label {
     }
 }
 
-/* Global avatar normalize */
 .user-avatar-wrap,
 .app-avatar {
     position: relative;
@@ -1822,7 +1778,7 @@ label {
     justify-content: center;
     width: 100%;
     height: 100%;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 700;
     color: inherit;
     line-height: 1;
@@ -1931,4 +1887,53 @@ label {
         gap: 0 !important;
         padding: 0 var(--padding-12);
     }
+}
+
+
+.app-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 var(--padding-12);
+    border: 0;
+    border-radius: var(--ui-radius);
+    font-size: var(--font-size-13);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.app-chip--selectable {
+    background: var(--transparent);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition:
+        background-color var(--motion-duration-fast) var(--motion-ease-standard),
+        color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.app-chip--active {
+    background: var(--accent-color);
+    color: var(--text-on-accent);
+}
+
+.app-chip--outline {
+    background: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-input);
+}
+
+.app-chip--outline.app-chip--active {
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
+}
+
+.app-chip--solid {
+    height: auto;
+    padding: var(--padding-8) var(--padding-12);
+    border-radius: var(--ui-pill-radius);
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    font-weight: 600;
 }

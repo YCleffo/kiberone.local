@@ -100,7 +100,7 @@ class MessageController extends BaseChatApiController
             return $this->chatContextRequired();
         }
 
-        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $payload = $this->requestBody();
         $messageId = $id !== null && $id > 0
             ? $id
             : (int)($payload['message_id'] ?? $payload['id'] ?? 0);

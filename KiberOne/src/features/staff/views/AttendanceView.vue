@@ -1,15 +1,14 @@
 <script setup>
+import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, onUnmounted, watch, nextTick } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
-import ViewStudent from '@/features/student/components/ViewStudent.vue'
-import StudentForm from '@/features/student/forms/StudentForm.vue'
 import HomeworkForm from '@/features/homework/forms/HomeworkForm.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
@@ -22,14 +21,16 @@ import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingAc
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
-import { useAuthStore } from '@/app/stores/authStore.js'
-import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
+import { useAttendanceStudentActions } from '@/features/staff/composables/useAttendanceStudentActions.js'
+import { useAttendanceKeyboardNav } from '@/features/staff/views/attendance/useAttendanceKeyboardNav.js'
+import {
+    formatAttendanceDate,
+    normalizeAttendancePresence,
+    createAttendanceRow as createPureAttendanceRow
+} from '@/features/staff/lib/attendanceUtils.js'
 
-const authStore = useAuthStore()
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -87,65 +88,12 @@ const scheduleVideoWheelSetup = () => {
     wheelSetupTimeouts.add(timeoutId)
 }
 
-const canGenerateLoginLink = computed(
-    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
-)
-
-const openViewStudent = (student) => {
-    if (!student) return
-    studentDirectoryStore.setCurrentStudent(student)
-    modalStore.openModal(student.first_name + ' ' + student.last_name + ' | Просмотр', ViewStudent, {
-        modalClass: 'modal-content--student-profile'
-    })
-}
-
-const generateStudentLoginLink = async (student) => {
-    if (!student || !canGenerateLoginLink.value) return
-    const fullName =
-        `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
-    try {
-        const response = await api.post(
-            apiConfig.studentLoginLink,
-            { student_id: student.id },
-            { suppressErrorModal: true }
-        )
-        const responseData = response.data || {}
-        const payload =
-            responseData.data && typeof responseData.data === 'object'
-                ? responseData.data
-                : responseData
-        if (responseData.success && payload.url) {
-            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
-                studentName: fullName,
-                url: payload.url,
-                expiresAt: payload.expires_at || ''
-            })
-            return
-        }
-        errorModalStore.openErrorModal(
-            responseData?.error?.message ||
-                responseData?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    } catch (error) {
-        errorModalStore.openErrorModal(
-            error?._normalizedMessage ||
-                error?.response?.data?.error?.message ||
-                error?.response?.data?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    }
-}
-
-const openEditStudent = (student) => {
-    if (!student) return
-    studentDirectoryStore.setCurrentStudent(student)
-    modalStore.openModal(
-        student.first_name + ' ' + student.last_name + ' | Редактирование',
-        StudentForm,
-        { mode: 'edit', student }
-    )
-}
+const {
+    canGenerateLoginLink,
+    openViewStudent,
+    openEditStudent,
+    generateStudentLoginLink
+} = useAttendanceStudentActions()
 
 const handleDeleteAttendance = async ({ student, attendance } = {}) => {
     const attendanceId = attendance?.id
@@ -184,10 +132,7 @@ const handleDeleteAttendance = async ({ student, attendance } = {}) => {
                     )
                 }
             }
-            successModalStore.opensuccessModal(
-                'Отметка удалена',
-                'Запись посещаемости удалена.'
-            )
+            toastStore.addToast({ message: 'Отметка удалена' })
             return true
         }
     })
@@ -605,7 +550,7 @@ const setSelectedAttendancePresence = async (isPresent) => {
                 )
                 if (!isSelectedRow) return
 
-                attendance.status = isPresent ? 'present' : 'absent'
+                attendance.status = isPresent ? ATTENDANCE_STATUS.PRESENT : ATTENDANCE_STATUS.ABSENT
                 attendance.present = isPresent ? 1 : 0
                 attendance.absent = isPresent ? 0 : 1
                 attendance.isChecked = isPresent
@@ -615,77 +560,12 @@ const setSelectedAttendancePresence = async (isPresent) => {
     })
 }
 
-const formatDateForRequest = (date) => {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${year}-${month}-${day}`
-}
-
-const hasFieldValue = (value) =>
-    value !== null && value !== undefined && value.toString().trim() !== ''
-
-const normalizeAttendancePresence = (record = null) => {
-    if (record?.status) {
-        const present = ['present', 'late'].includes(record.status) ? 1 : 0
-        return { present, absent: 1 - present }
-    }
-
-    const rawPresent = record?.present
-    const rawAbsent = record?.absent
-    let present
-    let absent
-
-    if (hasFieldValue(rawPresent)) {
-        present = Number(rawPresent) === 1 ? 1 : 0
-    } else if (hasFieldValue(rawAbsent)) {
-        present = Number(rawAbsent) === 1 ? 0 : 1
-    } else {
-        present = 1
-    }
-
-    if (hasFieldValue(rawAbsent)) {
-        absent = Number(rawAbsent) === 1 ? 1 : 0
-    } else {
-        absent = present === 1 ? 0 : 1
-    }
-
-    if (present === 1) absent = 0
-    if (present === 0 && absent === 0) absent = 1
-
-    return { present, absent }
-}
-
-const createAttendanceRow = (student, record = null) => {
-    const { present, absent } = normalizeAttendancePresence(record)
-    const status = record?.status || (present === 1 ? 'present' : 'absent')
-    const date =
-        record?.date || (selectedDate.value ? formatDateForRequest(selectedDate.value) : '')
-
-    return {
-        id: record?.id || '',
-        student_id: student.id,
-        studentId: student.id,
-        user_id: student.id,
-        group_id: record?.group_id || selectedGroupId.value || student.group_id || '',
-        date,
-        status,
-        present,
-        absent,
-        additional_cyberon: record?.additional_cyberon ?? '',
-        penalty: record?.penalty ?? '',
-        penalty_count: record?.penalty_count ?? '',
-        cyberon: record?.cyberon ?? '',
-        restorative: record?.restorative ?? 0,
-        created_by_staff_id: record?.created_by_staff_id ?? null,
-        updated_by_staff_id: record?.updated_by_staff_id ?? null,
-        created_by_staff_name: record?.created_by_staff_name ?? '',
-        updated_by_staff_name: record?.updated_by_staff_name ?? '',
-        created_at: record?.created_at ?? null,
-        updated_at: record?.updated_at ?? null,
-        isChecked: present === 1
-    }
-}
+const formatDateForRequest = formatAttendanceDate
+const createAttendanceRow = (student, record = null) =>
+    createPureAttendanceRow(student, record, {
+        selectedDate: selectedDate.value,
+        selectedGroupId: selectedGroupId.value
+    })
 
 const handleModuleChange = async (groupModule) => {
     if (!groupModule) return
@@ -839,88 +719,15 @@ const handleDateSelection = async ({ preferSelectedModule = false } = {}) => {
     }
 }
 
-const setFocus = (row, column) => {
-    removeActiveClass(currentFocus.value.row, currentFocus.value.column)
-    currentFocus.value = { row, column }
-    findCell(row, column)?.classList.add('active-cell')
-}
-
-const findCell = (row, column) =>
-    document.querySelector(`[data-row="${row}"][data-column="${column}"]`)
-
-const handleKeyNavigation = (event) => {
-    const navigationKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
-
-    if (!navigationKeys.includes(event.key)) {
-        return
-    }
-
-    const isFocusedOnField =
-        event.target.tagName === 'INPUT' ||
-        event.target.tagName === 'SELECT' ||
-        event.target.closest('.select-wrapper')
-
-    if (isFocusedOnField) {
-        if (!event.altKey) {
-            return
-        }
-    }
-
-    event.preventDefault()
-
-    const rows = filteredStudents.value.length
-    const { row, column } = currentFocus.value
-    const visibleColumns = Array.from(document.querySelectorAll(`[data-row="${row}"][data-column]`))
-        .filter((element) => element.offsetParent !== null)
-        .map((element) => Number(element.dataset.column))
-    const currentColumnIndex = visibleColumns.indexOf(column)
-
-    removeActiveClass(row, column)
-
-    if (event.key === 'ArrowUp' && row > 0) {
-        currentFocus.value.row--
-    } else if (event.key === 'ArrowDown' && row < rows - 1) {
-        currentFocus.value.row++
-    } else if (event.key === 'ArrowLeft' && currentColumnIndex > 0) {
-        currentFocus.value.column = visibleColumns[currentColumnIndex - 1]
-    } else if (event.key === 'ArrowRight' && currentColumnIndex < visibleColumns.length - 1) {
-        currentFocus.value.column = visibleColumns[currentColumnIndex + 1]
-    }
-
-    focusCell(currentFocus.value.row, currentFocus.value.column)
-}
-
-const focusCell = (row, column) => {
-    const cell = findCell(row, column)
-    if (cell) {
-        cell.focus()
-        cell.classList.add('active-cell')
-        ensureVisible(cell)
-    }
-}
-
-const removeActiveClass = (row, column) => {
-    findCell(row, column)?.classList.remove('active-cell')
-}
-
-const ensureVisible = (inputElement) => {
-    const grid = document.querySelector('.table__grid')
-    if (!grid) return
-    const containerRect = grid.getBoundingClientRect()
-    const inputRect = inputElement.getBoundingClientRect()
-
-    if (inputRect.top < containerRect.top + stickyTop) {
-        grid.scrollTop -= containerRect.top + stickyTop - inputRect.top
-    } else if (inputRect.bottom > containerRect.bottom - stickyBottom) {
-        grid.scrollTop += inputRect.bottom - (containerRect.bottom - stickyBottom)
-    }
-
-    if (inputRect.left < containerRect.left + stickyLeft) {
-        grid.scrollLeft -= containerRect.left + stickyLeft - inputRect.left
-    } else if (inputRect.right > containerRect.right - stickyRight) {
-        grid.scrollLeft += inputRect.right - (containerRect.right - stickyRight)
-    }
-}
+const { setFocus, handleKeyNavigation } =
+    useAttendanceKeyboardNav({
+        currentFocus,
+        filteredStudents,
+        stickyLeft,
+        stickyTop,
+        stickyRight,
+        stickyBottom
+    })
 
 const getCurrentTime = () => {
     return new Date().toLocaleTimeString('ru-RU', {
@@ -933,7 +740,7 @@ const handleAttendanceChange = (index, isPresent) => {
     if (!attendanceValues.value[index]) return
 
     isDirty.value = true
-    attendanceValues.value[index].status = isPresent ? 'present' : 'absent'
+    attendanceValues.value[index].status = isPresent ? ATTENDANCE_STATUS.PRESENT : ATTENDANCE_STATUS.ABSENT
     if (isPresent) {
         attendanceValues.value[index].present = 1
         attendanceValues.value[index].absent = 0
@@ -963,10 +770,10 @@ const submitAttendance = async () => {
             status:
                 attendance.status ||
                 (attendance.present === 1
-                    ? 'present'
+                    ? ATTENDANCE_STATUS.PRESENT
                     : attendance.absent === 1
-                      ? 'absent'
-                      : 'present'),
+                      ? ATTENDANCE_STATUS.ABSENT
+                      : ATTENDANCE_STATUS.PRESENT),
             cyberon: Number(attendance.cyberon) || 0,
             penalty: Number(attendance.penalty) || 0,
             additional_cyberon: Number(attendance.additional_cyberon) || 0,
@@ -1008,10 +815,7 @@ const submitAttendance = async () => {
                     selectedModule.value = refreshedModule
                 }
             }
-            successModalStore.opensuccessModal(
-                'Посещаемость сохранена',
-                `Сохранено записей: ${formattedAttendance.length}`
-            )
+            toastStore.addToast({ message: 'Посещаемость сохранена' })
         } else if (result) {
             errorModalStore.openErrorModal(result.message || 'Ошибка при сохранении посещаемости.')
         }
@@ -1443,13 +1247,12 @@ onMounted(() => {
                             </div>
                         </div>
                     </div>
-                    <div
+                    <AppEmptyState
                         v-if="uiState === 'selecting' && (!selectedGroupId || !selectedDate)"
-                        class="empty__message h-100 w-100 f faic fdc fjcc u__s"
-                    >
-                        <p>На текущий день, или время нет подходящих групп.</p>
-                        <h3>Пожалуйста, выберите группу и дату!</h3>
-                    </div>
+                        class="empty__message h-100 w-100 u__s"
+                        title="Пожалуйста, выберите группу и дату!"
+                        description="На текущий день, или время нет подходящих групп."
+                    />
 
                     <teleport
                         v-if="
@@ -1476,7 +1279,7 @@ onMounted(() => {
                                 <AppIcon name="module" size="24" color="var(--white)" />
                             </AppButton>
 
-                            <transition name="scale-0">
+                            <transition name="k-scale">
                                 <AttendanceModuleControl
                                     v-if="showModuleControl"
                                     v-model="selectedModule"
@@ -1685,7 +1488,7 @@ onMounted(() => {
                                 <AppIcon name="group" size="24" color="var(--white)" />
                             </AppButton>
 
-                            <transition name="scale-0">
+                            <transition name="k-scale">
                                 <div
                                     v-if="showMobileDropdowns && selectionPanelMode === 'group'"
                                     class="attendance-floating-popover attendance-floating-popover--groups"
@@ -1761,7 +1564,7 @@ onMounted(() => {
                                 <AppIcon name="calendar" size="24" color="var(--white)" />
                             </AppButton>
 
-                            <transition name="scale-0">
+                            <transition name="k-scale">
                                 <div
                                     v-if="showMobileDropdowns && selectionPanelMode === 'date'"
                                     class="attendance-floating-popover attendance-floating-popover--calendar date-picker-dropdown"
@@ -1927,7 +1730,7 @@ onMounted(() => {
 }
 
 .section-label {
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     font-weight: 600;
     font-size: var(--font-size-16);
     white-space: nowrap;
@@ -1947,10 +1750,10 @@ onMounted(() => {
     align-items: center;
     justify-content: space-between;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     font-weight: 600;
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
     cursor: pointer;
     transition: all var(--motion-duration-standard) var(--motion-ease-standard);
     width: 100%;
@@ -1962,7 +1765,7 @@ onMounted(() => {
     justify-content: space-between;
     height: 44px;
     padding: 0 var(--padding-12);
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     font-size: var(--font-size-14);
     background-color: var(--surface-raised);
     transition: all var(--motion-duration-standard) var(--motion-ease-standard);
@@ -2062,7 +1865,7 @@ onMounted(() => {
     min-height: 220px;
     width: 100%;
     order: 2;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-18);
     font-weight: 600;
 }
@@ -2648,7 +2451,7 @@ onMounted(() => {
 }
 
 .attendance-selection-check {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     line-height: 1;
     width: 24px;
@@ -2868,7 +2671,7 @@ onMounted(() => {
     .dropdown__menu__iteam .input {
         background-color: var(--surface-primary);
         border-radius: var(--ui-radius);
-        color: var(--blue__white);
+        color: var(--interactive-color);
         box-shadow: 0 0 0 2px var(--main-color) inset;
         font-size: var(--font-size-15);
         padding: var(--padding-12);
@@ -2878,12 +2681,12 @@ onMounted(() => {
     .dropdown__menu__iteam .input:focus,
     .dropdown__menu__iteam .input:hover {
         border-radius: var(--ui-radius);
-        box-shadow: 0 0 0 2px var(--blue__white) inset;
+        box-shadow: 0 0 0 2px var(--interactive-color) inset;
     }
 
     .dropdown__menu__iteam .input:focus::placeholder,
     .dropdown__menu__iteam .input:hover::placeholder {
-        color: var(--blue__white);
+        color: var(--interactive-color);
     }
 
     .dropdown__menu__iteam .input::placeholder {

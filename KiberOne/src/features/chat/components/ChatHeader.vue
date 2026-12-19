@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
@@ -49,7 +49,7 @@ const emit = defineEmits([
 const router = useRouter()
 const chatStore = useChatStore()
 const modalStore = useModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const chatNotificationSettingsStore = useChatNotificationSettingsStore()
 const globalAudioStore = useChatGlobalAudioStore()
@@ -185,10 +185,7 @@ const exportCurrentChatHistory = async () => {
             messages: chatStore.messages,
             baseUrl: window.location.origin
         })
-        successModalStore.opensuccessModal(
-            'Экспорт готов',
-            `История чата сохранена в файл ${fileName}`
-        )
+        toastStore.addToast({ message: `История чата сохранена в файл ${fileName}` })
     } catch (error) {
         errorModalStore.openErrorModal(
             'Ошибка экспорта',
@@ -226,6 +223,7 @@ const deleteChat = async () => {
 const chatMenuItems = computed(() => [
     {
         label: 'Управление уведомлениями',
+        icon: 'bell',
         sublabel: chatNotificationStatus.value,
         action: openChatNotificationSettings
     },
@@ -240,10 +238,12 @@ const chatMenuItems = computed(() => [
     },
     {
         label: 'Очистить историю',
+        icon: 'clock-off',
         action: deleteHistory
     },
     {
         label: 'Удалить чат',
+        icon: 'trash',
         danger: true,
         action: deleteChat
     }
@@ -318,7 +318,7 @@ onMounted(() => {
                 </div>
             </div>
             <div class="f faic fjcc g12">
-                <transition name="move__left__pos">
+                <transition name="k-fade">
                     <AppButton
                         type="button"
                         variant="ghost"
@@ -332,7 +332,7 @@ onMounted(() => {
                         <AppIcon name="back-arrow" />
                     </AppButton>
                 </transition>
-                <transition name="move__left">
+                <transition name="k-fade">
                     <AppButton
                         type="button"
                         variant="ghost"
@@ -346,7 +346,7 @@ onMounted(() => {
                     </AppButton>
                 </transition>
                 <div class="f g12 faic">
-                    <transition name="move__left">
+                    <transition name="k-fade">
                         <div class="chat__search" v-if="isSearchVisible">
                             <AppSearchBar
                                 id="chat-message-search"
@@ -404,7 +404,7 @@ onMounted(() => {
                 <AppDropdown
                     v-model="chatMenuOpen"
                     class="chat__options-anchor"
-                    menu-class="chat__options chat__options--wide"
+                    menu-class="chat__options"
                     :menu-style="{
                         left: 'auto',
                         right: '0',
@@ -426,24 +426,28 @@ onMounted(() => {
                         </AppButton>
                     </template>
                     <template v-for="(item, index) in chatMenuItems" :key="index">
-                        <hr v-if="item.divider" class="chat__options__divider" />
-                        <button
+                        <hr v-if="item.divider" class="content__menu__divider" />
+                        <AppButton
                             v-else
                             type="button"
-                            class="content__menu__item chat__options__item f faic w-100"
+                            variant="unstyled"
+                            class="content__menu__item f faic w-100"
                             :class="{
                                 'content__menu__item--danger': item.danger,
+                                'content__menu__item--with-sublabel': Boolean(item.sublabel),
                                 'is-disabled': item.disabled
                             }"
                             :disabled="item.disabled"
                             @click="handleChatMenuAction(item)"
                         >
-                            <AppIcon v-if="item.icon" :name="item.icon" :size="16" />
-                            <span class="chat-option-content">
-                                <span class="chat-option-label">{{ item.label }}</span>
-                                <small v-if="item.sublabel">{{ item.sublabel }}</small>
+                            <AppIcon :name="item.icon" :size="15" />
+                            <span class="content__menu__content">
+                                <span class="content__menu__label">{{ item.label }}</span>
+                                <small v-if="item.sublabel" class="content__menu__sublabel">{{
+                                    item.sublabel
+                                }}</small>
                             </span>
-                        </button>
+                        </AppButton>
                     </template>
                 </AppDropdown>
             </div>
@@ -454,13 +458,5 @@ onMounted(() => {
 <style scoped>
 .chat__options-anchor {
     width: auto;
-}
-
-.chat__options__divider {
-    width: 100%;
-    height: 1px;
-    margin: var(--padding-4) 0;
-    border: 0;
-    background-color: var(--border-color-card);
 }
 </style>

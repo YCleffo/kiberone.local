@@ -67,13 +67,22 @@ const isCurrentMonth = computed(() => {
     )
 })
 
-const isResetVisible = computed(() => selectedDates.value.length > 0 || !isCurrentMonth.value)
+const isResetVisible = computed(() => selectedDates.value.length > 0)
 
-const resetButtonTitle = computed(() =>
-    selectedDates.value.length > 0
-        ? 'Сбросить выбранные даты'
-        : 'Вернуться к текущему месяцу'
-)
+const resetButtonTitle = 'Сбросить выбранные даты'
+
+const isRangeInCurrentMonth = computed(() => {
+    if (selectedDates.value.length === 0) return false
+
+    const now = new Date()
+
+    return selectedDates.value.every(
+        (date) =>
+            date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()
+    )
+})
+
+const showTodayButton = computed(() => !isCurrentMonth.value && !isRangeInCurrentMonth.value)
 
 const tooltip = ref({
     visible: false,
@@ -465,6 +474,7 @@ onMounted(() => {
                 :years="years"
                 :is-selected="isSelected"
                 :is-today="isToday"
+                :show-today="showTodayButton"
                 :day-class="getDayClass"
                 :day-style="getDayStyle"
                 @update:view-mode="viewMode = $event"
@@ -482,33 +492,32 @@ onMounted(() => {
                 @month-mousemove="(_, event) => moveTooltip(event)"
             >
                 <template #actions>
-                    <AppButton
-                        @click="resetSelection"
-                        class="reset__button pointer"
-                        :class="{ 'reset__button--visible': isResetVisible }"
-                        :disabled="!isResetVisible"
-                        :aria-hidden="!isResetVisible"
-                        :aria-label="resetButtonTitle"
-                        :tabindex="isResetVisible ? 0 : -1"
-                        :title="resetButtonTitle"
-                        :hint-u="resetButtonTitle"
-                    >
-                        <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
+                    <Transition name="header-btn">
+                        <AppButton
+                            v-if="isResetVisible"
+                            @click="resetSelection"
+                            class="reset__button reset__button--visible pointer"
+                            :aria-label="resetButtonTitle"
+                            :title="resetButtonTitle"
+                            :hint-u="resetButtonTitle"
                         >
-                            <path
-                                d="M18.01 19.99C16.34 21.25 14.25 22 12 22C6.48 22 3.11 16.44 3.11 16.44M3.11 16.44H7.63M3.11 16.44V21.44M22 12C22 13.82 21.51 15.53 20.66 17M6.03 3.97C7.69 2.73 9.75 2 12 2C18.67 2 22 7.56 22 7.56M22 7.56V2.56M22 7.56H17.56M2 12C2 10.18 2.48 8.47 3.33 7"
-                                stroke="white"
-                                stroke-width="1.5"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-                    </AppButton>
+                            <svg
+                                width="24"
+                                height="24"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    d="M18.01 19.99C16.34 21.25 14.25 22 12 22C6.48 22 3.11 16.44 3.11 16.44M3.11 16.44H7.63M3.11 16.44V21.44M22 12C22 13.82 21.51 15.53 20.66 17M6.03 3.97C7.69 2.73 9.75 2 12 2C18.67 2 22 7.56 22 7.56M22 7.56V2.56M22 7.56H17.56M2 12C2 10.18 2.48 8.47 3.33 7"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </AppButton>
+                    </Transition>
                 </template>
                 <template #overlay>
                     <div
@@ -569,7 +578,7 @@ onMounted(() => {
     backdrop-filter: blur(2px);
     color: var(--white);
     padding: var(--padding-12) var(--padding-24);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     border-radius: var(--ui-radius);
     z-index: 1000;
     pointer-events: none;
@@ -593,7 +602,7 @@ onMounted(() => {
 
 .header {
     text-transform: capitalize;
-    font-size: 20px;
+    font-size: var(--font-size-20);
     padding: 0;
     width: 100%;
     display: flex;
@@ -623,12 +632,13 @@ onMounted(() => {
     background: var(--transparent);
     padding: 0;
     color: var(--white);
-    font-size: 20px;
+    font-size: var(--font-size-20);
     font-family: inherit;
     cursor: pointer;
     text-transform: capitalize;
     line-height: 1;
 }
+
 
 
 
@@ -638,12 +648,23 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     background-color: var(--interactive-color);
+    color: var(--white);
     width: 426px;
     max-width: 100%;
     padding: var(--padding-24);
     gap: var(--gap-12);
     box-sizing: border-box;
     overflow: hidden;
+}
+
+.datepicker :deep(.date-picker-container),
+.datepicker :deep(.calendar-picker-panel),
+.datepicker :deep(.calendar-picker-panel > .header),
+.datepicker :deep(.decade-title),
+.datepicker :deep(.day),
+.datepicker :deep(.weekday),
+.datepicker :deep(.day .day__number) {
+    color: var(--white);
 }
 
 .calendar-picker-panel {
@@ -656,7 +677,7 @@ onMounted(() => {
 .date-picker-container {
     padding: 0;
     width: 100%;
-    font-size: 20px;
+    font-size: var(--font-size-20);
     position: relative;
 }
 
@@ -703,7 +724,7 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    font-size: var(--font-size-18);
     font-weight: 500;
 }
 
@@ -711,7 +732,7 @@ onMounted(() => {
     cursor: default;
     user-select: none;
     text-transform: lowercase;
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 500;
     opacity: 0.9;
     display: flex;
@@ -734,6 +755,7 @@ onMounted(() => {
 }
 
 .datepicker :deep(.day.selected .day__cell) {
+    color: var(--white);
     background-color: var(--calendar-range-bg, var(--white-mutted-25));
     border-radius: 0;
     box-shadow:
@@ -860,7 +882,7 @@ onMounted(() => {
     }
 
     .header {
-        font-size: 16px;
+        font-size: var(--font-size-16);
         gap: var(--gap-6);
     }
 
@@ -869,11 +891,11 @@ onMounted(() => {
     .month-btn,
     .year-btn,
     .decade-title {
-        font-size: 16px;
+        font-size: var(--font-size-16);
     }
 
     .date-picker-container {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .datepicker :deep(.days) {
@@ -892,11 +914,11 @@ onMounted(() => {
     }
 
     .datepicker :deep(.day .day__number) {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .datepicker :deep(.weekday) {
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
 }
@@ -935,13 +957,13 @@ onMounted(() => {
     }
 
     .header {
-        font-size: 17px;
+        font-size: var(--font-size-17);
         padding: 0;
     }
 
     :deep(.weekday),
     :deep(.day__cell) {
-        font-size: 15px;
+        font-size: var(--font-size-15);
         width: 100% !important;
         height: 30px !important;
     }
@@ -956,7 +978,6 @@ onMounted(() => {
     }
 }
 
-/* Calendar header: inset like the calendar grid, segmented buttons with smooth width animation */
 .datepicker :deep(.calendar-picker-panel) {
     gap: var(--gap-12);
 }
@@ -964,21 +985,28 @@ onMounted(() => {
 .datepicker :deep(.calendar-picker-panel > .header) {
     display: flex !important;
     align-items: stretch !important;
-    justify-content: stretch !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     gap: 0 !important;
-    font-size: 18px !important;
+    font-size: var(--font-size-18) !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header .header-title),
-.datepicker :deep(.calendar-picker-panel > .header > .f),
-.datepicker :deep(.calendar-picker-panel > .header .tooltip-container) {
+.datepicker :deep(.calendar-picker-panel > .header .header-bar) {
+    display: flex !important;
+    align-items: stretch !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 0 !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .header-title),
+.datepicker :deep(.calendar-picker-panel > .header .header-bar > .f),
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .tooltip-container) {
     display: contents !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header button) {
+.datepicker :deep(.calendar-picker-panel > .header .header-bar button) {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -986,99 +1014,124 @@ onMounted(() => {
     height: 46px !important;
     min-height: 46px !important;
     padding: 0 var(--padding-6) !important;
+    border: 0 !important;
+    box-shadow: none !important;
     border-radius: 0 !important;
     background: var(--white-mutted-2) !important;
     color: var(--white) !important;
-    font-size: 18px !important;
+    font-size: var(--font-size-18) !important;
     line-height: 1 !important;
     cursor: pointer;
     box-sizing: border-box !important;
-    margin-left: 4px !important;
-    transition:
-        flex-grow var(--app-transition-speed) var(--motion-ease-standard),
-        margin-left var(--app-transition-speed) var(--motion-ease-standard),
-        padding var(--app-transition-speed) var(--motion-ease-standard),
-        opacity var(--app-transition-speed) var(--motion-ease-standard),
-        background-color var(--app-transition-speed) var(--motion-ease-standard) !important;
+    transition: background-color var(--app-transition-speed) var(--motion-ease-standard) !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header .month-btn) {
-    flex: 1.85 1 0 !important;
-    margin-left: 0 !important;
+.datepicker :deep(.calendar-picker-panel > .header .header-bar button:hover) {
+    background: var(--white-mutted-3) !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar button:active) {
+    background: var(--white-mutted-4) !important;
+}
+
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .header-title > :first-child button),
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .header-title > .decade-title) {
     border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header .year-btn) {
-    flex: 1.25 1 0 !important;
-}
-
-.datepicker :deep(.calendar-picker-panel > .header .prev__btn) {
-    flex: 0.95 1 0 !important;
-    width: auto !important;
-    height: 46px !important;
-}
-
-.datepicker :deep(.calendar-picker-panel > .header .next__btn) {
-    flex: 1.15 1 0 !important;
-    width: auto !important;
-    height: 46px !important;
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .next__btn) {
     border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header .reset__button) {
-    flex: 0 0 0 !important;
-    width: auto !important;
-    min-width: 0 !important;
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .month-btn) {
+    flex: 1.85 1 0 !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .year-btn) {
+    flex: 1.25 1 0 !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .decade-title) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 1 1 auto !important;
     height: 46px !important;
-    margin-left: 0 !important;
+    background: var(--white-mutted-2) !important;
+    border-radius: 0;
+    font-size: var(--font-size-18) !important;
+    font-weight: 700;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .reset__button--visible) {
+    flex: 0 0 46px !important;
+    width: 46px !important;
     padding: 0 !important;
-    opacity: 0 !important;
-    visibility: hidden;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .today-btn) {
+    flex: 1.45 1 0 !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .prev__btn),
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .next__btn) {
+    flex: 0 0 46px !important;
+    width: 46px !important;
+    padding: 0 !important;
+}
+
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .prev__btn svg),
+.datepicker :deep(.calendar-picker-panel > .header .header-bar .next__btn svg) {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .today-btn.header-btn-enter-active),
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .today-btn.header-btn-leave-active),
+.datepicker
+    :deep(
+        .calendar-picker-panel > .header .header-bar .reset__button--visible.header-btn-enter-active
+    ),
+.datepicker
+    :deep(
+        .calendar-picker-panel > .header .header-bar .reset__button--visible.header-btn-leave-active
+    ) {
     overflow: hidden;
-    pointer-events: none;
-    border-radius: 0 !important;
     transition:
         flex-grow var(--app-transition-speed) var(--motion-ease-standard),
-        margin-left var(--app-transition-speed) var(--motion-ease-standard),
+        flex-basis var(--app-transition-speed) var(--motion-ease-standard),
+        width var(--app-transition-speed) var(--motion-ease-standard),
         padding var(--app-transition-speed) var(--motion-ease-standard),
-        opacity var(--app-transition-speed) var(--motion-ease-standard),
-        visibility 0s linear var(--app-transition-speed),
-        background-color var(--app-transition-speed) var(--motion-ease-standard) !important;
+        opacity var(--app-transition-speed) var(--motion-ease-standard) !important;
 }
 
-.datepicker :deep(.calendar-picker-panel > .header .reset__button--visible) {
-    flex: 0.85 1 0 !important;
-    margin-left: 4px !important;
-    padding: 0 var(--padding-6) !important;
-    opacity: 1 !important;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-        flex-grow var(--app-transition-speed) var(--motion-ease-standard),
-        margin-left var(--app-transition-speed) var(--motion-ease-standard),
-        padding var(--app-transition-speed) var(--motion-ease-standard),
-        opacity var(--app-transition-speed) var(--motion-ease-standard),
-        visibility 0s linear 0s,
-        background-color var(--app-transition-speed) var(--motion-ease-standard) !important;
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .today-btn.header-btn-enter-from),
+.datepicker
+    :deep(.calendar-picker-panel > .header .header-bar .today-btn.header-btn-leave-to) {
+    flex-grow: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+    opacity: 0 !important;
 }
 
-.datepicker.has-selection :deep(.calendar-picker-panel > .header .month-btn) {
-    flex-grow: 1.55 !important;
+.datepicker
+    :deep(
+        .calendar-picker-panel > .header .header-bar .reset__button--visible.header-btn-enter-from
+    ),
+.datepicker
+    :deep(
+        .calendar-picker-panel > .header .header-bar .reset__button--visible.header-btn-leave-to
+    ) {
+    flex-basis: 0 !important;
+    width: 0 !important;
+    opacity: 0 !important;
 }
 
-.datepicker.has-selection :deep(.calendar-picker-panel > .header .year-btn) {
-    flex-grow: 1.05 !important;
-}
-
-.datepicker.has-selection :deep(.calendar-picker-panel > .header .prev__btn) {
-    flex-grow: 0.8 !important;
-}
-
-.datepicker.has-selection :deep(.calendar-picker-panel > .header .next__btn) {
-    flex-grow: 0.95 !important;
-}
-
-/* Hover circle for numbers: soft fill, unlike the current-day circle */
 .datepicker :deep(.day__cell::before) {
     content: '';
     position: absolute;
@@ -1099,49 +1152,31 @@ onMounted(() => {
 
 @media (max-width: 768px) {
     .datepicker :deep(.calendar-picker-panel > .header) {
-        gap: 0 !important;
-        font-size: 14px !important;
+        font-size: var(--font-size-14) !important;
     }
 
-    .datepicker :deep(.calendar-picker-panel > .header button) {
-        margin-left: 3px !important;
-    }
-
-    .datepicker :deep(.calendar-picker-panel > .header .month-btn) {
-        margin-left: 0 !important;
-    }
-
-    .datepicker :deep(.calendar-picker-panel > .header .reset__button) {
-        margin-left: 0 !important;
-    }
-
-    .datepicker :deep(.calendar-picker-panel > .header .reset__button--visible) {
-        margin-left: 3px !important;
-    }
-
-    .datepicker :deep(.calendar-picker-panel > .header button) {
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar button) {
         height: 38px !important;
         min-height: 38px !important;
         padding: 0 var(--padding-4) !important;
-        font-size: 14px !important;
+        font-size: var(--font-size-14) !important;
     }
 
-    .datepicker :deep(.calendar-picker-panel > .header .prev__btn),
-    .datepicker :deep(.calendar-picker-panel > .header .next__btn),
-    .datepicker :deep(.calendar-picker-panel > .header .reset__button) {
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .decade-title) {
         height: 38px !important;
     }
 
-    .datepicker :deep(.calendar-picker-panel > .header .month-btn) {
-        border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .reset__button--visible),
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .prev__btn),
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .next__btn) {
+        flex-basis: 38px !important;
+        width: 38px !important;
     }
 
-    .datepicker :deep(.calendar-picker-panel > .header .next__btn) {
-        border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
-    }
-
-    .datepicker :deep(.calendar-picker-panel > .header .reset__button--visible) {
-        padding: 0 var(--padding-4) !important;
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .prev__btn svg),
+    .datepicker :deep(.calendar-picker-panel > .header .header-bar .next__btn svg) {
+        width: 14px !important;
+        height: 14px !important;
     }
 }
 </style>

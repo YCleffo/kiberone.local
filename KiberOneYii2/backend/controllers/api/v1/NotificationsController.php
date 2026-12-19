@@ -38,7 +38,7 @@ class NotificationsController extends BaseApiController
             return $this->fail('unauthorized', 'Требуется авторизация.', 401);
         }
 
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $id = (int)($body['id'] ?? Yii::$app->request->get('id', 0));
         $allFlag = $body['all'] ?? $body['mark_all'] ?? Yii::$app->request->get('all', false);
         $all = filter_var($allFlag, FILTER_VALIDATE_BOOLEAN) || $id <= 0;

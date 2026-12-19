@@ -2,6 +2,8 @@
 
 namespace backend\services\staff;
 
+use backend\components\auth\Role;
+
 
 use app\models\AdminGroup;
 use app\models\Admins;
@@ -470,7 +472,6 @@ final class StaffApiService
                 'subject_type' => 'student',
                 'subject_id' => $student->id,
             ]);
-            $this->logActivity((int)$actor->id, 'create', 'user', (int)$student->id, (int)$student->id, 'Создан ученик ' . trim($student->first_name . ' ' . $student->last_name));
             return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
         } catch (\Throwable $e) {
             if ($transaction && $transaction->isActive) {
@@ -564,7 +565,6 @@ final class StaffApiService
                 'subject_type' => 'student',
                 'subject_id' => $student->id,
             ]);
-            $this->logActivity((int)$actor->id, 'update', 'user', (int)$student->id, (int)$student->id, 'Обновлен ученик ' . trim($student->first_name . ' ' . $student->last_name));
             return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
         } catch (\Throwable $e) {
             if ($transaction && $transaction->isActive) {
@@ -620,7 +620,6 @@ final class StaffApiService
                 'subject_id' => $id,
             ]);
 
-            $this->logActivity((int)$actor->id, 'delete', 'user', $id, $id, 'Удален ученик ' . trim($student->first_name . ' ' . $student->last_name));
 
             $transaction->commit();
             return ['success' => true, 'message' => 'Ученик удалён.'];
@@ -1542,11 +1541,11 @@ final class StaffApiService
         }
 
         $roleLower = mb_strtolower($role, 'UTF-8');
-        if (in_array($roleLower, ['superadmin', 'суперадмин'], true) && !$admin->isSuperAdmin()) {
+        if (Role::normalize($roleLower) === 'superadmin' && !$admin->isSuperAdmin()) {
             return $this->fail('Суперадмин задаётся только системной настройкой.', 403, 'forbidden');
         }
 
-        $isNewRoleAdmin = ($roleLower === 'admin' || $roleLower === 'администратор' || $roleLower === 'superadmin' || $roleLower === 'суперадмин');
+        $isNewRoleAdmin = in_array(Role::normalize($roleLower), ['admin', 'superadmin'], true);
 
         if ($admin->isAdmin() && !$isNewRoleAdmin) {
             $adminCount = Admins::find()->where(['role' => ['admin', 'Администратор']])->count();
@@ -2769,14 +2768,8 @@ final class StaffApiService
 
     private function normalizeStaffCreationRole(string $role): string
     {
-        $role = mb_strtolower(trim($role), 'UTF-8');
-        return match ($role) {
-            'admin', 'администратор' => 'admin',
-            'tutor', 'тьютор' => 'tutor',
-            'assistant', 'помощник', 'ассистент' => 'assistant',
-            'superadmin', 'суперадмин' => 'superadmin',
-            default => '',
-        };
+        $role = Role::normalize($role);
+        return in_array($role, ['admin', 'tutor', 'assistant', 'superadmin'], true) ? $role : '';
     }
 
     private function normalizeFlag($value): ?int
@@ -2932,18 +2925,7 @@ final class StaffApiService
 
     private function normalizedStaffRole(Admins $admin): string
     {
-        if ($admin->isSuperAdmin()) {
-            return 'superadmin';
-        }
-
-        $role = mb_strtolower(trim((string)$admin->role), 'UTF-8');
-        return match ($role) {
-            'администратор' => 'admin',
-            'суперадмин' => 'superadmin',
-            'тьютор' => 'tutor',
-            'помощник', 'ассистент' => 'assistant',
-            default => $role,
-        };
+        return Role::forStaff($admin);
     }
 
     private function canManageStaffTarget(Admins $actor, Admins $target): bool
@@ -2967,14 +2949,4 @@ final class StaffApiService
         return ['success' => false, 'message' => $message, 'status' => $status, 'code' => $code];
     }
 
-    /**
-     * @deprecated activity_log table has been dropped (DATABASE_AUDIT.md).
-     * All audit logging now goes through AuditService / audit_event table.
-     * This method is kept as a no-op to avoid removing 11 call-sites;
-     * call-sites can be migrated to AuditService incrementally.
-     */
-    private function logActivity(int $adminId, string $action, string $entityType, int $entityId, ?int $userId = null, ?string $description = null): void
-    {
-        // No-op: activity_log table removed. See audit_event for current audit trail.
-    }
 }

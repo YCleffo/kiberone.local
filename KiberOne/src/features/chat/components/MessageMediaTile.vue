@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import {
@@ -173,7 +174,7 @@ function handleAttachmentContextMenu(event, message, attachment) {
             label: 'Скопировать',
             action: () => {
                 const text = String(message?.text || '').trim() || getAttachmentName(attachment)
-                navigator.clipboard.writeText(text).catch(() => {})
+                void copyToClipboard(text)
             }
         },
         {
@@ -191,8 +192,11 @@ function handleVideoTileMouseEnter(event, attachment) {
     const video = tile?.querySelector?.('.message-media-video')
     if (!(video instanceof HTMLVideoElement)) return
 
+    const pending = videoHoverTimers.get(video)
+    if (pending) window.clearTimeout(pending)
     const timer = window.setTimeout(() => {
-        video.currentTime = Number.isFinite(video.currentTime) ? video.currentTime : 0
+        videoHoverTimers.delete(video)
+        // Продолжаем с текущего кадра: без перемотки в ноль и без «перезагрузки» картинки.
         video.play?.().catch(() => {})
     }, 180)
     videoHoverTimers.set(video, timer)
@@ -206,12 +210,9 @@ function handleVideoTileMouseLeave(event, attachment) {
     const timer = videoHoverTimers.get(video)
     if (timer) window.clearTimeout(timer)
     videoHoverTimers.delete(video)
+    // Пауза на текущем кадре: при повторном наведении воспроизведение продолжается
+    // с того же места, без seek'а и перерисовки кадра («моргание как подгрузка»).
     video.pause?.()
-    try {
-        video.currentTime = 0
-    } catch {
-        // Metadata can be unavailable while the browser is still loading the file.
-    }
 }
 
 function getSingleVisualBox(message, attachment, index) {

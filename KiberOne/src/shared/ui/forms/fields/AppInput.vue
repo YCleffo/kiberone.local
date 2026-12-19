@@ -120,7 +120,7 @@ const syncModelFromInput = () => {
 }
 
 const handleAutofillAnimation = (event) => {
-    if (String(event.animationName || '').startsWith('app-input-autofill')) {
+    if (String(event.animationName || '').startsWith('k-autofill')) {
         syncModelFromInput()
     }
 }
@@ -347,18 +347,8 @@ defineExpose({
     -webkit-text-fill-color: var(--text-primary);
     caret-color: var(--text-primary);
     transition: none;
-    animation-name: app-input-autofill;
+    animation-name: k-autofill;
     animation-duration: var(--motion-duration-reduced);
-}
-
-@keyframes app-input-autofill {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 1;
-    }
 }
 
 .eye-btn {
@@ -398,8 +388,8 @@ defineExpose({
 
 <style>
 .form__title {
-    font-size: 16px;
-    color: var(--blue__white);
+    font-size: var(--font-size-16);
+    color: var(--interactive-color);
     text-align: left;
 }
 
@@ -426,7 +416,7 @@ defineExpose({
     height: 200px !important;
     position: relative;
     line-height: 30px;
-    font-size: 20px;
+    font-size: var(--font-size-20);
 }
 
 .form .input__label input,
@@ -436,7 +426,7 @@ defineExpose({
 
 .form .input__label.avatar__label {
     background-color: var(--interactive-color);
-    color: var(--white__gray);
+    color: var(--surface-primary);
     box-shadow: 0 0 0 2px var(--main-color) inset;
 }
 
@@ -448,9 +438,9 @@ defineExpose({
 .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea,
 .form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input {
     display: block;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     width: 100%;
-    font-size: 18px;
+    font-size: var(--font-size-18);
     height: 100%;
     outline: none;
     resize: none;
@@ -463,7 +453,7 @@ defineExpose({
 .form
     label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
     input::placeholder {
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
 }
 
 .form label.textarea__cont:not(.checkbox-wrapper):not(.btn-radio) {
@@ -481,9 +471,9 @@ defineExpose({
     padding: 0 var(--padding-24);
     resize: none;
     outline: none;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     border-radius: var(--ui-radius) !important;
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
     background-color: var(--surface-primary);
     background-image: repeating-linear-gradient(
         var(--transparent) 0px,

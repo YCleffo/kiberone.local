@@ -1,19 +1,11 @@
 import { test, expect } from '@playwright/test'
+import { login } from './helpers/auth.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',
     staffPassword: process.env.E2E_STAFF_PASSWORD || '',
     groupName: process.env.E2E_GROUP_NAME || '',
     studentName: process.env.E2E_STUDENT_NAME || ''
-}
-
-async function login(page, role, email, password) {
-    await page.goto('/login')
-    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
-    await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(password)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 })
 }
 
 async function dismissSuccessMessage(page) {
@@ -174,7 +166,7 @@ test.describe('KiberOne CRUD scenarios', () => {
 
         await login(page, 'staff', config.staffEmail, config.staffPassword)
         await page.goto('/administration/parents')
-        await expect(page.getByRole('heading', { name: 'Родители' })).toBeVisible({ timeout: 20000 })
+        await expect(page.getByRole('tab', { name: 'Родители', exact: true })).toBeVisible({ timeout: 20000 })
 
         await page.getByRole('button', { name: 'Добавить родителя' }).first().click()
         const modal = page.locator('.modal')
@@ -194,7 +186,7 @@ test.describe('KiberOne CRUD scenarios', () => {
         await closePasswordModalIfOpen(page)
         await dismissSuccessMessage(page)
 
-        const rows = page.locator('.parents-table-wrap .app-data-table__row')
+        const rows = page.locator('.parents-table .app-data-table__row')
         const createdRow = rows.filter({ hasText: email }).first()
         await expect(createdRow).toBeVisible({ timeout: 20000 })
         await expect(createdRow).toContainText(firstName)
@@ -214,7 +206,7 @@ test.describe('KiberOne CRUD scenarios', () => {
         await expect(editModal).toBeHidden({ timeout: 20000 })
         await dismissSuccessMessage(page)
 
-        const updatedRow = page.locator('.parents-table-wrap .app-data-table__row').filter({ hasText: email }).first()
+        const updatedRow = page.locator('.parents-table .app-data-table__row').filter({ hasText: email }).first()
         await expect(updatedRow).toContainText(updatedFirstName, { timeout: 20000 })
 
         await clickRowAction(page, updatedRow, 'Удалить')
@@ -222,7 +214,7 @@ test.describe('KiberOne CRUD scenarios', () => {
         await expect(confirmDialog).toBeVisible()
         await expect(confirmDialog.locator('.app-confirm-dialog__title')).toHaveText('Удалить родителя?')
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
-        await expect(page.locator('.parents-table-wrap .app-data-table__row').filter({ hasText: email })).toHaveCount(0, {
+        await expect(page.locator('.parents-table .app-data-table__row').filter({ hasText: email })).toHaveCount(0, {
             timeout: 20000
         })
         await dismissSuccessMessage(page)
@@ -238,7 +230,7 @@ test.describe('KiberOne CRUD scenarios', () => {
         await page.goto('/students')
         await expect(page.locator('.students-page')).toBeVisible({ timeout: 20000 })
 
-        await page.locator('.students-create-btn').click()
+        await page.getByRole('button', { name: 'Добавить ученика' }).first().click()
         const modal = page.locator('.modal')
         await expect(modal).toBeVisible()
         await modal.locator('#first_name').fill('E2E')
@@ -254,10 +246,8 @@ test.describe('KiberOne CRUD scenarios', () => {
         await expect(groupOption).toBeVisible()
         await groupOption.click()
 
-        await modal.locator('#student-status').click()
-        const statusOptions = page.locator('.app-select-option')
-        await expect(statusOptions.first()).toBeVisible()
-        await statusOptions.filter({ hasText: 'Активный' }).first().click()
+        await modal.getByText('Активный', { exact: true }).click()
+        await expect(modal.locator('input[name="student_status"]:checked')).toHaveValue('Активный')
 
         await modal.getByRole('button', { name: 'Добавить' }).click()
         await expect(modal).toBeHidden({ timeout: 20000 })

@@ -15,6 +15,12 @@ import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import {
+    PROFILE_IMAGE_PRESETS,
+    getProfileImagePresetName,
+    createProfileImageFilterStyle,
+    sharpenProfileImageData
+} from '@/features/profile/lib/profileImageFilters.js'
 
 const props = defineProps({
     selectedField: {
@@ -85,78 +91,7 @@ const sharpness = ref(0)
 const blur = ref(0)
 const activePreset = ref('Original')
 
-const presets = [
-    {
-        name: 'Original',
-        label: 'Оригинал',
-        brightness: 100,
-        contrast: 100,
-        saturation: 100,
-        sepia: 0,
-        sharpness: 0,
-        blur: 0
-    },
-    {
-        name: 'Chrome',
-        label: 'Хром',
-        brightness: 105,
-        contrast: 120,
-        saturation: 125,
-        sepia: 0,
-        sharpness: 10,
-        blur: 0
-    },
-    {
-        name: 'Vintage',
-        label: 'Винтаж',
-        brightness: 95,
-        contrast: 90,
-        saturation: 80,
-        sepia: 35,
-        sharpness: 0,
-        blur: 0
-    },
-    {
-        name: 'B&W',
-        label: 'Ч/Б',
-        brightness: 100,
-        contrast: 115,
-        saturation: 0,
-        sepia: 0,
-        sharpness: 15,
-        blur: 0
-    },
-    {
-        name: 'Dramatic',
-        label: 'Драматичный',
-        brightness: 90,
-        contrast: 130,
-        saturation: 75,
-        sepia: 10,
-        sharpness: 25,
-        blur: 0
-    },
-    {
-        name: 'Warm',
-        label: 'Теплый',
-        brightness: 100,
-        contrast: 95,
-        saturation: 110,
-        sepia: 20,
-        sharpness: 5,
-        blur: 0
-    },
-    {
-        name: 'Cold',
-        label: 'Холодный',
-        brightness: 100,
-        contrast: 105,
-        saturation: 90,
-        sepia: 0,
-        sharpness: 10,
-        blur: 0
-    }
-]
+const presets = PROFILE_IMAGE_PRESETS
 
 const applyPreset = (preset) => {
     activePreset.value = preset.name
@@ -169,25 +104,25 @@ const applyPreset = (preset) => {
 }
 
 watch([brightness, contrast, saturation, sepia, sharpness, blur], () => {
-    const matched = presets.find(
-        (p) =>
-            p.brightness === brightness.value &&
-            p.contrast === contrast.value &&
-            p.saturation === saturation.value &&
-            p.sepia === sepia.value &&
-            p.sharpness === sharpness.value &&
-            p.blur === blur.value
-    )
-    if (matched) {
-        activePreset.value = matched.name
-    } else {
-        activePreset.value = 'Custom'
-    }
+    activePreset.value = getProfileImagePresetName({
+        brightness: brightness.value,
+        contrast: contrast.value,
+        saturation: saturation.value,
+        sepia: sepia.value,
+        sharpness: sharpness.value,
+        blur: blur.value
+    })
 })
 
-const filterStyle = computed(() => {
-    return `brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturation.value}%) sepia(${sepia.value}%) blur(${blur.value}px)`
-})
+const filterStyle = computed(() =>
+    createProfileImageFilterStyle({
+        brightness: brightness.value,
+        contrast: contrast.value,
+        saturation: saturation.value,
+        sepia: sepia.value,
+        blur: blur.value
+    })
+)
 
 const rotateImage = (degree) => {
     if (cropper) {
@@ -201,68 +136,6 @@ const resetEditor = () => {
         cropper.reset()
         cropper.rotateTo(0)
     }
-}
-
-function sharpenImageData(imageData, amount) {
-    if (amount <= 0) return imageData
-    const w = imageData.width
-    const h = imageData.height
-    const src = imageData.data
-    const output = new ImageData(w, h)
-    const dst = output.data
-
-    const a = -amount
-    const b = 1 + 4 * amount
-
-    for (let y = 1; y < h - 1; y++) {
-        const yOffset = y * w
-        const prevYOffset = (y - 1) * w
-        const nextYOffset = (y + 1) * w
-
-        for (let x = 1; x < w - 1; x++) {
-            const center = (yOffset + x) * 4
-            const top = (prevYOffset + x) * 4
-            const bottom = (nextYOffset + x) * 4
-            const left = (yOffset + x - 1) * 4
-            const right = (yOffset + x + 1) * 4
-
-            for (let c = 0; c < 3; c++) {
-                const val =
-                    src[center + c] * b +
-                    (src[top + c] + src[bottom + c] + src[left + c] + src[right + c]) * a
-                dst[center + c] = val < 0 ? 0 : val > 255 ? 255 : val
-            }
-            dst[center + 3] = src[center + 3]
-        }
-    }
-
-    for (let x = 0; x < w; x++) {
-        const topIdx = x * 4
-        dst[topIdx] = src[topIdx]
-        dst[topIdx + 1] = src[topIdx + 1]
-        dst[topIdx + 2] = src[topIdx + 2]
-        dst[topIdx + 3] = src[topIdx + 3]
-
-        const botIdx = ((h - 1) * w + x) * 4
-        dst[botIdx] = src[botIdx]
-        dst[botIdx + 1] = src[botIdx + 1]
-        dst[botIdx + 2] = src[botIdx + 2]
-        dst[botIdx + 3] = src[botIdx + 3]
-    }
-    for (let y = 1; y < h - 1; y++) {
-        const leftIdx = y * w * 4
-        dst[leftIdx] = src[leftIdx]
-        dst[leftIdx + 1] = src[leftIdx + 1]
-        dst[leftIdx + 2] = src[leftIdx + 2]
-        dst[leftIdx + 3] = src[leftIdx + 3]
-
-        const rightIdx = (y * w + w - 1) * 4
-        dst[rightIdx] = src[rightIdx]
-        dst[rightIdx + 1] = src[rightIdx + 1]
-        dst[rightIdx + 2] = src[rightIdx + 2]
-        dst[rightIdx + 3] = src[rightIdx + 3]
-    }
-    return output
 }
 
 // Role selector logic
@@ -577,7 +450,7 @@ const cropImage = async () => {
         // 5. Apply custom sharpening if active
         if (sharpness.value > 0) {
             const imgData = ctx.getImageData(0, 0, 660, 660)
-            const sharpenedData = sharpenImageData(imgData, sharpness.value / 100)
+            const sharpenedData = sharpenProfileImageData(imgData, sharpness.value / 100)
             ctx.putImageData(sharpenedData, 0, 0)
         }
 
@@ -920,7 +793,7 @@ defineExpose({
                 </div>
 
                 <teleport to="body">
-                    <transition name="scale-2">
+                    <transition name="k-scale">
                         <div
                             v-if="imageUrl"
                             class="f image__crop_wrapper image__crop"
@@ -1209,11 +1082,11 @@ defineExpose({
 }
 
 .groups-empty-state {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.6;
     text-align: center;
     padding: var(--padding-12) var(--padding-6);
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .image__crop .close__btn {
@@ -1276,7 +1149,7 @@ defineExpose({
     border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     color: var(--interactive-color);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .avatar-preview-surface {
@@ -1303,7 +1176,7 @@ defineExpose({
 }
 
 .avatar-placeholder span {
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .avatar-upload-card p {
@@ -1335,7 +1208,7 @@ defineExpose({
     border-radius: var(--ui-radius);
     background-color: var(--interactive-color);
     color: var(--white);
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .groups__lk__height {
@@ -1348,7 +1221,7 @@ defineExpose({
     padding: var(--padding-12) var(--padding-24);
     border-radius: var(--ui-radius);
     background-color: var(--main-color-mutted-2);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition: all var(--app-transition-speed);
 }
 
@@ -1469,7 +1342,7 @@ defineExpose({
 
 .field-error {
     color: var(--status-danger-text);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     margin-top: -2px;
     margin-bottom: 4px;
 }
@@ -1484,7 +1357,7 @@ defineExpose({
 
 .email-code-resend__timer {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     line-height: 1.4;
 }
 
@@ -1494,7 +1367,7 @@ defineExpose({
     background: var(--transparent);
     color: var(--interactive-color);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     line-height: 1.4;
     cursor: pointer;
@@ -1509,7 +1382,7 @@ defineExpose({
 
 .field-success {
     color: var(--interactive-color);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     margin-top: -2px;
     margin-bottom: 4px;
 }
@@ -1529,7 +1402,7 @@ defineExpose({
 }
 
 .editor-section-title {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 1.2px;
@@ -1543,12 +1416,12 @@ defineExpose({
 }
 
 .slider-label {
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 500;
 }
 
 .slider-value {
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
 }
 </style>

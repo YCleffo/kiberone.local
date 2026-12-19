@@ -10,7 +10,7 @@ defineProps({
     },
     iconColor: {
         type: String,
-        default: 'var(--blue__white)'
+        default: 'var(--interactive-color)'
     },
     title: {
         type: String,
@@ -38,7 +38,7 @@ const emit = defineEmits(['action-click'])
 </script>
 
 <template>
-    <div class="app-empty-state f fdc faic fjcc g12">
+    <div class="app-empty-state f fdc faic fjcc g12" role="status">
         <slot name="icon">
             <AppIcon
                 v-if="icon"

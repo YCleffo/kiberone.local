@@ -1,4 +1,5 @@
 <script setup>
+import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
@@ -38,6 +39,8 @@ import {
     isInteractiveRowClick
 } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import { useStudentsDirectoryModel } from '@/features/staff/composables/useStudentsDirectoryModel.js'
+import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
 
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -66,58 +69,19 @@ const canGenerateLoginLink = computed(
     () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
 )
 
-const ONLINE_PRESENCE_TTL_MS = 2 * 60 * 1000
-
-const parsePresenceTime = (value) => {
-    if (!value) return 0
-    const numericValue = Number(value)
-    if (Number.isFinite(numericValue) && numericValue > 0) {
-        return numericValue > 1000000000000 ? numericValue : numericValue * 1000
-    }
-    const parsed = new Date(String(value).replace(' ', 'T')).getTime()
-    return Number.isNaN(parsed) ? 0 : parsed
-}
-
-const isFreshPresence = (value) => {
-    const lastSeenAt = parsePresenceTime(value)
-    return lastSeenAt > 0 && Date.now() - lastSeenAt <= ONLINE_PRESENCE_TTL_MS
-}
-
-const isStudentOnline = (student) => {
-    if (!student?.id) return false
-    const presence =
-        chatStore.usersLastVisit?.[student.id] || chatStore.usersLastVisit?.[String(student.id)]
-    if (presence && Object.prototype.hasOwnProperty.call(presence, 'is_online')) {
-        if (!presence.is_online) return false
-        const last_visit = presence.last_visit
-        return !last_visit || isFreshPresence(last_visit)
-    }
-
-    const hasOnlineFlag = Boolean(Number(student?.is_online ?? 0))
-    const last_visit = student?.last_visit || student?.last_seen_at || student?.updated_at
-    return hasOnlineFlag && isFreshPresence(last_visit)
-}
+const isStudentOnline = (student) =>
+    isEntityOnline(student, chatStore.usersLastVisit)
 
 const mobileContainer = ref(null)
 
 const isFilterOpen = computed(() => modalStore.isFilterOpen)
 const filterActionLabel = computed(() => (isFilterOpen.value ? 'Закрыть фильтр' : 'Открыть фильтр'))
-const sortDirections = ref({})
 const showMobileSelection = ref(false)
 const openStudentId = ref(null)
 const mobileSortOptions = studentSortOptions.map((option) => ({
     value: option.key,
     label: option.label
 }))
-const searchQuery = ref('')
-const sortColumn = ref(null)
-const filters = ref({
-    groupId: '',
-    birthYear: '',
-    birthdateMode: 'all',
-    contractMode: 'all',
-    status: 'all'
-})
 const isOpen = ref(false)
 const mobileCont = ref(null)
 const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
@@ -155,28 +119,6 @@ const handleMobileSelectToggle = () => {
     toggleAllVisibleStudents()
 }
 
-const resetFilters = () => {
-    searchQuery.value = ''
-    sortColumn.value = null
-    sortDirections.value = {}
-    filters.value = {
-        groupId: '',
-        birthYear: '',
-        birthdateMode: 'all',
-        contractMode: 'all',
-        status: 'all'
-    }
-}
-
-const getGroupName = (group_id) => {
-    const group = groupsStore.groups.find((g) => Number(g.id) === Number(group_id))
-    return group ? group.name : 'Отсутствует'
-}
-
-const getStudentGroupId = (student) => student?.current_membership?.group_id ?? null
-const getStudentGroupName = (student) =>
-    student?.current_membership?.group_name || getGroupName(getStudentGroupId(student))
-
 const formattedDate = (birthdate) => {
     if (birthdate) {
         const date = new Date(birthdate)
@@ -203,8 +145,8 @@ const combinedData = computed(() => {
                 restorative: 0
             }
         }
-        const isPresent = record.status === 'present' || record.present === 1
-        const isAbsent = record.status === 'absent' || record.absent === 1
+        const isPresent = isPresentStatus(record.status) || record.present === 1
+        const isAbsent = isAbsentStatus(record.status) || record.absent === 1
         acc[studentId].present += isPresent ? 1 : 0
         acc[studentId].absent += isAbsent ? 1 : 0
         acc[studentId].cyberon += record.cyberon || 0
@@ -234,91 +176,33 @@ const combinedData = computed(() => {
     })
 })
 
-const getStudentBirthYear = (student) => {
-    if (!student?.birthdate) return ''
-    const date = new Date(student.birthdate)
-    return Number.isNaN(date.getTime()) ? '' : String(date.getFullYear())
-}
-
-const studentHasContract = (student) => {
-    const value = String(student?.contract ?? '')
-        .trim()
-        .toLowerCase()
-    if (!value) return false
-    return !['нет', 'no', '0', 'false', 'отсутствует'].includes(value)
-}
-
-const getStudentStatusLabel = (student) => String(student?.status ?? '').trim() || 'Отсутствует'
-
-const groupFilterOptions = computed(() => [
-    { value: '', label: 'Все группы' },
-    { value: 'none', label: 'Без группы' },
-    ...groupsStore.groups.map((group) => ({ value: String(group.id), label: group.name }))
-])
-
-const birthYearFilterOptions = computed(() => {
-    const years = new Set()
-    combinedData.value.forEach((student) => {
-        const year = getStudentBirthYear(student)
-        if (year) years.add(year)
-    })
-    return [
-        { value: '', label: 'Год рождения: любой' },
-        ...[...years].sort((a, b) => Number(b) - Number(a)).map((year) => ({
-            value: year,
-            label: `Год рождения: ${year}`
-        }))
-    ]
+const {
+    searchQuery,
+    sortColumn,
+    sortDirections,
+    filters,
+    currentPage,
+    groupFilterOptions,
+    birthYearFilterOptions,
+    birthdateFilterOptions,
+    contractFilterOptions,
+    statusFilterOptions,
+    hasActiveFilters,
+    filteredAndSortedData,
+    paginatedData,
+    paginatedDataMobile,
+    isPaginationEnabled,
+    totalPages,
+    itemsPerPage,
+    getStudentGroupId,
+    getStudentGroupName,
+    resetFilters,
+    sortBy
+} = useStudentsDirectoryModel({
+    combinedData,
+    groupsStore,
+    modalStore
 })
-
-const birthdateFilterOptions = [
-    { value: 'all', label: 'День рождения: все' },
-    { value: 'has', label: 'Есть дата рождения' },
-    { value: 'missing', label: 'Без даты рождения' }
-]
-
-const contractFilterOptions = [
-    { value: 'all', label: 'Договор: любой' },
-    { value: 'yes', label: 'Договор есть' },
-    { value: 'no', label: 'Договора нет' }
-]
-
-const statusFilterOptions = computed(() => {
-    const values = [...new Set(combinedData.value.map(getStudentStatusLabel))].sort((a, b) =>
-        a.localeCompare(b, 'ru')
-    )
-    return [
-        { value: 'all', label: 'Статус: любой' },
-        ...values.map((value) => ({ value, label: value }))
-    ]
-})
-
-const hasActiveFilters = computed(() => {
-    const current = filters.value
-    return Boolean(
-        current.groupId ||
-            current.birthYear ||
-            current.birthdateMode !== 'all' ||
-            current.contractMode !== 'all' ||
-            current.status !== 'all'
-    )
-})
-
-const matchesStudentFilters = (student) => {
-    const current = filters.value
-    if (current.groupId === 'none') {
-        if (student?.current_membership?.group_id) return false
-    } else if (current.groupId) {
-        if (String(getStudentGroupId(student) ?? '') !== String(current.groupId)) return false
-    }
-    if (current.birthdateMode === 'has' && !student?.birthdate) return false
-    if (current.birthdateMode === 'missing' && student?.birthdate) return false
-    if (current.birthYear && getStudentBirthYear(student) !== String(current.birthYear)) return false
-    if (current.contractMode === 'yes' && !studentHasContract(student)) return false
-    if (current.contractMode === 'no' && studentHasContract(student)) return false
-    if (current.status !== 'all' && getStudentStatusLabel(student) !== current.status) return false
-    return true
-}
 
 const openViewStudent = (student) => {
     if (!student) return
@@ -545,75 +429,6 @@ const studentRowClass = (student) => ({
     'row-selected': studentSelection.isSelected(student)
 })
 
-const filteredAndSortedData = computed(() => {
-    let data = [...combinedData.value]
-
-    if (searchQuery.value) {
-        const query = searchQuery.value.toLowerCase()
-        data = data.filter((student) => {
-            const fullName = `${student.first_name} ${student.last_name}`.toLowerCase()
-            return fullName.includes(query)
-        })
-    }
-
-    data = data.filter(matchesStudentFilters)
-
-    if (sortColumn.value) {
-        const direction = sortDirections.value[sortColumn.value] || 'asc'
-
-        data.sort((a, b) => {
-            let valA, valB
-
-            switch (sortColumn.value) {
-                case 'name':
-                    valA = `${a.first_name} ${a.last_name}`
-                    valB = `${b.first_name} ${b.last_name}`
-                    break
-                case 'group':
-                    valA = getStudentGroupName(a)
-                    valB = getStudentGroupName(b)
-                    break
-                case 'birthdate':
-                    valA = a.birthdate ? new Date(a.birthdate).getTime() : 0
-                    valB = b.birthdate ? new Date(b.birthdate).getTime() : 0
-                    break
-                case 'status':
-                    valA = a.status ? 'Активный' : 'Неактивный'
-                    valB = b.status ? 'Активный' : 'Неактивный'
-                    break
-                case 'last_visit':
-                    valA = a.last_visit
-                        ? new Date(String(a.last_visit).replace(' ', 'T')).getTime()
-                        : 0
-                    valB = b.last_visit
-                        ? new Date(String(b.last_visit).replace(' ', 'T')).getTime()
-                        : 0
-                    break
-                case 'contract':
-                    valA = a.contract ? 'Да' : 'Нет'
-                    valB = b.contract ? 'Да' : 'Нет'
-                    break
-            }
-
-            if (valA < valB) return direction === 'asc' ? -1 : 1
-            if (valA > valB) return direction === 'asc' ? 1 : -1
-            return 0
-        })
-    }
-
-    return data
-})
-
-const filteredAndSortedDataMobile = computed(() => filteredAndSortedData.value)
-
-const currentPage = ref(1)
-const itemsPerPage = computed(() => modalStore.itemsPerPage || 100)
-const isPaginationEnabled = computed(() => filteredAndSortedData.value.length > itemsPerPage.value)
-
-const totalPages = computed(() => {
-    return Math.ceil(filteredAndSortedData.value.length / itemsPerPage.value)
-})
-
 watch(
     [
         searchQuery,
@@ -630,20 +445,6 @@ watch(
         resetBulkControls()
     }
 )
-
-const paginatedData = computed(() => {
-    if (!isPaginationEnabled.value) return filteredAndSortedData.value
-    const start = (currentPage.value - 1) * itemsPerPage.value
-    const end = start + itemsPerPage.value
-    return filteredAndSortedData.value.slice(start, end)
-})
-
-const paginatedDataMobile = computed(() => {
-    if (!isPaginationEnabled.value) return filteredAndSortedDataMobile.value
-    const start = (currentPage.value - 1) * itemsPerPage.value
-    const end = start + itemsPerPage.value
-    return filteredAndSortedDataMobile.value.slice(start, end)
-})
 
 const studentSelection = useSelectionSet(paginatedData)
 const {
@@ -665,17 +466,6 @@ const toggleStudentSelection = (student) => {
 
 const toggleAllVisibleStudents = () => {
     studentSelection.toggleSelectAll(paginatedData.value)
-}
-
-const sortBy = (column) => {
-    if (!column) return
-    if (sortColumn.value === column) {
-        sortDirections.value[column] = sortDirections.value[column] === 'asc' ? 'desc' : 'asc'
-    } else {
-        sortColumn.value = column
-        sortDirections.value[column] = 'asc'
-    }
-    currentPage.value = 1
 }
 
 const gridColumns = computed(() => {
@@ -714,7 +504,7 @@ onBeforeUnmount(() => {
             input-id="students-search"
             placeholder="Поиск по имени или фамилии"
             aria-label="Поиск учеников"
-            class="mobile__vertical__gap__540 d__none__1040 students-desktop-toolbar"
+            class="mobile__vertical__gap__540 d__none__1040"
         >
         </StaffDirectoryToolbar>
         <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
@@ -850,7 +640,7 @@ onBeforeUnmount(() => {
                 />
                 <template v-else>
                     <span>{{ column.label }}</span>
-                    <span v-if="sortColumn === column.key" class="student-sort-mark">
+                    <span v-if="sortColumn === column.key" class="app-data-table__sort-mark">
                         {{ (sortDirections[column.key] || 'asc') === 'asc' ? '▲' : '▼' }}
                     </span>
                 </template>
@@ -1172,7 +962,7 @@ onBeforeUnmount(() => {
                                 </AppBadge>
                                 <span>{{ getStudentGroupName(student) }}</span>
                             </div>
-                            <AppIcon name="arrow-down" color="var(--blue__white)" />
+                            <AppIcon name="arrow-down" color="var(--interactive-color)" />
                         </AppButton>
                         <div
                             v-if="openStudentId === student.id"
@@ -1406,22 +1196,8 @@ onBeforeUnmount(() => {
     white-space: nowrap;
 }
 
-.students-desktop-toolbar .staff-directory-toolbar__actions {
-    width: auto;
-    flex: 0 0 auto;
-    justify-content: flex-end;
-}
-
-.students-create-btn {
-    white-space: nowrap;
-}
-
-.student-sort-mark {
-    font-size: var(--font-size-11);
-}
-
 .group {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .group .dropdown__button {
@@ -1529,7 +1305,7 @@ onBeforeUnmount(() => {
     z-index: 2;
     padding: var(--padding-12) var(--padding-12);
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 700;
     text-transform: uppercase;
@@ -1548,7 +1324,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     line-height: 1;
     margin: 0 auto;
@@ -1564,12 +1340,6 @@ onBeforeUnmount(() => {
     .students-page .dropdown__button > .f {
         flex: 1 1 auto;
         min-width: 0;
-    }
-
-    .group .page__title {
-        gap: 0 !important;
-
-        flex-direction: column-reverse;
     }
 
     .group .max__height__scroll {
@@ -1588,7 +1358,7 @@ onBeforeUnmount(() => {
 
     .group .dropdown__menu__iteam {
         border-radius: 0;
-        box-shadow: 0 1px 0 0 var(--white__gray);
+        box-shadow: 0 1px 0 0 var(--surface-primary);
     }
 }
 
@@ -1643,13 +1413,13 @@ onBeforeUnmount(() => {
 }
 
 .student-card-label {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     flex-shrink: 0;
 }
 
 .student-card-value {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     text-align: right;
     word-break: break-word;

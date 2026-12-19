@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
@@ -26,7 +26,7 @@ const props = defineProps({
     }
 })
 
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
 const modulesStore = useModulesStore()
@@ -106,7 +106,7 @@ const { isLoading: isSubmitting, execute: executeSubmit } = useAsyncAction(
                 resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                successModalStore.opensuccessModal('Успех', 'Модуль каталога обновлен!')
+                toastStore.addToast({ message: 'Модуль каталога обновлен!' })
             }
         } else {
             const result = await modulesStore.addModule(payload)
@@ -115,7 +115,7 @@ const { isLoading: isSubmitting, execute: executeSubmit } = useAsyncAction(
                 resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                successModalStore.opensuccessModal('Успех', 'Модуль добавлен в каталог!')
+                toastStore.addToast({ message: 'Модуль добавлен в каталог!' })
             }
         }
     },

@@ -1,4 +1,4 @@
-export const PLACEHOLDER_EMAIL_DOMAIN = 'kiberone.local'
+const PLACEHOLDER_EMAIL_DOMAIN = 'kiberone.local'
 export const PLACEHOLDER_EMAIL_SUFFIX = `@${PLACEHOLDER_EMAIL_DOMAIN}`
 
 export const isPlaceholderEmail = (email) => {

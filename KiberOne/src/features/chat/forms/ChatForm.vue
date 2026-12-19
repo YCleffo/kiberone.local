@@ -601,7 +601,7 @@ onBeforeUnmount(() => {
     border-radius: 100%;
     background: var(--main-color);
     color: var(--white);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     letter-spacing: 0.5px;
 }
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
 
 .chat-wizard .chat-icon-preview.empty span {
     color: var(--gray-light);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     text-transform: uppercase;
 }
 

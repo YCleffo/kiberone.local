@@ -435,7 +435,7 @@ onUnmounted(() => {
 </script>
 <template>
     <teleport to="body">
-        <transition name="scale-0">
+        <transition name="k-scale">
             <div
                 v-if="pc__active"
                 ref="cursor"
@@ -449,7 +449,7 @@ onUnmounted(() => {
                 ]"
             />
         </transition>
-        <transition name="scale-0">
+        <transition name="k-scale">
             <div
                 v-if="pc__active"
                 ref="cursor_2"
@@ -550,7 +550,7 @@ onUnmounted(() => {
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow:
         0 6px 14px var(--black-mutted-1),
         var(--shadow-outline-surface);

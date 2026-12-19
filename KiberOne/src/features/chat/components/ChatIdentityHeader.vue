@@ -1,5 +1,5 @@
 <script setup>
-import AvatarImage from '@/features/profile/components/AvatarImage.vue'
+import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 
 defineProps({
     avatarSrc: { type: String, default: '' },
@@ -28,34 +28,20 @@ const emit = defineEmits(['click'])
         ]"
         @click="isInteractive ? emit('click') : null"
     >
-        <div
-            :class="[
-                'chat-identity-avatar-container f faic fjcc relative',
+        <AppAvatar
+            :src="avatarSrc"
+            :alt="avatarAlt"
+            :initials="direction === 'column' ? initials : ''"
+            :size="avatarSize"
+            :online="showPresence ? isOnline : null"
+            :show-fallback="direction !== 'column'"
+            :wrap-class="
                 direction === 'column' ? 'chat-profile-avatar' : 'chat-header-avatar-container'
-            ]"
-        >
-            <AvatarImage
-                :src="avatarSrc"
-                :alt="avatarAlt"
-                :size="avatarSize"
-                :img-class="
-                    direction === 'column' ? 'chat-profile-avatar-img' : 'chat-header-avatar-img'
-                "
-                :show-fallback="direction !== 'column'"
-            />
-            <span v-if="direction === 'column' && !avatarSrc" class="chat-profile-initials">{{
-                initials
-            }}</span>
-            <span
-                v-if="showPresence && direction === 'column'"
-                :class="['chat-profile-online-dot', { active: isOnline }]"
-            />
-            <span
-                v-else-if="showPresence"
-                class="chat-header-online-dot"
-                :style="{ background: isOnline ? 'var(--green)' : 'var(--gray)' }"
-            />
-        </div>
+            "
+            :dot-class="
+                direction === 'column' ? 'chat-profile-online-dot' : 'chat-header-online-dot'
+            "
+        />
 
         <div
             :class="[

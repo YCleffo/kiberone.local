@@ -63,7 +63,7 @@ async function forwardTo(chat) {
 <style scoped>
 .forvard__message {
     text-align: left;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     white-space: pre-wrap;
 }
 </style>

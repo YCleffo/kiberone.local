@@ -1,4 +1,5 @@
 <script setup>
+import { isAbsentStatus } from '@/shared/lib/attendanceStatus.js'
 import { computed, onMounted, ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
@@ -43,7 +44,7 @@ const entries = computed(() =>
     attendanceStore.attendance.flatMap((item) => {
         const date = toValidDate(item.date)
         if (!date) return []
-        return [{ ...item, date, absent: item.status === 'absent' || item.status === 'excused' }]
+        return [{ ...item, date, absent: isAbsentStatus(item.status) }]
     })
 )
 
@@ -95,10 +96,10 @@ onMounted(() => {
                         </p>
                     </div>
                     <div class="f faic g12 fw-w">
-                        <span class="student-typing-pill">
+                        <span class="app-chip app-chip--solid">
                             Лучший WPM: {{ Math.round(typingSummary.bestWpm) }}
                         </span>
-                        <span class="student-typing-pill">
+                        <span class="app-chip app-chip--solid">
                             Точность: {{ Math.round(typingSummary.bestAccuracy) }}%
                         </span>
                         <AppButton to="/typing" variant="primary" class="h-40 px-16">
@@ -238,15 +239,6 @@ onMounted(() => {
     margin-top: 4px;
     font-size: var(--font-size-13);
     color: var(--text-secondary);
-}
-
-.student-typing-pill {
-    padding: var(--padding-8) var(--padding-12);
-    border-radius: var(--ui-pill-radius);
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-    font-size: var(--font-size-13);
-    font-weight: 600;
 }
 
 .student-typing-chart {

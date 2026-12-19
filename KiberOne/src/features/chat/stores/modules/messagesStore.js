@@ -12,8 +12,11 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore.js'
-import { useChatConnectivityStore } from './connectivityStore'
 import { useChatParticipantsStore } from './participantsStore'
+import {
+    getChatIdentityUserId,
+    setChatIdentityUserId
+} from './chatIdentityState.js'
 
 export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     const currentChat = ref(null)
@@ -99,12 +102,11 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const getMessageAuthorLabel = (message = {}) => {
-        const connectivityStore = useChatConnectivityStore()
         if (message.author) return message.author
         if (message.user?.name) return message.user.name
         if (
             message.direction === 'to' ||
-            message.user_id === connectivityStore.getChatIdentityUserId()
+            message.user_id === getChatIdentityUserId()
         )
             return 'Вы'
         return 'Участник'
@@ -192,12 +194,11 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             : []
 
     const normalizeMessage = (msg) => {
-        const connectivityStore = useChatConnectivityStore()
         const senderId = msg.user_id || msg.sender_id
         const content = decryptMessageContent(msg)
         const attachments = normalizeAttachments(msg.attachments)
         const mediaUrl = attachments[0]?.url || msg.media_url || 'none'
-        const isMe = senderId === connectivityStore.getChatIdentityUserId()
+        const isMe = senderId === getChatIdentityUserId()
         return {
             ...msg,
             attachments,
@@ -336,6 +337,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const fetchChats = async ({ signal, background = false } = {}) => {
+        const { useChatConnectivityStore } = await import('./connectivityStore')
         const connectivityStore = useChatConnectivityStore()
         const userId = connectivityStore.currentUser
         const version = ++chatListVersion
@@ -361,8 +363,9 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
             const meIdFromResponse = Array.isArray(payload) ? payload[0]?.me_id : payload?.me_id
             if (meIdFromResponse) {
                 connectivityStore.applyChatIdentityUserId(meIdFromResponse)
+                setChatIdentityUserId(meIdFromResponse)
             }
-            const myId = meIdFromResponse || connectivityStore.getChatIdentityUserId()
+            const myId = meIdFromResponse || getChatIdentityUserId()
             if (background) {
                 rawChats.forEach((chat) => {
                     const previous = previousChats.get(String(chat.id))
@@ -560,8 +563,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const loadMessages = async ({ direction, trim = true }) => {
-        const connectivityStore = useChatConnectivityStore()
-        if (!connectivityStore.getChatIdentityUserId()) return null
+        if (!getChatIdentityUserId()) return null
 
         if (!messages.value.length || isLoadingMessages.value) return
 
@@ -705,8 +707,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const sendMessageToApiAndEmit = async (chatId, text, mediaUrl = 'none', options = {}) => {
-        const connectivityStore = useChatConnectivityStore()
-
         if (String(chatId).startsWith('draft_') || currentChat.value?.is_draft) {
             try {
                 chatId = await promoteDraftChatIfNeeded(chatId)
@@ -721,7 +721,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         try {
             const response = await api.post(apiConfig.sendMessage, {
                 chat_id: chatId,
-                sender_id: connectivityStore.getChatIdentityUserId(),
+                sender_id: getChatIdentityUserId(),
                 encrypted_text: encrypted,
                 type: 'text',
                 media_url: mediaUrl,
@@ -767,7 +767,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                     formattedDate: dateIso,
                     delivered:
                         (lastMsg.user_id || lastMsg.sender_id) ===
-                        connectivityStore.getChatIdentityUserId()
+                        getChatIdentityUserId()
                             ? Boolean(lastMsg.delivered || lastMsg.read)
                             : undefined
                 }
@@ -883,8 +883,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const loadLastMessage = async (chatId) => {
-        const connectivityStore = useChatConnectivityStore()
-        if (!connectivityStore.getChatIdentityUserId()) return null
+        if (!getChatIdentityUserId()) return null
 
         try {
             const response = await api.get(`${apiConfig.getLastMessage}?chat_id=${chatId}`)
@@ -904,8 +903,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     }
 
     const updateChatLastMessage = (chatId, lastMessage) => {
-        const connectivityStore = useChatConnectivityStore()
-        if (!connectivityStore.getChatIdentityUserId()) return null
+        if (!getChatIdentityUserId()) return null
 
         const chat = chats.value.find((c) => c.id === chatId)
         if (chat) {

@@ -1,10 +1,18 @@
-﻿<script setup>
+<script setup>
+import { getRoleLabel } from '@/features/auth/lib/roleLabels.js'
 import { computed, ref, onMounted } from 'vue'
 import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
+import {
+    getActivityCategoryBadgeVariant,
+    getActivityResultBadgeVariant,
+    getActivityResultLabel,
+    formatActivityChannelLabel,
+    getActivityMetadataEntries
+} from '@/features/staff/lib/activityLogUtils.js'
 
 const auditStore = useAuditLogStore()
 const { isFloatingActionsReady, floatingPaginationTarget } = useFloatingActionsTarget()
@@ -136,104 +144,11 @@ const resetAllFilters = () => {
     auditStore.resetFilters()
 }
 
-const categoryBadgeVariant = (category) => {
-    const map = {
-        attendance: 'success',
-        note: 'info',
-        task: 'primary',
-        group: 'warning',
-        student: 'info',
-        module: 'primary',
-        staff: 'warning',
-        auth: 'secondary',
-        settings: 'neutral'
-    }
-    return map[category] || 'default'
-}
-
-const resultBadgeVariant = (result) => {
-    if (result === 'success') return 'success'
-    if (result === 'denied') return 'warning'
-    return 'danger'
-}
-
-const resultLabel = (result) => {
-    if (result === 'success') return 'Успешно'
-    if (result === 'denied') return 'Запрещено'
-    return 'Ошибка'
-}
-
-const metadataKeyLabels = {
-    account_type: 'Тип аккаунта',
-    user_id: 'ID пользователя',
-    student_id: 'ID ученика',
-    staff_id: 'ID сотрудника',
-    group_id: 'ID группы',
-    module_id: 'ID модуля',
-    lesson_id: 'ID занятия',
-    homework_id: 'ID задания',
-    ip: 'IP-адрес',
-    ip_address: 'IP-адрес',
-    user_agent: 'Устройство',
-    source: 'Источник',
-    referer: 'Откуда переход',
-    session_id: 'ID сессии'
-}
-
-const metadataValueLabels = {
-    staff: 'Сотрудник',
-    student: 'Ученик',
-    parent: 'Родитель',
-    admin: 'Администратор',
-    superadmin: 'Суперадмин',
-    web: 'Веб-интерфейс',
-    webapp: 'Веб-приложение',
-    api: 'API'
-}
-
-const formatChannelLabel = (channel) => {
-    const key = String(channel || '').toLowerCase()
-    if (metadataValueLabels[key]) return metadataValueLabels[key]
-    return key ? key.toUpperCase() : '—'
-}
-
-const formatMetadataValue = (value) => {
-    if (value === null || value === undefined || value === '') return '—'
-    if (typeof value === 'boolean') return value ? 'Да' : 'Нет'
-    if (Array.isArray(value)) {
-        return value.length ? value.map(formatMetadataValue).join(', ') : '—'
-    }
-    if (typeof value === 'object') {
-        try {
-            return JSON.stringify(value)
-        } catch {
-            return String(value)
-        }
-    }
-    const text = String(value)
-    return metadataValueLabels[text.toLowerCase()] || text
-}
-
-const getMetadataEntries = (metadata) => {
-    if (!metadata || typeof metadata !== 'object') return []
-    const flat = {}
-    const collect = (source, prefix = '') => {
-        for (const [key, value] of Object.entries(source)) {
-            const fullKey = prefix ? `${prefix}.${key}` : key
-            if (value && typeof value === 'object' && !Array.isArray(value) && !prefix) {
-                collect(value, key)
-            } else {
-                flat[fullKey] = value
-            }
-        }
-    }
-    collect(metadata)
-    return Object.entries(flat).map(([key, value]) => ({
-        key,
-        label: metadataKeyLabels[key] || key.replace(/_/g, ' '),
-        value: formatMetadataValue(value)
-    }))
-}
+const categoryBadgeVariant = getActivityCategoryBadgeVariant
+const resultBadgeVariant = getActivityResultBadgeVariant
+const resultLabel = getActivityResultLabel
+const formatChannelLabel = formatActivityChannelLabel
+const getMetadataEntries = getActivityMetadataEntries
 
 const hasChanges = (event) => {
     return Boolean(event?.changes && Object.keys(event.changes).length > 0)
@@ -357,7 +272,7 @@ onMounted(() => {
                             @click="toggleSort(column.key)"
                         >
                             <span>{{ column.label }}</span>
-                            <span class="activity-sort-mark" aria-hidden="true">
+                            <span class="app-data-table__sort-mark app-data-table__sort-mark--hint" aria-hidden="true">
                                 {{
                                     sortKey === column.key
                                         ? sortDirection === 'asc'
@@ -393,7 +308,7 @@ onMounted(() => {
                                         event.actor?.name || 'Система'
                                     }}</span>
                                     <small class="actor-role">{{
-                                        event.actor?.role || 'Система'
+                                        getRoleLabel(event.actor?.role, 'Система')
                                     }}</small>
                                 </div>
                             </div>
@@ -485,7 +400,7 @@ onMounted(() => {
                                             <span class="detail-kv-value">
                                                 {{ event.actor?.name || 'Система' }}
                                                 <small v-if="event.actor?.role">
-                                                    · {{ event.actor.role }}</small
+                                                    · {{ getRoleLabel(event.actor.role) }}</small
                                                 >
                                             </span>
                                         </div>
@@ -557,7 +472,7 @@ onMounted(() => {
                                             <span>{{ column.label }}</span>
                                             <span
                                                 v-if="changeSortKey === column.key"
-                                                class="activity-sort-mark"
+                                                class="app-data-table__sort-mark"
                                             >
                                                 {{ changeSortDirection === 'asc' ? '▲' : '▼' }}
                                             </span>
@@ -622,7 +537,7 @@ onMounted(() => {
 <style scoped>
 .activity-log-view {
     min-height: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .activity-toolbar {
@@ -660,7 +575,7 @@ onMounted(() => {
     padding: 0 var(--padding-12) !important;
     border-radius: var(--ui-radius) !important;
     background: var(--surface-control) !important;
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     box-shadow: var(--shadow-outline-surface) !important;
     font-size: var(--font-size-12) !important;
     font-weight: 500 !important;
@@ -699,7 +614,7 @@ onMounted(() => {
     border-radius: var(--ui-pill-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: var(--kiberone-font-family);
     font-size: var(--font-size-10);
     font-weight: 700;
@@ -726,7 +641,7 @@ onMounted(() => {
 }
 
 .activity-total strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-weight: 700;
 }
 
@@ -760,7 +675,7 @@ onMounted(() => {
 }
 
 .activity-state strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     font-weight: 700;
 }
@@ -824,21 +739,14 @@ onMounted(() => {
 
 
 .activity-th.is-active {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .activity-th--static {
     cursor: default;
 }
 
-.activity-sort-mark {
-    flex: 0 0 auto;
-    font-size: 8px;
-    line-height: 1;
-    opacity: 0.55;
-}
-
-.activity-th.is-active .activity-sort-mark {
+.activity-th.is-active .app-data-table__sort-mark--hint {
     opacity: 1;
 }
 
@@ -870,7 +778,7 @@ onMounted(() => {
 }
 
 .time-main {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 600;
     line-height: 1.25;
@@ -893,7 +801,7 @@ onMounted(() => {
 }
 
 .actor-name {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.25;
@@ -925,7 +833,7 @@ onMounted(() => {
 }
 
 .summary-text {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 500;
     line-height: 1.35;
@@ -950,7 +858,7 @@ onMounted(() => {
     padding: var(--padding-3) var(--padding-8);
     border-radius: var(--ui-radius);
     background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-10);
     font-weight: 600;
     line-height: 1.25;
@@ -1001,13 +909,13 @@ onMounted(() => {
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .detail-kv-list {
     font-size: 11.5px;
     line-height: 1.35;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     overflow-wrap: anywhere;
 }
 
@@ -1035,7 +943,7 @@ onMounted(() => {
     min-width: 0;
     margin-left: auto;
     text-align: right;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1.4;

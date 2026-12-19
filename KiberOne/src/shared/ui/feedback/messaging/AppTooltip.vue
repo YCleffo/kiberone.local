@@ -112,13 +112,13 @@ const moveTooltip = (event) => {
 .tooltip {
     position: fixed;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow:
         0 0 0 2px var(--main-color),
         0 2px 8px 0 var(--black-mutted-4);
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     line-height: 1.2;
     max-width: min(320px, calc(calc(100vw / var(--ui-scale, 1)) - 16px));
     text-align: center;

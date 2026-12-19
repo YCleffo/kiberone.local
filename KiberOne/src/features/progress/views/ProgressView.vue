@@ -1,4 +1,5 @@
 <script setup>
+import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { computed, onMounted, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
@@ -103,10 +104,10 @@ const moduleStatusVariant = (status) => {
 
 const attendanceStatusLabel = (status) => {
     const labels = {
-        present: 'присутствовал',
-        late: 'опоздал',
-        absent: 'отсутствовал',
-        excused: 'уважительная причина'
+        [ATTENDANCE_STATUS.PRESENT]: 'присутствовал',
+        [ATTENDANCE_STATUS.LATE]: 'опоздал',
+        [ATTENDANCE_STATUS.ABSENT]: 'отсутствовал',
+        [ATTENDANCE_STATUS.EXCUSED]: 'уважительная причина'
     }
     return labels[String(status || '').toLowerCase()] || status
 }
@@ -484,7 +485,9 @@ onMounted(async () => {
     padding-bottom: var(--padding-24);
 }
 
-.progress-header {
+.progress-header,
+.progress-state,
+.progress-section {
     padding: var(--padding-24);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -512,17 +515,6 @@ onMounted(async () => {
 
 .progress-state {
     min-height: 320px;
-    padding: var(--padding-24);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
-}
-
-.progress-section {
-    padding: var(--padding-24);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .progress-section-title {
@@ -550,7 +542,7 @@ onMounted(async () => {
 }
 
 .attendance-rate-value {
-    font-size: 40px;
+    font-size: var(--font-size-40);
     line-height: 1;
     color: var(--interactive-color);
 }
@@ -604,7 +596,9 @@ onMounted(async () => {
     gap: var(--gap-12);
 }
 
-.module-progress-card {
+.module-progress-card,
+.deadline-row,
+.lesson-progress-row {
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
@@ -651,14 +645,6 @@ onMounted(async () => {
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.deadline-row,
-.lesson-progress-row {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .deadline-title,

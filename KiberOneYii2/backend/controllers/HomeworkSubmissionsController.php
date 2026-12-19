@@ -50,8 +50,15 @@ class HomeworkSubmissionsController extends AdminCrudController
     {
         return CrudGridConfig::columns([
             'id',
-            'homework_id',
-            'student_id',
+            'homework_assignment_id',
+            [
+                'label' => 'Домашнее задание',
+                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->homeworkId,
+            ],
+            [
+                'label' => 'Ученик',
+                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->studentId,
+            ],
             'content:ntext',
             'status',
         ], true, false, true, static function ($action, HomeworkSubmission $model): string {
@@ -63,8 +70,15 @@ class HomeworkSubmissionsController extends AdminCrudController
     {
         return [
             'id',
-            'homework_id',
-            'student_id',
+            'homework_assignment_id',
+            [
+                'label' => 'Домашнее задание',
+                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->homeworkId,
+            ],
+            [
+                'label' => 'Ученик',
+                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->studentId,
+            ],
             'content:ntext',
             'status',
             'tutor_comment:ntext',
@@ -82,13 +96,9 @@ class HomeworkSubmissionsController extends AdminCrudController
     protected function crudFields(): array
     {
         return [
-            'homework_id' => [
+            'homework_assignment_id' => [
                 'type' => 'textInput',
-                'label' => 'Домашнее задание',
-            ],
-            'student_id' => [
-                'type' => 'textInput',
-                'label' => 'Ученик',
+                'label' => 'Назначение ДЗ (ID)',
             ],
             'content' => [
                 'type' => 'textarea',

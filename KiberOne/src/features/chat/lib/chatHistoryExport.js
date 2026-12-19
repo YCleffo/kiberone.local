@@ -196,7 +196,7 @@ const renderMessage = (message, baseUrl) => {
         </article>`
 }
 
-export function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
+function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
     const sortedMessages = [...messages].sort((a, b) => {
         const aDate = getMessageDate(a)?.getTime() || Number(a.id || 0)
         const bDate = getMessageDate(b)?.getTime() || Number(b.id || 0)

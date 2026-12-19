@@ -1,4 +1,5 @@
 <script setup>
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/features/student/stores/userStore.js'
@@ -43,9 +44,7 @@ const consume = async () => {
         return
     }
     if (
-        authStore.account?.actor_type === 'student' ||
-        userStore.user?.role === 'Ученик' ||
-        userStore.user?.actor_type === 'student'
+        isStudentAccount(authStore.account) || isStudentAccount(userStore.user)
     ) {
         router.replace({ name: 'student-home' })
     } else {

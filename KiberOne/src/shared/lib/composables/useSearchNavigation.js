@@ -8,7 +8,7 @@ import { getSearchResultIcon, getSearchResultLabel } from '@/app/search/searchRe
  */
 export function getSearchResultTypeColor(type) {
     const map = {
-        student: 'var(--blue__white)',
+        student: 'var(--interactive-color)',
         parent: 'var(--main-color)',
         group: 'var(--main-color)',
         homework: 'var(--main-color)',

@@ -38,24 +38,12 @@ final class PrincipalResolver
     {
         if ($actorType === self::ACTOR_STAFF) {
             $roles = ['staff'];
-            if (method_exists($actor, 'isSuperAdmin') && $actor->isSuperAdmin()) {
-                $roles[] = 'superadmin';
-                $roles[] = 'admin';
-            }
-            if (!empty($actor->role)) {
-                $role = (string) $actor->role;
+            $role = $actor instanceof Admins ? Role::forStaff($actor) : Role::normalize($actor->role ?? null);
+            if ($role !== '') {
                 $roles[] = $role;
-                $roleLower = mb_strtolower($role, 'UTF-8');
-                if ($roleLower === 'суперадмин' || $roleLower === 'superadmin') {
-                    $roles[] = 'superadmin';
-                    $roles[] = 'admin';
-                } elseif ($roleLower === 'администратор' || $roleLower === 'admin') {
-                    $roles[] = 'admin';
-                } elseif ($roleLower === 'тьютор' || $roleLower === 'tutor') {
-                    $roles[] = 'tutor';
-                } elseif ($roleLower === 'ассистент' || $roleLower === 'помощник' || $roleLower === 'assistant') {
-                    $roles[] = 'assistant';
-                }
+            }
+            if ($role === 'superadmin') {
+                $roles[] = 'admin';
             }
             return array_values(array_unique($roles));
         }

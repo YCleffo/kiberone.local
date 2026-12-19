@@ -3,7 +3,7 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { ref, computed, onMounted } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
@@ -38,7 +38,7 @@ const isCreateMode = computed(() => props.mode === 'create')
 
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const userStore = useUserStore()
 
@@ -183,7 +183,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
             resetDirty()
             modalStore.resetBeforeClose()
             modalStore.closeModal()
-            successModalStore.opensuccessModal('Сотрудник создан', 'Новый сотрудник успешно добавлен.')
+            toastStore.addToast({ message: 'Сотрудник создан' })
             if (props.onSave) {
                 await props.onSave()
             }
@@ -234,7 +234,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
         }
 
         resetDirty()
-        successModalStore.opensuccessModal('Успешно сохранено', 'Данные сотрудника обновлены.')
+        toastStore.addToast({ message: 'Успешно сохранено' })
         if (props.onSave) {
             await props.onSave()
         }
@@ -267,10 +267,7 @@ const executePasswordReset = async () => {
         const response = await api.post(apiConfig.resetStaffPassword, { id: props.user?.id })
         if (response.data?.success) {
             const tempPassword = response.data.tempPassword
-            successModalStore.opensuccessModal(
-                'Пароль сброшен',
-                'Новый временный пароль сгенерирован.'
-            )
+            toastStore.addToast({ message: 'Пароль сброшен' })
             modalStore.openModal('Новый пароль', ShowPasswordModal, {
                 generatedPassword: tempPassword
             })
@@ -314,8 +311,7 @@ onMounted(async () => {
 <template>
     <AppForm
         @submit="saveChanges"
-        class="f fdc g24 form__container change-staff-form"
-        style="color: var(--blue__white)"
+        class="f fdc g24 form__container change-staff-form blue-white-text"
     >
         <div class="form f g12 falis w-100 mobile__vertical__gap">
             <AppInput

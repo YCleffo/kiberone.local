@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import { ATTENDANCE_STATUS, isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 
 const props = defineProps({
     studentId: {
@@ -25,7 +26,7 @@ const emit = defineEmits(['change'])
 const isPresent = () => {
     if (!props.attendance) return false
     if (props.attendance.status !== undefined && props.attendance.status !== null) {
-        return props.attendance.status === 'present'
+        return isPresentStatus(props.attendance.status)
     }
     return Number(props.attendance.present) === 1
 }
@@ -33,22 +34,22 @@ const isPresent = () => {
 const isAbsent = () => {
     if (!props.attendance) return false
     if (props.attendance.status !== undefined && props.attendance.status !== null) {
-        return props.attendance.status === 'absent'
+        return isAbsentStatus(props.attendance.status)
     }
     return Number(props.attendance.absent) === 1
 }
 
-const statusValue = computed(() => (isPresent() ? 'present' : isAbsent() ? 'absent' : ''))
+const statusValue = computed(() => (isPresent() ? ATTENDANCE_STATUS.PRESENT : isAbsent() ? ATTENDANCE_STATUS.ABSENT : ''))
 
 const statusOptions = computed(() => [
     {
-        value: 'present',
+        value: ATTENDANCE_STATUS.PRESENT,
         label: 'Да',
         id: `attendance-present-${props.studentId}`,
         ariaLabel: 'Ученик присутствует'
     },
     {
-        value: 'absent',
+        value: ATTENDANCE_STATUS.ABSENT,
         label: 'Нет',
         id: `attendance-absent-${props.studentId}`,
         ariaLabel: 'Ученик отсутствует'
@@ -56,7 +57,7 @@ const statusOptions = computed(() => [
 ])
 
 const handleChange = (val) => {
-    emit('change', val === 'present')
+    emit('change', val === ATTENDANCE_STATUS.PRESENT)
 }
 </script>
 
@@ -66,7 +67,7 @@ const handleChange = (val) => {
             class="quick-btn quick-btn-present f faic fjcc"
             :class="{ active: isPresent() }"
             aria-label="Ученик присутствует"
-            @click.stop="handleChange(true)"
+            @click.stop="handleChange(ATTENDANCE_STATUS.PRESENT)"
         >
             <AppIcon name="check" size="18" color="currentColor" />
         </AppButton>
@@ -74,7 +75,7 @@ const handleChange = (val) => {
             class="quick-btn quick-btn-absent f faic fjcc"
             :class="{ active: isAbsent() }"
             aria-label="Ученик отсутствует"
-            @click.stop="handleChange(false)"
+            @click.stop="handleChange(ATTENDANCE_STATUS.ABSENT)"
         >
             <AppIcon name="cross" size="16" color="currentColor" />
         </AppButton>

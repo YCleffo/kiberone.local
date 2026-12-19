@@ -36,13 +36,13 @@ class LessonsController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createLesson($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(int $id): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->updateLesson($this->getActor(), $id, $body));
     }
 
@@ -53,10 +53,8 @@ class LessonsController extends BaseStaffApiController
 
     public function actionReschedule(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $lessonId = $id !== null && $id > 0
-            ? $id
-            : (int)($body['id'] ?? $body['lesson_id'] ?? Yii::$app->request->get('id', Yii::$app->request->get('lesson_id', 0)));
+        $body = $this->requestBody();
+        $lessonId = ($id !== null && $id > 0) ? $id : $this->requestId($body, ['id', 'lesson_id']);
         if ($lessonId <= 0) {
             return $this->fail('validation_error', 'Требуется ID занятия.', 422);
         }
@@ -68,7 +66,7 @@ class LessonsController extends BaseStaffApiController
 
     public function actionCancelBatch(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $rawIds = $body['lesson_ids'] ?? $body['ids'] ?? $body['lessonIds'] ?? Yii::$app->request->get('lesson_ids', Yii::$app->request->get('ids', []));
         if (is_string($rawIds)) {
             $decoded = json_decode($rawIds, true);
@@ -93,7 +91,7 @@ class LessonsController extends BaseStaffApiController
     public function actionAttendance(int $id): array
     {
         if (Yii::$app->request->isPost || Yii::$app->request->isPut) {
-            $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+            $body = $this->requestBody();
             $records = array_keys($body) === range(0, count($body) - 1) ? $body : ($body['records'] ?? [$body]);
             return $this->serviceResult((new StaffApiService())->saveLessonAttendance($this->getActor(), $id, $records));
         }

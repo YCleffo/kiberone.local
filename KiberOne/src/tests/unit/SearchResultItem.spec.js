@@ -66,7 +66,7 @@ describe('useSearchNavigation', () => {
     })
 
     it('getSearchResultTypeColor returns expected colors', () => {
-        expect(getSearchResultTypeColor('student')).toBe('var(--blue__white)')
+        expect(getSearchResultTypeColor('student')).toBe('var(--interactive-color)')
         expect(getSearchResultTypeColor('group')).toBe('var(--main-color)')
         expect(getSearchResultTypeColor('unknown')).toBe('var(--main-color)')
     })

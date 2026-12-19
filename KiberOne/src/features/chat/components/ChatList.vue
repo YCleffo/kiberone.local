@@ -12,12 +12,12 @@ import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const chatStore = useChatStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const menuStore = useContextMenuStore()
 const router = useRouter()
 
@@ -114,10 +114,7 @@ async function exportChatHistory(chat) {
             messages: chatStore.messages,
             baseUrl: window.location.origin
         })
-        successModalStore.opensuccessModal(
-            'Экспорт готов',
-            `История чата сохранена в файл ${fileName}`
-        )
+        toastStore.addToast({ message: `История чата сохранена в файл ${fileName}` })
     } catch (error) {
         errorModalStore.openErrorModal(
             'Ошибка экспорта',
@@ -225,7 +222,7 @@ onBeforeUnmount(() => {
             >
                 <AppIcon :name="addChatView ? 'cross' : 'chat-add'" />
             </AppButton>
-            <transition name="move__bottom">
+            <transition name="k-fade">
                 <div
                     v-if="addChatView"
                     ref="addChatInputRef"

@@ -30,34 +30,34 @@ class GroupsController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createGroup($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->updateGroup($this->getActor(), $id, $body));
     }
 
     public function actionDelete(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->deleteGroup($this->getActor(), $id));
     }
 
     public function actionAssignStudents(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->assignStudents($this->getActor(), $body));
     }
 
     public function actionTransferStudent(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $studentId = (int)($body['student_id'] ?? 0);
+        $body = $this->requestBody();
+        $studentId = $this->requestStudentId() ?? 0;
         $newGroupId = (int)($body['group_id'] ?? $body['new_group_id'] ?? 0);
         return $this->serviceResult((new StaffApiService())->transferStudent($this->getActor(), $studentId, $newGroupId));
     }
@@ -70,7 +70,7 @@ class GroupsController extends BaseStaffApiController
 
     public function actionAssignModule(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $groupId = (int)($body['group_id'] ?? Yii::$app->request->get('id', 0));
         $moduleId = (int)($body['module_id'] ?? 0);
         $position = (int)($body['position'] ?? 1);
@@ -86,7 +86,7 @@ class GroupsController extends BaseStaffApiController
 
     public function actionCreateLesson(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createLesson($this->getActor(), $body), 201);
     }
 }

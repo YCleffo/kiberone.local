@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './helpers/auth.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',
@@ -8,15 +9,6 @@ const config = {
     groupName: process.env.E2E_GROUP_NAME || '',
     studentName: process.env.E2E_STUDENT_NAME || '',
     homeworkTitle: process.env.E2E_HOMEWORK_TITLE || ''
-}
-
-async function login(page, role, email, password) {
-    await page.goto('/login')
-    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
-    await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(password)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 })
 }
 
 async function ensureAttendanceTable(page) {
@@ -83,9 +75,9 @@ async function ensureAttendanceTable(page) {
 async function makeAttendanceDirty(page) {
     const rows = page.locator('.table__grid .table__grid__row:not(.attendance-table-header)')
     await expect(rows.first()).toBeVisible({ timeout: 20000 })
-    await rows.first().locator('.attendance-status-option--absent').click()
+    await rows.first().locator('label.btn-radio[for^="attendance-absent-"]').click()
     await expect(
-        rows.first().locator('.attendance-status-option--absent input.attendance-status-radio')
+        rows.first().locator('input.attendance-status-radio[id^="attendance-absent-"]')
     ).toBeChecked()
 }
 
@@ -151,7 +143,7 @@ test.describe('KiberOne UI regressions', () => {
             .locator('.table__grid .table__grid__row:not(.attendance-table-header)')
             .first()
         await expect(
-            firstRow.locator('.attendance-status-option--absent input.attendance-status-radio')
+            firstRow.locator('input.attendance-status-radio[id^="attendance-absent-"]')
         ).toBeChecked()
 
         await homeLink.click()
@@ -225,7 +217,7 @@ test.describe('KiberOne UI regressions', () => {
             .toBe(true)
         await expect(
             page.locator(
-                '.table__grid .table__grid__row:not(.attendance-table-header) .attendance-status-option--present'
+                '.table__grid .table__grid__row:not(.attendance-table-header) label.btn-radio.selected[for^="attendance-present-"]'
             )
         ).toHaveCount(rowCount)
 
@@ -265,7 +257,8 @@ test.describe('KiberOne UI regressions', () => {
                 rowWidth: row ? row.getBoundingClientRect().width : 0
             }
         })
-        expect(tableMetrics.minWidth).toBeGreaterThanOrEqual(800)
+        // design minimum: sum of column min-widths (52+48+220+220+150)
+        expect(tableMetrics.minWidth).toBeGreaterThanOrEqual(690)
         expect(tableMetrics.headerWidths.length).toBeGreaterThanOrEqual(5)
         expect(tableMetrics.scrollWidth + 1).toBeGreaterThanOrEqual(tableMetrics.minWidth)
         expect(tableMetrics.rowWidth + 1).toBeGreaterThanOrEqual(tableMetrics.minWidth)
@@ -289,9 +282,9 @@ test.describe('KiberOne UI regressions', () => {
         await page.goto('/administration')
 
         await expect(page.locator('.admin-top')).toBeVisible()
-        await expect(page.locator('.admin-radio-switch__legend')).toHaveText(
-            'Раздел администрирования'
-        )
+        await expect(
+            page.getByRole('tablist', { name: 'Раздел администрирования' })
+        ).toBeVisible()
         await expect(page.locator('.app-stat-summary-grid')).toHaveCount(0)
         await expect(page.locator('.admin-page')).toBeVisible()
 

@@ -18,12 +18,6 @@ export const createModalStoreMock = (overrides = {}) => ({
     ...overrides
 })
 
-export const createSuccessModalStoreMock = (overrides = {}) => ({
-    opensuccessModal: vi.fn(),
-    closesuccessModal: vi.fn(),
-    ...overrides
-})
-
 export const createErrorModalStoreMock = (overrides = {}) => ({
     openErrorModal: vi.fn(),
     closeErrorModal: vi.fn(),

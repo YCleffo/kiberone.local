@@ -7,16 +7,36 @@ import {
     getApiErrorMessage
 } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { roleMapToDb } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount, roleMapToDb } from '@/features/auth/lib/roleLabels.js'
 import {
     extractTotpChallenge,
     isTotpRelatedResponse,
     readTotpErrorMessage
 } from '@/features/auth/lib/twoFactor.js'
+import { useThemeStore } from '@/app/stores/themeStore.js'
+
+const applyUserModalSettings = (settings) => {
+    if (!settings) return
+    if (settings.theme) {
+        useThemeStore().setTheme(settings.theme)
+    }
+    import('@/app/stores/interface/modalStore.js').then(({ useModalStore }) => {
+        useModalStore().loadSettingsFromObject(settings)
+    }).catch(() => {})
+}
+
+const showUserSuccessToast = async (...args) => {
+    const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+    const [title, message, duration] = args
+    const text = ['Успех', 'Успех:', 'Готово'].includes(title) && message ? message : title
+    useToastStore().addToast(duration ? { message: text, duration } : { message: text })
+}
+
+const openUserErrorModal = async (...args) => {
+    const { useErrorModalStore } = await import('@/app/stores/interface/errorModalStore.js')
+    useErrorModalStore().openErrorModal(...args)
+}
 
 export const useUserStore = defineStore('user', () => {
     const user = ref(null)
@@ -26,8 +46,6 @@ export const useUserStore = defineStore('user', () => {
     const userId = ref(null)
     const avatar = ref(null)
     const step = ref(1)
-    const errorModalStore = useErrorModalStore()
-    const successModalStore = useSuccessModalStore()
     const authStore = useAuthStore()
 
     const apiMessage = getApiErrorMessage
@@ -51,7 +69,7 @@ export const useUserStore = defineStore('user', () => {
         account.last_name = account.last_name ?? account.lastName ?? ''
         account.last_visit = account.last_visit ?? account.lastVisit ?? null
         account.online = account.online ?? account.onLine ?? false
-        if (apiAccount?.actor_type === 'student') {
+        if (isStudentAccount(account)) {
             account.role = '\u0423\u0447\u0435\u043d\u0438\u043a'
         } else if (account.isSuperAdmin === true || roleMapToDb(account.role) === 'superadmin') {
             account.role = 'superadmin'
@@ -84,13 +102,15 @@ export const useUserStore = defineStore('user', () => {
         localStorage.setItem('loggedInUser', JSON.stringify(userData))
         authStore.setSession({ account: userData, token: apiToken, validated: true })
 
-        const modalStore = useModalStore()
-        if (userData.settings) {
-            modalStore.loadSettingsFromObject(userData.settings)
-        }
+        applyUserModalSettings(userData.settings)
 
-        sessionStorage.setItem('showWelcomeModal', 'true')
-        sessionStorage.setItem('welcomeMessage', 'Добро пожаловать, ' + user.value.first_name)
+        import('@/app/stores/interface/toastStore.js')
+            .then(({ useToastStore }) => {
+                useToastStore().addToast({
+                    message: 'Добро пожаловать, ' + user.value.first_name
+                })
+            })
+            .catch(() => {})
         return userData
     }
 
@@ -170,7 +190,7 @@ export const useUserStore = defineStore('user', () => {
             } else {
                 const message =
                     response.data?.error?.message || response.data?.message || 'Ошибка авторизации'
-                errorModalStore.openErrorModal(message)
+                await openUserErrorModal(message)
                 return false
             }
         } catch (error) {
@@ -190,7 +210,7 @@ export const useUserStore = defineStore('user', () => {
                 (error.response?.data?.errors &&
                     Object.values(error.response.data.errors).flat().join(', ')) ||
                 'Ошибка авторизации'
-            errorModalStore.openErrorModal(message)
+            await openUserErrorModal(message)
             throw error
         }
     }
@@ -230,8 +250,7 @@ export const useUserStore = defineStore('user', () => {
     const syncFromAuthSession = () => {
         const account = authStore.account
         const actorType = account?.actor_type
-        const role = account?.role
-        const isUserAccount = actorType === 'staff' || actorType === 'student' || role === 'Ученик'
+        const isUserAccount = actorType === 'staff' || isStudentAccount(account)
 
         if (!authStore.hasValidatedSession || !isUserAccount) {
             resetLocalState()
@@ -246,10 +265,7 @@ export const useUserStore = defineStore('user', () => {
         avatar.value = userData.avatar
         localStorage.setItem('loggedInUser', JSON.stringify(userData))
 
-        const modalStore = useModalStore()
-        if (userData.settings) {
-            modalStore.loadSettingsFromObject(userData.settings)
-        }
+        applyUserModalSettings(userData.settings)
         return true
     }
 
@@ -314,21 +330,21 @@ export const useUserStore = defineStore('user', () => {
         try {
             response = await api.post(url, payload, requestOptions)
         } catch (error) {
-            errorModalStore.openErrorModal(apiErrorMessage(error, errorFallback))
+            await openUserErrorModal(apiErrorMessage(error, errorFallback))
             throw error
         }
 
         const data = response.data
         if (!isSuccessResponse(data)) {
             const message = errorFormatter(data, errorFallback)
-            errorModalStore.openErrorModal(message)
+            await openUserErrorModal(message)
             throw new Error(message)
         }
 
         const nextPatch = typeof patch === 'function' ? patch(data) : patch
         if (nextPatch) patchCurrentUserState(nextPatch)
         if (typeof onSuccess === 'function') await onSuccess(data)
-        if (successMessage) successModalStore.opensuccessModal(successMessage)
+        if (successMessage) await showUserSuccessToast(successMessage)
         return data
     }
 
@@ -406,11 +422,11 @@ export const useUserStore = defineStore('user', () => {
         })
 
         if (data.success || data.status === 'success') {
-            successModalStore.opensuccessModal('Проверьте почту')
+            await showUserSuccessToast('Проверьте почту')
             return data
         } else {
             const message = apiMessage(data, 'Email не найден')
-            errorModalStore.openErrorModal(message)
+            await openUserErrorModal(message)
             throw new Error(message)
         }
     }
@@ -427,12 +443,12 @@ export const useUserStore = defineStore('user', () => {
         )
 
         if (data.success) {
-            successModalStore.opensuccessModal('Пароль обновлён')
+            await showUserSuccessToast('Пароль обновлён')
             return data
         }
 
         const message = apiMessage(data, 'Не удалось обновить пароль')
-        errorModalStore.openErrorModal(message)
+        await openUserErrorModal(message)
         throw new Error(message)
     }
 
@@ -443,15 +459,15 @@ export const useUserStore = defineStore('user', () => {
             })
             if (isSuccessfulResponse(response)) {
                 step.value = 2
-                successModalStore.opensuccessModal('Код отправлен', 'Проверьте новую почту', 2500)
+                await showUserSuccessToast('Код отправлен', 'Проверьте новую почту', 2500)
                 return response.data
             } else {
                 const message = apiMessage(response.data, 'Ошибка отправки кода')
-                errorModalStore.openErrorModal(message)
+                await openUserErrorModal(message)
                 throw new Error(message)
             }
         } catch (error) {
-            errorModalStore.openErrorModal(apiErrorMessage(error, 'Ошибка отправки кода'))
+            await openUserErrorModal(apiErrorMessage(error, 'Ошибка отправки кода'))
             throw error
         }
     }
@@ -566,7 +582,7 @@ export const useUserStore = defineStore('user', () => {
         isSavingSettings = true
 
         try {
-            const isStudent = user.value.role === 'Ученик'
+            const isStudent = isStudentAccount(user.value)
             const url = isStudent ? apiConfig.saveStudentSettings : apiConfig.saveSettings
 
             const response = await api.post(

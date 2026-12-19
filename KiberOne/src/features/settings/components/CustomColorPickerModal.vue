@@ -741,7 +741,7 @@ onBeforeUnmount(() => {
 }
 
 .slider-label {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--text-color);
     font-weight: 500;
 }
@@ -862,7 +862,7 @@ onBeforeUnmount(() => {
 }
 
 .presets-title {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     color: var(--text-color);
     font-weight: 600;
 }
@@ -881,14 +881,14 @@ onBeforeUnmount(() => {
 }
 
 .preset-box.selected {
-    box-shadow: inset 0 0 0 4px var(--white__gray);
+    box-shadow: inset 0 0 0 4px var(--surface-primary);
     border-radius: 0;
 }
 
 .picker-tabs :deep(.btn-radio) {
     height: 38px !important;
     padding: 0 var(--padding-12) !important;
-    font-size: 13px !important;
+    font-size: var(--font-size-13) !important;
 }
 
 .preview-output-row {
@@ -916,7 +916,7 @@ onBeforeUnmount(() => {
 }
 
 .input-lbl {
-    font-size: 10px;
+    font-size: var(--font-size-10);
     color: var(--text-color);
     font-weight: 600;
     text-transform: uppercase;
@@ -925,9 +925,9 @@ onBeforeUnmount(() => {
 .picker-text-input {
     background: var(--main-color-mutted-1) !important;
     border-radius: var(--ui-radius);
-    color: var(--blue__white) !important;
+    color: var(--interactive-color) !important;
     padding: var(--padding-12) var(--padding-12);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     width: 100%;
     box-sizing: border-box;
     font-family: monospace;

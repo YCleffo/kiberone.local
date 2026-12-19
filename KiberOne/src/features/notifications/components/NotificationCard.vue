@@ -1,4 +1,5 @@
 <script setup>
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
@@ -33,7 +34,7 @@ const currentRole = computed(() => {
     const actorType = account.actor_type
     const role = account.role
     if (actorType === 'parent' || role === 'parent' || role === 'Родитель') return 'parent'
-    if (actorType === 'student' || role === 'Ученик' || role === 'student') return 'student'
+    if (isStudentAccount(account)) return 'student'
     return 'tutor'
 })
 
@@ -129,21 +130,21 @@ const handleLinkClick = () => {
 
 .notification-item.unread {
     background: var(--main-color-mutted-1);
-    box-shadow: inset 3px 0 0 var(--blue__white);
+    box-shadow: inset 3px 0 0 var(--interactive-color);
 }
 
 .notification-type {
     font-size: var(--font-size-11);
     font-weight: 700;
     text-transform: uppercase;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     margin-bottom: 4px;
     letter-spacing: 0.5px;
 }
 
 .notification-text {
     font-size: var(--font-size-14);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     line-height: 1.4;
     margin-bottom: 6px;
 }
@@ -180,7 +181,7 @@ const handleLinkClick = () => {
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     cursor: pointer;
     text-align: left;
     align-items: center;
@@ -193,8 +194,8 @@ const handleLinkClick = () => {
 
 .history-item.unread {
     background: var(--main-color-mutted-1);
-    color: var(--blue__white);
-    box-shadow: inset 0 0 0 2px var(--blue__white);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
 .history-item__main {
@@ -235,7 +236,7 @@ const handleLinkClick = () => {
     line-height: 1.35;
     font-weight: 600;
     overflow-wrap: anywhere;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .history-item__meta {

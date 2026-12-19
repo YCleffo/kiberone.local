@@ -33,9 +33,9 @@ const submitHomework = async (homework) => {
 </script>
 
 <template>
-    <div class="site-wrapper pb homework-student-page">
+    <div class="homework-student-page">
         <section class="section section-p homework-student-page__section">
-            <div class="container__big homework-page__container">
+            <div class="homework-page__container">
                 <div class="f faic fjcsb section__head homework-page__head">
                     <h2
                         class="title__section title__section-two homework-page__title"
@@ -160,7 +160,7 @@ const submitHomework = async (homework) => {
     gap: 10px;
     margin-top: auto;
     padding-top: var(--padding-12);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 1px 0 0 var(--blue__white-mutted-2);
 }
 
@@ -180,7 +180,7 @@ const submitHomework = async (homework) => {
 }
 
 .homework-submission-form__label {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 600;
     line-height: 1.3;

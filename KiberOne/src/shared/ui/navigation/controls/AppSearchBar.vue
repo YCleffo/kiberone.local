@@ -169,7 +169,7 @@ defineExpose({
                 name="search"
                 :size="iconSize"
                 class="app-search-bar__icon"
-                color="var(--blue__white)"
+                color="var(--interactive-color)"
             />
         </slot>
 
@@ -203,7 +203,7 @@ defineExpose({
             @click="handleClear"
         >
             <slot name="clear-icon">
-                <AppIcon name="cross" color="var(--blue__white)" :size="clearIconSize" />
+                <AppIcon name="cross" color="var(--interactive-color)" :size="clearIconSize" />
             </slot>
         </AppButton>
 
@@ -240,7 +240,7 @@ defineExpose({
 .app-search-bar__icon {
     flex-shrink: 0;
     margin-right: 8px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .app-search-bar__input {

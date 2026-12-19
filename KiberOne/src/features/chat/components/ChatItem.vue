@@ -154,7 +154,6 @@ onMounted(async () => {
             :name="chat?.name"
             :initials="(chat?.name?.charAt(0) || '').toUpperCase()"
             wrap-class="chat-item-avatar-container f faic fjcc"
-            avatar-class="chat-item-avatar-img"
         >
             <template #dot>
                 <span

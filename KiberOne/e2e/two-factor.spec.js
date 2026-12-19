@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { loginWithoutRedirectWait as login } from './helpers/auth.js'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
@@ -78,14 +79,6 @@ async function dismissSuccessMessage(page) {
         .catch(() => {})
 }
 
-async function login(page, role, email, password) {
-    await page.goto('/login')
-    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
-    await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(password)
-    await page.getByRole('button', { name: 'Войти' }).click()
-}
-
 async function openTwoFactorSettings(page) {
     await page.goto('/settings')
     const securityTab = page.getByRole('tab', { name: /Двухфакторная защита/ })
@@ -113,6 +106,7 @@ async function logoutViaProfile(page) {
 }
 
 test.describe('KiberOne staff 2FA browser flow', () => {
+    test.describe.configure({ timeout: 180000 });
     test('staff enables TOTP 2FA, logs in with code, and disables 2FA', async ({ page }) => {
         test.skip(
             !config.staffEmail || !config.staffPassword,

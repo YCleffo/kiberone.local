@@ -23,7 +23,6 @@
   background: transparent;
 }
 
-/* Mobile menu toggle turns into a real cross */
 @media all and (max-width: 1240px) {
   .moibile__menu {
     position: relative;
@@ -76,7 +75,6 @@
   }
 }
 
-/* Keep tables scrollable inside the panel on tablets and phones */
 @media all and (max-width: 1240px) {
   .main {
     box-sizing: border-box;
@@ -115,7 +113,6 @@
   }
 }
 
-/* Stack CRUD headers and search on narrow screens so nothing overflows */
 @media all and (max-width: 768px) {
   .header__controlls.index-header {
     flex-direction: column;
@@ -208,7 +205,6 @@
   }
 }
 
-/* Login page: avoid oversized empty panel on mobile */
 @media all and (max-width: 576px) {
   body.login .app-container {
     padding: 12px !important;

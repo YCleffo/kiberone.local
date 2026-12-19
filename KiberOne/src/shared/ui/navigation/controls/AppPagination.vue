@@ -15,7 +15,7 @@
                 name="arrow-down"
                 size="20"
                 color="currentColor"
-                style="transform: rotate(90deg)"
+                class="rotate-90"
             />
         </AppButton>
 
@@ -41,7 +41,7 @@
                 name="arrow-down"
                 size="20"
                 color="currentColor"
-                style="transform: rotate(-90deg)"
+                class="rotate-minus-90"
             />
         </AppButton>
     </div>

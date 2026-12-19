@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './helpers/auth.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -20,15 +21,6 @@ const repoRoot = resolve(here, '../..')
 const mailSpoolDir = resolve(repoRoot, 'KiberOneYii2/backend/runtime/mail')
 const checkStudentScript = resolve(here, 'check-student.php')
 const NEW_PASSWORD = 'NewE2ePass123!'
-
-async function login(page, role, email, password) {
-    await page.goto('/login')
-    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
-    await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(password)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 })
-}
 
 function listMailFiles() {
     if (!fs.existsSync(mailSpoolDir)) return new Set()

@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, onBeforeUnmount, computed } from 'vue'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
@@ -12,7 +12,7 @@ import { useUserProfileState } from '@/features/profile/composables/useUserProfi
 const router = useRouter()
 const userStore = useUserStore()
 const modalStore = useModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
     useProfileSessions('ученика')
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
@@ -98,7 +98,7 @@ const updateField = async (payload) => {
             await userStore.updateStudent(payload.field, payload.value)
         }
         forceEndChange()
-        successModalStore.opensuccessModal('Успех', 'Данные успешно обновлены')
+        toastStore.addToast({ message: 'Данные успешно обновлены' })
     } catch {
         error.value = 'Ошибка при обновлении данных'
     }

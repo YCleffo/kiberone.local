@@ -26,7 +26,7 @@
                     <slot />
                 </div>
             </div>
-            <transition v-else name="dropdown-fade">
+            <transition v-else name="k-scale">
                 <div
                     v-if="isOpen"
                     :class="['dropdown__menu f fdc g6 scrollbar', menuClass]"
@@ -263,7 +263,7 @@ svg {
     user-select: none;
     overflow: hidden;
     white-space: nowrap;
-    font-size: 20px;
+    font-size: var(--font-size-20);
     color: var(--white);
     cursor: pointer;
     padding: var(--padding-12) var(--padding-12);
@@ -327,14 +327,14 @@ svg {
     background-color: var(--surface-primary);
     text-align: center;
     color: var(--text-primary);
-    font-size: 24px;
+    font-size: var(--font-size-24);
     padding: var(--padding-24);
     border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
 .dropdown__iteam__module {
     padding: var(--padding-24);
-    font-size: 17px;
+    font-size: var(--font-size-17);
 }
 
 .nav__mobile__head .dropdown__menu {
@@ -417,7 +417,7 @@ svg {
         color var(--app-transition-speed) var(--motion-ease-standard),
         transform var(--app-transition-speed) var(--motion-ease-standard);
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     white-space: nowrap;
 }
 
@@ -442,8 +442,8 @@ svg {
     border-radius: var(--ui-radius) !important;
     box-shadow: inset 0 -1px 0 var(--divider-color) !important;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
-    font-size: 17px;
+    color: var(--interactive-color);
+    font-size: var(--font-size-17);
     padding: var(--padding-12) var(--padding-12) var(--padding-12) var(--padding-24) !important;
 }
 

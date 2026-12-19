@@ -263,9 +263,9 @@ const getContrastColor = (hexColor) => {
 }
 
 .color-value-text-lbl {
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 500;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-family: monospace;
 }
 
@@ -306,7 +306,7 @@ const getContrastColor = (hexColor) => {
     border-radius: 100%;
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
     color: var(--blue__white-mutted-7);
-    font-size: 11px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1;
     cursor: help;
@@ -318,7 +318,7 @@ const getContrastColor = (hexColor) => {
 
 .settings-help-icon:hover {
     background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-7);
 }
 
@@ -445,9 +445,9 @@ const getContrastColor = (hexColor) => {
 .settings-value-label {
     display: inline-block;
     min-width: 44px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 600;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;

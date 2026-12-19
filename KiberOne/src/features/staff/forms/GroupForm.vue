@@ -4,7 +4,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import AppTimePicker from '@/shared/ui/forms/fields/AppTimePicker.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
@@ -20,7 +20,7 @@ const props = defineProps({
     }
 })
 
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
@@ -116,12 +116,11 @@ const { isLoading: isSubmitting, execute: executeSubmitGroup } = useAsyncAction(
             resetDirty()
             modalStore.resetBeforeClose()
             modalStore.closeModal()
-            successModalStore.opensuccessModal(
-                'Успех',
-                editingGroupId.value
+            toastStore.addToast({
+                message: editingGroupId.value
                     ? `Группа ${payload.name} успешно обновлена!`
                     : `Группа ${payload.name} успешно создана!`
-            )
+            })
         } else {
             errorModalStore.openErrorModal(
                 result?.message ||

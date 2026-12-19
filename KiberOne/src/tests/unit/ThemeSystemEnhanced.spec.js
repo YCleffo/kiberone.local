@@ -161,11 +161,11 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
 
         it('defines proper dark theme tokens with fixed black-mutted-5 and red accent', () => {
             expect(tokensCss).toContain(":root[data-theme='dark']")
-            expect(tokensCss).toContain('--white__gray: #222a3b;')
-            expect(tokensCss).toContain('--main-color: rgb(27, 37, 63);')
-            expect(tokensCss).toContain('--blue__white: rgb(240, 240, 240);')
+            expect(tokensCss).toContain('--white__gray: #162033;')
+            expect(tokensCss).toContain('--main-color: #101a2e;')
+            expect(tokensCss).toContain('--blue__white: #a8c3ff;')
             expect(tokensCss).toContain('--red: #ef4444;')
-            expect(tokensCss).toContain('--border-color-card: rgba(255, 255, 255, 0.12);')
+            expect(tokensCss).toContain('--border-color-card: rgba(255, 255, 255, 0.14);')
 
             // Verify black-mutted-5 is not dark 24, 24, 24 in dark theme
             const darkSection = tokensCss.slice(tokensCss.indexOf(":root[data-theme='dark']"))
@@ -176,11 +176,20 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
 
         it('defines semantic text and surface tokens for every theme', () => {
             expect(tokensCss).toContain('--surface-primary: var(--white__gray);')
-            expect(tokensCss).toContain('--text-primary: #f2f5ff;')
-            expect(tokensCss).toContain('--text-secondary: #b8c5db;')
-            expect(tokensCss).toContain('--autofill-surface: #293b5c;')
+            expect(tokensCss).toContain('--text-primary: #f3f6ff;')
+            expect(tokensCss).toContain('--text-secondary: #c0cce2;')
+            expect(tokensCss).toContain('--autofill-surface: #1e2c47;')
             expect(tokensCss).toContain('--text-on-accent: var(--white);')
             expect(tokensCss).toContain('--status-danger-text: #fca5a5;')
+        })
+
+        it.each(['light', 'darkPurple', 'dark'])('defines each %s token exactly once', (theme) => {
+            const blocks = [...tokensCss.matchAll(new RegExp(
+                `:root\\[data-theme='${theme}'\\]\\s*\\{([^}]+)\\}`, 'g'
+            ))]
+            expect(blocks).toHaveLength(1)
+            const names = [...blocks[0][1].matchAll(/(--[\w-]+):/g)].map((match) => match[1])
+            expect(new Set(names).size).toBe(names.length)
         })
 
         it('keeps the dark interactive foreground and primary action readable', () => {

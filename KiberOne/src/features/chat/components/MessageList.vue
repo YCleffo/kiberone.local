@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, onUnmounted } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
@@ -9,6 +10,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import MessageItem from './MessageItem.vue'
 import { getMessageFileItems } from '@/shared/media/useFileItems.js'
 import { downloadFileItem } from '@/shared/media/filePreviewHelpers.js'
+import { copyToClipboard } from '@/shared/lib/clipboard.js'
 
 defineProps({
     searchResultIds: {
@@ -24,6 +26,7 @@ defineProps({
 const emit = defineEmits(['reply-to-message'])
 
 const chatStore = useChatStore()
+const playerStore = useChatGlobalAudioStore()
 const menuStore = useContextMenuStore()
 const modalStore = useModalStore()
 const { deleteMessageWithConfirm } = useMessageActions()
@@ -129,7 +132,7 @@ const handleWrapperContextMenu = (event) => {
                     minute: '2-digit'
                 })
                 const textToCopy = `${username} [${formattedDate}]:\n${message.text}`
-                navigator.clipboard.writeText(textToCopy).catch(() => {})
+                void copyToClipboard(textToCopy)
             }
         },
         {
@@ -533,6 +536,69 @@ function startScrollToBottomLoop(duration = 1200) {
     )
 }
 
+// Гвард позиции при смене высоты плеера: когда глобальный аудиоплеер
+// появляется или исчезает в шапке чата, высота шапки меняется и весь список
+// сообщений съезжает вниз/вверх ровно на высоту плеера. Чтобы сообщения
+// оставались на месте, компенсируем scrollTop на дельту смещения списка.
+// OffsetTop меняется только когда меняется что-то НАД списком (шапка),
+// поэтому рост поля ввода не даёт ложных срабатываний.
+const PLAYER_LAYOUT_GUARD_MS = 800
+let playerLayoutGuardRaf = null
+let playerLayoutGuardPrevOffsetTop = 0
+let playerLayoutGuardStopAt = 0
+
+function stopPlayerLayoutGuard() {
+    if (playerLayoutGuardRaf) {
+        cancelAnimationFrame(playerLayoutGuardRaf)
+        playerLayoutGuardRaf = null
+    }
+}
+
+function startPlayerLayoutGuard(prevOffsetTop) {
+    const el = chatBodyRef.value
+    if (!el) return
+
+    stopPlayerLayoutGuard()
+    playerLayoutGuardPrevOffsetTop = prevOffsetTop ?? el.offsetTop
+    playerLayoutGuardStopAt = performance.now() + PLAYER_LAYOUT_GUARD_MS
+
+    const run = () => {
+        const body = chatBodyRef.value
+        if (!body) {
+            stopPlayerLayoutGuard()
+            return
+        }
+
+        const offsetTop = body.offsetTop
+        if (offsetTop !== playerLayoutGuardPrevOffsetTop) {
+            const delta = offsetTop - playerLayoutGuardPrevOffsetTop
+            playerLayoutGuardPrevOffsetTop = offsetTop
+            body.scrollTop += delta
+        }
+
+        if (performance.now() < playerLayoutGuardStopAt) {
+            playerLayoutGuardRaf = requestAnimationFrame(run)
+        } else {
+            stopPlayerLayoutGuard()
+        }
+    }
+
+    playerLayoutGuardRaf = requestAnimationFrame(run)
+}
+
+watch(
+    () => playerStore.isVisible,
+    () => {
+        if (!chatStore.currentChat?.id) return
+        const el = chatBodyRef.value
+        if (!el) return
+        // flush: 'sync' — обработчик срабатывает до вставки плеера в DOM,
+        // поэтому фиксируем положение списка до изменения раскладки шапки.
+        startPlayerLayoutGuard(el.offsetTop)
+    },
+    { flush: 'sync' }
+)
+
 const handleChatScroll = () => {
     handleScrollDirection()
 
@@ -674,6 +740,7 @@ onUnmounted(() => {
     if (observer) {
         observer.disconnect()
     }
+    stopPlayerLayoutGuard()
 })
 
 onBeforeUnmount(() => {
@@ -725,7 +792,7 @@ defineExpose({
         @touchend="handleTouchEnd"
         @touchcancel="handleTouchEnd"
     >
-        <transition name="move__left">
+        <transition name="k-fade">
             <div
                 class="message__to__bottom pointer f faic fjcc"
                 @click="scrollToBottom"
@@ -734,7 +801,7 @@ defineExpose({
                 <AppIcon name="arrow-down" />
             </div>
         </transition>
-        <transition name="move__bottom">
+        <transition name="k-fade">
             <div v-if="chatStore.isLoadingMessages" class="f fjcc faic u__s load__message u__s">
                 <p>Загрузка сообщений...</p>
             </div>

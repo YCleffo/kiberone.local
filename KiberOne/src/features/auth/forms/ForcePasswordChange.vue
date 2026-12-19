@@ -556,7 +556,7 @@ const logout = () => {
 
 .email-code-resend__timer {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     line-height: 1.4;
 }
 
@@ -566,7 +566,7 @@ const logout = () => {
     background: var(--transparent);
     color: var(--interactive-color);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
     line-height: 1.4;
     cursor: pointer;

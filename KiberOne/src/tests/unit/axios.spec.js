@@ -62,6 +62,10 @@ describe('axios auth interceptors', () => {
             value: createStorageMock(),
             configurable: true
         })
+        Object.defineProperty(globalThis, 'sessionStorage', {
+            value: createStorageMock(),
+            configurable: true
+        })
         mockState.requestFulfilled = null
         mockState.responseFulfilled = null
         mockState.responseRejected = null
@@ -75,12 +79,18 @@ describe('axios auth interceptors', () => {
         await import('../../shared/lib/http/axios')
     })
 
-    it('attaches bearer from authStore instead of localStorage', () => {
-        localStorage.setItem('authToken', 'legacy-local-token')
+    it('attaches bearer from the trusted session instead of legacy localStorage', () => {
+        sessionStorage.setItem(
+            'kiberone:auth:session',
+            JSON.stringify({
+                token: 'session-token',
+                expiresAt: Date.now() + 60_000
+            })
+        )
 
         const config = mockState.requestFulfilled({ headers: {} })
 
-        expect(mockState.getTokenForRequest).toHaveBeenCalledTimes(1)
+        expect(mockState.getTokenForRequest).not.toHaveBeenCalled()
         expect(config.headers.Authorization).toBe('Bearer session-token')
     })
 
@@ -113,7 +123,9 @@ describe('axios auth interceptors', () => {
         expect(error._isNetworkError).toBe(false)
         expect(error._retryable).toBe(true)
         expect(error._normalizedMessage).toContain('Превышено время ожидания')
-        expect(mockState.openErrorModal).toHaveBeenCalledWith(error._normalizedMessage)
+        await vi.waitFor(() =>
+            expect(mockState.openErrorModal).toHaveBeenCalledWith(error._normalizedMessage)
+        )
         expect(mockState.logout).not.toHaveBeenCalled()
     })
 
@@ -130,7 +142,9 @@ describe('axios auth interceptors', () => {
         expect(error._isNetworkError).toBe(true)
         expect(error._retryable).toBe(true)
         expect(error._normalizedMessage).toContain('Не удалось подключиться')
-        expect(mockState.openErrorModal).toHaveBeenCalledWith(error._normalizedMessage)
+        await vi.waitFor(() =>
+            expect(mockState.openErrorModal).toHaveBeenCalledWith(error._normalizedMessage)
+        )
         expect(mockState.logout).not.toHaveBeenCalled()
     })
 
@@ -147,34 +161,6 @@ describe('axios auth interceptors', () => {
         expect(error._normalizedMessage).toBeTruthy()
         expect(mockState.openErrorModal).not.toHaveBeenCalled()
         expect(mockState.logout).not.toHaveBeenCalled()
-    })
-
-    it('repeats the original request through retryRequest helper', async () => {
-        const { retryRequest } = await import('../../shared/lib/http/axios')
-        const error = {
-            config: {
-                url: '/api/v1/test',
-                method: 'get',
-                headers: { Authorization: 'Bearer token' }
-            }
-        }
-
-        await retryRequest(error)
-        expect(mockState.request).toHaveBeenCalledWith(
-            expect.objectContaining({
-                url: '/api/v1/test',
-                method: 'get',
-                _retried: true
-            })
-        )
-
-        await retryRequest(error, { timeout: 5000 })
-        expect(mockState.request).toHaveBeenLastCalledWith(
-            expect.objectContaining({
-                timeout: 5000,
-                _retried: true
-            })
-        )
     })
 
     it('sends canonical JSON bodies without legacy encryption wrapper', () => {
@@ -235,12 +221,16 @@ describe('axios auth interceptors', () => {
 
         await expect(mockState.responseRejected(error)).rejects.toBe(error)
 
-        expect(mockState.openErrorModal).toHaveBeenCalledWith('Доступ запрещён')
-        expect(mockState.logout).toHaveBeenCalledWith({
-            silent: true,
-            callServer: false,
-            reason: 'forbidden'
-        })
+        await vi.waitFor(() =>
+            expect(mockState.openErrorModal).toHaveBeenCalledWith('Доступ запрещён')
+        )
+        await vi.waitFor(() =>
+            expect(mockState.logout).toHaveBeenCalledWith({
+                silent: true,
+                callServer: false,
+                reason: 'forbidden'
+            })
+        )
     })
 
     it('keeps explicit auth endpoints in control of skipped 401/403 responses', async () => {

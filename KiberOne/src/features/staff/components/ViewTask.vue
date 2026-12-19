@@ -78,14 +78,14 @@ const formatTime = (time) => {
 </template>
 <style scoped>
 .view__task__item {
-    font-size: 18px;
+    font-size: var(--font-size-18);
 }
 
 .view__task__item p {
     width: 240px;
     padding: var(--padding-12);
-    color: var(--blue__white);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    color: var(--interactive-color);
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
     border-radius: var(--ui-radius);
 }
 

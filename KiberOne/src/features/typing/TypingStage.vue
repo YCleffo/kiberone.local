@@ -255,13 +255,7 @@ defineExpose({ focusInput })
 }
 
 .typing-stage__caret--idle {
-    animation: typing-blink var(--motion-duration-long) var(--motion-ease-standard) infinite;
-}
-
-@keyframes typing-blink {
-    to {
-        opacity: 0.15;
-    }
+    animation: k-typing-blink var(--motion-duration-long) var(--motion-ease-standard) infinite;
 }
 
 .typing-stage__zen {

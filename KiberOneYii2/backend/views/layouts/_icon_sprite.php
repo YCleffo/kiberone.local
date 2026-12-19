@@ -586,12 +586,6 @@
     </symbol>
 
 
-    <symbol id="icon-frame-square" viewBox="0 0 24 24" fill="none">
-      <path d="M2 13.03V15C2 20 4 22 9 22H15C20 22 22 20 22 15V9C22 4 20 2 15 2H9C4 2 2 4 2 9" stroke="currentColor"
-        stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round" />
-    </symbol>
-
-
     <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none">
       <path
         d="M18.01 19.99C16.34 21.25 14.25 22 12 22C6.48 22 3.11 16.44 3.11 16.44M3.11 16.44H7.63M3.11 16.44V21.44M22 12C22 13.82 21.51 15.53 20.66 17M6.03 3.97C7.69 2.73 9.75 2 12 2C18.67 2 22 7.56 22 7.56M22 7.56V2.56M22 7.56H17.56M2 12C2 10.18 2.48 8.47 3.33 7"
@@ -808,48 +802,6 @@
     </symbol>
 
 
-    <symbol id="icon-fullscreen-off" viewBox="0 0 24 24" fill="none">
-      <path d="M9 22H15C20 22 22 20 22 15V9C22 4 20 2 15 2H9C4 2 2 4 2 9V15C2 20 4 22 9 22Z" stroke="currentColor"
-        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M14 6V10H18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M10 18V14H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-    </symbol>
-
-
-    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15Z"
-        stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round"
-        stroke-linejoin="round" />
-      <path
-        d="M2 12.88V11.12C2 10.08 2.85 9.22 3.9 9.22C5.41 9.22 6.13 7.96 5.37 6.66C4.85 5.76 5.16 4.6 6.06 4.1L7.58 3.22C8.48 2.7 9.64 3.01 10.14 3.91C10.9 5.21 12.16 5.21 12.92 3.91C13.42 3.01 14.58 2.7 15.48 3.22L17 4.1C17.9 4.62 18.21 5.76 17.69 6.66C16.93 7.96 17.65 9.22 19.16 9.22C20.21 9.22 21.06 10.07 21.06 11.12V12.88C21.06 13.92 20.21 14.78 19.16 14.78C17.65 14.78 16.93 16.04 17.69 17.34C18.21 18.24 17.9 19.4 17 19.9L15.48 20.78C14.58 21.3 13.42 20.99 12.92 20.09C12.16 18.79 10.9 18.79 10.14 20.09C9.64 20.99 8.48 21.3 7.58 20.78L6.06 19.9C5.16 19.38 4.85 18.24 5.37 17.34C6.13 16.04 5.41 14.78 3.9 14.78C2.85 14.78 2 13.93 2 12.88Z"
-        stroke="currentColor" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round"
-        stroke-linejoin="round" />
-    </symbol>
-
-
-    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none">
-      <path d="M4.18 5.38002C2.67 7.30002 1.84 9.76002 2.03 12.42C2.39 17.57 6.76 21.76 11.99 21.99C15.68 22.15 18.98 20.43 20.96 17.72C21.78 16.61 21.34 15.87 19.97 16.12C19.3 16.24 18.61 16.29 17.89 16.26C13 16.06 9 11.97 8.98 7.14002C8.97 5.84002 9.24 4.61002 9.73 3.49002C10.27 2.25002 9.62 1.66002 8.37 2.19002"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-    </symbol>
-
-
-    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none">
-      <path d="M7 7.85C6.06 8.98 5.5 10.42 5.5 12C5.5 15.59 8.41 18.5 12 18.5C15.59 18.5 18.5 15.59 18.5 12C18.5 8.41 15.59 5.5 12 5.5"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M19.14 19.14L19.01 19.01M19.01 4.99L19.14 4.86L19.01 4.99ZM4.86 19.14L4.99 19.01L4.86 19.14ZM12 2.08V2V2.08ZM12 22V21.92V22ZM2.08 12H2H2.08ZM22 12H21.92H22ZM4.99 4.99L4.86 4.86L4.99 4.99Z"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-    </symbol>
-
-
-    <symbol id="icon-clock" viewBox="0 0 24 24" fill="none">
-      <path d="M15.71 15.18L12.61 13.33C12.07 13.01 11.63 12.24 11.63 11.61V7.51001" stroke="currentColor" stroke-width="1.5"
-        stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M4 6C2.75 7.67 2 9.75 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2C10.57 2 9.2 2.3 7.97 2.85"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-    </symbol>
-
-
     <symbol id="icon-clock-off" viewBox="0 0 26 30" fill="none">
       <path d="M16.71 18.18L13.61 16.33C13.07 16.01 12.63 15.24 12.63 14.61V10.51" stroke="currentColor" stroke-width="1.5"
         stroke-linecap="round" stroke-linejoin="round" />
@@ -857,26 +809,6 @@
         stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
       <path d="M5 5L21 25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
     </symbol>
-
-
-    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none">
-      <path d="M21 5.97998C17.67 5.64998 14.32 5.47998 10.98 5.47998C9 5.47998 7.02 5.57998 5.04 5.77998L3 5.97998"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M8.5 4.97L8.72 3.66C8.88 2.71 9 2 10.69 2H13.31C15 2 15.13 2.75 15.28 3.67L15.5 4.97"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M15.21 22H8.79002C6.00002 22 5.91002 20.78 5.80002 19.21L5.15002 9.14001" stroke="currentColor"
-        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M18.85 9.14001L18.2 19.21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-        stroke-linejoin="round" />
-      <path d="M10.33 16.5H13.66" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-        stroke-linejoin="round" />
-      <path d="M12.8199 12.5H14.4999" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-        stroke-linejoin="round" />
-      <path d="M9.5 12.5H10.33" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-        stroke-linejoin="round" />
-    </symbol>
-
-
 
 
     <symbol id="icon-close-small" viewBox="0 0 24 24" fill="none">

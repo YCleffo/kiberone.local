@@ -1,7 +1,7 @@
 const DEFAULT_ACCENT = '#2260FF'
 const DEFAULT_BACKGROUND = '#F6F8FC'
 
-export const SURFACE_CONTRAST = {
+const SURFACE_CONTRAST = {
     min: 0,
     max: 100,
     step: 5,
@@ -106,13 +106,13 @@ const THEME_PALETTES = {
     )
 }
 
-export function paletteById(id) {
+function paletteById(id) {
     const preset = PALETTE_PRESETS.find((item) => item.id === id)
     if (!preset) return null
     return { accent: preset.accent, background: preset.background, mode: preset.mode }
 }
 
-export function normalizeHex(input, fallback = DEFAULT_ACCENT) {
+function normalizeHex(input, fallback = DEFAULT_ACCENT) {
     if (typeof input !== 'string') return fallback
     const value = input.trim()
     if (/^#[\da-f]{3}$/i.test(value)) {
@@ -127,12 +127,12 @@ export function normalizeHex(input, fallback = DEFAULT_ACCENT) {
     return /^#[\da-f]{6}$/i.test(value) ? value.toUpperCase() : fallback
 }
 
-export function hexToRgb(hex) {
+function hexToRgb(hex) {
     const value = Number.parseInt(normalizeHex(hex).slice(1), 16)
     return { r: (value >>> 16) & 255, g: (value >>> 8) & 255, b: value & 255 }
 }
 
-export function rgbToHex({ r, g, b }) {
+function rgbToHex({ r, g, b }) {
     return (
         '#' +
         [r, g, b]
@@ -162,7 +162,7 @@ function withAlpha(hex, alpha) {
     return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(2)})`
 }
 
-export function relativeLuminance(hex) {
+function relativeLuminance(hex) {
     const { r, g, b } = hexToRgb(hex)
     const channel = (value) => {
         const normalized = value / 255
@@ -181,14 +181,14 @@ export function contrastRatio(hexA, hexB) {
     return (lighter + 0.05) / (darker + 0.05)
 }
 
-export function accessibleOnColor(backgroundHex) {
+function accessibleOnColor(backgroundHex) {
     const whiteContrast = contrastRatio(backgroundHex, '#FFFFFF')
     const darkContrast = contrastRatio(backgroundHex, '#0B1020')
     if (whiteContrast < 4.5 && darkContrast < 4.5) return '#000000'
     return whiteContrast >= darkContrast ? '#FFFFFF' : '#0B1020'
 }
 
-export function ensureTextContrast(foregroundHex, backgroundHex, minRatio = 4.6) {
+function ensureTextContrast(foregroundHex, backgroundHex, minRatio = 4.6) {
     if (contrastRatio(foregroundHex, backgroundHex) >= minRatio) return foregroundHex
     const target =
         contrastRatio('#FFFFFF', backgroundHex) >= contrastRatio('#000000', backgroundHex)
@@ -223,7 +223,7 @@ function constrainLuminance(color, target, limit) {
     return target
 }
 
-export function accentControlColors(accent, isDark) {
+function accentControlColors(accent, isDark) {
     const rawFill = isDark
         ? constrainLuminance(mix(accent, '#FFFFFF', 0.76), '#000000', 0.29)
         : accent
@@ -239,7 +239,7 @@ export function accentControlColors(accent, isDark) {
     }
 }
 
-export const DYNAMIC_THEME_VARS = [
+const DYNAMIC_THEME_VARS = [
     '--surface-page',
     '--surface-primary',
     '--surface-raised',

@@ -1,10 +1,22 @@
-@keyframes spin {
+
+
+@keyframes k-spin {
     to {
         transform: rotate(360deg);
     }
 }
 
-@keyframes appFadeIn {
+@keyframes k-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes k-scale-in {
     0% {
         opacity: 0;
         transform: scale(0.96);
@@ -16,7 +28,7 @@
     }
 }
 
-@keyframes badge-pop {
+@keyframes k-pop-in {
     0% {
         transform: scale(0);
     }
@@ -26,13 +38,13 @@
     }
 }
 
-@keyframes chat-check-draw {
+@keyframes k-check-draw {
     to {
         stroke-dashoffset: 0;
     }
 }
 
-@keyframes chat-check-in {
+@keyframes k-check-in {
     0% {
         opacity: 0;
         transform: translateY(4px) scale(0.86);
@@ -47,31 +59,7 @@
     }
 }
 
-@keyframes erase-animation {
-    0% {
-        stroke-dashoffset: 0;
-    }
-
-    10% {
-        stroke-dashoffset: 150;
-    }
-
-    100% {
-        stroke-dashoffset: 0;
-    }
-}
-
-@keyframes draw-animation {
-    from {
-        stroke-dashoffset: 150;
-    }
-
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
-@keyframes flame-pulse {
+@keyframes k-flame-pulse {
     0% {
         transform: scale(1);
     }
@@ -81,17 +69,7 @@
     }
 }
 
-@keyframes disk-spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes select-icon-swing {
+@keyframes k-swing {
     0% {
         transform: rotate(0deg);
         animation-timing-function: var(--motion-ease-balanced);
@@ -112,22 +90,7 @@
     }
 }
 
-@keyframes bounce {
-    0% {
-        transform: translateY(0);
-    }
-
-    50% {
-        width: 0px;
-        transform: translateY(5px) translateX(40px);
-    }
-
-    100% {
-        transform: translateY(0);
-    }
-}
-
-@keyframes parent-pulse {
+@keyframes k-pulse-ring {
     0%,
     100% {
         opacity: 1;
@@ -140,616 +103,104 @@
     }
 }
 
-@keyframes parent-spin {
+@keyframes k-typing-blink {
     to {
-        transform: rotate(360deg);
+        opacity: 0.15;
     }
 }
 
-@keyframes mov {
-    0% {
-        transform: translateX(4px) scale(0.96) rotate(90deg);
-    }
-
-    100% {
-        transform: translateX(0) scale(1) rotate(0);
-    }
-}
-
-@keyframes flash {
-    0%,
-    100% {
-        opacity: 0.6;
-    }
-
+@keyframes k-caps-pulse {
     50% {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 18%, var(--transparent));
+    }
+}
+
+@keyframes k-voice-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@keyframes k-autofill {
+    from {
+        opacity: 1;
+    }
+
+    to {
         opacity: 1;
     }
 }
 
-@keyframes pulse {
-    0% {
-        transform: scale(0.85);
-        opacity: 0.6;
-    }
 
-    100% {
-        transform: scale(1.35);
-        opacity: 0;
-    }
-}
-
-@keyframes slideDown {
-    from {
-        transform: translateY(-100%);
-    }
-
-    to {
-        transform: translateY(0);
-    }
-}
-
-@keyframes dropdown-fade-out {
-    from {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    to {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-}
-
-@keyframes dropdown-fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes bell-shake {
-    0% {
-        transform: rotate(0);
-    }
-
-    15% {
-        transform: rotate(15deg);
-    }
-
-    30% {
-        transform: rotate(-12deg);
-    }
-
-    45% {
-        transform: rotate(10deg);
-    }
-
-    60% {
-        transform: rotate(-8deg);
-    }
-
-    75% {
-        transform: rotate(4deg);
-    }
-
-    90% {
-        transform: rotate(-2deg);
-    }
-
-    100% {
-        transform: rotate(0);
-    }
-}
-
-@keyframes scaleIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-@keyframes chat-profile-spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.scale-0-enter-active,
-.scale-0-leave-active {
-    transition: transform var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.scale-0-enter-from,
-.scale-0-leave-to {
-    transform: scale(0);
-}
-
-.scale-0-translate-x-10-enter-active,
-.scale-0-translate-x-10-leave-active {
-    transition: transform var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.scale-0-translate-x-10-enter-from,
-.scale-0-translate-x-10-leave-to {
-    transform: translateX(120%);
-}
-
-.scale-0-rotate-90-enter-active,
-.scale-0-rotate-90-leave-active {
-    transition: transform var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.scale-0-rotate-90-enter-from,
-.scale-0-rotate-90-leave-to {
-    transform: scale(0) rotate(90deg) !important;
-}
-
-.scale-2-enter-active,
-.scale-2-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.scale-2-enter-from,
-.scale-2-leave-to {
-    opacity: 0;
-}
-
-.mover__right-enter-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-natural),
-        opacity var(--app-transition-speed) var(--motion-ease-natural);
-}
-
-.mover__right-enter-from {
-    transform: translateX(-10%);
-}
-
-.mover__left-enter-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-exit-smooth),
-        opacity var(--app-transition-speed) var(--motion-ease-exit-smooth);
-}
-
-.mover__left-enter-from {
-    transform: translateX(10%);
-}
-
-.scale-9-enter-active,
-.scale-9-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.scale-9-enter-from,
-.scale-9-leave-to {
-    transform: scale(0.9);
-    opacity: 0;
-}
-
-.tooltip__scale-enter-active,
-.tooltip__scale-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.tooltip__scale-enter-from,
-.tooltip__scale-leave-to {
-    transform: translateX(100%) scale(0);
-    opacity: 0;
-}
-
-.move__left__pos-enter-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-    transition-delay: var(--motion-duration-standard);
-}
-
-.move__left__pos-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-    transition-delay: var(--motion-delay-none);
-}
-
-.move__left__pos-enter-from,
-.move__left__pos-leave-to {
-    transform: translateX(4%);
-    opacity: 0;
-}
-
-.move__left-enter-active,
-.move__left-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.move__left-enter-from,
-.move__left-leave-to {
-    transform: translateX(4%);
-    opacity: 0;
-}
-
-.move__rigrht-enter-active,
-.move__rigrht-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.move__rigrht-enter-from,
-.move__rigrht-leave-to {
-    transform: translateX(25%);
-    opacity: 0;
-}
-
-.move__bottom-enter-active,
-.move__bottom-leave-active {
-    transition:
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.move__bottom-enter-from,
-.move__bottom-leave-to {
-    transform: translateY(-6%);
-    opacity: 0;
-}
-
-.move__right-enter-active,
-.move__right-leave-active {
-    transition: transform var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.move__right-enter-from,
-.move__right-leave-to {
-    transform: scaleX(0) translateX(-100%);
-}
-
-.move__right__pos__no__opacity-enter-active,
-.move__right__pos__no__opacity-leave-active {
-    transition: transform var(--app-transition-speed) var(--motion-ease-standard) !important;
-}
-
-.move__right__pos__no__opacity-enter-from,
-.move__right__pos__no__opacity-leave-to {
-    transform: translateY(50%) scale(0);
-}
-
-.move__right__pos-enter-active,
-.move__right__pos-leave-active {
-    transition:
-        opacity var(--app-transition-speed) var(--motion-ease-in-out),
-        transform var(--app-transition-speed) var(--motion-ease-in-out) !important;
-}
-
-.move__right__pos-enter-from,
-.move__right__pos-leave-to {
-    opacity: 0;
-    transform: translateX(10px);
-}
-
-.context-menu-enter-active,
-.context-menu-leave-active {
-    transition:
-        opacity var(--motion-duration-standard) var(--motion-ease-in-out),
-        transform var(--motion-duration-standard) var(--motion-ease-in-out);
-}
-
-.context-menu-enter-from,
-.context-menu-leave-to {
-    opacity: 0;
-    transform: translateX(10px);
-}
-
-.move-scale-enter-active,
-.move-scale-leave-active {
-    transition:
-        border-radius var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out),
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        height var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
-.move-scale-enter-from,
-.move-scale-leave-to {
-    opacity: 0;
-    transform: translateY(-50%) scaleY(0) scaleX(0.9);
-}
-
-.move-scale.reverse-enter-active,
-.move-scale.reverse-leave-active {
-    transition:
-        border-radius var(--motion-duration-standard) var(--motion-ease-in-out),
-        opacity var(--motion-duration-standard) var(--motion-ease-in-out),
-        transform var(--motion-duration-quick) var(--motion-ease-in-out),
-        max-height var(--motion-duration-instant) var(--motion-ease-in-out);
-    overflow: hidden;
-}
-
-.move-scale.reverse-enter-from,
-.move-scale.reverse-leave-to {
-    opacity: 0;
-    transform: translateY(51%) scaleY(0) scaleX(0.94);
-    max-height: 0;
-    border-radius: var(--ui-radius) !important;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-    transition: opacity var(--motion-duration-moderate) var(--motion-ease-standard);
-}
-
-.fade-enter-from,
-.fade-leave-to {
-    opacity: 0;
-}
-
-.fade-move {
-    transition: transform var(--motion-duration-moderate) var(--motion-ease-standard);
-}
-
-.fade-scale-enter-active,
-.fade-scale-leave-active {
-    transition: transform var(--motion-duration-quick) var(--motion-ease-in-out);
-}
-
-.fade-scale-enter-from,
-.fade-scale-leave-to {
-    transform: translateY(40px) scale(0);
-}
-
-.fade-scale-left-enter-active,
-.fade-scale-left-leave-active {
-    transition: transform var(--motion-duration-quick) var(--motion-ease-in-out);
-}
-
-.fade-scale-left-enter-from,
-.fade-scale-left-leave-to {
-    transform: translateX(60px) scale(0);
-}
-
-.fade-o-enter-active,
-.fade-o-leave-active {
-    transition: opacity var(--motion-duration-ambient) var(--motion-ease-in-out);
-}
-
-.fade-o-enter-from,
-.fade-o-leave-to {
-    opacity: 0;
-}
-
-@media (max-width: 768px) {
-    .slide-in-overlay-enter-active,
-    .slide-in-overlay-leave-active {
-        transition:
-            transform var(--app-transition-speed) var(--motion-ease-emphasized),
-            opacity var(--app-transition-speed) var(--motion-ease-standard);
-    }
-
-    .slide-in-overlay-enter-from,
-    .slide-in-overlay-leave-to {
-        transform: translateX(100%);
-        opacity: 0.8;
-    }
-}
-
-.move-scale-top-enter-active,
-.move-scale-top-leave-active {
-    transition:
-        border-radius var(--app-transition-speed) var(--motion-ease-in-out),
-        opacity var(--app-transition-speed) var(--motion-ease-in-out),
-        transform var(--app-transition-speed) var(--motion-ease-in-out),
-        height var(--app-transition-speed) var(--motion-ease-in-out);
-    transform-origin: bottom center !important;
-}
-
-.move-scale-top-enter-from,
-.move-scale-top-leave-to {
-    opacity: 0;
-    transform: scaleY(0) scaleX(0.9);
-}
-
-.dropdown-fade-enter-active {
-    transition:
-        opacity var(--motion-duration-standard) var(--motion-ease-out),
-        transform var(--motion-duration-standard) var(--motion-ease-out),
-        border-radius var(--motion-duration-standard) var(--motion-ease-out);
-}
-
-.dropdown-fade-leave-active {
-    overflow: hidden !important;
-    transition:
-        opacity var(--motion-duration-quick) var(--motion-ease-out),
-        transform var(--motion-duration-quick) var(--motion-ease-out);
-}
-
-.dropdown-fade-enter-from {
-    opacity: 0;
-    transform: translateY(-10px);
-    border-radius: var(--ui-radius) !important;
-    pointer-events: none;
-}
-
-.dropdown-fade-leave-to {
-    opacity: 0;
-    transform: translateY(-10px);
-    pointer-events: none;
-}
-
-.app-select-dropdown-fade-enter-from,
-.app-select-dropdown-fade-leave-to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.985);
-}
-
-.app-select-dropdown-fade-enter-active,
-.app-select-dropdown-fade-leave-active {
-    transition:
-        opacity var(--motion-duration-quick) var(--motion-ease-standard),
-        transform var(--motion-duration-quick) var(--motion-ease-soft);
-}
-
-.toast-slide-top-leave-to {
-    opacity: 0;
-    transform: translateY(-40px) scale(0.8);
-}
-
-.toast-slide-top-enter-from {
-    opacity: 0;
-    transform: translateY(-100px) scale(0.9);
-}
-
-.toast-slide-top-enter-active,
-.toast-slide-top-leave-active {
-    transition: all var(--motion-duration-slow) var(--motion-ease-spring);
-}
-
-.fade-drop-enter-from,
-.fade-drop-leave-to {
-    opacity: 0;
-}
-
-.fade-drop-enter-active,
-.fade-drop-leave-active {
+.k-fade-enter-active,
+.k-fade-leave-active {
     transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
-.slide-in-overlay-enter-from,
-.slide-in-overlay-leave-to {
-    transform: translateX(100%);
-    opacity: 0.8;
+.k-fade-enter-from,
+.k-fade-leave-to {
+    opacity: 0;
 }
 
-.slide-in-overlay-enter-active,
-.slide-in-overlay-leave-active {
+.k-scale-enter-active,
+.k-scale-leave-active {
     transition:
-        transform var(--app-transition-speed) var(--motion-ease-emphasized),
-        opacity var(--app-transition-speed) var(--motion-ease-standard);
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        transform var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
-.fade-tab-enter-active,
-.fade-tab-leave-active {
-    transition: opacity var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.fade-tab-enter-from,
-.fade-tab-leave-to {
+.k-scale-enter-from,
+.k-scale-leave-to {
     opacity: 0;
+    transform: scale(0.96);
 }
 
-.task-list-enter-from,
-.task-list-leave-to {
-    opacity: 0;
-    transform: translateY(20px);
-}
-
-.task-list-move,
-.task-list-enter-active,
-.task-list-leave-active {
-    transition: all var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.toast-slide-leave-to {
-    opacity: 0;
-    transform: translate(-50%, 40px) scale(0.8);
-}
-
-.toast-slide-enter-from {
-    opacity: 0;
-    transform: translate(-50%, 100px);
-}
-
-.toast-slide-enter-active,
-.toast-slide-leave-active {
-    transition: all var(--motion-duration-slow) var(--motion-ease-spring);
-}
-
-.floating-fade-enter-from,
-.floating-fade-leave-to {
-    opacity: 0;
-    transform: translateY(20px);
-}
-
-.floating-fade-enter-active,
-.floating-fade-leave-active {
+.k-rise-enter-active {
     transition:
-        opacity var(--motion-duration-slow) var(--motion-ease-material),
-        transform var(--motion-duration-slow) var(--motion-ease-material);
+        opacity var(--motion-duration-standard) var(--motion-ease-standard),
+        transform var(--motion-duration-standard) var(--motion-ease-back-out);
 }
 
-.fade-loader-enter-from,
-.fade-loader-leave-to {
-    opacity: 0;
-    transform: scale(1.05);
-}
-
-.fade-loader-enter-active,
-.fade-loader-leave-active {
+.k-rise-leave-active {
     transition:
-        opacity var(--motion-duration-slower) var(--motion-ease-out),
-        transform var(--motion-duration-slower) var(--motion-ease-out);
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        transform var(--motion-duration-quick) var(--motion-ease-standard);
 }
 
-.fade-slide-enter-from,
-.fade-slide-leave-to {
+.k-rise-enter-from,
+.k-rise-leave-to {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(16px) scale(0.9);
 }
 
-.fade-slide-enter-active,
-.fade-slide-leave-active {
+.k-toast-enter-active {
     transition:
-        opacity var(--app-transition-speed) var(--motion-ease-material),
-        transform var(--app-transition-speed) var(--motion-ease-material);
+        opacity var(--motion-duration-standard) var(--motion-ease-back-out),
+        transform var(--motion-duration-standard) var(--motion-ease-back-out);
 }
 
-.btn-reset-rotate,
-.reset__button,
-.reset__btn__fixed,
+.k-toast-leave-active {
+    transition:
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        transform var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.k-toast-enter-from,
+.k-toast-leave-to {
+    opacity: 0;
+    transform: translate(-50%, 40px) scale(0.9);
+}
+
+
 .settings-reset-icon-btn {
     cursor: pointer;
 }
 
-.btn-reset-rotate .icon,
-.btn-reset-rotate svg,
-.btn-reset-rotate.icon,
-.reset__button .icon,
-.reset__button svg,
-.reset__btn__fixed .icon,
-.reset__btn__fixed svg,
 .settings-reset-icon-btn .icon,
 .settings-reset-icon-btn svg {
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
-.btn-reset-rotate:active .icon,
-.btn-reset-rotate:active svg,
-.btn-reset-rotate.icon:active,
-.reset__button:active .icon,
-.reset__button:active svg,
-.reset__btn__fixed:active .icon,
-.reset__btn__fixed:active svg,
 .settings-reset-icon-btn:active .icon,
 .settings-reset-icon-btn:active svg {
     transform: rotate(-360deg);

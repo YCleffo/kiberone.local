@@ -1,4 +1,5 @@
 <script setup>
+import { isAbsentStatus } from '@/shared/lib/attendanceStatus.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { toValidDate } from '@/shared/lib/dateHelpers.js'
@@ -8,7 +9,7 @@ const entries = computed(() =>
     attendanceStore.attendance.flatMap((item) => {
         const date = toValidDate(item.date)
         if (!date) return []
-        const absent = item.status === 'absent' || item.status === 'excused'
+        const absent = isAbsentStatus(item.status)
         return [{ ...item, date, absent }]
     })
 )
@@ -131,7 +132,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 }
 
 .cyberons__asside h2 {
-    font-size: 40px;
+    font-size: var(--font-size-40);
 }
 
 .cyberons__asside h1 {
@@ -180,21 +181,21 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     display: grid;
     grid-template-columns: 80px 1fr;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     border-radius: var(--ui-radius);
     padding: 0 var(--padding-24) 0 0;
     height: 120px;
 }
 
 .cyberons__grid__item__day {
-    box-shadow: 1px 0 0 0 var(--blue__white);
+    box-shadow: 1px 0 0 0 var(--interactive-color);
     text-transform: uppercase;
-    font-size: 20px;
+    font-size: var(--font-size-20);
     line-height: 0.9;
 }
 
 .cyberons__grid__item__day h2 {
-    font-size: 40px;
+    font-size: var(--font-size-40);
 }
 
 .cyberons__grid__item__data .is-empty {
@@ -254,7 +255,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
     .cyberons__grid__item__day {
         line-height: 0.9;
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .cyberons__grid.has-scroll {
@@ -273,7 +274,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 
     .cyberons__asside h1 {
-        font-size: 40px;
+        font-size: var(--font-size-40);
     }
 
     .cyberons__asside h2 {

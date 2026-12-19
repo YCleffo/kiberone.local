@@ -42,36 +42,36 @@ class UsersController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createStudent($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->updateStudent($this->getActor(), $id, $body));
     }
 
     public function actionDelete(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->deleteStudent($this->getActor(), $id));
     }
 
     public function actionTransfer(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $studentId = (int)(Yii::$app->request->get('id') ?: ($body['student_id'] ?? $body['id'] ?? 0));
+        $body = $this->requestBody();
+        $studentId = $this->requestId($body, ['student_id', 'id']);
         $newGroupId = (int)($body['group_id'] ?? $body['new_group_id'] ?? 0);
         return $this->serviceResult((new StaffApiService())->transferStudent($this->getActor(), $studentId, $newGroupId));
     }
 
     public function actionGenerateInvite(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $studentId = (int)($body['student_id'] ?? Yii::$app->request->get('student_id', 0));
+        $body = $this->requestBody();
+        $studentId = $this->requestStudentId() ?? 0;
         return $this->serviceResult((new StaffApiService())->generateInvite($this->getActor(), $studentId), 201);
     }
 
@@ -82,8 +82,7 @@ class UsersController extends BaseStaffApiController
             return $this->fail('forbidden', 'Ссылку входа может создать только суперадмин.', 403);
         }
 
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $studentId = (int)($body['student_id'] ?? Yii::$app->request->get('student_id', 0));
+        $studentId = $this->requestStudentId() ?? 0;
         if ($studentId <= 0) {
             return $this->fail('validation_error', 'Требуется student_id.', 422);
         }
@@ -103,24 +102,25 @@ class UsersController extends BaseStaffApiController
 
     public function actionGroups(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->updateStaffGroups($this->getActor(), $body));
     }
 
     public function actionRole(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->updateStaffRole($this->getActor(), $body));
     }
 
     public function actionUpdateStaff(): array
     {
-        if (!$this->getActor()->isAdmin()) {
-            return $this->fail('forbidden', 'Требуется роль администратора.', 403);
+        $forbidden = $this->requireAdmin();
+        if ($forbidden !== null) {
+            return $forbidden;
         }
 
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)($body['id'] ?? 0);
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         if ($id <= 0) {
             return $this->fail('validation_error', 'Требуется id.', 422);
         }
@@ -130,8 +130,9 @@ class UsersController extends BaseStaffApiController
 
     public function actionStaffList(): array
     {
-        if (!$this->getActor()->isAdmin()) {
-            return $this->fail('forbidden', 'Требуется роль администратора.', 403);
+        $forbidden = $this->requireAdmin();
+        if ($forbidden !== null) {
+            return $forbidden;
         }
 
         $admins = Admins::find()->all();
@@ -198,18 +199,19 @@ class UsersController extends BaseStaffApiController
 
     public function actionCreateStaff(): array
     {
-        if (!$this->getActor()->isAdmin()) {
-            return $this->fail('forbidden', 'Требуется роль администратора.', 403);
+        $forbidden = $this->requireAdmin();
+        if ($forbidden !== null) {
+            return $forbidden;
         }
 
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createStaff($this->getActor(), $body), 201);
     }
 
     public function actionDeleteStaff(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
 
         return $this->serviceResult((new StaffApiService())->deleteStaff($this->getActor(), $id));
     }

@@ -36,6 +36,18 @@ export default defineConfig(({ mode }) => ({
             '/uploads': { target: apiTarget, changeOrigin: true, secure: false }
         }
     },
+    preview: {
+        proxy: {
+            '/api': { target: apiTarget, changeOrigin: true, secure: false },
+            '/uploads': { target: apiTarget, changeOrigin: true, secure: false },
+            '/backend': {
+                target: apiTarget,
+                changeOrigin: true,
+                secure: false,
+                rewrite: (path) => path.replace(/^\/backend(?=\/|$)/, '') || '/'
+            }
+        }
+    },
     resolve: {
         alias: {
             '@app': fileURLToPath(new URL('./src/app', import.meta.url)),

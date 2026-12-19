@@ -5,7 +5,11 @@ import apiConfig from '@/apiConfig'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
-import { useChatMessagesStore } from './messagesStore'
+import {
+    getChatIdentityUserId as getSharedChatIdentityUserId,
+    setChatIdentityUserId,
+    resetChatIdentityUserId
+} from './chatIdentityState.js'
 
 export const useChatConnectivityStore = defineStore('chatConnectivityStore', () => {
     const authStore = useAuthStore()
@@ -27,6 +31,8 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
     const getChatIdentityUserId = () => {
         const mapped = Number(chatAuthUserId.value)
         if (Number.isFinite(mapped) && mapped > 0) return mapped
+        const shared = getSharedChatIdentityUserId()
+        if (shared) return shared
         const fallback = Number(currentUser.value)
         if (Number.isFinite(fallback) && fallback > 0) return fallback
         return null
@@ -36,6 +42,7 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         const normalized = Number(userId)
         if (!Number.isFinite(normalized) || normalized <= 0) return
         chatAuthUserId.value = normalized
+        setChatIdentityUserId(normalized)
     }
 
     const updateOnlineStatus = async (online) => {
@@ -74,6 +81,7 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         if (!getChatIdentityUserId()) return false
         if (isSessionInitialized.value && !force) return true
         try {
+            const { useChatMessagesStore } = await import('./messagesStore')
             const messagesStore = useChatMessagesStore()
             await messagesStore.fetchChats()
             startPresenceTracking()
@@ -91,6 +99,7 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         chatAuthUserId.value = null
         isOnline.value = false
         isSessionInitialized.value = false
+        resetChatIdentityUserId()
     }
 
     return {

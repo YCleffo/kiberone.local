@@ -2,14 +2,32 @@
 
 namespace backend\services\typing;
 
+use app\models\StudentGroupMembership;
 use app\models\StudentTypingResult;
 use app\models\Users;
 use Yii;
+use yii\db\Query;
 
 class StudentTypingResultService
 {
     private const ALLOWED_MODES = ['time', 'words', 'quote', 'zen', 'keys', 'python', 'js', 'custom'];
     private const ALLOWED_LANGUAGES = ['en', 'ru'];
+    private const WEEKDAY_BY_LABEL = [
+        'пн' => 1,
+        'понедельник' => 1,
+        'вт' => 2,
+        'вторник' => 2,
+        'ср' => 3,
+        'среда' => 3,
+        'чт' => 4,
+        'четверг' => 4,
+        'пт' => 5,
+        'пятница' => 5,
+        'сб' => 6,
+        'суббота' => 6,
+        'вс' => 7,
+        'воскресенье' => 7,
+    ];
 
     /**
      * @param array<string, mixed> $payload
@@ -73,6 +91,7 @@ class StudentTypingResultService
         return [
             'success' => true,
             'record' => $this->serialize($model),
+            'monthly_record' => $this->monthlyRecordContext((int)$student->id, $model),
         ];
     }
 
@@ -186,6 +205,102 @@ class StudentTypingResultService
             'chars' => (int)$row->chars,
             'wpm_samples' => $samples,
         ];
+    }
+
+    /**
+     * True when the given date is the last lesson day of the month for any
+     * active group of the student (weekly schedule pattern of the group).
+     */
+    public function isLastLessonOfMonth(int $studentId, string $date): bool
+    {
+        $practiceDate = \DateTimeImmutable::createFromFormat('Y-m-d', $date);
+        if ($practiceDate === false) {
+            return false;
+        }
+
+        $groupIds = (new Query())
+            ->select('group_id')
+            ->from(['{{%student_group_memberships}}'])
+            ->where(['student_id' => $studentId])
+            ->andWhere(['status' => StudentGroupMembership::STATUS_ACTIVE])
+            ->andWhere(['left_at' => null])
+            ->column();
+        if ($groupIds === []) {
+            return false;
+        }
+
+        $labels = (new Query())
+            ->select('day')
+            ->from(['{{%groups}}'])
+            ->where(['id' => $groupIds])
+            ->column();
+
+        foreach ($labels as $label) {
+            $weekday = self::WEEKDAY_BY_LABEL[mb_strtolower(trim((string)$label))] ?? null;
+            if ($weekday === null) {
+                continue;
+            }
+
+            if (self::lastWeekdayOfMonth($practiceDate, $weekday) === $practiceDate->format('Y-m-d')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Monthly record context for the result screen: whether the month-final
+     * lesson was beaten the student's best result inside the current month.
+     *
+     * @return array<string, mixed>
+     */
+    private function monthlyRecordContext(int $studentId, StudentTypingResult $model): array
+    {
+        $practiceDate = new \DateTimeImmutable((string)$model->practice_date);
+        $monthStart = $practiceDate->format('Y-m-01');
+        $monthEnd = $practiceDate->format('Y-m-t');
+        $currentWpm = (float)$model->wpm;
+
+        $aggregate = (new Query())
+            ->select(['best' => 'MAX(wpm)', 'sessions' => 'COUNT(*)'])
+            ->from(['{{%student_typing_results}}'])
+            ->where(['student_id' => $studentId])
+            ->andWhere(['between', 'practice_date', $monthStart, $monthEnd])
+            ->andWhere(['<>', 'id', (int)$model->id])
+            ->one();
+
+        $previousBest = isset($aggregate['best']) && $aggregate['best'] !== null
+            ? round((float)$aggregate['best'], 2)
+            : null;
+        $broken = $previousBest !== null && $currentWpm > $previousBest;
+
+        return [
+            'is_last_lesson' => $this->isLastLessonOfMonth($studentId, (string)$model->practice_date),
+            'broken' => $broken,
+            'previous_best' => $previousBest,
+            'current_wpm' => $currentWpm,
+            'delta' => $broken ? round($currentWpm - $previousBest, 2) : null,
+            'delta_percent' => $broken && $previousBest > 0
+                ? round(($currentWpm - $previousBest) / $previousBest * 100, 1)
+                : null,
+            'sessions_in_month' => (int)($aggregate['sessions'] ?? 0) + 1,
+        ];
+    }
+
+    private static function lastWeekdayOfMonth(\DateTimeImmutable $date, int $weekday): string
+    {
+        $cursor = $date->setDate(
+            (int)$date->format('Y'),
+            (int)$date->format('n'),
+            (int)$date->format('t')
+        );
+
+        while ((int)$cursor->format('N') !== $weekday) {
+            $cursor = $cursor->modify('-1 day');
+        }
+
+        return $cursor->format('Y-m-d');
     }
 
     private function clampFloat(mixed $value, float $min, float $max): float

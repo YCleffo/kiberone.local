@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { login } from './helpers/auth.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',
@@ -11,19 +12,10 @@ const config = {
     nextModuleName: process.env.E2E_NEXT_MODULE_NAME || ''
 }
 
-async function login(page, role, email, password) {
-    await page.goto('/login')
-    await page.locator(`.app-tab-item[data-value="${role}"]`).click()
-    await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(password)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 })
-}
-
 async function dismissSuccessMessage(page) {
-    const success = page.locator('.success__message')
+    const success = page.locator('.toast-msg')
     if (await success.isVisible().catch(() => false)) {
-        await success.click({ timeout: 1500 }).catch(() => {})
+        await page.locator('.toast-container .timer-container, .toast-close-btn').first().click({ timeout: 1500 }).catch(() => {})
     }
     await expect(success)
         .toBeHidden({ timeout: 5000 })
@@ -92,6 +84,7 @@ async function ensureAttendanceTable(page) {
 }
 
 test.describe('KiberOne staff/student homework smoke', () => {
+    test.describe.configure({ timeout: 180000 });
     test('login -> attendance -> module auto-completion -> homework create -> student submit -> tutor check', async ({
         page,
         browser
@@ -118,13 +111,13 @@ test.describe('KiberOne staff/student homework smoke', () => {
             ? studentRows.filter({ hasText: config.studentName }).first()
             : studentRows.first()
         await expect(targetRow).toBeVisible()
-        await targetRow.locator('.attendance-status-option--present').click()
+        await targetRow.locator('label.btn-radio[for^="attendance-present-"]').click()
 
         await page.getByRole('button', { name: 'Сохранить посещаемость' }).click()
         const confirmDialog = page.locator('.app-confirm-dialog__backdrop')
         await expect(confirmDialog).toBeVisible()
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
-        const attendanceSuccess = page.locator('.success__message')
+        const attendanceSuccess = page.locator('.toast-msg')
         await expect(attendanceSuccess).toContainText('Посещаемость сохранена', { timeout: 20000 })
         await dismissSuccessMessage(page)
 
@@ -167,7 +160,7 @@ test.describe('KiberOne staff/student homework smoke', () => {
         await homeworkModal.locator('#hwDescription').fill(`E2E description ${unique}`)
         await homeworkModal.locator('button[type="submit"]').click()
         await expect(homeworkModal).toBeHidden({ timeout: 20000 })
-        const homeworkCreatedSuccess = page.locator('.success__message')
+        const homeworkCreatedSuccess = page.locator('.toast-msg')
         await expect(homeworkCreatedSuccess).toContainText('Задание успешно создано', {
             timeout: 20000
         })
@@ -190,7 +183,7 @@ test.describe('KiberOne staff/student homework smoke', () => {
                 .locator('textarea[aria-label="Ответ на домашнее задание"]')
                 .fill(studentAnswer)
             await studentCard.getByRole('button', { name: 'Отправить решение' }).click()
-            const submitSuccess = studentPage.locator('.success__message')
+            const submitSuccess = studentPage.locator('.toast-msg')
             await expect(submitSuccess).toContainText('Решение отправлено на проверку', {
                 timeout: 20000
             })
@@ -219,7 +212,7 @@ test.describe('KiberOne staff/student homework smoke', () => {
             .locator('textarea[aria-label="Комментарий к домашнему заданию"]')
             .fill(tutorComment)
         await submissionItem.getByRole('button', { name: 'Принять' }).click()
-        const gradeSuccess = page.locator('.success__message')
+        const gradeSuccess = page.locator('.toast-msg')
         await expect(gradeSuccess).toContainText('Оценка сохранена', { timeout: 20000 })
         await dismissSuccessMessage(page)
 

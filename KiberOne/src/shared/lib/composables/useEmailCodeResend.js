@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
-export const EMAIL_CODE_RESEND_DELAYS = Object.freeze([60, 120, 300])
+const EMAIL_CODE_RESEND_DELAYS = Object.freeze([60, 120, 300])
 
 export function useEmailCodeResend({ onResend = null, delays = EMAIL_CODE_RESEND_DELAYS } = {}) {
     const remainingSeconds = ref(0)

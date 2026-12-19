@@ -290,7 +290,7 @@ const documents = [
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     background: var(--surface-primary);
 }
 
@@ -318,7 +318,7 @@ const documents = [
 }
 
 .legal-page__footer a {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .legal-page__nav {
@@ -356,7 +356,7 @@ const documents = [
 
 .legal-page__nav a:hover {
     background: var(--surface-hover);
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .legal-page__nav a.active {
@@ -377,13 +377,13 @@ const documents = [
 .legal-document h2 {
     margin-bottom: 12px;
     color: var(--text-primary);
-    font-size: 18px;
+    font-size: var(--font-size-18);
     line-height: 1.3;
 }
 
 .legal-document p {
     margin: 0 0 12px;
-    font-size: 14px;
+    font-size: var(--font-size-14);
     line-height: 1.7;
     color: var(--text-secondary);
     overflow-wrap: anywhere;

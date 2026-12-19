@@ -13,7 +13,7 @@ const handleLogout = async () => {
     <div class="parent-scope parent-pending-page f faic fjcc w-100">
         <div class="parent-pending-card f fdc faic g24 w-100">
             <div class="parent-pending-icon f faic fjcc">
-                <AppIcon name="clock" color="var(--blue__white)" size="40" />
+                <AppIcon name="clock" color="var(--interactive-color)" size="40" />
             </div>
 
             <h2>Заявка в обработке</h2>
@@ -31,19 +31,9 @@ const handleLogout = async () => {
     </div>
 </template>
 
-<style scoped>
-.parent-scope {
-    --parent-surface: var(--white__gray);
-    --parent-surface-soft: var(--white-mutted-1);
-    --parent-surface-muted: var(--white-mutted-2);
-    --parent-text: var(--blue__white);
-    --parent-text-muted: var(--white-mutted-3);
-    --parent-accent: var(--main-color);
-    --parent-danger: var(--red);
-    --parent-on-accent: var(--white);
-    color: var(--parent-text);
-}
+<style src="../styles/parent.css"></style>
 
+<style scoped>
 .parent-pending-page {
     min-height: calc(100dvh / var(--ui-scale, 1));
     padding: var(--padding-24);

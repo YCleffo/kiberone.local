@@ -181,7 +181,7 @@ const selectTab = (item, index) => {
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
     color: var(--interactive-color);
     font-family: var(--kiberone-font-family);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: 0;
@@ -219,13 +219,13 @@ const selectTab = (item, index) => {
 .app-tabs--sm .app-tabs__item {
     min-height: 34px;
     padding: 0 var(--padding-10);
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 
 .app-tabs--lg .app-tabs__item {
     min-height: 46px;
     padding: 0 var(--padding-18);
-    font-size: 13px;
+    font-size: var(--font-size-13);
 }
 
 .app-tabs--pills {

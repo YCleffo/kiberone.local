@@ -62,4 +62,16 @@ class BaseStaffApiController extends BaseApiController
         /** @var Admins */
         return $this->staffContext->actor;
     }
+
+    /**
+     * @return array<int|string,mixed>|null null, если проверка пройдена; иначе готовый ответ ошибки
+     */
+    protected function requireAdmin(string $message = 'Требуется роль администратора.'): ?array
+    {
+        if (!$this->getActor()->isAdmin()) {
+            return $this->fail('forbidden', $message, 403);
+        }
+
+        return null;
+    }
 }

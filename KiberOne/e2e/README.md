@@ -57,9 +57,16 @@ $env:VITE_DEV_API_TARGET = 'http://127.0.0.1:8081'; npm --prefix KiberOne run de
 ```
 
 Verify `http://localhost:5180/` loads and `http://localhost:5180/api/v1/health` returns the backend health JSON through the Vite proxy.
+
+To exercise the shared-hosting production build locally, build with
+`VITE_SHARED_HOSTING=true` and start `npm run preview -- --port 5180`
+with the same `VITE_DEV_API_TARGET`. Preview forwards both `/backend/api`
+and `/api` to the local backend.
 If port `5180` is already occupied by an older Vite process, make sure it was started with `VITE_DEV_API_TARGET=http://127.0.0.1:8081` or stop it before starting the one above.
 
 ## 2. Seed fixtures
+
+Playwright now seeds automatically in global setup. Use the manual commands below only when debugging a fixture; set `E2E_SKIP_GLOBAL_SETUP=1` for a run that uses the manually seeded credentials. Global teardown still cleans the fixture.
 
 ```powershell
 $seedJson = php KiberOne/e2e/seed.php | Out-String
@@ -100,6 +107,7 @@ foreach ($p in $fixture.env.PSObject.Properties) { Set-Item -Path "Env:$($p.Name
 | `E2E_BASE_URL` | Frontend base URL (default `http://localhost:5180`). |
 | `E2E_STAFF_EMAIL`, `E2E_STAFF_PASSWORD` | Staff credentials. Smoke and 2FA specs are skipped without them. |
 | `E2E_STUDENT_EMAIL`, `E2E_STUDENT_PASSWORD` | Student credentials for the smoke spec. |
+| `E2E_PARENT_EMAIL`, `E2E_PARENT_PASSWORD` | Active parent linked to the fixture student for role-layout and load tests. |
 | `E2E_GROUP_NAME` | Seeded group name containing the test student. |
 | `E2E_STUDENT_NAME` | Student display name in attendance (e.g. `E2E Ученик <rand>`). |
 | `E2E_MODULE_NAME` | Module expected to become completed after attendance save. |
@@ -158,6 +166,20 @@ npm --prefix KiberOne exec playwright test --list
 
 ## 4. Cleanup
 
+For CI or a disposable local schema, point both the API and PHP scripts at the
+same migrated database whose name contains a separate `test` segment, and set
+`E2E_ISOLATED_DB=1`. The seed and cleanup scripts verify every application
+table is empty, including expired and unexpired rate-limit buckets after
+teardown. Only the migration history is retained. A surviving row fails the
+run with its table name and count. The fixture manifest also records the
+database identity to prevent cleaning a different schema accidentally.
+
+`role-layout.spec.js` covers the staff, student and linked parent routes at
+desktop and mobile widths. `themes.spec.js` changes the three built-in themes through Settings and verifies persistence. `load.spec.js` sends authenticated API reads in
+waves of 5, 15 and 30 concurrent requests, validates responses and role
+restrictions, and reports throughput and p95 latency. Both use the same
+fixture lifecycle as the other E2E specs.
+
 Playwright automatically runs `e2e/global-teardown.js` after every run (including failed runs), which invokes `cleanup.php` and removes the fixture file. `seed.php` also runs the cleanup sweep before inserting a new fixture, so stale data from crashed/previous runs cannot survive. Manual cleanup is still available:
 
 ```powershell
@@ -165,7 +187,7 @@ php KiberOne/e2e/cleanup.php
 php KiberOne/e2e/cleanup.php --prefix=<rand>
 ```
 
-`cleanup.php` reads `KiberOne/e2e/.fixtures.json` (or `--file=...` / `--prefix=...` / `--staff-email=... --student-email=...`), and also always sweeps the database by explicit E2E markers (`e2e%` emails, `@example.test`, names/groups/modules/homeworks/trainers `E2E ...`). It deletes all linked test data in FK-safe order inside a transaction: typing records, student typing results, attendance, homework attachments (including uploader-based rows)/submissions/assignments/homeworks, E2E-owned media assets, chats/messages, lessons, group modules, memberships, admin/group links, trainer notes, parent links/invites, parents, sessions/settings/notifications/tasks, onboarding email/reset challenges, audit/security events for fixture actors, session IDs, and identifier hashes, plus tasks. Chat/message/status deletions use typed columns (`participant_type`, `created_by_type`/`created_by_id`, `reader_type`) and avoid cross-actor-type ID collisions; legacy chat IDs are matched only in their typed/offset space. Orphan rows are swept for actor-owned tables (`account_settings`, `api_session`, `auth_email_challenge`, `email_change_challenge`, `password_reset_token`, `admin_notifications`, `audit_event`, `security_event`, `parent_invites`, `parent_student`, `chat_participant`, `message_status`, `trainer_notes`, `admin_group`) when their actor no longer exists in `admins`/`users`/`parents`. `admin_notifications` covers both `recipient_type='admin'` and `'staff'` for fixture staff, and global/system null-recipient rows whose payload references fixture IDs, emails, or prefixes. Trainers are deleted only when matched by fixture IDs or E2E markers and not still referenced by non-fixture typing records. Physical files for E2E-owned `media_asset` rows are removed only from the known `private-media/` / `uploads/chat/` roots via safe path containment (unknown/unsafe keys are reported as skipped). It also looks up onboarding users by fixture IDs, fixture emails (including the confirmed new target email), and the seeded prefix. Mail spool files under `KiberOneYii2/backend/runtime/mail` are removed when addressed to any fixture email or matching the E2E address pattern (including when `.fixtures.json` is missing). Because `rate_limit_bucket` has no actor/IP marker columns, cleanup only deletes expired buckets (`expires_at <= NOW(6)`) rather than wiping the table. `.fixtures.json` is removed only after cleanup succeeds and the file parsed as valid JSON; a malformed fixture file is kept so fixture IDs are not lost. Cleanup prints a JSON summary (use `--quiet` to suppress it).
+`cleanup.php` reads `KiberOne/e2e/.fixtures.json` (or `--file=...` / `--prefix=...` / `--staff-email=... --student-email=...`), and also always sweeps the database by explicit E2E markers (`e2e%` emails, `@example.test`, names/groups/modules/homeworks/trainers `E2E ...`). It deletes all linked test data in FK-safe order inside a transaction: typing records, student typing results, attendance, homework attachments (including uploader-based rows)/submissions/assignments/homeworks, E2E-owned media assets, chats/messages, lessons, group modules, memberships, admin/group links, trainer notes, parent links/invites, parents, sessions/settings/notifications/tasks, onboarding email/reset challenges, audit/security events for fixture actors, session IDs, and identifier hashes, plus tasks. Chat/message/status deletions use typed columns (`participant_type`, `created_by_type`/`created_by_id`, `reader_type`) and avoid cross-actor-type ID collisions; legacy chat IDs are matched only in their typed/offset space. Orphan rows are swept for actor-owned tables (`account_settings`, `api_session`, `auth_email_challenge`, `email_change_challenge`, `password_reset_token`, `admin_notifications`, `audit_event`, `security_event`, `parent_invites`, `parent_student`, `chat_participant`, `message_status`, `trainer_notes`, `admin_group`) when their actor no longer exists in `admins`/`users`/`parents`. `admin_notifications` covers both `recipient_type='admin'` and `'staff'` for fixture staff, and global/system null-recipient rows whose payload references fixture IDs, emails, or prefixes. Trainers are deleted only when matched by fixture IDs or E2E markers and not still referenced by non-fixture typing records. Physical files for E2E-owned `media_asset` rows are removed only from the known `private-media/` / `uploads/chat/` roots via safe path containment (unknown/unsafe keys are reported as skipped). It also looks up onboarding users by fixture IDs, fixture emails (including the confirmed new target email), and the seeded prefix. Mail spool files under `KiberOneYii2/backend/runtime/mail` are removed when addressed to any fixture email or matching the E2E address pattern (including when `.fixtures.json` is missing). Because `rate_limit_bucket` has no actor/IP marker columns, shared-database cleanup deletes expired buckets. Isolated test-database cleanup deletes all buckets and verifies every application table is empty. `.fixtures.json` is removed only after cleanup succeeds and the file parsed as valid JSON; a malformed fixture file is kept so fixture IDs are not lost. Cleanup prints a JSON summary (use `--quiet` to suppress it).
 
 `two-factor.spec.js` also calls `e2e/reset-2fa.php` in its `finally` block so the fixture staff account never keeps 2FA enabled if a test fails. Manual reset for a fixture email:
 
@@ -173,7 +195,7 @@ php KiberOne/e2e/cleanup.php --prefix=<rand>
 php KiberOne/e2e/reset-2fa.php --email=e2e_admin_<rand>@example.test
 ```
 
-Cleanup/seed behavior does not touch non-`E2E` production-like local records. Backend mailer uses file transport (`SMTP_USE_FILE_TRANSPORT=true`); verification mail is written under `KiberOneYii2/backend/runtime/mail` (Yii `@runtime/mail`, created on first send) as timestamped `.eml` files. `onboarding.spec.js` snapshots the existing `.eml` files before clicking "Отправить код", waits for a new `.eml` addressed to `E2E_ONBOARD_NEW_EMAIL`, decodes the quoted-printable HTML body, and extracts the 6-digit code rendered by `common/mail/change-email-html.php`.
+Run cleanup on a dedicated test database. The shared-database sweep also removes orphaned actor-owned records, so use the isolated database mode whenever possible. Backend mailer uses file transport (`SMTP_USE_FILE_TRANSPORT=true`); verification mail is written under `KiberOneYii2/backend/runtime/mail` (Yii `@runtime/mail`, created on first send) as timestamped `.eml` files. `onboarding.spec.js` snapshots the existing `.eml` files before clicking "Отправить код", waits for a new `.eml` addressed to `E2E_ONBOARD_NEW_EMAIL`, decodes the quoted-printable HTML body, and extracts the 6-digit code rendered by `common/mail/change-email-html.php`.
 
 `check-student.php` is a small read-only helper used by the onboarding spec to verify DB state after the browser flow (email, `email_normalized`, `must_change`, placeholder flag, active group, challenge count):
 

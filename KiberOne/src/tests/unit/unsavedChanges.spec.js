@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-    clearUnsavedChanges,
     confirmDiscardUnsavedChanges,
     hasUnsavedChanges,
     registerUnsavedChanges
@@ -8,14 +7,20 @@ import {
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 
 describe('unsavedChanges registry', () => {
+    const registrations = []
+    const register = (...args) => {
+        const unregister = registerUnsavedChanges(...args)
+        registrations.push(unregister)
+        return unregister
+    }
     afterEach(() => {
-        clearUnsavedChanges()
+        registrations.splice(0).forEach((unregister) => unregister())
         useConfirm().resetConfirmQueue()
     })
 
     it('tracks dirty entries and unregisters them', () => {
         let dirty = false
-        const unregister = registerUnsavedChanges(() => dirty)
+        const unregister = register(() => dirty)
         expect(hasUnsavedChanges()).toBe(false)
         dirty = true
         expect(hasUnsavedChanges()).toBe(true)
@@ -24,15 +29,15 @@ describe('unsavedChanges registry', () => {
     })
 
     it('ignores clean entries and broken getters', () => {
-        registerUnsavedChanges(() => false)
-        registerUnsavedChanges(() => {
+        register(() => false)
+        register(() => {
             throw new Error('broken')
         })
         expect(hasUnsavedChanges()).toBe(false)
     })
 
     it('shows one sensible dialog and resolves true on confirm', async () => {
-        registerUnsavedChanges(() => true)
+        register(() => true)
         const confirm = useConfirm()
 
         const pending = confirmDiscardUnsavedChanges()
@@ -52,7 +57,7 @@ describe('unsavedChanges registry', () => {
     })
 
     it('keeps unsaved data when the dialog is cancelled', async () => {
-        registerUnsavedChanges(() => true)
+        register(() => true)
         const confirm = useConfirm()
 
         const pending = confirmDiscardUnsavedChanges()

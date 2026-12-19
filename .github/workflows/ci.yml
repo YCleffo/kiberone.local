@@ -89,7 +89,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: pdo_mysql, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv
+          extensions: pdo_mysql, mysqli, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv
           coverage: none
           tools: composer:v2
 
@@ -155,9 +155,20 @@ jobs:
         run: php yii project/schema-check
 
       - name: Schema smoke check
+        id: schema-smoke
         env:
           KIBERONE_DB_SCHEMA_SMOKE_RESET: "1"
         run: php scripts/db_schema_smoke.php
 
       - name: PHPUnit
         run: php vendor/bin/phpunit --bootstrap backend/tests/bootstrap.php --do-not-cache-result backend/tests
+
+      - name: Smoke test admin web routes
+        env:
+          E2E_ISOLATED_DB: "1"
+          KIBERONE_SUPERADMIN_IDS: "1"
+        run: php scripts/smoke_admin_web_routes.php
+
+      - name: Verify test database cleanup
+        if: always() && steps.schema-smoke.outcome == 'success'
+        run: php ../KiberOne/e2e/verify-database.php

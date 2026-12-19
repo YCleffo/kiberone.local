@@ -2,6 +2,8 @@
 
 namespace backend\components;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use Yii;
 use yii\base\Component;
@@ -23,30 +25,6 @@ class AuthComponent extends Component
         return $identity instanceof Admins ? $identity : null;
     }
 
-    /**
-     * @param string|null $role
-     * @return string
-     */
-    private static function getEnglishRole(?string $role): string
-    {
-        $roleLower = mb_strtolower((string)$role, 'UTF-8');
-        switch ($roleLower) {
-            case 'администратор':
-            case 'admin':
-                return 'admin';
-            case 'superadmin':
-            case 'суперадмин':
-                return 'superadmin';
-            case 'тьютор':
-            case 'tutor':
-                return 'tutor';
-            case 'ассистент':
-            case 'assistant':
-                return 'assistant';
-            default:
-                return $roleLower;
-        }
-    }
 
     /**
      * Check if the current user has the 'admin' role
@@ -71,7 +49,7 @@ class AuthComponent extends Component
         if ($user === null) {
             return false;
         }
-        return in_array(self::getEnglishRole($user->role), ['admin', 'superadmin', 'tutor'], true);
+        return in_array(Role::forStaff($user), ['admin', 'superadmin', 'tutor'], true);
     }
 
     /**
@@ -84,7 +62,7 @@ class AuthComponent extends Component
         if ($user === null) {
             return false;
         }
-        return in_array(self::getEnglishRole($user->role), ['admin', 'superadmin', 'tutor', 'assistant'], true);
+        return in_array(Role::forStaff($user), ['admin', 'superadmin', 'tutor', 'assistant'], true);
     }
 
     /**
@@ -131,9 +109,9 @@ class AuthComponent extends Component
         if ($user === null) {
             throw new ForbiddenHttpException('У вас нет прав для выполнения этого действия.');
         }
-        $userEngRole = self::getEnglishRole($user->role);
+        $userEngRole = Role::forStaff($user);
         $engRoles = array_map(function($r) {
-            return self::getEnglishRole($r);
+            return Role::normalize($r);
         }, $roles);
         if ($userEngRole === 'superadmin') {
             return;

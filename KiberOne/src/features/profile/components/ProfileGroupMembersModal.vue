@@ -143,7 +143,7 @@ onMounted(async () => {
 .profile-group-members {
     width: 100%;
     min-height: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .profile-group-switcher {
@@ -178,7 +178,7 @@ onMounted(async () => {
     min-width: 0;
     flex: 1;
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .profile-group-count {
@@ -214,7 +214,7 @@ onMounted(async () => {
     flex: 0 0 var(--control-height-small);
     border-radius: 100%;
     background: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;
 }
@@ -224,7 +224,7 @@ onMounted(async () => {
 }
 
 .profile-group-student-main strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-13);
     font-weight: 700;
 }

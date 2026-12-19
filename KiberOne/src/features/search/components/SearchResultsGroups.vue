@@ -49,7 +49,7 @@ const handleQuickAction = (item, action) => {
                 </AppBadge>
             </h3>
 
-            <div class="box-container p-0">
+            <div class="p-0">
                 <SearchResultItem
                     v-for="item in items"
                     :key="`${item.type}-${item.id}`"

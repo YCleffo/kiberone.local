@@ -62,10 +62,8 @@ class AttendanceController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $attendanceId = $id !== null && $id > 0
-            ? $id
-            : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $attendanceId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($attendanceId <= 0) {
             return $this->fail('validation_error', 'Требуется ID записи посещаемости.', 422);
         }

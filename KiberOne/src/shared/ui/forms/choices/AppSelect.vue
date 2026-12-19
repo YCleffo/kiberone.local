@@ -2,6 +2,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import {
+    normalizeAppSelectOption,
+    getAppSelectValueKey,
+    areAppSelectValuesSame,
+    toAppSelectSearchToken
+} from './appSelectUtils.js'
 
 const props = defineProps({
     modelValue: {
@@ -194,82 +200,18 @@ let hoverLeaveTimerId = 0
 const rootHovered = ref(false)
 const dropdownHovered = ref(false)
 
-function hasOwn(object, key) {
-    return Object.prototype.hasOwnProperty.call(object, key)
-}
-
-function normalizeOption(raw) {
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-        const value = hasOwn(raw, 'value')
-            ? raw.value
-            : hasOwn(raw, 'id')
-              ? raw.id
-              : hasOwn(raw, 'key')
-                ? raw.key
-                : raw.label
-        const labelSource = hasOwn(raw, 'label')
-            ? raw.label
-            : hasOwn(raw, 'name')
-              ? raw.name
-              : value
-        const label = String(labelSource ?? '')
-        const searchText = String(raw.searchText ?? raw.keywords ?? label)
-        return {
-            value,
-            label,
-            searchText,
-            disabled: Boolean(raw.disabled),
-            created: Boolean(raw.created),
-            raw
-        }
-    }
-
-    const label = String(raw ?? '')
-    return {
-        value: raw,
-        label,
-        searchText: label,
-        disabled: false,
-        created: false,
-        raw: { value: raw, label }
-    }
-}
-
-function identityValue(value) {
-    if (props.trackBy && value && typeof value === 'object') {
-        return value?.[props.trackBy]
-    }
-    return value
-}
+const normalizeOption = normalizeAppSelectOption
 
 function valueKey(value) {
-    const resolved = identityValue(value)
-    if (resolved === null) return 'null'
-    if (resolved === undefined) return 'undefined'
-    const type = typeof resolved
-    if (type === 'string') return `s:${resolved}`
-    if (type === 'number') return Number.isNaN(resolved) ? 'n:nan' : `n:${resolved}`
-    if (type === 'boolean') return `b:${resolved ? 1 : 0}`
-    if (type === 'bigint') return `bi:${resolved.toString()}`
-    if (type === 'symbol') return `sy:${String(resolved.description || '')}`
-    if (type === 'object') {
-        try {
-            return `o:${JSON.stringify(resolved)}`
-        } catch {
-            return `o:${String(resolved)}`
-        }
-    }
-    return `${type}:${String(resolved)}`
+    return getAppSelectValueKey(value, props.trackBy)
 }
 
 function isSameValue(left, right) {
-    return valueKey(left) === valueKey(right)
+    return areAppSelectValuesSame(left, right, props.trackBy)
 }
 
 function toSearchToken(value) {
-    return String(value ?? '')
-        .trim()
-        .toLowerCase()
+    return toAppSelectSearchToken(value)
 }
 
 function serializeValue(value) {
@@ -1048,7 +990,7 @@ defineExpose({
             </div>
 
             <Teleport to="body" :disabled="!isMounted">
-                <Transition name="app-select-dropdown-fade">
+                <Transition name="k-scale">
                     <section
                         v-if="isOpen"
                         ref="dropdownRef"
@@ -1095,7 +1037,7 @@ defineExpose({
                                     name="arrow-down"
                                     :size="18"
                                     color="currentColor"
-                                    style="transform: rotate(90deg)"
+                                    class="rotate-90"
                                 />
                                 <span>{{ backLabel }}</span>
                             </li>
@@ -1174,11 +1116,11 @@ defineExpose({
 </template>
 <style>
 .select-component.active-cell .select-header {
-    box-shadow: 0 0 0 2px var(--blue__white);
+    box-shadow: 0 0 0 2px var(--interactive-color);
 }
 
 .select-component.modal__select .select-header {
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
 }
 
 .select-component {
@@ -1202,17 +1144,17 @@ defineExpose({
     border-radius: var(--ui-radius);
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
     padding: 0 var(--padding-12);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
     min-height: 44px;
 }
 
 .select-component.active .select-header {
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
 }
 
 .select-label {
-    font-size: 15px;
-    color: var(--blue__white);
+    font-size: var(--font-size-15);
+    color: var(--interactive-color);
 }
 
 .select-icon {
@@ -1252,7 +1194,7 @@ defineExpose({
     gap: var(--gap-12);
     min-height: 36px;
     padding: var(--padding-6) var(--padding-12);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     line-height: 1.2;
     color: var(--interactive-color);
     border-radius: var(--ui-radius);
@@ -1316,9 +1258,6 @@ defineExpose({
     border-radius: var(--ui-radius);
 }
 
-/* ==========================================================================
-    Standardized AppSelect styles (Forms & Modals)
-   ========================================================================== */
 .app-select-container {
     display: contents;
 }
@@ -1329,9 +1268,9 @@ defineExpose({
 }
 
 .app-select-label {
-    font-size: 15px;
+    font-size: var(--font-size-15);
     font-weight: 500;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .app-select {
@@ -1381,12 +1320,12 @@ defineExpose({
     justify-content: space-between;
     gap: var(--gap-12);
     border-radius: var(--ui-radius);
-    box-shadow: 0 0 0 2px var(--blue__white) inset;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
     background: var(--transparent);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     cursor: pointer;
     transition: all var(--app-transition-speed) var(--motion-ease-standard);
-    font-size: 15px;
+    font-size: var(--font-size-15);
     box-sizing: border-box;
 }
 
@@ -1412,11 +1351,11 @@ defineExpose({
     text-overflow: ellipsis;
     white-space: nowrap;
     text-align: left;
-    font-size: 15px;
+    font-size: var(--font-size-15);
 }
 
 .app-select-placeholder {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.65;
 }
 
@@ -1433,7 +1372,7 @@ defineExpose({
     justify-content: center;
     width: 16px;
     height: 16px;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     transition: transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
@@ -1471,7 +1410,7 @@ defineExpose({
     outline: none;
     background: var(--white-mutted-15);
     color: var(--white);
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .app-select-search input::placeholder {
@@ -1493,7 +1432,7 @@ defineExpose({
     position: relative;
     padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
-    font-size: 14px;
+    font-size: var(--font-size-14);
     color: var(--white);
     cursor: pointer;
     transition:
@@ -1519,14 +1458,14 @@ defineExpose({
 
 .app-select-error {
     color: var(--red);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     margin-top: 2px;
 }
 
 .app-select-hint {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.7;
-    font-size: 13px;
+    font-size: var(--font-size-13);
     margin-top: 2px;
 }
 </style>

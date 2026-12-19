@@ -8,8 +8,8 @@ vi.mock('@/shared/lib/http/axios.js', () => ({
     default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }
 }))
 
-vi.mock('@/app/stores/interface/successModalStore.js', () => ({
-    useSuccessModalStore: () => ({ opensuccessModal: vi.fn() })
+vi.mock('@/app/stores/interface/toastStore.js', () => ({
+    useToastStore: () => ({ addToast: vi.fn() })
 }))
 
 vi.mock('@/app/stores/interface/errorModalStore.js', () => ({

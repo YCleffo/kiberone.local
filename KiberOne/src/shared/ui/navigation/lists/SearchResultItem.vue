@@ -143,7 +143,7 @@ const handleQuickAction = (action) => {
 .search-result-title {
     font-size: var(--font-size-16);
     font-weight: 500;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .search-result-subtitle {

@@ -1,7 +1,7 @@
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { isAdminRole } from './roleLabels'
+import { isAdminRole, isStudentAccount } from './roleLabels'
 
 const LEGAL_ROUTE_NAMES = [
     'privacy-policy',
@@ -50,7 +50,7 @@ export const authGuard = async (to) => {
     const role = userStore.user?.role
 
     if (
-        role === 'Ученик' &&
+        isStudentAccount(userStore.user) &&
         ![
             'student-home',
             'cyberon',

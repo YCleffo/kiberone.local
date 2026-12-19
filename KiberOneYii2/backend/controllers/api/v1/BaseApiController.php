@@ -273,6 +273,31 @@ class BaseApiController extends Controller
         return $this->requireActor(PrincipalResolver::ACTOR_PARENT);
     }
 
+    protected function requestBody(bool $includeGet = false): array
+    {
+        $body = array_merge(
+            (array)Yii::$app->request->getBodyParams(),
+            (array)Yii::$app->request->post()
+        );
+
+        return $includeGet ? array_merge((array)Yii::$app->request->get(), $body) : $body;
+    }
+
+    protected function requestId(array $body = [], array $keys = ['id']): int
+    {
+        foreach ($keys as $key) {
+            $value = Yii::$app->request->get($key);
+            if ($value !== null && (int)$value > 0) {
+                return (int)$value;
+            }
+            if (array_key_exists($key, $body) && (int)$body[$key] > 0) {
+                return (int)$body[$key];
+            }
+        }
+
+        return 0;
+    }
+
     protected function requestStudentId(): ?int
     {
         $candidates = [

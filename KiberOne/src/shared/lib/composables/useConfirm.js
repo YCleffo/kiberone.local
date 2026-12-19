@@ -1,5 +1,5 @@
 import { reactive, readonly } from 'vue'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const state = reactive({
     isOpen: false,
@@ -89,8 +89,9 @@ function showNextConfirm() {
                             ? options.successMessage(result)
                             : options.successMessage
                     try {
-                        const successStore = useSuccessModalStore()
-                        successStore.opensuccessModal(options.successTitle ?? 'Готово', msg)
+                        const title = options.successTitle ?? 'Готово'
+                        const message = ['Успех', 'Успех:', 'Готово'].includes(title) ? msg : title
+                        useToastStore().addToast({ message })
                     } catch {
                         // Pinia store not initialized or available
                     }
@@ -165,7 +166,7 @@ const handleCancel = () => {
     cleanupAndShowNext()
 }
 
-export function cancelAll() {
+function cancelAll() {
     if (state.loading) return
 
     if (activeItem && activeItem.resolve) {
@@ -180,7 +181,7 @@ export function cancelAll() {
     cleanupAndShowNext()
 }
 
-export function resetConfirmQueue() {
+function resetConfirmQueue() {
     activeItem = null
     confirmQueue.length = 0
     state.isOpen = false

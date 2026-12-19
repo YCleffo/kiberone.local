@@ -95,6 +95,18 @@ describe('normalizeProgressPayload', () => {
         expect(result.homework.rate).toBe(60)
     })
 
+    it('counts late students as present and excused absences as absent', () => {
+        const result = normalizeProgressPayload({
+            attendance: [
+                { status: 'present' },
+                { status: 'late' },
+                { status: 'absent' },
+                { status: 'excused' }
+            ]
+        })
+        expect(result.attendance).toEqual({ total: 4, present: 2, absent: 2, rate: 50 })
+    })
+
     it('supports actual backend progress service shape', () => {
         const result = normalizeProgressPayload({
             success: true,

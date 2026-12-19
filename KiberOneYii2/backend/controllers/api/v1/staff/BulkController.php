@@ -65,7 +65,7 @@ class BulkController extends BaseStaffApiController
 
     public function actionImportStudents(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $upload = $this->uploadedImport();
         return $this->serviceResult(
             (new BulkStudentService())->importStudents(
@@ -79,7 +79,7 @@ class BulkController extends BaseStaffApiController
 
     public function actionImportGroups(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $upload = $this->uploadedImport();
         return $this->serviceResult(
             (new BulkStudentService())->importGroups(
@@ -93,7 +93,7 @@ class BulkController extends BaseStaffApiController
 
     public function actionResetPasswords(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult(
             (new BulkStudentService())->batchResetPasswords($this->getActor(), $body)
         );

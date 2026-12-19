@@ -33,7 +33,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-    <transition name="context-menu">
+    <transition name="k-scale">
         <div
             v-if="menuStore.isVisible"
             :style="{

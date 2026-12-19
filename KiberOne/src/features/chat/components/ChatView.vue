@@ -4,7 +4,6 @@ import { ref, onMounted, watch, onBeforeUnmount, nextTick, computed } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import ChatForm from '@/features/chat/forms/ChatForm.vue'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
@@ -16,7 +15,6 @@ import MessageList from './MessageList.vue'
 
 const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)
-const successModalStore = useSuccessModalStore()
 const errorModalStore = useErrorModalStore()
 const confirmApi = useConfirm()
 const modalStore = useModalStore()
@@ -234,8 +232,7 @@ function handleKeydown(e) {
         modalStore.isPreviewVisible ||
         modalStore.isModalVisible ||
         confirmApi?.state?.isOpen ||
-        errorModalStore?.isErrorModalVisible ||
-        successModalStore?.isSuccessModalVisible
+        errorModalStore?.isErrorModalVisible
     ) {
         return
     }
@@ -470,7 +467,7 @@ onMounted(async () => {
 
 <template>
     <section class="chat__window">
-        <transition name="fade-drop">
+        <transition name="k-fade">
             <div v-if="isDragOver" class="chat__drop__overlay f fdc faic fjcc">
                 <div class="chat__drop__inner f fdc faic fjcc g12">
                     <AppIcon name="download" size="48" />

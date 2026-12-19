@@ -64,7 +64,7 @@ const parseUrlSafe = (url) => {
     }
 }
 
-export const decodeFileName = (value) => {
+const decodeFileName = (value) => {
     try {
         return decodeURIComponent(String(value || '').replace(/\+/g, ' '))
     } catch {
@@ -150,13 +150,13 @@ export const formatFileSize = (bytes = 0) => {
     return `${(value / 1024 / 1024 / 1024).toFixed(2)} ГБ`
 }
 
-export const getFileExtensionIconName = (ext) => {
+const getFileExtensionIconName = (ext) => {
     const normalizedExt = String(ext || '')
         .replace(/^\./, '')
         .toLowerCase()
     return FILE_EXTENSION_ICON_MAP[normalizedExt] || 'txt'
 }
 
-export const getIconByExtension = (ext) => `file-${getFileExtensionIconName(ext)}`
+const getIconByExtension = (ext) => `file-${getFileExtensionIconName(ext)}`
 
 export const getFileIconName = (fileOrName) => getIconByExtension(getFileExtension(fileOrName))

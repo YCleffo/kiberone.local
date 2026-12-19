@@ -14,7 +14,7 @@ import ParentForm from '@/features/staff/forms/ParentForm.vue'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import {
@@ -25,7 +25,7 @@ import {
 
 const modalStore = useModalStore()
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const parentsStore = useParentsStore()
 const menuStore = useContextMenuStore()
@@ -248,10 +248,7 @@ const changeParentStatus = async (parent, status) => {
         )
         return
     }
-    successModalStore.opensuccessModal(
-        'Статус обновлён',
-        `Статус родителя ${getParentName(parent)}: ${statusLabels[status] || status}.`
-    )
+    toastStore.addToast({ message: 'Статус обновлён' })
 }
 
 const confirmDeleteParent = async (parent) => {
@@ -268,7 +265,7 @@ const confirmDeleteParent = async (parent) => {
                 )
                 return false
             }
-            successModalStore.opensuccessModal('Родитель удалён', 'Родитель успешно удалён.')
+            toastStore.addToast({ message: 'Родитель удалён' })
             return true
         }
     })
@@ -288,10 +285,7 @@ const confirmRevokeInvite = async (invite) => {
                 )
                 return false
             }
-            successModalStore.opensuccessModal(
-                'Приглашение отозвано',
-                'Приглашение успешно отозвано.'
-            )
+            toastStore.addToast({ message: 'Приглашение отозвано' })
             await reloadInvites({ silent: true })
             return true
         }
@@ -312,10 +306,7 @@ const confirmDeleteInvite = async (invite) => {
                 )
                 return false
             }
-            successModalStore.opensuccessModal(
-                'Приглашение удалено',
-                'Приглашение успешно удалено.'
-            )
+            toastStore.addToast({ message: 'Приглашение удалено' })
             await reloadInvites({ silent: true })
             return true
         }
@@ -802,12 +793,6 @@ onMounted(async () => {
     flex-shrink: 0;
 }
 
-.parents-toolbar :deep(.staff-directory-toolbar__actions) {
-    width: auto;
-    flex: 0 0 auto;
-    justify-content: flex-end;
-}
-
 .parents-floating-filter {
     width: 200px;
     max-width: 44vw;
@@ -839,7 +824,7 @@ onMounted(async () => {
 }
 
 .parents-section-title {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     font-weight: 700;
 }

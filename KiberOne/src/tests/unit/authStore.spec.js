@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     resetAudio: vi.fn(),
     resetToast: vi.fn(),
     resetOnLogout: vi.fn(),
-    openSuccessModal: vi.fn()
+    addToast: vi.fn()
 }))
 
 vi.mock('@/shared/lib/http/axios.js', async () => {
@@ -93,19 +93,14 @@ vi.mock('@/features/chat/stores/chatGlobalAudioStore.js', () => ({
 
 vi.mock('@/app/stores/interface/toastStore.js', () => ({
     useToastStore: () => ({
-        resetStore: mocks.resetToast
+        resetStore: mocks.resetToast,
+        addToast: mocks.addToast
     })
 }))
 
 vi.mock('@/app/stores/interface/modalStore.js', () => ({
     useModalStore: () => ({
         resetOnLogout: mocks.resetOnLogout
-    })
-}))
-
-vi.mock('@/app/stores/interface/successModalStore.js', () => ({
-    useSuccessModalStore: () => ({
-        opensuccessModal: mocks.openSuccessModal
     })
 }))
 
@@ -265,7 +260,7 @@ describe('authStore session validation', () => {
         expect(mocks.resetToast).toHaveBeenCalledTimes(1)
         expect(mocks.resetOnLogout).toHaveBeenCalledTimes(1)
         expect(mocks.routerReplace).toHaveBeenCalledWith({ name: 'login' })
-        expect(mocks.openSuccessModal).toHaveBeenCalledWith('Выход успешно выполнен')
+        expect(mocks.addToast).toHaveBeenCalledWith({ message: 'Выход успешно выполнен' })
         expect(localStorage.getItem('authToken')).toBeNull()
         expect(localStorage.getItem('token')).toBeNull()
         expect(localStorage.getItem('parentToken')).toBeNull()
@@ -290,7 +285,7 @@ describe('authStore session validation', () => {
         expect(api.post).toHaveBeenCalledTimes(1)
         expect(mocks.resetStore).toHaveBeenCalledTimes(1)
         expect(mocks.routerReplace).toHaveBeenCalledWith({ name: 'login' })
-        expect(mocks.openSuccessModal).not.toHaveBeenCalled()
+        expect(mocks.addToast).not.toHaveBeenCalled()
         expect(localStorage.getItem('authToken')).toBeNull()
         expect(localStorage.getItem('loggedInUser')).toBeNull()
         expect(store.getTokenForRequest()).toBeNull()

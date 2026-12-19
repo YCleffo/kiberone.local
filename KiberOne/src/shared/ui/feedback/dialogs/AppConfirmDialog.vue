@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useFocusTrap } from '@/shared/lib/composables/useFocusTrap.js'
 
 const props = defineProps({
@@ -104,8 +104,9 @@ const resolvedConfirmVariant = computed(() => {
     return 'primary'
 })
 
-const titleId = `confirm-title-${Math.random().toString(36).slice(2, 9)}`
-const messageId = `confirm-desc-${Math.random().toString(36).slice(2, 9)}`
+const dialogId = useId()
+const titleId = `confirm-title-${dialogId}`
+const messageId = `confirm-desc-${dialogId}`
 
 const close = (confirmed = false) => {
     emit('update:modelValue', false)
@@ -180,7 +181,7 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport :to="teleportTo" :disabled="!teleportTo">
-        <Transition name="app-confirm-fade">
+        <Transition name="k-scale">
             <div
                 v-if="modelValue"
                 class="app-confirm-dialog__backdrop"

@@ -13,7 +13,8 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import AppNavigation from '@/shared/layout/AppNavigation.vue'
 import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
-import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
+import { useShellNotifications } from './composables/useShellNotifications.js'
+import { getShellUserName, getShellAvatars, getShellPageTitle } from './shellUtils.js'
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
 import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import AppSearchSpotlight from './AppSearchSpotlight.vue'
@@ -69,16 +70,8 @@ const isOnLkPage = computed(() => {
     return route.path === '/lk-student' || route.path === '/parent-home'
 })
 
-const avatars = computed(() => userStore.user?.avatar || parentStore.parent?.avatar || '')
-const userName = computed(() => {
-    if (userStore.user) {
-        return `${userStore.user.first_name} ${userStore.user.last_name}`
-    }
-    if (parentStore.parent) {
-        return `${parentStore.parent.first_name} ${parentStore.parent.last_name}`
-    }
-    return ''
-})
+const avatars = computed(() => getShellAvatars(userStore, parentStore))
+const userName = computed(() => getShellUserName(userStore, parentStore))
 
 const isStaffAdmin = computed(() => isAdminRole(userStore.user?.role))
 
@@ -102,17 +95,14 @@ const mergedAttendance = computed(() => {
 
 const absentCount = computed(() => mergedAttendance.value.length)
 
-const pageTitle = computed(() => {
-    let title = route.meta.title || 'Страница'
-    if (isTutor.value) {
-        if (route.path === '/students') {
-            title += ` — ${groupAllStudentCounts.value}`
-        } else if (route.path === '/restorative') {
-            title += ` — ${absentCount.value}`
-        }
-    }
-    return title
-})
+const pageTitle = computed(() =>
+    getShellPageTitle(
+        route,
+        isTutor.value ? 'tutor' : 'other',
+        groupAllStudentCounts.value,
+        absentCount.value
+    )
+)
 
 const usesShellHeader = computed(
     () => route.meta.shellHeader !== false && isAuthenticated.value && !isOnLoginPage.value
@@ -293,50 +283,29 @@ const handleKeyDown = (event) => {
 
 let statsInterval = null
 
-const notificationsStore = useNotificationsStore()
-const isNotificationsOpen = ref(false)
-const notificationsContainer = ref(null)
-let notificationsInterval = null
-
-const toggleNotifications = () => {
-    isNotificationsOpen.value = !isNotificationsOpen.value
-    if (isNotificationsOpen.value) {
-        notificationsStore.fetchNotifications({ silent: true })
-    }
-}
-
-const markAllAsRead = async () => {
-    await notificationsStore.markAsRead()
-}
-
-const handleNotificationClick = async (item) => {
-    await notificationsStore.markAsRead(item.id)
-}
-
-const openNotificationsHistory = () => {
-    isNotificationsOpen.value = false
-    router.push({ name: 'notifications' })
-}
-
-const handleOutsideClick = (event) => {
-    if (
-        isNotificationsOpen.value &&
-        notificationsContainer.value &&
-        !notificationsContainer.value.contains(event.target)
-    ) {
-        isNotificationsOpen.value = false
-    }
-}
+const shellNotifications = useShellNotifications({
+    isAuthenticated,
+    openHistory: () => router.push({ name: 'notifications' })
+})
+const {
+    notificationsStore,
+    isOpen: isNotificationsOpen,
+    containerRef: notificationsContainer,
+    start: startNotificationsPolling,
+    stop: stopNotificationsPolling,
+    toggle: toggleNotifications,
+    markAllAsRead,
+    markAsRead: handleNotificationClick,
+    openHistory: openNotificationsHistory,
+    handleOutsideClick
+} = shellNotifications
 
 const clearPollingIntervals = () => {
     if (statsInterval) {
         clearInterval(statsInterval)
         statsInterval = null
     }
-    if (notificationsInterval) {
-        clearInterval(notificationsInterval)
-        notificationsInterval = null
-    }
+    stopNotificationsPolling()
 }
 
 const startPollingIntervals = () => {
@@ -357,14 +326,7 @@ const startPollingIntervals = () => {
         }, 60000)
     }
 
-    notificationsStore.fetchNotifications({ silent: true })
-    notificationsInterval = setInterval(() => {
-        if (isAuthenticated.value) {
-            notificationsStore.fetchNotifications({ silent: true })
-        } else {
-            clearPollingIntervals()
-        }
-    }, 60000)
+    startNotificationsPolling()
 }
 
 watch(
@@ -413,7 +375,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Transition name="mobile-menu">
+    <Transition name="k-fade">
         <div
             class="nav__mobile__head menu__open u__s scrollbar"
             v-if="isAuthenticated && !isOnLoginPage && isMobileHeadMenuOpen"
@@ -709,7 +671,7 @@ onUnmounted(() => {
                             { open__left: isMenuOpenLeft },
                             { open__mob__menu: isMobileHeadMenuOpen }
                         ]"
-                        style="color: var(--interactive-color)"
+                        class="interactive-text"
                     >
                         <div
                             class="nav-left-brand f faic g12"
@@ -749,7 +711,7 @@ onUnmounted(() => {
                                     {{ notificationsStore.unreadCount }}
                                 </span>
                             </AppButton>
-                            <Transition name="dropdown-fade">
+                            <Transition name="k-scale">
                                 <NotificationsDropdown
                                     v-if="isNotificationsOpen"
                                     align="left"
@@ -803,7 +765,7 @@ onUnmounted(() => {
                                 {{ notificationsStore.unreadCount }}
                             </span>
                         </AppButton>
-                        <Transition name="dropdown-fade">
+                        <Transition name="k-scale">
                             <NotificationsDropdown
                                 v-if="isNotificationsOpen"
                                 align="right"
@@ -822,7 +784,7 @@ onUnmounted(() => {
                             { open: isMenuOpenRight },
                             isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
                         ]"
-                        style="color: var(--interactive-color)"
+                        class="interactive-text"
                     >
                         <template v-if="avatars && !hasUserAvatarError">
                             <img
@@ -1251,7 +1213,7 @@ onUnmounted(() => {
 }
 
 .right__menu {
-    box-shadow: 0 1px 0 0 var(--blue__white) inset;
+    box-shadow: 0 1px 0 0 var(--interactive-color) inset;
     overflow: hidden;
     background-color: var(--surface-primary);
     width: 0;
@@ -1487,16 +1449,6 @@ onUnmounted(() => {
         margin-top: auto;
     }
 
-    .mobile-menu-enter-active,
-    .mobile-menu-leave-active {
-        transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
-    }
-
-    .mobile-menu-enter-from,
-    .mobile-menu-leave-to {
-        opacity: 0;
-    }
-
     .nav__mobile__head__links .nav__link.router-link-active {
         background-color: var(--main-color);
         color: var(--white);
@@ -1509,13 +1461,13 @@ onUnmounted(() => {
         box-shadow: inset 0 0 0 1px var(--border-control);
         width: 100%;
         height: 40px;
-        color: var(--blue__white);
+        color: var(--interactive-color);
         display: flex;
         gap: 8px;
         padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
-        font-size: 12px;
+        font-size: var(--font-size-12);
         font-weight: 600;
         letter-spacing: 0.02em;
         transition:
@@ -1533,7 +1485,7 @@ onUnmounted(() => {
         min-height: 44px !important;
         padding: 0 var(--padding-12) !important;
         border-radius: var(--ui-radius) !important;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .nav__mobile__head__links .dropdown__menu {
@@ -1564,12 +1516,12 @@ onUnmounted(() => {
 
     .mobile__btn__head {
         height: 54px;
-        color: var(--blue__white);
+        color: var(--interactive-color);
         background-color: var(--surface-primary);
-        font-size: 25px;
+        font-size: var(--font-size-25);
         padding: 0 var(--padding-24);
         border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-        box-shadow: 0 -1px 0 0 var(--blue__white) inset;
+        box-shadow: 0 -1px 0 0 var(--interactive-color) inset;
         transition: padding var(--app-transition-speed);
     }
 
@@ -1583,7 +1535,7 @@ onUnmounted(() => {
     }
 
     .mobile__btn__head a {
-        color: var(--blue__white);
+        color: var(--interactive-color);
         font-weight: 300;
     }
 
@@ -1638,7 +1590,7 @@ onUnmounted(() => {
 
     .dropdown__button {
         padding: var(--padding-24);
-        font-size: 17px;
+        font-size: var(--font-size-17);
     }
 }
 
@@ -1659,7 +1611,7 @@ onUnmounted(() => {
 }
 
 .child-selector-title {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     color: var(--text-secondary);
     font-weight: 600;
     text-transform: uppercase;
@@ -1769,7 +1721,7 @@ onUnmounted(() => {
     right: 2px;
     background: linear-gradient(135deg, var(--status-gradient-start), var(--status-gradient-end));
     color: var(--white);
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     min-width: 16px;
     height: 16px;
@@ -1799,7 +1751,7 @@ onUnmounted(() => {
 
 .nav-user-name small {
     color: currentColor;
-    font-size: 12px;
+    font-size: var(--font-size-12);
     font-weight: 500;
     opacity: 0.72;
 }
@@ -1876,13 +1828,13 @@ onUnmounted(() => {
         box-shadow: inset 0 0 0 1px var(--border-control);
         width: 100%;
         height: 40px;
-        color: var(--blue__white);
+        color: var(--interactive-color);
         display: flex;
         gap: 8px;
         padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
-        font-size: 12px;
+        font-size: var(--font-size-12);
         font-weight: 600;
         letter-spacing: 0.02em;
         transition:
@@ -1900,7 +1852,7 @@ onUnmounted(() => {
         min-height: 44px !important;
         padding: 0 var(--padding-12) !important;
         border-radius: var(--ui-radius) !important;
-        font-size: 12px;
+        font-size: var(--font-size-12);
     }
 
     .nav__mobile__head__links .dropdown__menu {
@@ -1923,7 +1875,7 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links .nav__link path {
-        stroke: var(--blue__white);
+        stroke: var(--interactive-color);
     }
 }
 

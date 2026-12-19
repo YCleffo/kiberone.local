@@ -25,14 +25,14 @@ class TrainerNotesController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createTrainerNote($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $noteId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $noteId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($noteId <= 0) {
             return $this->fail('validation_error', 'Требуется ID заметки.', 422);
         }
@@ -42,8 +42,8 @@ class TrainerNotesController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $noteId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $noteId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($noteId <= 0) {
             return $this->fail('validation_error', 'Требуется ID заметки.', 422);
         }

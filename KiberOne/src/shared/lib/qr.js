@@ -138,8 +138,6 @@ const getByteCapacity = (version) => {
     return Math.floor((totalBits - 4 - characterCountBits) / 8)
 }
 
-export const getQrByteCapacity = (version) => getByteCapacity(Number(version))
-
 const chooseVersion = (byteLength) => {
     for (let version = 1; version <= QR_MAX_VERSION; version += 1) {
         if (byteLength <= getByteCapacity(version)) return version
@@ -481,5 +479,3 @@ export const getQrViewBox = (matrixSize) => {
     const total = matrixSize + QR_MARGIN * 2
     return `${-QR_MARGIN} ${-QR_MARGIN} ${total} ${total}`
 }
-
-export const getQrQuietZone = () => QR_MARGIN

@@ -147,7 +147,7 @@ class DeviceDetector {
     }
 }
 
-export const detector = new DeviceDetector()
+const detector = new DeviceDetector()
 
 // ----------------------------------------------------------------------------
 // 2. GOOGLE MATERIAL 3 & ANDROID 14/15 HAPTIC CONSTANTS & WAVEFORMS
@@ -447,7 +447,7 @@ const iosTapticSwitch = new IOSTapticSwitchFallback()
  * Synthesizes a soft mechanical micro-click (10% volume, 75Hz -> 35Hz drop over 8ms)
  * to accompany tactile clicks with an authentic physical switch feel.
  */
-export class AudioHapticDriver {
+class AudioHapticDriver {
     constructor() {
         this._ctx = null
         this._initUnlock()
@@ -510,7 +510,7 @@ export class AudioHapticDriver {
     }
 }
 
-export const audioHaptic = new AudioHapticDriver()
+const audioHaptic = new AudioHapticDriver()
 
 // ----------------------------------------------------------------------------
 // 4. HAPTIC ENGINE CORE
@@ -526,7 +526,7 @@ const safeGetBool = (key, defaultVal = true) => {
     }
 }
 
-export class HapticEngine {
+class HapticEngine {
     constructor() {
         this._enabled = safeGetBool('isHapticsEnabled', true)
         this._audioClickEnabled = safeGetBool('isHapticAudioEnabled', false)

@@ -74,7 +74,7 @@ class ChatController extends BaseChatApiController
         if ($actor_chat_user_id <= 0) {
             return $this->chatContextRequired();
         }
-        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $payload = $this->requestBody();
         if ($id !== null && $id > 0) {
             $payload['chat_id'] = $id;
         }

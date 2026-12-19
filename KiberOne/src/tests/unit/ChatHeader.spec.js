@@ -5,7 +5,7 @@ import {
     createErrorModalStoreMock,
     createModalStoreMock,
     createRouterMock,
-    createSuccessModalStoreMock
+    createToastStoreMock
 } from '@/tests/helpers'
 
 const mocks = {
@@ -33,8 +33,8 @@ vi.mock('@/app/stores/interface/modalStore.js', () => ({
     useModalStore: () => createModalStoreMock()
 }))
 
-vi.mock('@/app/stores/interface/successModalStore.js', () => ({
-    useSuccessModalStore: () => createSuccessModalStoreMock()
+vi.mock('@/app/stores/interface/toastStore.js', () => ({
+    useToastStore: () => createToastStoreMock()
 }))
 
 vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
@@ -65,8 +65,7 @@ describe('ChatHeader.vue', () => {
             },
             global: {
                 stubs: {
-                    AppIcon: { template: '<i />' },
-                    AvatarImage: { template: '<span />' }
+                    AppIcon: { template: '<i />' }
                 }
             }
         })

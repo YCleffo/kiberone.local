@@ -6,7 +6,7 @@ import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const props = defineProps({
     selectedGroupId: {
@@ -24,7 +24,7 @@ const emit = defineEmits(['update:modelValue', 'change'])
 const groupModulesStore = useGroupModulesStore()
 const modulesStore = useModulesStore()
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 
 const showAssignModule = ref(false)
 const selectedCatalogModuleId = ref('')
@@ -133,7 +133,7 @@ const activateModule = async (gm) => {
     try {
         const res = await groupModulesStore.activateGroupModule(gm.id, props.selectedGroupId)
         if (res && res.success !== false) {
-            successModalStore.opensuccessModal('Успех', 'Модуль активирован!')
+            toastStore.addToast({ message: 'Модуль активирован!' })
             const updated = groupModules.value.find((m) => m.id === gm.id)
             if (updated) {
                 notifyModuleChanged(updated)
@@ -158,7 +158,7 @@ const assignCatalogModule = async () => {
         if (res && res.success !== false) {
             showAssignModule.value = false
             selectedCatalogModuleId.value = ''
-            successModalStore.opensuccessModal('Успех', 'Модуль назначен группе!')
+            toastStore.addToast({ message: 'Модуль назначен группе!' })
             const list = groupModulesStore.getModulesByGroup(props.selectedGroupId)
             if (list.length > 0) {
                 notifyModuleChanged(list[list.length - 1])

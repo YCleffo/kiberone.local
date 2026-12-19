@@ -65,7 +65,7 @@ export const areSystemSoundsEnabled = () => {
     return enabled
 }
 
-export const closeAppAudioContext = () => {
+const closeAppAudioContext = () => {
     if (typeof window === 'undefined') return
 
     const ctx = window._appAudioContext
@@ -111,7 +111,7 @@ export const getAppAudioContext = ({ createIfMissing = false } = {}) => {
     }
 }
 
-export const unlockAppAudioFromGesture = (event) => {
+const unlockAppAudioFromGesture = (event) => {
     if (!isRealAudioUnlockGesture(event) || audioUnlockInProgress || !areSystemSoundsEnabled())
         return
 

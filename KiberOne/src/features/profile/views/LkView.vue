@@ -5,7 +5,7 @@ import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useChatConnectivityStore } from '@/features/chat/stores/modules/connectivityStore'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
 import ActiveSessionsPanel from '@/features/profile/components/ActiveSessionsPanel.vue'
 import ProfileGroupMembersModal from '@/features/profile/components/ProfileGroupMembersModal.vue'
@@ -19,7 +19,7 @@ const groupsStore = useGroupsStore()
 const userStore = useUserStore()
 const connectivityStore = useChatConnectivityStore()
 const modalStore = useModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
     useProfileSessions('сотрудника')
 
@@ -134,7 +134,7 @@ const updateField = async (payload) => {
         }
         error.value = null
         forceEndChange()
-        successModalStore.opensuccessModal('Успех', 'Данные успешно обновлены')
+        toastStore.addToast({ message: 'Данные успешно обновлены' })
     } catch {
         error.value = 'Ошибка при обновлении данных'
     }

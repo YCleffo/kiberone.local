@@ -387,6 +387,49 @@ final class CrudScenariosTest extends TestCase
         self::assertFileDoesNotExist($subAbsolutePath2);
     }
 
+    public function testAdminWebHomeworkCreationAssignsTheLessonStudents(): void
+    {
+        $admin = $this->createAdmin('admin');
+        $author = $this->createAdmin('tutor');
+        $group = $this->createGroup('AdminWebHomework');
+        $student = $this->createStudent('webhomework');
+        $this->attachStudentToGroup($student, $group, '2026-01-01 00:00:00');
+        $this->fixtureModule($group);
+        $groupModule = GroupModule::find()->where(['group_id' => (int)$group->id])->one();
+        $lesson = (new StaffApiService())->createLesson($admin, [
+            'group_module_id' => (int)$groupModule->id,
+            'starts_at' => '2026-12-05 10:00:00',
+        ]);
+        self::assertTrue($lesson['success']);
+
+        Yii::$app->user->setIdentity($admin);
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        Yii::$app->request->setBodyParams([
+            'Homework' => [
+                'lesson_id' => (int)$lesson['data']['id'],
+                'author_id' => (int)$author->id,
+                'title' => 'Admin web homework',
+                'description' => 'Assigned through the admin panel',
+            ],
+        ]);
+        $controller = new \backend\controllers\HomeworksController('homeworks', Yii::$app);
+        $previousController = Yii::$app->controller;
+        Yii::$app->controller = $controller;
+        try {
+            $response = $controller->actionCreate();
+        } finally {
+            Yii::$app->controller = $previousController;
+        }
+        self::assertInstanceOf(\yii\web\Response::class, $response);
+        $homework = Homework::findOne(['title' => 'Admin web homework']);
+        self::assertNotNull($homework);
+        self::assertSame((int)$author->id, (int)$homework->author_id);
+        self::assertTrue(HomeworkAssignment::find()->where([
+            'homework_id' => (int)$homework->id,
+            'student_id' => (int)$student->id,
+        ])->exists());
+    }
+
     public function testStudentsCrudAndTransfer(): void
     {
         $admin = $this->createAdmin('admin');

@@ -34,9 +34,9 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="parent-scope parent-page parent-home-page site-wrapper pb">
+    <div class="parent-scope parent-page parent-home-page">
         <section class="section section-p">
-            <div class="container__big">
+            <div>
                 <div class="f faic fjcsb section__head parent-page-head">
                     <div class="f fdc g6">
                         <h2
@@ -167,19 +167,9 @@ onMounted(async () => {
         </section>
     </div>
 </template>
-<style scoped>
-.parent-scope {
-    --parent-surface: var(--white__gray);
-    --parent-surface-soft: var(--white-mutted-1);
-    --parent-surface-muted: var(--white-mutted-2);
-    --parent-text: var(--blue__white);
-    --parent-text-muted: var(--white-mutted-3);
-    --parent-accent: var(--main-color);
-    --parent-danger: var(--red);
-    --parent-on-accent: var(--white);
-    color: var(--parent-text);
-}
+<style src="../styles/parent.css"></style>
 
+<style scoped>
 .parent-page-head {
     margin-bottom: 24px;
 }
@@ -211,16 +201,7 @@ onMounted(async () => {
     box-shadow:
         inset 0 4px 0 var(--parent-on-accent),
         0 0 0 4px var(--parent-surface-soft) inset;
-    animation: parent-spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
-}
-
-@keyframes parent-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+    animation: k-spin var(--motion-duration-long) var(--motion-ease-in-out) infinite;
 }
 
 .parent-empty-state {
@@ -287,19 +268,7 @@ onMounted(async () => {
     height: 6px;
     border-radius: 100%;
     background-color: var(--parent-danger);
-    animation: parent-pulse var(--motion-duration-linger) var(--motion-ease-in-out) infinite;
-}
-
-@keyframes parent-pulse {
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.4;
-        transform: scale(0.7);
-    }
+    animation: k-pulse-ring var(--motion-duration-linger) var(--motion-ease-in-out) infinite;
 }
 
 .parent-child-card__header {

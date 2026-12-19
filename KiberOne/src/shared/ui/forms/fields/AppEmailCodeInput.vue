@@ -209,7 +209,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 
 .email-code-input__label {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 600;
 }
 
@@ -262,7 +262,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 
 .email-code-input__error {
     color: var(--status-danger-text);
-    font-size: 12px;
+    font-size: var(--font-size-12);
     line-height: 1.35;
 }
 

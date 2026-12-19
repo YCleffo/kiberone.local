@@ -4,7 +4,6 @@ import api from '@/shared/lib/http/axios.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { createDeduplicatedLoader } from '../lib/deduplicateRequest.js'
-import { useGroupsStore } from './groupsStore.js'
 
 const extractStudentsArray = (response) => {
     const data = unwrapApiData(response, response?.data?.data || [])
@@ -67,12 +66,11 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
     const getStudentGroupId = (student) => student?.current_membership?.group_id ?? null
 
     const groupStudentCounts = computed(() => {
-        const groupsStore = useGroupsStore()
         const counts = {}
-        groupsStore.groups.forEach((group) => {
-            counts[group.id] = students.value.filter(
-                (student) => Number(getStudentGroupId(student)) === Number(group.id)
-            ).length
+        students.value.forEach((student) => {
+            const groupId = getStudentGroupId(student)
+            if (!groupId) return
+            counts[groupId] = (counts[groupId] || 0) + 1
         })
         return counts
     })

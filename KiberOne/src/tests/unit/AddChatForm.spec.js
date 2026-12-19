@@ -86,7 +86,6 @@ describe('ChatForm.vue tests', () => {
         const wrapper = mount(ChatForm, {
             global: {
                 stubs: {
-                    AvatarImage: { template: '<div class="stub-avatar"></div>' },
                     AppCheckbox: true
                 }
             }
@@ -144,7 +143,6 @@ describe('ChatForm.vue tests', () => {
         const wrapper = mount(ChatForm, {
             global: {
                 stubs: {
-                    AvatarImage: true,
                     AppCheckbox: true
                 }
             }
@@ -167,7 +165,6 @@ describe('ChatForm.vue tests', () => {
         const wrapper = mount(ChatForm, {
             global: {
                 stubs: {
-                    AvatarImage: true,
                     AppCheckbox: {
                         props: ['modelValue'],
                         template: '<div class="stub-checkbox" :data-checked="modelValue"></div>'

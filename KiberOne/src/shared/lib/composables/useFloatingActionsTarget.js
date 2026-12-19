@@ -1,7 +1,7 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 
-export const APP_FLOATING_ACTIONS_TARGET = '#app-floating-actions'
-export const APP_FLOATING_PAGINATION_TARGET = '#app-floating-pagination'
+const APP_FLOATING_ACTIONS_TARGET = '#app-floating-actions'
+const APP_FLOATING_PAGINATION_TARGET = '#app-floating-pagination'
 
 export function useFloatingActionsTarget() {
     const isFloatingActionsReady = ref(false)

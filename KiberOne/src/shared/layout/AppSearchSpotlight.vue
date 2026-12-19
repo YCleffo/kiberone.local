@@ -123,7 +123,7 @@ onUnmounted(() => {
 
 <template>
     <teleport to="body">
-        <Transition name="dropdown-fade">
+        <Transition name="k-scale">
             <div
                 v-if="isOpen"
                 class="search-spotlight-overlay f faic fjcc"
@@ -152,13 +152,13 @@ onUnmounted(() => {
                             <AppIcon
                                 name="close-frame"
                                 size="36"
-                                color="var(--blue__white)"
+                                color="var(--interactive-color)"
                                 viewBox="0 0 36 36"
                             />
                             <AppIcon
                                 name="close-cross"
                                 size="18"
-                                color="var(--blue__white)"
+                                color="var(--interactive-color)"
                                 class="close__btn__cross"
                             />
                         </AppButton>
@@ -222,8 +222,8 @@ onUnmounted(() => {
 
 .search-spotlight-search :deep(.search-spotlight-input) {
     background: var(--transparent);
-    font-size: 18px;
-    color: var(--blue__white);
+    font-size: var(--font-size-18);
+    color: var(--interactive-color);
     outline: none;
 }
 

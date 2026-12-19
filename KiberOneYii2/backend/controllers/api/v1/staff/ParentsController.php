@@ -34,14 +34,14 @@ class ParentsController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffParentsService())->createParent($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $parentId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $parentId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($parentId <= 0) {
             return $this->fail('validation_error', 'Требуется ID родителя.', 422);
         }
@@ -51,8 +51,8 @@ class ParentsController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $parentId = $id !== null && $id > 0 ? $id : (int)($body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $parentId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($parentId <= 0) {
             return $this->fail('validation_error', 'Требуется ID родителя.', 422);
         }
@@ -62,19 +62,19 @@ class ParentsController extends BaseStaffApiController
 
     public function actionStatus(int $id): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffParentsService())->setStatus($this->getActor(), $id, $body));
     }
 
     public function actionStudents(int $id): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffParentsService())->linkStudent($this->getActor(), $id, $body));
     }
 
     public function actionUnlinkStudent(?int $id = null, ?int $studentId = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         $parentId = $id !== null && $id > 0 ? $id : (int)($body['parent_id'] ?? $body['id'] ?? 0);
         $student = $studentId !== null && $studentId > 0 ? $studentId : (int)($body['student_id'] ?? 0);
         if ($parentId <= 0 || $student <= 0) {

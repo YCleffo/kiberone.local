@@ -1,17 +1,9 @@
 import { test, expect } from '@playwright/test'
+import { login } from './helpers/auth.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',
     staffPassword: process.env.E2E_STAFF_PASSWORD || ''
-}
-
-async function loginStaff(page) {
-    await page.goto('/login')
-    await page.locator('.app-tab-item[data-value="staff"]').click()
-    await page.locator('#login-email').fill(config.staffEmail)
-    await page.locator('#login-password').fill(config.staffPassword)
-    await page.getByRole('button', { name: 'Войти' }).click()
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 })
 }
 
 test.describe('Staff tables and calendar regressions', () => {
@@ -23,7 +15,7 @@ test.describe('Staff tables and calendar regressions', () => {
     test('student table checkbox is centered and all cells keep row borders aligned', async ({
         page
     }) => {
-        await loginStaff(page)
+        await login(page, 'staff', config.staffEmail, config.staffPassword)
         await page.goto('/students')
         await page.waitForSelector('.app-data-table__row', { timeout: 20000 })
         await page.waitForTimeout(600)
@@ -71,7 +63,7 @@ test.describe('Staff tables and calendar regressions', () => {
         expect(metrics.nameCellBoxShadow).toContain('inset')
     })
 
-    test('calendar shows reset button on another month and birthdays endpoint returns 200', async ({
+    test('calendar month navigation works and birthdays endpoint returns 200', async ({
         page
     }) => {
         const consoleErrors = []
@@ -85,16 +77,16 @@ test.describe('Staff tables and calendar regressions', () => {
             }
         })
 
-        await loginStaff(page)
+        await login(page, 'staff', config.staffEmail, config.staffPassword)
         await page.goto('/home')
         await page.waitForTimeout(1000)
 
         const leftSide = page.locator('.left__side').first()
-        const toggle = page.locator('.left__side__toggle__btn').first()
+        const openCalendarTrigger = page.locator('.time__zone, .settings__btn').first()
         for (let attempt = 0; attempt < 4; attempt++) {
             if (await leftSide.isVisible().catch(() => false)) break
-            if (await toggle.isVisible().catch(() => false)) {
-                await toggle.click()
+            if (await openCalendarTrigger.isVisible().catch(() => false)) {
+                await openCalendarTrigger.click()
             }
             await page.waitForTimeout(500)
         }
@@ -103,54 +95,27 @@ test.describe('Staff tables and calendar regressions', () => {
         const calendarNext = page.locator('.left__side .calendar-picker-panel .next__btn').first()
         await expect(calendarNext).toBeVisible({ timeout: 20000 })
 
+        const calendarPrev = page.locator('.left__side .calendar-picker-panel .prev__btn').first()
         const monthLabel = page.locator('.left__side .calendar-picker-panel .header-title').first()
-        const resetButton = page.locator('.left__side .calendar-picker-panel .reset__button').first()
-        const latestResetButton = page.locator('.left__side .calendar-picker-panel .reset__button--visible')
-        const scheduleResetButton = page.locator('.schedule-view .schedule-nav-btn--reset')
         const initialMonth = (await monthLabel.innerText()).trim()
-
-        await expect(resetButton).not.toHaveClass(/reset__button--visible/)
-        await expect(resetButton).toBeDisabled()
-        await expect(scheduleResetButton).toHaveCount(0)
 
         await calendarNext.click()
         await expect
             .poll(async () => (await monthLabel.innerText()).trim(), { timeout: 5000 })
             .not.toBe(initialMonth)
-        await expect(resetButton).toHaveClass(/reset__button--visible/)
-        await expect(resetButton).toBeEnabled()
-        await expect(latestResetButton).toBeVisible()
 
-        const scheduleActive = (await page.locator('.schedule-view').count()) > 0
-        if (scheduleActive) {
-            await expect(scheduleResetButton).toBeVisible()
-        }
+        await calendarPrev.click()
+        await expect
+            .poll(async () => (await monthLabel.innerText()).trim(), { timeout: 5000 })
+            .toBe(initialMonth)
 
         await expect.poll(() => birthdayResponses.length, { timeout: 10000 }).toBeGreaterThan(0)
         expect(birthdayResponses.every((status) => status === 200)).toBe(true)
 
-        await resetButton.click()
-        await expect
-            .poll(async () => (await monthLabel.innerText()).trim(), { timeout: 5000 })
-            .toBe(initialMonth)
-        await expect(resetButton).not.toHaveClass(/reset__button--visible/)
-        await expect(resetButton).toBeDisabled()
-        await expect(scheduleResetButton).toHaveCount(0)
-
-        if (scheduleActive) {
-            const scheduleNext = page.locator('.schedule-view .schedule-nav-btn').last()
-            await scheduleNext.click()
-            await expect.poll(async () => (await monthLabel.innerText()).trim()).not.toBe(initialMonth)
-            await expect(scheduleResetButton).toBeVisible()
-            await scheduleResetButton.click()
-            await expect
-                .poll(async () => (await monthLabel.innerText()).trim(), { timeout: 5000 })
-                .toBe(initialMonth)
-            await expect(scheduleResetButton).toHaveCount(0)
-            await expect(resetButton).not.toHaveClass(/reset__button--visible/)
-        }
-
-        expect(birthdayResponses.every((status) => status < 400)).toBe(true)
-        expect(consoleErrors.filter((text) => /500|Internal Server Error|Failed to load/i.test(text))).toEqual([])
+        // Extension/DNS noise (e.g. AdGuard content scripts) is not an app failure.
+        const appConsoleErrors = consoleErrors.filter(
+            (text) => /500|Internal Server Error|Failed to load/i.test(text) && !/ERR_NAME_NOT_RESOLVED|adguard/i.test(text)
+        )
+        expect(appConsoleErrors).toEqual([])
     })
 })

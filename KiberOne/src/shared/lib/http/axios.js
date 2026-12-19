@@ -1,6 +1,4 @@
 import axios from 'axios'
-import { useAuthStore } from '@/app/stores/authStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { API_BASE_URL } from '@/apiConfig'
 import {
     isTimeoutError,
@@ -9,7 +7,7 @@ import {
     NETWORK_ERROR_MESSAGE
 } from './apiHelpers.js'
 
-export const API_TIMEOUT_MS = 20000
+const API_TIMEOUT_MS = 20000
 
 const api = axios.create({
     baseURL: API_BASE_URL,
@@ -22,6 +20,42 @@ const api = axios.create({
 
 let isHandlingAuthFailure = false
 
+const getTrustedRequestToken = () => {
+    try {
+        const payload = JSON.parse(sessionStorage.getItem('kiberone:auth:session') || 'null')
+        if (
+            payload &&
+            typeof payload.token === 'string' &&
+            payload.token &&
+            Number(payload.expiresAt) > Date.now()
+        ) {
+            return payload.token
+        }
+    } catch {
+        return null
+    }
+    return null
+}
+
+const getPresentationParentContext = () => {
+    try {
+        const account = JSON.parse(localStorage.getItem('loggedInParent') || 'null')
+        if (!account || account.actor_type !== 'parent') return null
+        const childId = localStorage.getItem('selectedChildId')
+        return childId ? String(childId) : null
+    } catch {
+        return null
+    }
+}
+
+const openHttpErrorModal = (message) => {
+    import('@/app/stores/interface/errorModalStore.js')
+        .then(({ useErrorModalStore }) => {
+            useErrorModalStore().openErrorModal(message)
+        })
+        .catch(() => {})
+}
+
 const shouldAttachStudentContext = (config) => {
     return config.withStudentContext === true
 }
@@ -30,24 +64,27 @@ const clearTrustedAuthSession = (reason) => {
     if (isHandlingAuthFailure) return
 
     isHandlingAuthFailure = true
-    const authStore = useAuthStore()
-    authStore.logout({ silent: true, callServer: false, reason }).finally(() => {
-        setTimeout(() => {
-            isHandlingAuthFailure = false
-        }, 1000)
-    })
+    import('@/app/stores/authStore.js')
+        .then(({ useAuthStore }) => {
+            const authStore = useAuthStore()
+            return authStore.logout({ silent: true, callServer: false, reason })
+        })
+        .catch(() => {})
+        .finally(() => {
+            setTimeout(() => {
+                isHandlingAuthFailure = false
+            }, 1000)
+        })
 }
 
 // Request interceptor: attach bearer token and explicit student context payload/query.
 api.interceptors.request.use(
     (config) => {
-        const authStore = useAuthStore()
-        const token = authStore.getTokenForRequest()
+        const token = getTrustedRequestToken()
         if (token) {
             config.headers.Authorization = `Bearer ${token}`
         }
-        const isParent = authStore.account?.actor_type === 'parent'
-        const selectedChildId = isParent ? authStore.selectedChildId : null
+        const selectedChildId = getPresentationParentContext()
         if (selectedChildId && shouldAttachStudentContext(config)) {
             const method = String(config.method || 'get').toLowerCase()
             if (method === 'get' || method === 'delete') {
@@ -98,8 +135,7 @@ api.interceptors.response.use(
             error._retryable = true
 
             if (!suppressErrorModal) {
-                const errorModalStore = useErrorModalStore()
-                errorModalStore.openErrorModal(normalizedMessage)
+                openHttpErrorModal(normalizedMessage)
             }
 
             return Promise.reject(error)
@@ -125,10 +161,7 @@ api.interceptors.response.use(
                 }
 
                 if (status === 403 && errorCode === 'must_change_password') {
-                    const errorModalStore = useErrorModalStore()
-                    errorModalStore.openErrorModal(
-                        serverMessage || 'Сначала смените временный пароль'
-                    )
+                    openHttpErrorModal(serverMessage || 'Сначала смените временный пароль')
                     import('@/app/router')
                         .then(({ default: router }) => {
                             if (router.currentRoute.value.name !== 'force-password-change') {
@@ -140,14 +173,12 @@ api.interceptors.response.use(
                 }
 
                 if (status === 403 && !suppressErrorModal) {
-                    const errorModalStore = useErrorModalStore()
-                    errorModalStore.openErrorModal(serverMessage || 'Доступ запрещён')
+                    openHttpErrorModal(serverMessage || 'Доступ запрещён')
                 }
 
                 clearTrustedAuthSession(status === 403 ? 'forbidden' : 'unauthorized')
             } else if (status === 404 && !suppressErrorModal) {
-                const errorModalStore = useErrorModalStore()
-                errorModalStore.openErrorModal(serverMessage || 'Запрашиваемый ресурс не найден')
+                openHttpErrorModal(serverMessage || 'Запрашиваемый ресурс не найден')
             } else if (status === 422) {
                 // Validation errors — let the caller handle field-level errors
                 // but attach the normalized message for convenience
@@ -156,34 +187,15 @@ api.interceptors.response.use(
                     error._validationErrors = data?.errors || data?.error?.fields || null
                 }
             } else if (status === 429 && !suppressErrorModal) {
-                const errorModalStore = useErrorModalStore()
-                errorModalStore.openErrorModal(
-                    serverMessage || 'Слишком много запросов. Попробуйте позже.'
-                )
+                openHttpErrorModal(serverMessage || 'Слишком много запросов. Попробуйте позже.')
             } else if (status === 500 && !suppressErrorModal) {
-                const errorModalStore = useErrorModalStore()
-                errorModalStore.openErrorModal(serverMessage || 'Внутренняя ошибка сервера (500)')
+                openHttpErrorModal(serverMessage || 'Внутренняя ошибка сервера (500)')
             }
         }
 
         return Promise.reject(error)
     }
 )
-
-export const retryRequest = (error, overrides = {}) => {
-    const originalConfig = error?.config
-    if (!originalConfig) {
-        return Promise.reject(error || new Error('Невозможно повторить запрос: нет конфигурации.'))
-    }
-
-    const nextConfig = {
-        ...originalConfig,
-        ...overrides,
-        _retried: true
-    }
-
-    return api.request(nextConfig)
-}
 
 export default api
 export {

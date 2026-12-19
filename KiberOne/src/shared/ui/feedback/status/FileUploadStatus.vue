@@ -45,12 +45,12 @@ const progressStyle = computed(() => ({
 }
 
 .status-title {
-    font-size: 14px;
+    font-size: var(--font-size-14);
     font-weight: 600;
 }
 
 .status-percent {
-    font-size: 14px;
+    font-size: var(--font-size-14);
 }
 
 .progress-track {
@@ -62,7 +62,7 @@ const progressStyle = computed(() => ({
 
 .progress-bar {
     height: 100%;
-    background: var(--blue__white);
+    background: var(--interactive-color);
     border-radius: var(--ui-radius);
 }
 
@@ -76,9 +76,9 @@ const progressStyle = computed(() => ({
     width: 14px;
     height: 14px;
     box-shadow:
-        inset 0 3px 0 var(--blue__white),
+        inset 0 3px 0 var(--interactive-color),
         0 0 0 2px var(--white-mutted-1) inset;
     border-radius: 100%;
-    animation: spin var(--motion-duration-ambient) var(--motion-ease-linear) infinite;
+    animation: k-spin var(--motion-duration-ambient) var(--motion-ease-linear) infinite;
 }
 </style>

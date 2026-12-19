@@ -1,5 +1,4 @@
 import {
-    FILE_PREVIEW_EXTENSIONS,
     getFileItemName,
     getFileItemRawUrl,
     normalizeFileItem,
@@ -11,13 +10,6 @@ import {
 import { formatFileSize, getFileIconName } from '@/shared/media/fileHelpers.js'
 
 const isPreviewFileNode = (node) => Boolean(node && node.type === 'file')
-
-export const BLOB_PREVIEW_EXTENSIONS = new Set([
-    ...FILE_PREVIEW_EXTENSIONS.image,
-    ...FILE_PREVIEW_EXTENSIONS.video,
-    ...FILE_PREVIEW_EXTENSIONS.audio,
-    'pdf'
-])
 
 export const isPreviewImageFile = (node) => isPreviewFileNode(node) && isImageFileItem(node)
 
@@ -32,15 +24,6 @@ export const getPreviewIconName = (node) => {
 }
 
 export const formatPreviewSize = (bytes = 0) => formatFileSize(bytes || 0)
-
-export const needsBlobPreviewUrl = (node) => {
-    if (!isPreviewFileNode(node)) return false
-    const ext = String(node.name || '')
-        .split('.')
-        .pop()
-        .toLowerCase()
-    return BLOB_PREVIEW_EXTENSIONS.has(ext)
-}
 
 export const buildPreviewFileNode = (file, options = {}) => {
     const item = normalizeFileItem(file, 0, options) || {}
@@ -59,7 +42,7 @@ export const buildPreviewFileNode = (file, options = {}) => {
     }
 }
 
-export const downloadFileByUrl = (url, name = 'file') => {
+const downloadFileByUrl = (url, name = 'file') => {
     const normalizedUrl = normalizeFileUrl(url)
     if (!normalizedUrl) return false
 

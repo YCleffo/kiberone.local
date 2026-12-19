@@ -171,7 +171,7 @@
 }
 
 .nav__link__a {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .nav .nav__link {
@@ -196,11 +196,6 @@
     height: var(--nav-icon-size);
 }
 
-/* .nav__links:hover .nav__shadow {
-    animation: bounce var(--app-transition-speed) var(--motion-ease-in-out);
-}
-
- */
 
 .nav__shadow__mobile {
     --nav-shadow-scale: 1;
@@ -214,7 +209,7 @@
     width: 3px;
     height: var(--nav-shadow-mobile-height);
     border-radius: var(--ui-radius) 0 0 var(--ui-radius);
-    background: var(--blue__white);
+    background: var(--interactive-color);
     pointer-events: none;
     transform: scaleY(var(--nav-shadow-scale));
     transform-origin: center;
@@ -242,7 +237,7 @@
     height: 3px;
     width: var(--nav-shadow-width);
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-    background: var(--blue__white);
+    background: var(--interactive-color);
     transform: scaleX(var(--nav-shadow-scale));
     transform-origin: center;
     transition:
@@ -287,7 +282,7 @@
 .nav__left__box {
     display: flex;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     align-items: center;
     justify-content: center;
     width: var(--nav-box-width);
@@ -307,13 +302,13 @@
         transform var(--app-transition-speed) var(--motion-ease-standard);
     font-size: var(--font-size-25);
     font-weight: 300;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .nav__right__box {
     font-size: var(--font-size-17);
     font-weight: 300;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .nav__mobile {
@@ -360,13 +355,6 @@
     border-radius: 0 0 0 var(--ui-radius);
 }
 
-/* .nav__mobile__links .nav__link.router-link-active {
-    box-shadow: var(--blue__white) -1px 0 0 0 inset;
-}
-
-.nav__mobile__links .nav__link__a.router-link-active {
-    box-shadow: var(--blue__white) -1px 0 0 0 inset;
-} */
 
 @media (min-width: 1241px) {
     .nav__links {

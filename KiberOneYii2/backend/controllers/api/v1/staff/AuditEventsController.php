@@ -2,6 +2,8 @@
 
 namespace backend\controllers\api\v1\staff;
 
+use backend\components\auth\Role;
+
 use app\models\Admins;
 use app\models\AuditEvent;
 use app\models\Parents;
@@ -22,9 +24,9 @@ class AuditEventsController extends BaseStaffApiController
 
     public function actionIndex(): array
     {
-        $actor = $this->getActor();
-        if (!$actor->isAdmin()) {
-            return $this->fail('forbidden', 'Доступ запрещён. Требуются права администратора.', 403);
+        $forbidden = $this->requireAdmin('Доступ запрещён. Требуются права администратора.');
+        if ($forbidden !== null) {
+            return $forbidden;
         }
 
         $request = Yii::$app->request;
@@ -137,7 +139,7 @@ class AuditEventsController extends BaseStaffApiController
                 $staffMap[$adm->id] = [
                     'id' => (int)$adm->id,
                     'name' => $adm->fullName ?: $adm->email,
-                    'role' => $adm->isSuperAdmin() ? 'Суперадмин' : ($adm->role ?: 'Сотрудник'),
+                    'role' => Role::forStaff($adm) ?: 'staff',
                     'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($adm->avatar, 150),
                 ];
             }
@@ -150,7 +152,7 @@ class AuditEventsController extends BaseStaffApiController
                 $studentMap[$u->id] = [
                     'id' => (int)$u->id,
                     'name' => $u->fullName ?: $u->email,
-                    'role' => 'Ученик',
+                    'role' => 'student',
                     'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($u->avatar, 150),
                 ];
             }
@@ -163,7 +165,7 @@ class AuditEventsController extends BaseStaffApiController
                 $parentMap[$p->id] = [
                     'id' => (int)$p->id,
                     'name' => $p->fullName ?: $p->email,
-                    'role' => 'Родитель',
+                    'role' => 'parent',
                     'avatar' => null,
                 ];
             }
@@ -195,9 +197,9 @@ class AuditEventsController extends BaseStaffApiController
      */
     public function actionView($id): array
     {
-        $actor = $this->getActor();
-        if (!$actor->isAdmin()) {
-            return $this->fail('forbidden', 'Доступ запрещён. Требуются права администратора.', 403);
+        $forbidden = $this->requireAdmin('Доступ запрещён. Требуются права администратора.');
+        if ($forbidden !== null) {
+            return $forbidden;
         }
 
         $row = AuditEvent::findOne((int)$id);
@@ -215,9 +217,15 @@ class AuditEventsController extends BaseStaffApiController
                 $staffMap[$adm->id] = [
                     'id' => (int)$adm->id,
                     'name' => $adm->fullName ?: $adm->email,
-                    'role' => $adm->isSuperAdmin() ? 'Суперадмин' : ($adm->role ?: 'Сотрудник'),
+                    'role' => Role::forStaff($adm) ?: 'staff',
                 ];
             }
+        }
+
+        if ($row->actor_type === 'student' && $row->actor_id && ($student = Users::findOne($row->actor_id))) {
+            $studentMap[$student->id] = ['name' => $student->fullName ?: $student->email, 'role' => 'student'];
+        } elseif ($row->actor_type === 'parent' && $row->actor_id && ($parent = Parents::findOne($row->actor_id))) {
+            $parentMap[$parent->id] = ['name' => $parent->fullName ?: $parent->email, 'role' => 'parent'];
         }
 
         return [
@@ -233,7 +241,7 @@ class AuditEventsController extends BaseStaffApiController
             'id' => $row->actor_id ? (int)$row->actor_id : null,
             'name' => 'Система',
             'initials' => 'СИС',
-            'role' => 'Система',
+            'role' => 'system',
             'avatar' => null,
         ];
 

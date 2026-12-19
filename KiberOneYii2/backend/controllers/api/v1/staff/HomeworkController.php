@@ -43,7 +43,7 @@ class HomeworkController extends BaseStaffApiController
 
     public function actionCreate(?int $id = null): array
     {
-        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $payload = $this->requestBody();
         if ($id > 0 && empty($payload['lesson_id'])) {
             $payload['lesson_id'] = $id;
         }
@@ -85,7 +85,7 @@ class HomeworkController extends BaseStaffApiController
 
     public function actionUpdate(int $id): array
     {
-        $payload = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $payload = $this->requestBody();
         $uploadedFiles = array_merge(
             UploadedFile::getInstancesByName('file'),
             UploadedFile::getInstancesByName('file[]'),
@@ -112,10 +112,8 @@ class HomeworkController extends BaseStaffApiController
 
     public function actionDeleteSubmission(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $submissionId = $id !== null && $id > 0
-            ? $id
-            : (int)($body['submission_id'] ?? $body['id'] ?? Yii::$app->request->get('id', 0));
+        $body = $this->requestBody();
+        $submissionId = ($id !== null && $id > 0) ? $id : $this->requestId($body, ['submission_id', 'id']);
         if ($submissionId <= 0) {
             return $this->fail('validation_error', 'Требуется ID ответа.', 422);
         }
@@ -127,7 +125,7 @@ class HomeworkController extends BaseStaffApiController
 
     public function actionSubmissions(?int $id = null): array
     {
-        $homeworkId = (int) ($id ?: Yii::$app->request->get('id'));
+        $homeworkId = ($id !== null && $id > 0) ? $id : $this->requestId();
         if ($homeworkId <= 0) {
             return $this->fail('validation_error', 'Требуется ID домашнего задания.', 422);
         }
@@ -178,8 +176,8 @@ class HomeworkController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = $id ?? (int)($body['id'] ?? 0);
+        $body = $this->requestBody();
+        $id = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($id <= 0) {
             return $this->fail('validation_error', 'Требуется ID домашнего задания.', 422);
         }

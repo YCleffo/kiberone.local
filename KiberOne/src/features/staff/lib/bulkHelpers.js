@@ -296,3 +296,18 @@ export const buildCredentialQrValue = (credential) => {
     if (credential.tempPassword) parts.push(`Пароль: ${credential.tempPassword}`)
     return parts.join('\n')
 }
+
+export const sortBulkRows = (rows, sort, getValue) => {
+    const list = [...(rows || [])]
+    if (!sort?.key) return list
+    const direction = sort.direction === 'desc' ? -1 : 1
+    const collator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
+    return list.sort((a, b) => {
+        const left = getValue(a, sort.key)
+        const right = getValue(b, sort.key)
+        if (typeof left === 'number' && typeof right === 'number') {
+            return (left - right) * direction
+        }
+        return collator.compare(String(left ?? ''), String(right ?? '')) * direction
+    })
+}

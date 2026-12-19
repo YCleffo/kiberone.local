@@ -5,6 +5,7 @@ const webServerCommand = process.env.E2E_WEB_SERVER_COMMAND
 
 export default defineConfig({
     testDir: './e2e',
+    globalSetup: './e2e/global-setup.js',
     globalTeardown: './e2e/global-teardown.js',
     timeout: 90000,
     expect: {
@@ -28,7 +29,10 @@ export default defineConfig({
             name: 'chromium',
             use: {
                 ...devices['Desktop Chrome'],
-                viewport: { width: 1440, height: 900 }
+                viewport: { width: 1440, height: 900 },
+                launchOptions: {
+                    args: ['--disable-extensions']
+                }
             }
         }
     ],

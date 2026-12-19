@@ -1,6 +1,7 @@
 <script setup>
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { copyToClipboard as copyTextToClipboard } from '@/shared/lib/clipboard.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const props = defineProps({
@@ -10,13 +11,13 @@ const props = defineProps({
     }
 })
 
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const modalStore = useModalStore()
 
-const copyToClipboard = () => {
-    if (!props.generatedPassword) return
-    navigator.clipboard.writeText(props.generatedPassword)
-    successModalStore.opensuccessModal('Скопировано', 'Пароль скопирован в буфер обмена.', 1500)
+const copyToClipboard = async () => {
+    const copied = await copyTextToClipboard(props.generatedPassword)
+    if (!copied) return
+    toastStore.addToast({ message: 'Скопировано', duration: 1500 })
 }
 
 const close = () => {
@@ -41,8 +42,7 @@ const close = () => {
             </AppButton>
         </div>
         <p
-            class="password-modal-warning"
-            style="color: var(--blue__white); font-size: 13px; line-height: 1.4"
+            class="password-modal-warning blue-white-text fs-13 lh-14"
         >
             * Этот пароль больше не будет показан. Пожалуйста, убедитесь, что вы его сохранили или
             передали получателю.

@@ -97,7 +97,7 @@ defineProps({
 
 .app-badge--lg {
     padding: var(--padding-4) var(--padding-10);
-    font-size: 12px;
+    font-size: var(--font-size-12);
 }
 
 .app-badge--primary {

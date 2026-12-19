@@ -1,12 +1,11 @@
 const segmenterCache = new Map()
 
-export const TYPING_LANGUAGES = ['en', 'ru']
 export const TYPING_SUBMODES = ['time', 'words', 'quote', 'zen', 'keys', 'python', 'js', 'custom']
 export const TYPING_DIFFICULTIES = [1, 2, 3]
 export const TYPING_TIME_LIMITS = [15, 30, 60, 120]
 export const TYPING_WORD_COUNTS = [10, 25, 50, 100]
 
-export const DEFAULT_TYPING_CONFIG = Object.freeze({
+const DEFAULT_TYPING_CONFIG = Object.freeze({
     language: 'en',
     submode: 'time',
     timeLimitSeconds: 60,

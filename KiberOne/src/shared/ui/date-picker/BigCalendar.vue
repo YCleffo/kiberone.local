@@ -11,6 +11,11 @@ import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
+import BigCalendarScheduleView from './BigCalendarScheduleView.vue'
+import {
+    parseBigCalendarDate,
+    cloneBigCalendarDate
+} from './bigCalendarUtils.js'
 
 const modalStore = useModalStore()
 const userStore = useUserStore()
@@ -34,24 +39,7 @@ const lastOriginalTask = ref(null)
 const dragDimensions = ref({ width: 0, height: 0 })
 let lastSwapTime = 0
 
-const parseLocalDate = (dateStr) => {
-    if (!dateStr) return new Date()
-    if (dateStr instanceof Date) return dateStr
-    const parts = dateStr.includes('.') ? dateStr.split('.') : dateStr.split('-')
-    let year, month, day
-    if (dateStr.includes('.')) {
-        // DD.MM.YYYY
-        day = parseInt(parts[0], 10)
-        month = parseInt(parts[1], 10) - 1
-        year = parseInt(parts[2], 10)
-    } else {
-        // YYYY-MM-DD
-        year = parseInt(parts[0], 10)
-        month = parseInt(parts[1], 10) - 1
-        day = parseInt(parts[2], 10)
-    }
-    return new Date(year, month, day)
-}
+const parseLocalDate = parseBigCalendarDate
 
 // Helper to get coordinates for both Mouse and Touch
 const getEventCoordinates = (event) => {
@@ -800,7 +788,7 @@ const scheduleStart = ref(null)
 const scheduleEnd = ref(null)
 const scheduleMonthDate = ref(null)
 
-const cloneDateOnly = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+const cloneDateOnly = cloneBigCalendarDate
 
 const setScheduleMonth = (date) => {
     const anchor = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date()
@@ -881,21 +869,6 @@ const scheduleRangeLabel = computed(() => {
     const monthName = start.toLocaleDateString('ru-RU', { month: 'long' })
     return `${capitalizeFirst(monthName)} ${start.getFullYear()} г.`
 })
-
-const isScheduleMonthCurrent = computed(() => {
-    if (!scheduleMonthDate.value) return true
-    const now = new Date()
-    return (
-        scheduleMonthDate.value.getFullYear() === now.getFullYear() &&
-        scheduleMonthDate.value.getMonth() === now.getMonth()
-    )
-})
-
-const resetScheduleMonth = () => {
-    const currentMonth = new Date()
-    setScheduleMonth(currentMonth)
-    emitMonthChange(currentMonth)
-}
 
 const initScheduleRange = () => {
     const week = datesToShow.value.filter(Boolean)
@@ -1052,18 +1025,6 @@ const shouldShowPlaceholder = (date, hour) => {
     return !isCurrentlyInOriginalSlot
 }
 
-const getScheduleTaskIcon = (task) => {
-    const direction = task?.direction || (isBirthday(task) ? 'happy' : 'note')
-    if (direction === 'happy') return 'birthday'
-    if (direction === 'task') return 'task'
-    return 'note'
-}
-
-const getScheduleTaskType = (task) => {
-    const direction = task?.direction || (isBirthday(task) ? 'happy' : 'note')
-    return taskTypeTranslations[direction] || translateTaskType(direction)
-}
-
 const taskTypeTranslations = {
     task: 'Задача',
     note: 'Заметка',
@@ -1094,7 +1055,6 @@ let isProgrammaticScroll = false
 let programmaticScrollTimer = null
 
 const isAwayFromCurrentTime = ref(false)
-const isResetButtonVisible = ref(false)
 
 const CURRENT_TIME_SAFE_ZONE = 120
 const FLOATING_ACTIONS_HIDE_DELAY = 2500
@@ -1164,15 +1124,9 @@ const handleUserScroll = () => {
         const away = updateAwayFromCurrentTime()
 
         if (away) {
-            if (!isResetButtonVisible.value) {
-                isResetButtonVisible.value = true
-                setFloatingActionsPinned(true)
-            }
+            setFloatingActionsPinned(true)
         } else {
-            if (isResetButtonVisible.value) {
-                isResetButtonVisible.value = false
-                setFloatingActionsPinned(false)
-            }
+            setFloatingActionsPinned(false)
         }
     })
 }
@@ -1216,7 +1170,6 @@ const scrollToCurrentTime = () => {
 
     if (!target) return
 
-    isResetButtonVisible.value = false
     setFloatingActionsPinned(false)
 
     isProgrammaticScroll = true
@@ -1447,24 +1400,6 @@ onUnmounted(() => {
                 { 'is-dragging': isDragging }
             ]"
         >
-            <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-                <transition name="scroll-btn-pop">
-                    <AppButton
-                        class="event__fixed__full__screen reset__btn__fixed floating-action-btn f faic fjcc pointer"
-                        v-if="isResetButtonVisible && !isScheduleView"
-                        @click="scrollToCurrentTime"
-                        title="Вернуться к текущему времени"
-                        aria-label="Вернуться к текущему времени"
-                        hint-u="Вернуться к текущему времени"
-                        :class="[
-                            { d__none__important: isMenuOpenRight },
-                            { d__none__important: isDatepickerOpen }
-                        ]"
-                    >
-                        <AppIcon name="refresh" size="24" color="var(--white)" />
-                    </AppButton>
-                </transition>
-            </teleport>
             <div class="time__bar__container">
                 <div class="time__zone__header f faic fjcc">
                     <div
@@ -1478,7 +1413,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div class="settings__header f faic fjcc">
-                    <transition name="scale-0">
+                    <transition name="k-scale">
                         <div
                             v-if="!isFullscreen"
                             class="settings__btn f faic fjcc pointer"
@@ -1568,7 +1503,7 @@ onUnmounted(() => {
                                                     v-if="task.direction === 'task'"
                                                     name="task"
                                                     :size="25"
-                                                    style="color: var(--interactive-color)"
+                                                    class="interactive-text"
                                                 />
                                                 <AppIcon
                                                     v-if="task.direction === 'happy'"
@@ -1637,7 +1572,7 @@ onUnmounted(() => {
                             v-if="draggedTask.direction === 'task'"
                             name="task"
                             :size="25"
-                            style="color: var(--interactive-color)"
+                            class="interactive-text"
                         />
                         <AppIcon
                             v-if="draggedTask.direction === 'happy'"
@@ -1659,105 +1594,15 @@ onUnmounted(() => {
             </Teleport>
         </div>
 
-        <div v-if="isScheduleView" class="schedule-view scrollbar f fdc g12">
-            <div class="schedule-header f faic fjcsb g12">
-                <AppButton
-                    class="schedule-nav-btn f faic fjcc pointer"
-                    aria-label="Предыдущий месяц"
-                    hint-u="Предыдущий месяц"
-                    @click="shiftScheduleMonth(-1)"
-                >
-                    <AppIcon
-                        name="arrow-down"
-                        size="18"
-                        color="var(--blue__white)"
-                        class="rotate-90"
-                    />
-                </AppButton>
-                <div class="schedule-heading f fdc faic g2 f-g-1">
-                    <span class="schedule-range">{{ scheduleRangeLabel }}</span>
-                    <span class="schedule-subtitle">Событий: {{ scheduleEventsCount }}</span>
-                </div>
-                <AppButton
-                    v-if="!isScheduleMonthCurrent"
-                    class="schedule-nav-btn schedule-nav-btn--reset f faic fjcc pointer"
-                    aria-label="Вернуться к текущему месяцу"
-                    hint-u="Вернуться к текущему месяцу"
-                    @click="resetScheduleMonth"
-                >
-                    <AppIcon name="refresh" size="18" color="var(--blue__white)" />
-                </AppButton>
-                <AppButton
-                    class="schedule-nav-btn f faic fjcc pointer"
-                    aria-label="Следующий месяц"
-                    hint-u="Следующий месяц"
-                    @click="shiftScheduleMonth(1)"
-                >
-                    <AppIcon
-                        name="arrow-down"
-                        size="18"
-                        color="var(--blue__white)"
-                        class="rotate-minus-90"
-                    />
-                </AppButton>
-            </div>
-
-            <div v-if="scheduleDays.length === 0" class="schedule-empty f fdc faic fjcc g6">
-                <AppIcon name="calendar" size="32" color="var(--blue__white-mutted-4)" />
-                <span>В этом месяце событий нет</span>
-            </div>
-
-            <div v-else class="schedule-days-list f fdc g12">
-                <section v-for="day in scheduleDays" :key="day.key" class="schedule-day f fdc g6">
-                    <div
-                        class="schedule-day__title f faic fjcsb g8"
-                        :class="{ 'current-day': day.isToday }"
-                    >
-                        <span class="schedule-day__name f faic g6 fw-w">
-                            <span class="schedule-day__weekday">{{ day.weekday }}</span>
-                            <span class="schedule-day__date">{{ day.dayLabel }}</span>
-                            <span v-if="day.isToday" class="schedule-today-tag">Сегодня</span>
-                        </span>
-                        <span class="schedule-day__count">{{ day.tasks.length }}</span>
-                    </div>
-                    <div class="f fdc g6">
-                        <article
-                            v-for="task in day.tasks"
-                            :key="task.id ?? `${task.date}-${task.time}-${task.description}`"
-                            class="schedule-task f fdc g6 pointer"
-                            @click="openViewTaskModal(task)"
-                        >
-                            <div class="schedule-task__head f faic fjcsb g8">
-                                <span class="schedule-task__time">{{
-                                    (task.time || '00:00').slice(0, 5)
-                                }}</span>
-                                <span class="schedule-task__type f faic g4">
-                                    <AppIcon :name="getScheduleTaskIcon(task)" size="14" />
-                                    {{ getScheduleTaskType(task) }}
-                                </span>
-                            </div>
-                            <div class="schedule-task__body f fdc">
-                                <span class="schedule-task__title">{{
-                                    task.description || getScheduleTaskType(task)
-                                }}</span>
-                                <template v-if="isBirthday(task)">
-                                    <span class="schedule-task__line"
-                                        >Группа: {{ task.group_name || 'Группа не указана' }}</span
-                                    >
-                                    <span class="schedule-task__line"
-                                        >Дата: {{ formattedDate(task.date) || 'Дата' }}</span
-                                    >
-                                    <span class="schedule-task__line"
-                                        >Исполняется:
-                                        {{ task.age ? task.age + ' лет' : 'Нет данных' }}</span
-                                    >
-                                </template>
-                            </div>
-                        </article>
-                    </div>
-                </section>
-            </div>
-        </div>
+        <BigCalendarScheduleView
+            v-if="isScheduleView"
+            :range-label="scheduleRangeLabel"
+            :events-count="scheduleEventsCount"
+            :days="scheduleDays"
+            @previous-month="shiftScheduleMonth(-1)"
+            @next-month="shiftScheduleMonth(1)"
+            @open-task="openViewTaskModal"
+        />
 
         <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
             <AppButton
@@ -1809,7 +1654,7 @@ onUnmounted(() => {
     margin: 0;
     word-break: break-word;
     white-space: pre-wrap;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .content__body.no-scroll {
@@ -1855,20 +1700,6 @@ onUnmounted(() => {
     position: fixed !important;
 }
 
-.schedule-view {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    background-color: var(--surface-primary);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-12);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    overscroll-behavior: contain;
-}
-
 .calendar-wrapper.is-schedule-view::before,
 .calendar-wrapper.is-schedule-view::after,
 .calendar-wrapper.is-schedule-view .day-header-scroll-shadow {
@@ -1876,192 +1707,6 @@ onUnmounted(() => {
     box-shadow: none !important;
 }
 
-.schedule-header {
-    position: sticky;
-    top: -12px;
-    z-index: 5;
-    margin: -12px -12px 0;
-    padding: var(--padding-10) var(--padding-12);
-    background-color: var(--surface-primary);
-    box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
-}
-
-.schedule-heading {
-    min-width: 0;
-}
-
-.schedule-range {
-    color: var(--blue__white);
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.2;
-    text-align: center;
-    text-transform: none;
-}
-
-.schedule-subtitle {
-    color: var(--blue__white-mutted-6);
-    font-size: 10.5px;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-.schedule-nav-btn {
-    width: 36px;
-    height: 36px;
-    padding: 0 !important;
-    border-radius: 100%;
-    background-color: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
-    color: var(--blue__white);
-    flex: 0 0 36px;
-}
-
-.schedule-empty {
-    color: var(--blue__white-mutted-6);
-    font-size: 12px;
-    font-weight: 600;
-    text-align: center;
-    padding: var(--padding-32) var(--padding-12);
-    gap: 8px;
-}
-
-.schedule-days-list {
-    gap: 10px;
-}
-
-.schedule-day__title {
-    color: var(--blue__white);
-    font-size: 12px;
-    font-weight: 700;
-    padding: var(--padding-2) var(--padding-2) 0;
-}
-
-.schedule-day__name {
-    min-width: 0;
-    gap: 6px;
-}
-
-.schedule-day__weekday {
-    color: var(--blue__white);
-}
-
-.schedule-day__date {
-    color: var(--blue__white-mutted-6);
-    font-weight: 600;
-}
-
-.schedule-day__title.current-day .schedule-day__weekday,
-.schedule-day__title.current-day .schedule-day__date {
-    color: var(--red);
-}
-
-.schedule-today-tag {
-    padding: var(--padding-1) var(--padding-7);
-    border-radius: var(--ui-pill-radius);
-    background-color: var(--red);
-    color: var(--white);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-}
-
-.schedule-day__count {
-    min-width: 20px;
-    height: 20px;
-    padding: 0 var(--padding-6);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
-    font-size: 10px;
-    font-weight: 700;
-}
-
-.schedule-task {
-    --schedule-accent: var(--main-color);
-    position: relative;
-    padding: var(--padding-8) var(--padding-10) var(--padding-10) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-primary);
-    box-shadow:
-        inset 0 0 0 1px var(--blue__white-mutted-2),
-        inset 3px 0 0 0 var(--schedule-accent);
-    cursor: pointer;
-    transition:
-        background-color var(--app-transition-speed),
-        box-shadow var(--app-transition-speed);
-}
-
-.schedule-task:hover {
-    background-color: var(--main-color-mutted-1);
-    box-shadow:
-        inset 0 0 0 1px var(--blue__white-mutted-4),
-        inset 3px 0 0 0 var(--schedule-accent);
-}
-
-.schedule-task__type svg path {
-    stroke: var(--schedule-accent) !important;
-}
-
-.schedule-task__head {
-    gap: 8px;
-}
-
-.schedule-task__time {
-    padding: var(--padding-2) var(--padding-8);
-    border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
-    color: var(--blue__white);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.25;
-    white-space: nowrap;
-}
-
-.schedule-task__type {
-    gap: 4px;
-    color: var(--blue__white-mutted-7);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.schedule-task__type svg {
-    color: var(--schedule-accent);
-    flex: 0 0 auto;
-}
-
-.schedule-task__body {
-    padding-top: var(--padding-4);
-    background-image: repeating-linear-gradient(
-        var(--transparent) 0px,
-        var(--transparent) 23px,
-        var(--blue__white-mutted-1) 23px,
-        var(--blue__white-mutted-1) 24px
-    );
-    background-position: 0 4px;
-}
-
-.schedule-task__title {
-    color: var(--blue__white);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 24px;
-    overflow-wrap: anywhere;
-}
-
-.schedule-task__line {
-    color: var(--blue__white-mutted-7);
-    font-size: 11px;
-    line-height: 24px;
-    overflow-wrap: anywhere;
-}
 
 .calendar-wrapper {
     flex: 1;
@@ -2070,8 +1715,6 @@ onUnmounted(() => {
     height: 100%;
     display: flex;
     flex-direction: column;
-    /* ─── Единые параметры сетки календаря ───
-       Меняй здесь — применится везде */
     --cal-cell-height: 307px;
     --cal-header-height: 82px;
     --cal-time-col-width: 134px;
@@ -2216,7 +1859,7 @@ onUnmounted(() => {
     justify-content: center;
     position: relative;
     height: var(--cal-cell-height);
-    font-size: 20px;
+    font-size: var(--font-size-20);
     background-color: var(--interactive-color);
     border-radius: var(--ui-radius);
     box-shadow: inset 0 0 0 1px var(--white-mutted-3);
@@ -2348,14 +1991,14 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     padding: var(--padding-12);
-    font-size: 18px;
+    font-size: var(--font-size-18);
 
     height: 36px;
 }
 
 .content__body {
-    font-size: 18px;
-    color: var(--blue__white);
+    font-size: var(--font-size-18);
+    color: var(--interactive-color);
     padding: 0 var(--padding-24);
     line-height: 30px;
     height: auto;
@@ -2368,8 +2011,8 @@ onUnmounted(() => {
     width: var(--cal-time-col-width);
     height: var(--cal-header-height);
     background-color: var(--surface-primary);
-    box-shadow: 0 6px 0 0 var(--white__gray);
-    font-size: 20px;
+    box-shadow: 0 6px 0 0 var(--surface-primary);
+    font-size: var(--font-size-20);
     text-transform: uppercase;
     flex-shrink: 0;
     position: sticky;
@@ -2395,11 +2038,11 @@ onUnmounted(() => {
 }
 
 .day-name {
-    font-size: 20px;
+    font-size: var(--font-size-20);
 }
 
 .day-number {
-    font-size: 40px;
+    font-size: var(--font-size-40);
 }
 
 .settings__header {
@@ -2422,9 +2065,9 @@ onUnmounted(() => {
     .time__bar__container {
         z-index: 30;
         box-shadow:
-            6px 0 0 0 var(--white__gray),
-            -6px 0 0 0 var(--white__gray),
-            0 -6px 0 0 var(--white__gray);
+            6px 0 0 0 var(--surface-primary),
+            -6px 0 0 0 var(--surface-primary),
+            0 -6px 0 0 var(--surface-primary);
     }
 
     .time__cell,
@@ -2489,7 +2132,7 @@ onUnmounted(() => {
         padding: 0 var(--padding-2);
         position: sticky;
         top: 64px;
-        font-size: 11px;
+        font-size: var(--font-size-11);
         font-weight: 700;
         line-height: 1;
         letter-spacing: -0.2px;
@@ -2532,8 +2175,8 @@ onUnmounted(() => {
         left: auto;
         z-index: 20;
         box-shadow:
-            0 6px 0 0 var(--white__gray),
-            0 -6px 0 0 var(--white__gray);
+            0 6px 0 0 var(--surface-primary),
+            0 -6px 0 0 var(--surface-primary);
     }
 
     .task {
@@ -2553,7 +2196,7 @@ onUnmounted(() => {
         align-items: center;
         justify-content: center;
         padding: var(--padding-12);
-        font-size: 18px;
+        font-size: var(--font-size-18);
         height: 36px;
     }
 
@@ -2562,7 +2205,7 @@ onUnmounted(() => {
         background-color: var(--surface-primary);
         width: 44px;
         height: 44px;
-        font-size: 20px;
+        font-size: var(--font-size-20);
         text-transform: uppercase;
         flex-shrink: 0;
         position: sticky;
@@ -2620,63 +2263,13 @@ onUnmounted(() => {
     }
 
     .day-name {
-        font-size: 14px;
+        font-size: var(--font-size-14);
     }
 
     .day-number {
-        font-size: 20px;
+        font-size: var(--font-size-20);
     }
 
-    .schedule-view {
-        padding: var(--padding-10);
-        gap: 8px;
-        border-radius: var(--ui-radius);
-    }
-
-    .schedule-header {
-        top: -10px;
-        margin: -10px -10px 0;
-        padding: var(--padding-8) var(--padding-10);
-    }
-
-    .schedule-task {
-        padding: var(--padding-8) var(--padding-10) var(--padding-8) var(--padding-12);
-        border-radius: var(--ui-radius);
-    }
-
-    .schedule-day__title {
-        font-size: 11.5px;
-    }
-
-    .schedule-range {
-        font-size: 14px;
-    }
-
-    .schedule-subtitle {
-        font-size: 10px;
-    }
-
-    .schedule-nav-btn {
-        width: 32px;
-        height: 32px;
-        flex: 0 0 32px;
-    }
-
-    .schedule-task__time {
-        font-size: 10.5px;
-    }
-
-    .schedule-task__type {
-        font-size: 9.5px;
-    }
-
-    .schedule-task__title {
-        font-size: 12px;
-    }
-
-    .schedule-task__line {
-        font-size: 10.5px;
-    }
 }
 
 @media (max-width: 768px) {

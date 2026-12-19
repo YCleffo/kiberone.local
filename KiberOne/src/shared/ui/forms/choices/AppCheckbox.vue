@@ -76,7 +76,20 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 }
 
 .hidden-checkbox {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.checkbox-wrapper input:focus-visible + .checkbox-container {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
 }
 
 .checkbox-container {

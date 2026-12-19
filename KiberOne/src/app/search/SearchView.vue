@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import SearchResultsGroups from '@/features/search/components/SearchResultsGroups.vue'
 import { useStaffSearch } from '@/features/search/composables/useStaffSearch.js'
 
@@ -29,30 +28,17 @@ onMounted(() => {
 
 <template>
     <div class="search-view f fdc g24">
-        <div class="search-view-input-box box-container p-24 f fdc g12">
-            <AppInput
+        <div class="search-view-input-box p-24 f fdc g12">
+            <AppSearchBar
                 v-model="query"
                 id="search-page-query"
                 name="search_page_query"
-                type="search"
                 placeholder="Найти ученика, группу, задачу..."
                 input-class="search-view-input"
-                field-class="search-view-input-field f faic g12"
+                :icon-size="24"
                 autocomplete="off"
-                autocorrect="off"
-                autocapitalize="off"
-                :spellcheck="false"
                 autofocus
-            >
-                <template #prefix>
-                    <AppIcon
-                        name="search"
-                        size="24"
-                        color="var(--blue__white)"
-                        class="text-blue-white"
-                    />
-                </template>
-            </AppInput>
+            />
         </div>
 
         <AppLoading v-if="isLoading" text="Ищем..." class="p-32" />
@@ -96,10 +82,7 @@ onMounted(() => {
 }
 
 :deep(.search-view-input) {
-    outline: none;
-    background: var(--transparent);
-    font-size: 20px;
-    color: var(--blue__white);
-    padding: var(--padding-6) var(--padding-12);
+    font-size: var(--font-size-20) !important;
+    color: var(--interactive-color) !important;
 }
 </style>

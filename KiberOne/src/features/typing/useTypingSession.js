@@ -1,8 +1,10 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import {
     appendWpmSample,
     buildPromptWords,
@@ -37,15 +39,6 @@ const loadStoredHistory = () => {
         return []
     }
 }
-
-const isStudentUser = (user) =>
-    Boolean(
-        user &&
-        (user.actor_type === 'student' ||
-            user.role === 'student' ||
-            user.role === 'Ученик' ||
-            user.account_type === 'student')
-    )
 
 const mapRemoteRecord = (row) => ({
     id: `server-${row.id}`,
@@ -87,6 +80,7 @@ export function useTypingSession() {
     const wpmSamples = ref([])
     const sessionEpoch = ref(0)
     const result = ref(null)
+    const monthlyRecord = ref(null)
 
     let timer = null
     let lastSampleSecond = 0
@@ -122,7 +116,7 @@ export function useTypingSession() {
     )
 
     const persistStudentResult = async (completed) => {
-        if (!isStudentUser(userStore.user)) return
+        if (!isStudentAccount(userStore.user)) return
         try {
             const response = await api.post(apiConfig.studentTypingResults, {
                 wpm: completed.wpm,
@@ -139,6 +133,7 @@ export function useTypingSession() {
                 wpm_samples: completed.wpmSamples
             })
             const payload = unwrapApiData(response)
+            monthlyRecord.value = payload?.monthly_record ?? null
             const record = payload?.record
             if (record) {
                 const mapped = mapRemoteRecord(record)
@@ -159,13 +154,14 @@ export function useTypingSession() {
                     void 0
                 }
             }
+            useToastStore().addToast({ message: 'Результаты сохранены' })
         } catch {
             // Не блокируем разминку, если сеть временно недоступна.
         }
     }
 
     const loadRemoteHistory = async () => {
-        if (!isStudentUser(userStore.user)) return
+        if (!isStudentAccount(userStore.user)) return
         try {
             const response = await api.get(apiConfig.studentTypingResults, {
                 params: { limit: 60 }
@@ -196,7 +192,7 @@ export function useTypingSession() {
         if (!item) return { success: false, message: 'Результат не найден.' }
         const serverId = resolveServerId(item)
 
-        if (isStudentUser(userStore.user) && serverId > 0) {
+        if (isStudentAccount(userStore.user) && serverId > 0) {
             try {
                 await api.delete(apiConfig.deleteTypingResult(serverId))
             } catch (error) {
@@ -223,7 +219,7 @@ export function useTypingSession() {
     }
 
     const clearHistory = async () => {
-        if (isStudentUser(userStore.user)) {
+        if (isStudentAccount(userStore.user)) {
             try {
                 await api.delete(apiConfig.studentTypingResults)
             } catch {
@@ -315,6 +311,7 @@ export function useTypingSession() {
         } catch {
             void 0
         }
+        monthlyRecord.value = null
         void persistStudentResult(completed)
     }
 
@@ -397,6 +394,7 @@ export function useTypingSession() {
         submittedLocally.value = false
         wpmSamples.value = []
         result.value = null
+        monthlyRecord.value = null
         isComposing.value = false
         composingText.value = ''
         lastSampleSecond = 0
@@ -467,6 +465,7 @@ export function useTypingSession() {
         wpmSamples,
         sessionEpoch,
         result,
+        monthlyRecord,
         isZen,
         isTimeMode,
         language,

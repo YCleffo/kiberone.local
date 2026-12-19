@@ -4,12 +4,12 @@ import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 
-export const BULK_STATUS_OPTIONS = [
+const BULK_STATUS_OPTIONS = [
     { value: 'Активный', label: 'Активный' },
     { value: 'Неактивный', label: 'Неактивный' }
 ]
 
-export const BULK_CONTRACT_OPTIONS = [
+const BULK_CONTRACT_OPTIONS = [
     { value: 'да', label: 'Да' },
     { value: 'Нет', label: 'Нет' }
 ]

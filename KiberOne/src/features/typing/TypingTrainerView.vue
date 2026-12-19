@@ -38,6 +38,7 @@ const {
     canSubmit,
     characterStates,
     chartPoints,
+    monthlyRecord,
     onInput,
     onCompositionStart,
     onCompositionUpdate,
@@ -157,6 +158,23 @@ const resultTitle = computed(() => {
         custom: 'Свой текст'
     }
     return `${labels[config.value.submode] || ''} · ${config.value.language.toUpperCase()}`
+})
+
+const monthlyRecordBanner = computed(() => {
+    const info = monthlyRecord.value
+    if (!info || !info.is_last_lesson || !info.broken) {
+        return null
+    }
+
+    const previous = Math.round(Number(info.previous_best) || 0)
+    const current = Math.round(Number(info.current_wpm) || 0)
+    const delta = Math.round(Number(info.delta) || 0)
+    const percent =
+        info.delta_percent === null || info.delta_percent === undefined
+            ? ''
+            : `, +${Number(info.delta_percent)}%`
+
+    return { previous, current, delta, percent }
 })
 
 const restartSame = () => {
@@ -307,8 +325,8 @@ onBeforeUnmount(() => {
                             v-for="mode in modes"
                             :key="mode.value"
                             type="button"
-                            class="typing-pill"
-                            :class="{ 'typing-pill--active': config.submode === mode.value }"
+                            class="app-chip app-chip--selectable"
+                            :class="{ 'app-chip--active': config.submode === mode.value }"
                             :aria-pressed="config.submode === mode.value"
                             @click="updateMode(mode.value)"
                         >
@@ -324,8 +342,8 @@ onBeforeUnmount(() => {
                             v-for="value in timeLimits"
                             :key="value"
                             type="button"
-                            class="typing-pill"
-                            :class="{ 'typing-pill--active': config.timeLimitSeconds === value }"
+                            class="app-chip app-chip--selectable"
+                            :class="{ 'app-chip--active': config.timeLimitSeconds === value }"
                             :aria-pressed="config.timeLimitSeconds === value"
                             @click="updateConfigValue({ timeLimitSeconds: value })"
                         >
@@ -341,8 +359,8 @@ onBeforeUnmount(() => {
                             v-for="value in wordCounts"
                             :key="value"
                             type="button"
-                            class="typing-pill"
-                            :class="{ 'typing-pill--active': config.wordCount === value }"
+                            class="app-chip app-chip--selectable"
+                            :class="{ 'app-chip--active': config.wordCount === value }"
                             :aria-pressed="config.wordCount === value"
                             @click="updateConfigValue({ wordCount: value })"
                         >
@@ -355,8 +373,8 @@ onBeforeUnmount(() => {
                             v-for="lang in languageOptions"
                             :key="lang.value"
                             type="button"
-                            class="typing-pill"
-                            :class="{ 'typing-pill--active': config.language === lang.value }"
+                            class="app-chip app-chip--selectable"
+                            :class="{ 'app-chip--active': config.language === lang.value }"
                             :aria-pressed="config.language === lang.value"
                             @click="updateConfigValue({ language: lang.value })"
                         >
@@ -398,8 +416,8 @@ onBeforeUnmount(() => {
                     <template v-if="['time', 'words'].includes(config.submode)">
                         <AppButton
                             type="button"
-                            class="typing-pill typing-pill--outline"
-                            :class="{ 'typing-pill--active': config.punctuation }"
+                            class="app-chip app-chip--selectable app-chip--outline"
+                            :class="{ 'app-chip--active': config.punctuation }"
                             :aria-pressed="config.punctuation"
                             @click="updateConfigValue({ punctuation: !config.punctuation })"
                         >
@@ -407,8 +425,8 @@ onBeforeUnmount(() => {
                         </AppButton>
                         <AppButton
                             type="button"
-                            class="typing-pill typing-pill--outline"
-                            :class="{ 'typing-pill--active': config.numbers }"
+                            class="app-chip app-chip--selectable app-chip--outline"
+                            :class="{ 'app-chip--active': config.numbers }"
                             :aria-pressed="config.numbers"
                             @click="updateConfigValue({ numbers: !config.numbers })"
                         >
@@ -426,8 +444,8 @@ onBeforeUnmount(() => {
                             :key="level"
                             type="button"
                             role="tab"
-                            class="typing-pill"
-                            :class="{ 'typing-pill--active': config.difficulty === level }"
+                            class="app-chip app-chip--selectable"
+                            :class="{ 'app-chip--active': config.difficulty === level }"
                             :aria-selected="config.difficulty === level"
                             @click="updateConfigValue({ difficulty: level })"
                         >
@@ -537,6 +555,14 @@ onBeforeUnmount(() => {
                             Новый текст
                         </AppButton>
                     </div>
+                </div>
+
+                <div v-if="monthlyRecordBanner" class="typing-result__record" role="status">
+                    <strong class="typing-result__record-title">Вы побили рекорд!</strong>
+                    <span class="typing-result__record-stats">
+                        Рекорд месяца: {{ monthlyRecordBanner.previous }} → {{ monthlyRecordBanner.current }} WPM
+                        (+{{ monthlyRecordBanner.delta }} WPM{{ monthlyRecordBanner.percent }})
+                    </span>
                 </div>
 
                 <div class="typing-result__grid">
@@ -877,37 +903,6 @@ onBeforeUnmount(() => {
     background: var(--surface-subtle);
 }
 
-.typing-pill {
-    height: 32px;
-    padding: 0 var(--padding-12);
-    border: none;
-    border-radius: var(--ui-radius);
-    background: var(--transparent);
-    color: var(--text-secondary);
-    font-size: var(--font-size-13);
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-        background-color var(--motion-duration-fast) var(--motion-ease-standard),
-        color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.typing-pill--active {
-    background: var(--accent-color);
-    color: var(--text-on-accent);
-}
-
-.typing-pill--outline {
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-input);
-}
-
-.typing-pill--outline.typing-pill--active {
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
-}
-
 .typing-trainer__divider {
     width: 1px;
     height: 22px;
@@ -1029,6 +1024,27 @@ onBeforeUnmount(() => {
     font-size: 19px;
     font-weight: 700;
     color: var(--text-primary);
+}
+
+.typing-result__record {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 12px;
+    padding: var(--padding-12) var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+}
+
+.typing-result__record-title {
+    font-size: var(--font-size-14);
+    font-weight: 800;
+}
+
+.typing-result__record-stats {
+    font-size: var(--font-size-13);
+    font-weight: 600;
 }
 
 .typing-result__chart {

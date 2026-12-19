@@ -71,7 +71,7 @@ const mocks = vi.hoisted(() => {
             openPreview: vi.fn()
         },
         errorModalStore: { openErrorModal: vi.fn() },
-        successModalStore: { opensuccessModal: vi.fn() },
+        toastStore: { addToast: vi.fn() },
         globalAudioStore: {
             setTeleportTarget: vi.fn()
         },
@@ -100,8 +100,8 @@ vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => mocks.errorModalStore
 }))
 
-vi.mock('@/app/stores/interface/successModalStore.js', () => ({
-    useSuccessModalStore: () => mocks.successModalStore
+vi.mock('@/app/stores/interface/toastStore.js', () => ({
+    useToastStore: () => mocks.toastStore
 }))
 vi.mock('@/features/chat/stores/chatGlobalAudioStore.js', () => ({
     useChatGlobalAudioStore: () => mocks.globalAudioStore
@@ -148,10 +148,6 @@ vi.mock('@/features/chat/components/ChatAudioPlayer.vue', () => ({
     default: { template: '<div />' }
 }))
 
-vi.mock('@/features/profile/components/AvatarImage.vue', () => ({
-    default: { template: '<span />' }
-}))
-
 vi.mock('@/features/chat/components/ChatNotificationSettings.vue', () => ({
     default: { template: '<div />' }
 }))
@@ -162,7 +158,6 @@ const mountChatView = async () => {
             stubs: {
                 ChatForm: true,
                 AppIcon: { template: '<i />' },
-                AvatarImage: { template: '<span />' },
                 ChatAudioPlayer: { template: '<div />' },
                 ChatNotificationSettings: true,
                 ContextMenu: { template: '<div />' },
@@ -219,7 +214,13 @@ describe('ChatView media interactions', () => {
         video.currentTime = 9
         await tile.trigger('mouseleave')
         expect(pause).toHaveBeenCalledTimes(1)
-        expect(video.currentTime).toBe(0)
+        // Бесшовное превью: пауза на текущем кадре, без seek-сброса в ноль.
+        expect(video.currentTime).toBe(9)
+
+        await tile.trigger('mouseenter')
+        vi.advanceTimersByTime(180)
+        expect(play).toHaveBeenCalledTimes(2)
+        expect(video.currentTime).toBe(9)
     })
 
     it('sizes message media bubbles from tile context instead of fixed message width', () => {

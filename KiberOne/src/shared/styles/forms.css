@@ -1,4 +1,3 @@
-/* Unified form controls and auth screens */
 .app-input-field,
 .app-select-trigger,
 .select-header,
@@ -364,7 +363,6 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
-/* Specificity guards against scoped/component styles */
 :is(#app, .modal) .app-input-field,
 :is(#app, .modal) .app-select .app-select-trigger,
 :is(#app, .modal) .select-header {

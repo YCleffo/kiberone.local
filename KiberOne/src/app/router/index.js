@@ -1,3 +1,4 @@
+import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
 import { createRouter, createWebHistory } from 'vue-router'
 import { authGuard } from '@/features/auth/lib/authGuard.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
@@ -40,7 +41,6 @@ const SearchView = () => import('@/app/search/SearchView.vue')
 const StaffProfileView = () => import('@/features/profile/views/StaffProfileView.vue')
 const LegalDocumentsView = () => import('@/features/legal/views/LegalDocumentsView.vue')
 const TypingTrainerView = () => import('@/features/typing/TypingTrainerView.vue')
-// const VibrationTestView = () => import('@/features/settings/views/VibrationTestView.vue')
 
 import { hasUnsavedChanges, confirmDiscardUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
@@ -188,9 +188,7 @@ const routes = [
                 return '/force-password-change'
             }
 
-            const role = userStore.user?.role
-
-            if (role === 'Ученик') {
+            if (isStudentAccount(userStore.user)) {
                 return '/student-home'
             } else if (parentStore.isAuthenticated) {
                 return '/parent-home'
@@ -282,18 +280,6 @@ const routes = [
         name: 'login-link',
         meta: { title: 'Вход по ссылке', shellHeader: false }
     },
-    /*
-    {
-        path: '/vibration-test',
-        name: 'vibration-test',
-        component: VibrationTestView,
-        meta: { title: 'Тестирование вибрации', shellHeader: false }
-    },
-    {
-        path: '/vibrate',
-        redirect: '/vibration-test'
-    },
-    */
     {
         path: '/parent/register',
         component: ParentRegisterView,
@@ -416,7 +402,7 @@ router.beforeEach(async (to, from) => {
 
         if (parentStore.isAuthenticated) return { name: 'parent-home' }
         if (userStore.isAuthenticated) {
-            return { name: userStore.user?.role === 'Ученик' ? 'student-home' : 'home' }
+            return { name: isStudentAccount(userStore.user) ? 'student-home' : 'home' }
         }
     } else if (to.name !== 'restore-password' && to.name !== 'login-link') {
         const accessResult = await authGuard(to)

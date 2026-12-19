@@ -35,23 +35,6 @@ export const formatDateRu = (value) => {
     })
 }
 
-export const addDays = (value, days = 0) => {
-    const date = toValidDate(value)
-    if (!date) return null
-
-    date.setDate(date.getDate() + Number(days || 0))
-    return date
-}
-
-export const getModuleEndDate = (start_date, lessonsCount = 0) => {
-    return addDays(start_date, Number(lessonsCount || 0) * 7)
-}
-
-export const buildModuleDateRange = (start_date, lessonsCount = 0) => ({
-    start_date: formatDateForRequest(start_date),
-    end_date: formatDateForRequest(getModuleEndDate(start_date, lessonsCount))
-})
-
 export const formatDateTime = (value) => {
     const date = toValidDate(value)
     if (!date) return '—'

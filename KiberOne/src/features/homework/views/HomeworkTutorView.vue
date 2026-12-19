@@ -132,7 +132,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
 <style scoped>
 .homework-tutor-page {
     min-height: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .homework-tutor-scroll {
@@ -155,7 +155,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     font-size: var(--font-size-14);
     font-weight: 600;
     line-height: 1.3;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: center;
 }
 

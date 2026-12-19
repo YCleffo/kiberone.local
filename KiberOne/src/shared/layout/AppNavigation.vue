@@ -233,7 +233,7 @@ defineEmits(['open-top-menu'])
     border-radius: var(--ui-radius);
     background: var(--red-bridge);
     color: var(--white);
-    font-size: 10px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     line-height: 1;
     box-shadow: 0 0 8px var(--red-bridge-mutted-35);

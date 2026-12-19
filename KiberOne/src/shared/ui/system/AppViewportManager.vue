@@ -25,5 +25,5 @@ defineExpose({
 </script>
 
 <template>
-    <span class="app-viewport-manager" aria-hidden="true" style="display: none" />
+    <span class="app-viewport-manager d__none" aria-hidden="true" />
 </template>

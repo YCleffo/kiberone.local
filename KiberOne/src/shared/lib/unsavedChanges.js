@@ -17,7 +17,7 @@ export function registerUnsavedChanges(isDirty, options = {}) {
     return () => entries.delete(id)
 }
 
-export function getDirtyEntries() {
+function getDirtyEntries() {
     const dirty = []
     for (const entry of entries.values()) {
         try {
@@ -52,8 +52,4 @@ export async function confirmDiscardUnsavedChanges() {
     } finally {
         promptOpen = false
     }
-}
-
-export function clearUnsavedChanges() {
-    entries.clear()
 }

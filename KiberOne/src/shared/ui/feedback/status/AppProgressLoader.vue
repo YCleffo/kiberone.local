@@ -1,5 +1,5 @@
 <template>
-    <transition name="fade-loader">
+    <transition name="k-fade">
         <div class="loader-container f fdc g24 faic fjcc" v-if="loading">
             <div class="progress-wrapper">
                 <svg class="progress-ring" width="120" height="120">
@@ -93,7 +93,7 @@ export default defineComponent({
 
 .progress-text {
     position: absolute;
-    font-size: 24px;
+    font-size: var(--font-size-24);
     font-weight: 500;
     color: var(--white);
 }

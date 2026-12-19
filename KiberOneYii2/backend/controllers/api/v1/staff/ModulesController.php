@@ -24,21 +24,21 @@ class ModulesController extends BaseStaffApiController
 
     public function actionCreate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
+        $body = $this->requestBody();
         return $this->serviceResult((new StaffApiService())->createModule($this->getActor(), $body), 201);
     }
 
     public function actionUpdate(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->updateModule($this->getActor(), $id, $body));
     }
 
     public function actionDelete(): array
     {
-        $body = array_merge((array)Yii::$app->request->getBodyParams(), (array)Yii::$app->request->post());
-        $id = (int)(Yii::$app->request->get('id') ?: ($body['id'] ?? 0));
+        $body = $this->requestBody();
+        $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->deleteModule($this->getActor(), $id));
     }
 }

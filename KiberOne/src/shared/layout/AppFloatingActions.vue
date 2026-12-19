@@ -245,7 +245,7 @@ onUnmounted(() => {
 
 <template>
     <Teleport to="body">
-        <transition name="floating-fade">
+        <transition name="k-rise" appear>
             <div
                 id="app-floating-actions"
                 v-if="shouldMount"
@@ -275,7 +275,7 @@ onUnmounted(() => {
                         name="arrow-down"
                         size="24"
                         color="var(--white)"
-                        style="transform: rotate(180deg)"
+                        class="rotate-180"
                     />
                 </AppButton>
                 <AppButton
@@ -464,7 +464,7 @@ body.has-floating-pagination .activity-panel__scroll {
     padding: var(--padding-4) var(--padding-10);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow:
         0 0 0 1px var(--main-color),
         0 2px 8px 0 var(--black-mutted-4);
@@ -514,39 +514,6 @@ body.has-floating-pagination .activity-panel__scroll {
 
 .app-floating-actions .fullscreen-cursors {
     position: absolute;
-}
-
-.scroll-btn-pop-enter-active {
-    animation: scrollBtnPopIn var(--app-transition-speed) var(--motion-ease-back-out) forwards;
-}
-
-.scroll-btn-pop-leave-active {
-    animation: scrollBtnPopOut var(--motion-duration-standard) var(--motion-ease-accelerate)
-        forwards;
-}
-
-@keyframes scrollBtnPopIn {
-    0% {
-        opacity: 0;
-        transform: scale(0.4) translateY(12px);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-@keyframes scrollBtnPopOut {
-    0% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-
-    100% {
-        opacity: 0;
-        transform: scale(0.4) translateY(12px);
-    }
 }
 
 @media (max-width: 1440px) {
@@ -674,7 +641,7 @@ body.has-floating-pagination .activity-panel__scroll {
         height: 40px;
         min-height: 40px;
         padding: 0 var(--padding-12);
-        font-size: 13px;
+        font-size: var(--font-size-13);
     }
 
     .app-floating-actions .floating-bulk-apply {

@@ -5,7 +5,7 @@ import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.
 import apiConfig from '@/apiConfig'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
@@ -17,7 +17,7 @@ defineProps({
 })
 
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 
 const sessions = ref([])
 const isLoading = ref(false)
@@ -100,7 +100,7 @@ const revokeSession = async (session) => {
         sessions.value = sessions.value.filter((item) => item.id !== session.id)
         const authStore = useAuthStore()
         authStore.activeSessionsCount = sessions.value.length
-        successModalStore.opensuccessModal('Готово', 'Сессия завершена')
+        toastStore.addToast({ message: 'Сессия завершена' })
         await loadSessions()
     } catch (error) {
         errorModalStore.openErrorModal(getApiErrorMessage(error, 'Не удалось завершить сессию.'))
@@ -130,7 +130,7 @@ const revokeOtherSessions = async () => {
     try {
         const response = await api.post(apiConfig.authRevokeOtherSessionsV1, {})
         const payload = unwrapApiData(response)
-        successModalStore.opensuccessModal('Готово', `Завершено сессий: ${payload.revoked || 0}`)
+        toastStore.addToast({ message: `Завершено сессий: ${payload.revoked || 0}` })
         await loadSessions()
     } catch (error) {
         errorModalStore.openErrorModal(
@@ -238,7 +238,7 @@ onMounted(loadSessions)
                     class="session-row f faic fjcsb g12"
                 >
                     <div class="session-device-icon f faic fjcc">
-                        <AppIcon name="lk" color="var(--blue__white)" />
+                        <AppIcon name="lk" color="var(--interactive-color)" />
                     </div>
                     <div class="session-main f fdc g6">
                         <div class="session-title f faic g6">
@@ -275,7 +275,7 @@ onMounted(loadSessions)
     padding: var(--padding-20);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
@@ -291,7 +291,7 @@ onMounted(loadSessions)
 }
 
 .active-sessions-heading h4 {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-20);
     font-weight: 700;
 }
@@ -311,7 +311,7 @@ onMounted(loadSessions)
     flex: 0 0 var(--control-height-small);
     border-radius: 100%;
     background: var(--surface-subtle);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
@@ -320,7 +320,7 @@ onMounted(loadSessions)
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: center;
 }
 
@@ -337,7 +337,7 @@ onMounted(loadSessions)
 }
 
 .session-section-title {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 700;
 }
@@ -348,7 +348,7 @@ onMounted(loadSessions)
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
@@ -381,7 +381,7 @@ onMounted(loadSessions)
 .session-title strong {
     min-width: 0;
     overflow: hidden;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 700;

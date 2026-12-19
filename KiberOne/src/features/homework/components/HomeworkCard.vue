@@ -215,7 +215,7 @@ const feedbackModifier = computed(() =>
     padding: var(--padding-14) var(--padding-16);
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -251,7 +251,7 @@ const feedbackModifier = computed(() =>
     flex: 1 1 180px;
     min-width: 0;
     margin: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-16);
     font-weight: 700;
     line-height: 1.25;
@@ -306,7 +306,7 @@ const feedbackModifier = computed(() =>
 
 .homework-card__meta-value {
     margin: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.3;
@@ -343,7 +343,7 @@ const feedbackModifier = computed(() =>
 
 .homework-card__description strong,
 .grid__item__text strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .homework-card__panel {
@@ -351,7 +351,7 @@ const feedbackModifier = computed(() =>
     border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .homework-card__feedback {
@@ -379,7 +379,7 @@ const feedbackModifier = computed(() =>
 
 .homework-card__panel-title {
     margin: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1.3;
@@ -397,7 +397,7 @@ const feedbackModifier = computed(() =>
 }
 
 .solution-text {
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .homework-card :deep(.homework-attachments) {
@@ -417,7 +417,7 @@ const feedbackModifier = computed(() =>
     text-transform: none;
     gap: 6px;
     background-color: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
     transition:
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
@@ -426,7 +426,7 @@ const feedbackModifier = computed(() =>
 
 .homework-card a,
 .homework-card .file-link {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-decoration: underline;
     font-weight: 600;
 }

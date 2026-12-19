@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    font-size: 10px;
+    font-size: var(--font-size-10);
     opacity: 0.8;
 }
 
@@ -208,6 +208,6 @@ onBeforeUnmount(() => {
 }
 
 .chat-voice-message__error {
-    font-size: 11px;
+    font-size: var(--font-size-11);
 }
 </style>

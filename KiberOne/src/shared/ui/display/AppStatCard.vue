@@ -86,7 +86,7 @@ const handleClick = (event) => {
 
 .admin-summary-card span,
 .admin-summary-card small {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     opacity: 0.82;
 }
 
@@ -111,7 +111,7 @@ const handleClick = (event) => {
     }
 
     .admin-summary-card strong {
-        font-size: 24px;
+        font-size: var(--font-size-24);
     }
 }
 </style>

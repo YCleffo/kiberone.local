@@ -1,4 +1,5 @@
 <script setup>
+import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
@@ -27,6 +28,10 @@ import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import {
+    normalizeGroupSearch,
+    compareGroupDirectoryValues
+} from '@/features/staff/lib/groupDirectoryUtils.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -53,7 +58,6 @@ const groupSortDirection = ref('asc')
 const studentSearchQuery = ref('')
 const studentSortKey = ref('')
 const studentSortDirection = ref('asc')
-const sortCollator = new Intl.Collator('ru-RU', { numeric: true, sensitivity: 'base' })
 
 const toggleSortState = (keyRef, directionRef, key) => {
     if (keyRef.value === key) {
@@ -108,9 +112,11 @@ const groupTableEmptyDescription = computed(() =>
           : 'За вами пока не закреплено групп'
 )
 const compareSortValues = (left, right, direction) => {
-    const factor = direction === 'desc' ? -1 : 1
-    if (typeof left === 'number' && typeof right === 'number') return (left - right) * factor
-    return sortCollator.compare(String(left ?? ''), String(right ?? '')) * factor
+    if (typeof left === 'number' && typeof right === 'number') {
+        const comparison = left - right
+        return direction === 'desc' ? -comparison : comparison
+    }
+    return compareGroupDirectoryValues(left, right, direction)
 }
 const selectedGroupId = ref(
     Number.isFinite(initialQueryGroupId) && initialQueryGroupId > 0 ? initialQueryGroupId : null
@@ -128,11 +134,7 @@ const dayPriority = {
     вс: 7
 }
 
-const normalizeQuery = (value) =>
-    String(value || '')
-        .toLowerCase()
-        .replace(/ё/g, 'е')
-        .trim()
+const normalizeQuery = (value) => normalizeGroupSearch(value).replace(/ё/g, 'е')
 
 const sortedGroups = computed(() => {
     return [...groupsStore.groups].sort((a, b) => {
@@ -236,8 +238,8 @@ const attendanceSummaryByStudent = computed(() => {
             }
         }
 
-        const isPresent = record.status === 'present' || Number(record.present) === 1
-        const isAbsent = record.status === 'absent' || Number(record.absent) === 1
+        const isPresent = isPresentStatus(record.status) || Number(record.present) === 1
+        const isAbsent = isAbsentStatus(record.status) || Number(record.absent) === 1
         acc[key].present += isPresent ? 1 : 0
         acc[key].absent += isAbsent ? 1 : 0
         acc[key].cyberon += Number(record.cyberon || 0)
@@ -649,7 +651,7 @@ onMounted(async () => {
                                 <span>{{ column.label }}</span>
                                 <span
                                     v-if="groupSortKey === column.key"
-                                    class="table-sort-mark"
+                                    class="app-data-table__sort-mark"
                                 >
                                     {{ groupSortDirection === 'asc' ? '▲' : '▼' }}
                                 </span>
@@ -773,7 +775,7 @@ onMounted(async () => {
                                 <span>{{ column.label }}</span>
                                 <span
                                     v-if="studentSortKey === column.key"
-                                    class="table-sort-mark"
+                                    class="app-data-table__sort-mark"
                                 >
                                     {{ studentSortDirection === 'asc' ? '▲' : '▼' }}
                                 </span>
@@ -833,7 +835,7 @@ onMounted(async () => {
 </template>
 <style scoped>
 .groups-page {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     height: 100%;
 }
 
@@ -868,12 +870,6 @@ onMounted(async () => {
 .group-table-name small,
 .group-students-table small {
     opacity: 0.62;
-}
-
-.table-sort-mark {
-    flex: 0 0 auto;
-    font-size: var(--font-size-11);
-    line-height: 1;
 }
 
 .groups-content {
@@ -942,47 +938,12 @@ onMounted(async () => {
     }
 }
 
-.sort-th {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    cursor: pointer;
-    user-select: none;
-    transition: color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.sort-th.is-active {
-    color: var(--blue__white);
-}
-
-.sort-mark {
-    flex: 0 0 auto;
-    font-size: 8px;
-    line-height: 1;
-    opacity: 0.45;
-}
-
-.sort-th.is-active .sort-mark {
-    opacity: 1;
-}
-
-.admin-toolbar,
 .selected-group-heading,
 .groups-list-panel,
 .students-list-panel {
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
-}
-
-.admin-toolbar {
-    padding: var(--padding-6) var(--padding-12);
-}
-
-:global(#app .admin-toolbar .app-search-bar__input) {
-    height: 36px !important;
-    min-height: 36px !important;
 }
 
 .selected-group-heading {
@@ -1037,7 +998,7 @@ onMounted(async () => {
     padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--transparent__gray);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
     text-align: left;
     transition:
@@ -1063,7 +1024,7 @@ onMounted(async () => {
 
 .bulk-check {
     flex: 0 0 auto;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-14);
     line-height: 1;
 }
@@ -1109,7 +1070,7 @@ onMounted(async () => {
 .admin-state {
     min-height: 220px;
     height: 100%;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     opacity: 0.82;
     text-align: center;
 }
@@ -1140,11 +1101,6 @@ onMounted(async () => {
         display: none !important;
     }
 
-    .admin-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
     .groups-list-header,
     .group-students-header {
         display: none;
@@ -1158,7 +1114,6 @@ onMounted(async () => {
         padding-bottom: var(--padding-84);
     }
 
-    .admin-toolbar,
     .groups-list-panel,
     .students-list-panel,
     .selected-group-heading {
@@ -1166,15 +1121,6 @@ onMounted(async () => {
         padding: 0;
         background-color: var(--transparent);
         box-shadow: none;
-    }
-
-    .admin-toolbar {
-        gap: var(--gap-6);
-    }
-
-    :global(#app .admin-toolbar .app-search-bar__input) {
-        height: 44px !important;
-        min-height: 44px !important;
     }
 
     .selected-group-heading {
@@ -1424,7 +1370,7 @@ onMounted(async () => {
 
 .group-picker-dropdown__head {
     padding: var(--padding-2) var(--padding-4) var(--padding-6);
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .group-picker-item {
@@ -1433,7 +1379,7 @@ onMounted(async () => {
     border: 0;
     border-radius: var(--ui-radius);
     background: var(--surface-control);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-align: left;
     cursor: pointer;
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);

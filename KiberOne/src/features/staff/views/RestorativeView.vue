@@ -1,8 +1,9 @@
 <script setup>
+import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useSuccessModalStore } from '@/app/stores/interface/successModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
@@ -31,7 +32,7 @@ const attendanceStore = useAttendanceStore()
 const studentDirectoryStore = useStudentDirectoryStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
-const successModalStore = useSuccessModalStore()
+const toastStore = useToastStore()
 const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
     useFloatingActionsTarget()
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
@@ -42,7 +43,7 @@ const mergedAttendance = computed(() => {
     }
 
     return attendanceStore.attendance
-        .filter((record) => record && record.status === 'absent' && !record.restorative)
+        .filter((record) => record && record.status === ATTENDANCE_STATUS.ABSENT && !record.restorative)
         .map((record) => {
             const student =
                 studentDirectoryStore.students.find(
@@ -213,7 +214,9 @@ const submitRestorative = async () => {
         )
     )
     resetRestorativeDirty(attendanceValues.value)
-    successModalStore.opensuccessModal('Восстановительные сохранены', `Сохранено: ${savedIds.size}`)
+    toastStore.addToast({
+        message: `Восстановительные сохранены. Сохранено: ${savedIds.size}`
+    })
 }
 
 const confirmSubmitRestorative = async () => {
@@ -363,7 +366,7 @@ onMounted(async () => {
                                         <span>{{ column.label }}</span>
                                         <span
                                             v-if="sortColumn === column.key"
-                                            class="restorative-sort-mark"
+                                            class="app-data-table__sort-mark"
                                         >
                                             {{ sortDirection === 'asc' ? '▲' : '▼' }}
                                         </span>
@@ -536,9 +539,6 @@ onMounted(async () => {
 }
 .restorative-table .is-muted {
     color: var(--text-secondary);
-}
-.restorative-sort-mark {
-    font-size: var(--font-size-11);
 }
 .restorative-checkbox {
     width: 100%;

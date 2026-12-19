@@ -2,6 +2,8 @@
 
 namespace backend\serializers;
 
+use backend\components\auth\Role;
+
 use app\models\ParentStudent;
 use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
@@ -49,7 +51,7 @@ final class AccountSerializer
 
         if ($actorType === PrincipalResolver::ACTOR_STAFF) {
             $isSuperAdmin = $actor instanceof Admins && $actor->isSuperAdmin();
-            $account['role'] = $isSuperAdmin ? 'superadmin' : ($actor->role ?? 'staff');
+            $account['role'] = $isSuperAdmin ? 'superadmin' : (Role::normalize($actor->role ?? null) ?: 'staff');
             $account['isSuperAdmin'] = $isSuperAdmin;
             $account['settings'] = (new SettingsService())->load(
                 PrincipalResolver::ACTOR_STAFF,

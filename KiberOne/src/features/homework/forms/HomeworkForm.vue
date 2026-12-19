@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
         <template v-else>
             <div class="f faic fjcsb w-100">
                 <AppButton variant="secondary" class="h-44 f faic g6" @click="isFilesView = false">
-                    <AppIcon name="arrow-down" style="transform: rotate(90deg)" />
+                    <AppIcon name="arrow-down" class="rotate-90" />
                     <span>Назад</span>
                 </AppButton>
                 <h3 class="homework-files-title">Файлы задания</h3>

@@ -36,9 +36,9 @@ watch(
 </script>
 
 <template>
-    <div class="parent-scope parent-page parent-homework-page site-wrapper pb">
+    <div class="parent-scope parent-page parent-homework-page">
         <section class="section section-p parent-homework-page__section">
-            <div class="container__big parent-homework-page__container">
+            <div class="parent-homework-page__container">
                 <div class="f faic fjcsb section__head parent-page-head parent-page-head--homework">
                     <div class="f fdc g6 min-w-0">
                         <h2
@@ -112,7 +112,7 @@ watch(
 
 .parent-homework-page__title {
     margin: 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-size: var(--font-size-28);
     font-weight: 700;
     line-height: 1.2;
@@ -128,7 +128,7 @@ watch(
 }
 
 .parent-page-subtitle strong {
-    color: var(--blue__white);
+    color: var(--interactive-color);
     font-weight: 700;
 }
 
@@ -138,7 +138,7 @@ watch(
     padding: 0 var(--padding-24);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    color: var(--blue__white);
+    color: var(--interactive-color);
     text-decoration: none;
     font-weight: 600;
     box-shadow: inset 0 0 0 1px var(--border-control);
@@ -151,7 +151,7 @@ watch(
 
 .parent-loading {
     padding: var(--padding-24) 0;
-    color: var(--blue__white);
+    color: var(--interactive-color);
 }
 
 .parent-homework-wrap {

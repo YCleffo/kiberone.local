@@ -41,6 +41,7 @@ uniform float uRefractionFalloff;
 uniform bool uEnableMouse;
 uniform float uBassEffect;
 uniform float uBassPulse;
+uniform float uBeatWarp;
 uniform float uDPR;
 
 #define HALF_PI 1.5707963
@@ -148,9 +149,10 @@ void main() {
     vec2 coords = pixelCoords / uResolution.xy;
     coords = coords * 2.0 - 1.0;
 
-    // Subtle breathing under bass beats. Keep this smooth: visible shaking is too harsh.
+    // Smooth beat breathing: gentle scale swell under bass. Keep this smooth: visible shaking is too harsh.
+    coords *= 1.0 + uBassPulse * 0.005;
     if (uBassEffect > 0.0) {
-        coords *= 1.0 + uBassEffect * 0.006;
+        coords *= 1.0 + uBassEffect * 0.003;
     }
 
     coords = rotate2D(coords, uRotation);
@@ -160,6 +162,16 @@ void main() {
 
     if (uEnableMouse && uMouseInfluence > 0.0) {
         coords = bendAlongPattern(coords, pixelCoords, pixelMouse, halfT, fullT, uMouseInfluence);
+    }
+
+    // Beat-synced lens warp: the same refraction family as the mouse effect,
+    // but the "lens" drifts on its own and swells with the bass, so the waves
+    // float on the beat without harsh jitter.
+    if (uBeatWarp > 0.001) {
+        float beatT = uTime * 0.3;
+        vec2 beatOrbit = vec2(cos(beatT), sin(beatT * 0.77)) * 0.22;
+        vec2 pixelBeatMouse = (vec2(0.5) + beatOrbit * 0.5) * uResolution.xy;
+        coords = bendAlongPattern(coords, pixelCoords, pixelBeatMouse, halfT, fullT, uBeatWarp);
     }
 
     vec2 blended = patternField(coords, halfT, fullT);
@@ -172,31 +184,24 @@ void main() {
     float scaledY = blended.y * tileCount;
     float centerMask = 1.0 - smoothstep(0.16, 1.05, length(blended * vec2(0.72, 1.12)));
     float bassDrive = clamp(uBassPulse * 0.8, 0.0, 1.0) * centerMask;
-    float lineId = floor(scaledY);
-    float lineSeed = hashF(lineId * 17.371 + 4.113);
-    float lineDir = lineSeed < 0.5 ? -1.0 : 1.0;
-    float snakePhase = lineSeed * TWO_PI + lineId * 0.19;
-    float snakeY = sin(fullT * (2.1 + lineSeed * 1.6) + blended.x * 3.1 + snakePhase);
-    snakeY += sin(fullT * (3.2 + lineSeed * 1.2) - blended.x * 1.7 + snakePhase * 1.7) * 0.42;
-    float snakeX = sin(fullT * (1.8 + lineSeed * 1.4) + scaledY * 0.12 + snakePhase);
-    float dancedScaledY = scaledY + snakeY * lineDir * bassDrive * 0.10;
-    float dancedX = blended.x + snakeX * lineDir * bassDrive * 0.03;
-    float nY = smoothNoise(abs(dancedScaledY));
+    float nY = smoothNoise(abs(scaledY));
 
     float ridge = pow(
-        step(abs(nY - dancedX) * 2.0, HALF_PI) * cos(2.0 * (nY - dancedX)),
+        step(abs(nY - blended.x) * 2.0, HALF_PI) * cos(2.0 * (nY - blended.x)),
         5.0
     );
 
     float lines = 0.0;
     for (float i = 1.0; i < 3.0; i += 1.0) {
-        lines += pow(max(fract(dancedScaledY), fract(-dancedScaledY)), i * 2.0);
+        lines += pow(max(fract(scaledY), fract(-scaledY)), i * 2.0);
     }
 
     float pattern = vMask * lines;
 
     float cycleT = fullT * uColorCycleSpeed;
     float lum = (pattern + lines * ridge) * (cos(blended.y + cycleT * 0.5) * 0.5 + 1.0);
+    // Smooth beat breathing: gentle center glow swell instead of geometry shake.
+    lum *= 1.0 + bassDrive * 0.22;
 
     vec3 baseColor = (uColor1 + uColor2 + uColor3) / 3.0;
     vec3 col = lum * baseColor * uBrightness;
@@ -521,7 +526,7 @@ const render = (timestamp) => {
     const freqs = getFrequencies()
 
     const isMic = modalStore.bgAudioReactive
-    const responsSpeed = isMic ? 0.025 : 0.08
+    const responsSpeed = isMic ? 0.018 : 0.045
     for (let i = 0; i < 128; i++) {
         const val = freqs[i] || 0
         audioSample[i] = val * responsSpeed + audioSample[i] * (1.0 - responsSpeed)
@@ -536,8 +541,9 @@ const render = (timestamp) => {
     const avgBass = bassSum / bassBins
     const sensitivity = modalStore.bgSensitivity !== undefined ? modalStore.bgSensitivity : 1.2
     const rawBassEffect = clamp(avgBass * sensitivity * (isMic ? 0.2 : 0.26), 0, 0.5)
-    const attack = isMic ? 0.02 : 0.025
-    const decay = isMic ? 0.008 : 0.012
+    // Beat envelope: smooth swell on the hit, even slower smooth release.
+    const attack = isMic ? 0.02 : 0.024
+    const decay = isMic ? 0.008 : 0.009
     const envelopeSpeed = rawBassEffect > bassEnvelope ? attack : decay
     bassEnvelope += (rawBassEffect - bassEnvelope) * envelopeSpeed
     const bassEffect = bassEnvelope
@@ -553,13 +559,15 @@ const render = (timestamp) => {
             Boolean(
                 window.globalPlayerAudioState?.isPlaying && window.globalPlayerAudioState?.hasData
             )
+        let beatWarpVal = 0.0
         if (isMic || hasGlobalPlayerAudio) {
-            speedFactor = 1.0 + bassEffect * 0.22
-            warpFactor = 1.0 + bassEffect * 0.10
+            speedFactor = 1.0 + bassEffect * 0.03
+            warpFactor = 1.0 + bassEffect * 0.02
+            beatWarpVal = reducedMotion ? 0.0 : bassEffect * 0.5
             if (modalStore.bgVisBassShake) {
                 const intensity =
                     modalStore.bgVisBassIntensity !== undefined ? modalStore.bgVisBassIntensity : 10
-                bassShakeVal = bassEffect * (intensity / 10.0) * 0.10
+                bassShakeVal = bassEffect * (intensity / 10.0) * 0.04
             }
         }
 
@@ -590,6 +598,7 @@ const render = (timestamp) => {
             uniforms.uBassPulse,
             modalStore.bgAudioReactive || hasGlobalPlayerAudio ? bassEffect : 0.0
         )
+        setUniformFloat(uniforms.uBeatWarp, beatWarpVal)
         setUniformFloat(uniforms.uDPR, dpr)
         setUniformFloat(uniforms.uRefractionRadius, refractionRadius)
         setUniformFloat(uniforms.uRefractionStrength, refractionStrength)
@@ -661,6 +670,7 @@ const setupProgram = () => {
     uniforms.uEnableMouse = gl.getUniformLocation(program, 'uEnableMouse')
     uniforms.uBassEffect = gl.getUniformLocation(program, 'uBassEffect')
     uniforms.uBassPulse = gl.getUniformLocation(program, 'uBassPulse')
+    uniforms.uBeatWarp = gl.getUniformLocation(program, 'uBeatWarp')
     uniforms.uDPR = gl.getUniformLocation(program, 'uDPR')
 
     setUniformFloat(uniforms.uSpeed, 0.35)
@@ -678,6 +688,7 @@ const setupProgram = () => {
     setUniformVec2(uniforms.uMouse, 0.5, 0.5)
     setUniformFloat(uniforms.uBassEffect, 0.0)
     setUniformFloat(uniforms.uBassPulse, 0.0)
+    setUniformFloat(uniforms.uBeatWarp, 0.0)
     setUniformFloat(uniforms.uDPR, dpr)
 
     return true
