@@ -1,0 +1,99 @@
+.admin-toolbar {
+    flex-shrink: 0;
+    align-items: center;
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-primary);
+    box-shadow: var(--shadow-outline-surface);
+    padding: var(--padding-6) var(--padding-12);
+}
+
+.admin-toolbar .app-search-bar__input {
+    --search-control-height: var(--control-height-xs);
+}
+
+@media (max-width: 768px) {
+    .admin-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--gap-6);
+        border-radius: 0;
+        padding: 0;
+        background-color: var(--transparent);
+        box-shadow: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-toolbar .app-search-bar__input {
+        --search-control-height: var(--control-height-medium);
+    }
+}
+
+@media (max-width: 1040px) {
+    .staff-directory-shell {
+        box-sizing: border-box;
+        padding-bottom: var(--padding-72);
+    }
+}
+
+@media (max-width: 1040px) {
+    .scroll__dropdown,
+    .staff-directory-mobile-list,
+    .students__view,
+    .attendance__mobile,
+    .filtered__mobile,
+    .admin-mobile-list,
+    .mobile__group__dropdown {
+        gap: 0 !important;
+    }
+}
+
+@media (max-width: 1040px) {
+    .filtered__mobile {
+        width: 100%;
+    }
+}
+
+@media (max-width: 1040px) {
+    .staff-directory-toolbar .app-search-bar,
+    .filtered__mobile .app-search-bar {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: none;
+    }
+}
+
+.scroll__dropdown {
+    display: none;
+    overflow-y: auto;
+    border-radius: var(--ui-radius);
+}
+
+.filtered__mobile {
+    z-index: 9;
+    background-color: var(--surface-primary);
+    padding: 0;
+    box-shadow: none;
+    margin-bottom: 0;
+    width: 100%;
+}
+
+.students__view .dropdown__menu {
+    border-radius: var(--ui-radius) !important;
+    box-shadow: none !important;
+    margin-top: 0;
+    background-color: var(--surface-primary);
+}
+
+@media (max-width: 1040px) {
+    .scroll__dropdown {
+        display: flex;
+        border-radius: var(--ui-radius);
+    }
+}
+
+@media (max-width: 1040px) {
+    .scroll__dropdown.full__screen {
+        padding: var(--padding-6);
+    }
+}

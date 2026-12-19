@@ -115,7 +115,7 @@ const getRowKey = (row, index) => {
     width: 100%;
     min-width: 520px;
     color: var(--interactive-color);
-    font-size: 12.5px;
+    font-size: var(--font-size-13);
 }
 
 .report-table :deep(.app-data-table__row) {
@@ -183,7 +183,7 @@ const getRowKey = (row, index) => {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
+        gap: var(--gap-12);
         padding: var(--padding-3) 0;
         box-shadow: none;
         text-align: right;
@@ -196,7 +196,7 @@ const getRowKey = (row, index) => {
         flex: 0 0 auto;
         max-width: 45%;
         text-align: left;
-        font-size: 9.5px;
+        font-size: var(--font-size-10);
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.4px;

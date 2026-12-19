@@ -278,7 +278,7 @@ const formatDate = (dateString) => {
 
 .module-card-body {
     padding: 0 var(--padding-16) var(--padding-12);
-    gap: 8px;
+    gap: var(--gap-8);
 }
 
 .module-stat {
@@ -314,7 +314,7 @@ const formatDate = (dateString) => {
 
 .module-actions {
     align-items: center;
-    gap: 12px !important;
+    gap: var(--gap-12) !important;
     padding-top: var(--padding-6);
 }
 
@@ -342,7 +342,7 @@ const formatDate = (dateString) => {
 
     .module-card-head {
         padding: var(--padding-10) var(--padding-12);
-        gap: 10px;
+        gap: var(--gap-10);
     }
 
     .module-position {

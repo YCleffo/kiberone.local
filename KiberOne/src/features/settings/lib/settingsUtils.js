@@ -1,3 +1,5 @@
+import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
+
 export function getSettingsSliderProgress(value, min, max) {
     const span = Number(max) - Number(min)
     if (!Number.isFinite(span) || span <= 0) return 0
@@ -6,7 +8,7 @@ export function getSettingsSliderProgress(value, min, max) {
     return Math.max(0, Math.min(100, ((numeric - Number(min)) / span) * 100))
 }
 
-export function normalizeSettingsColorHex(raw, fallback = '#2260ff') {
+export function normalizeSettingsColorHex(raw, fallback = DEFAULT_ACCENT) {
     const value = String(raw || '').trim()
     const short = value.match(/^#([0-9a-f]{3})$/i)
     if (short) {

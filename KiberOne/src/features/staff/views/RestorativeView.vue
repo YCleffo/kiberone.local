@@ -1,4 +1,6 @@
 <script setup>
+import '@/features/staff/styles/attendance.css'
+import '@/features/staff/styles/staff-layout.css'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -424,7 +426,7 @@ onMounted(async () => {
                                 </template>
                             </AppDataTable>
                             <StaffDirectoryMobileList
-                                class="attendance__modile scrollbar"
+                                class="attendance__mobile scrollbar"
                                 ref="mobileCont"
                             >
                                 <AppMobileListItem
@@ -553,7 +555,7 @@ onMounted(async () => {
         display: none !important;
     }
 
-    .attendance__modile .mobile-field-label {
+    .attendance__mobile .mobile-field-label {
         color: var(--interactive-color) !important;
         font-size: var(--font-size-13);
         font-weight: 600;

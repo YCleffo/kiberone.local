@@ -301,7 +301,7 @@ onMounted(loadRoster)
 }
 
 .group-students-head {
-    margin-top: 2px;
+    margin-top: var(--padding-2);
 }
 
 .group-students-title {
@@ -373,7 +373,7 @@ onMounted(loadRoster)
 
 @media (max-width: 768px) {
     .group-day-grid {
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .group-day-grid .group-day-btn {
@@ -388,7 +388,7 @@ onMounted(loadRoster)
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: calc(38dvh / var(--ui-scale, 1));
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .group-student-item {

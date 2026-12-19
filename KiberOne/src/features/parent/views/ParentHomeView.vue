@@ -171,7 +171,7 @@ onMounted(async () => {
 
 <style scoped>
 .parent-page-head {
-    margin-bottom: 24px;
+    margin-bottom: var(--padding-24);
 }
 
 .parent-page-subtitle {
@@ -187,7 +187,7 @@ onMounted(async () => {
 }
 
 .parent-sessions-panel {
-    margin-top: 24px;
+    margin-top: var(--padding-24);
 }
 
 .parent-loading {
@@ -210,14 +210,14 @@ onMounted(async () => {
     box-shadow: 0 12px 28px var(--black-mutted-1);
     min-height: 220px;
     padding: var(--padding-24);
-    margin-top: 30px;
+    margin-top: var(--padding-30);
     border-radius: var(--ui-radius);
     text-align: center;
 }
 
 .parent-empty-state h3 {
     color: var(--parent-text);
-    font-size: 22px;
+    font-size: var(--font-size-22);
 }
 
 .parent-empty-state p {
@@ -230,7 +230,7 @@ onMounted(async () => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
     gap: var(--gap-24);
-    margin-top: 30px;
+    margin-top: var(--padding-30);
 }
 
 .parent-child-card {
@@ -272,7 +272,7 @@ onMounted(async () => {
 }
 
 .parent-child-card__header {
-    margin-bottom: 20px;
+    margin-bottom: var(--padding-20);
     padding-right: var(--padding-96);
 }
 
@@ -306,7 +306,7 @@ onMounted(async () => {
 
 .parent-child-card__body {
     padding: var(--padding-12) 0;
-    margin-bottom: 20px;
+    margin-bottom: var(--padding-20);
 }
 
 .parent-info-label {
@@ -342,7 +342,7 @@ onMounted(async () => {
     .parent-home-page .parent-child-badge {
         position: static;
         align-self: flex-start;
-        margin-bottom: 14px;
+        margin-bottom: var(--padding-14);
     }
 }
 </style>

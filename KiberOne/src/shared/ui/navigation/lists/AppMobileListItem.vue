@@ -1,4 +1,5 @@
 <script setup>
+import './mobile-list.css'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 defineProps({

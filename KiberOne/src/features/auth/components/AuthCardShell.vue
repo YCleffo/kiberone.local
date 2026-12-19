@@ -87,9 +87,8 @@ const titleId = useId()
     padding: clamp(var(--padding-16), var(--padding-4vw), var(--padding-34));
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
-    box-shadow:
-        inset 0 0 0 1px var(--border-color-card),
-        var(--shadow-elevation-medium);
+    box-shadow: var(--shadow-elevation-large);
+    color: var(--text-primary);
 }
 
 .restore-kicker {
@@ -100,7 +99,7 @@ const titleId = useId()
 
 .restore-heading h2 {
     color: var(--text-primary);
-    font-size: clamp(24px, calc(4vw / var(--ui-scale, 1)), 30px);
+    font-size: clamp(var(--font-size-24), calc(4vw / var(--ui-scale, 1)), var(--font-size-30));
     line-height: 1.2;
     font-weight: 700;
     overflow-wrap: anywhere;
@@ -125,5 +124,11 @@ const titleId = useId()
 .restore-message-success {
     color: var(--status-success-text);
     background: var(--status-success-soft);
+}
+.restore-actions :deep(.btn) {
+    min-height: var(--control-height-standard);
+    height: var(--control-height-standard);
+    font-size: var(--font-size-15);
+    text-transform: none;
 }
 </style>

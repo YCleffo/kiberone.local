@@ -1,4 +1,5 @@
 <script setup>
+import '@/features/staff/styles/staff-layout.css'
 import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
@@ -994,7 +995,7 @@ onMounted(async () => {
 .student-row-card {
     width: 100%;
     min-height: 70px;
-    margin-bottom: 10px;
+    margin-bottom: var(--padding-10);
     padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--transparent__gray);
@@ -1146,7 +1147,7 @@ onMounted(async () => {
     }
 
     .selected-group-actions {
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .group-row-card,
@@ -1155,7 +1156,7 @@ onMounted(async () => {
         align-items: center;
         width: 100%;
         min-height: 0;
-        margin-bottom: 4px;
+        margin-bottom: var(--padding-4);
         padding: var(--padding-5) var(--padding-8);
         border-radius: var(--ui-radius);
         background-color: var(--surface-primary);
@@ -1165,7 +1166,7 @@ onMounted(async () => {
     }
 
     .group-row-card {
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .student-row-card {
@@ -1203,7 +1204,7 @@ onMounted(async () => {
         max-width: 45%;
         flex-direction: row !important;
         align-items: center;
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .group-row-main strong,
@@ -1249,7 +1250,7 @@ onMounted(async () => {
         flex-wrap: wrap;
         white-space: normal;
         overflow: visible;
-        gap: 2px 8px;
+        gap: var(--gap-2) var(--gap-8);
         font-size: var(--font-size-11);
     }
 
@@ -1272,7 +1273,7 @@ onMounted(async () => {
     .group-row-actions,
     .student-row-actions {
         flex: 0 0 auto;
-        gap: 4px;
+        gap: var(--gap-4);
         grid-area: auto;
         justify-self: auto;
     }
@@ -1337,7 +1338,7 @@ onMounted(async () => {
     z-index: 8;
     min-height: 48px;
     padding: var(--padding-12);
-    margin-bottom: 4px;
+    margin-bottom: var(--padding-4);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
     box-shadow: var(--shadow-outline-surface);

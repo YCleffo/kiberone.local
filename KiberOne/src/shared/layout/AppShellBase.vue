@@ -1394,7 +1394,7 @@ onUnmounted(() => {
         gap: var(--gap-6);
         padding: var(--padding-6);
         border-radius: var(--ui-radius);
-        margin: 6px;
+        margin: var(--padding-6);
         width: auto !important;
         flex: 1 1 auto;
         min-height: 0;
@@ -1442,7 +1442,7 @@ onUnmounted(() => {
         justify-content: flex-start !important;
         border-radius: 0;
         padding-bottom: 0;
-        gap: 4px !important;
+        gap: var(--gap-4) !important;
     }
 
     .nav__mobile__head__links > :first-child {
@@ -1463,7 +1463,7 @@ onUnmounted(() => {
         height: 40px;
         color: var(--interactive-color);
         display: flex;
-        gap: 8px;
+        gap: var(--gap-8);
         padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
@@ -1495,7 +1495,7 @@ onUnmounted(() => {
 
     .nav__mobile__head__links .dropdown__menu__cont {
         padding: var(--padding-4);
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .nav__mobile__head__links .dropdown {
@@ -1503,7 +1503,7 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links {
-        gap: 4px !important;
+        gap: var(--gap-4) !important;
         padding-bottom: 0;
     }
 
@@ -1597,7 +1597,7 @@ onUnmounted(() => {
 @media (max-width: 420px) {
     .mobile__btn__head {
         width: auto;
-        margin-inline: 6px;
+        margin-inline: var(--padding-6);
     }
 
     .main {
@@ -1606,7 +1606,7 @@ onUnmounted(() => {
 }
 
 .child-selector-right {
-    margin-top: 15px;
+    margin-top: var(--padding-15);
     padding-top: var(--padding-12);
 }
 
@@ -1615,7 +1615,7 @@ onUnmounted(() => {
     color: var(--text-secondary);
     font-weight: 600;
     text-transform: uppercase;
-    margin-bottom: 5px;
+    margin-bottom: var(--padding-5);
 }
 
 .avatar-mini {
@@ -1805,7 +1805,7 @@ onUnmounted(() => {
         justify-content: flex-start !important;
         border-radius: 0;
         padding-bottom: 0;
-        gap: 4px !important;
+        gap: var(--gap-4) !important;
     }
 
     .nav__mobile__head__links > :first-child {
@@ -1830,7 +1830,7 @@ onUnmounted(() => {
         height: 40px;
         color: var(--interactive-color);
         display: flex;
-        gap: 8px;
+        gap: var(--gap-8);
         padding: 0 var(--padding-12);
         justify-content: space-between;
         text-transform: uppercase;
@@ -1862,7 +1862,7 @@ onUnmounted(() => {
 
     .nav__mobile__head__links .dropdown__menu__cont {
         padding: var(--padding-4);
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .nav__mobile__head__links .dropdown {
@@ -1870,7 +1870,7 @@ onUnmounted(() => {
     }
 
     .nav__mobile__head__links {
-        gap: 4px !important;
+        gap: var(--gap-4) !important;
         padding-bottom: 0;
     }
 
@@ -1881,6 +1881,16 @@ onUnmounted(() => {
 
 .nav__mobile__head__links > .dropdown:last-child .dropdown__button {
     width: calc(100% - 48px) !important;
-    margin-left: 48px;
+    margin-left: var(--padding-48);
+}
+</style>
+
+<style scoped>
+.nav__mobile__head :deep(.dropdown__menu) {
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+}
+
+.nav__mobile__head :deep(.dropdown.dropdown__open .dropdown__button) {
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 </style>

@@ -138,7 +138,7 @@ const handleLinkClick = () => {
     font-weight: 700;
     text-transform: uppercase;
     color: var(--interactive-color);
-    margin-bottom: 4px;
+    margin-bottom: var(--padding-4);
     letter-spacing: 0.5px;
 }
 
@@ -146,7 +146,7 @@ const handleLinkClick = () => {
     font-size: var(--font-size-14);
     color: var(--interactive-color);
     line-height: 1.4;
-    margin-bottom: 6px;
+    margin-bottom: var(--padding-6);
 }
 
 .notification-time {
@@ -185,7 +185,7 @@ const handleLinkClick = () => {
     cursor: pointer;
     text-align: left;
     align-items: center;
-    gap: 12px;
+    gap: var(--gap-12);
     transition:
         background-color var(--app-transition-speed),
         box-shadow var(--app-transition-speed),
@@ -201,7 +201,7 @@ const handleLinkClick = () => {
 .history-item__main {
     min-width: 0;
     flex: 1 1 auto;
-    gap: 10px;
+    gap: var(--gap-10);
 }
 
 .history-item__icon {
@@ -220,7 +220,7 @@ const handleLinkClick = () => {
 
 .history-item__text {
     min-width: 0;
-    gap: 2px;
+    gap: var(--gap-2);
 }
 
 .history-item__type {
@@ -242,12 +242,12 @@ const handleLinkClick = () => {
 .history-item__meta {
     min-width: 0;
     align-items: flex-end;
-    gap: 4px;
+    gap: var(--gap-4);
     text-align: right;
 }
 
 .history-item__time {
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     color: var(--blue__white-mutted-6);
     opacity: 1;
     white-space: nowrap;
@@ -256,7 +256,7 @@ const handleLinkClick = () => {
 @media (max-width: 768px) {
     .history-item {
         padding: var(--padding-10) var(--padding-12);
-        gap: 8px;
+        gap: var(--gap-8);
         align-items: center;
         border-radius: var(--ui-radius);
     }

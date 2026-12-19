@@ -494,7 +494,7 @@ onMounted(async () => {
 .reports-filters-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--gap-10);
 }
 
 .reports-filters-grid :deep(.app-input-label),
@@ -519,7 +519,7 @@ onMounted(async () => {
     font-size: var(--font-size-13) !important;
     font-weight: 500 !important;
     line-height: 1.2;
-    gap: 8px;
+    gap: var(--gap-8);
 }
 
 .reports-filters :deep(.date-only-trigger .task__date) {
@@ -551,7 +551,7 @@ onMounted(async () => {
 }
 
 .reports-actions {
-    gap: 8px;
+    gap: var(--gap-8);
 }
 
 .reports-alert {
@@ -610,12 +610,12 @@ onMounted(async () => {
     }
 
     .reports-filters {
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .reports-filters-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .reports-filters-grid > :nth-child(3),
@@ -627,7 +627,7 @@ onMounted(async () => {
     .reports-filters-grid :deep(.app-input-label),
     .reports-filters-grid :deep(.app-select-label) {
         font-size: var(--font-size-10);
-        margin-bottom: 2px;
+        margin-bottom: var(--padding-2);
     }
 
     .reports-filters-grid :deep(.input) {
@@ -669,7 +669,7 @@ onMounted(async () => {
 
     .reports-actions {
         width: 100%;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .reports-actions .btn {

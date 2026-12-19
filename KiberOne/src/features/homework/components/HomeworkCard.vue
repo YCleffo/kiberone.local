@@ -231,7 +231,7 @@ const feedbackModifier = computed(() =>
 .homework-card__inner {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gap-12);
     width: 100%;
     height: 100%;
     min-width: 0;
@@ -242,7 +242,7 @@ const feedbackModifier = computed(() =>
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--gap-8);
     min-width: 0;
 }
 
@@ -263,7 +263,7 @@ const feedbackModifier = computed(() =>
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--gap-6);
     flex: 0 0 auto;
     max-width: 100%;
 }
@@ -271,7 +271,7 @@ const feedbackModifier = computed(() =>
 .homework-card__body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -279,7 +279,7 @@ const feedbackModifier = computed(() =>
 .homework-card__meta {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
-    gap: 6px;
+    gap: var(--gap-6);
     margin: 0;
     padding: 0;
 }
@@ -287,7 +287,7 @@ const feedbackModifier = computed(() =>
 .homework-card__meta-item {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--gap-2);
     min-width: 0;
     padding: var(--padding-6) var(--padding-10);
     border-radius: var(--ui-radius);
@@ -297,7 +297,7 @@ const feedbackModifier = computed(() =>
 
 .homework-card__meta-label {
     color: var(--blue__white-mutted-6);
-    font-size: 9px;
+    font-size: var(--font-size-9);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0.5px;
@@ -315,9 +315,9 @@ const feedbackModifier = computed(() =>
 
 .homework-card__meta-sub {
     display: block;
-    margin-top: 1px;
+    margin-top: var(--padding-1);
     color: var(--blue__white-mutted-6);
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     font-weight: 400;
     line-height: 1.25;
 }
@@ -335,7 +335,7 @@ const feedbackModifier = computed(() =>
     margin: 0;
     max-width: 100%;
     color: var(--blue__white-mutted-7);
-    font-size: 12.5px;
+    font-size: var(--font-size-13);
     line-height: 1.5;
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -388,7 +388,7 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__panel-text {
-    margin: 4px 0 0;
+    margin: var(--padding-4) 0 0;
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-12);
     line-height: 1.45;
@@ -415,7 +415,7 @@ const feedbackModifier = computed(() =>
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-    gap: 6px;
+    gap: var(--gap-6);
     background-color: var(--surface-primary);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
@@ -444,7 +444,7 @@ const feedbackModifier = computed(() =>
     }
 
     .homework-card__inner {
-        gap: 10px;
+        gap: var(--gap-10);
     }
 
     .homework-card__title,
@@ -457,7 +457,7 @@ const feedbackModifier = computed(() =>
     }
 
     .homework-card__meta-label {
-        font-size: 8.5px;
+        font-size: var(--font-size-9);
     }
 
     .homework-card__meta-value {
@@ -466,7 +466,7 @@ const feedbackModifier = computed(() =>
 
     .homework-card__description,
     .grid__item__text {
-        font-size: 11.5px;
+        font-size: var(--font-size-12);
     }
 }
 

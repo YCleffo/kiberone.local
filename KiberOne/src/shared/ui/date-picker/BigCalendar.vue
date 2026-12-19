@@ -1870,7 +1870,7 @@ onUnmounted(() => {
 }
 
 .time__cell span {
-    margin: 20px 0;
+    margin: var(--padding-20) 0;
     position: sticky;
     top: 130px;
 }
@@ -2104,7 +2104,7 @@ onUnmounted(() => {
         align-self: stretch;
         min-height: 0;
         gap: var(--gap-6);
-        margin: 6px;
+        margin: var(--padding-6);
         --cal-time-col-width: 44px;
         grid-template-columns: var(--cal-time-col-width) 1fr;
     }
@@ -2128,7 +2128,7 @@ onUnmounted(() => {
 
     .time__cell span {
         color: var(--white);
-        margin: 8px 0 0;
+        margin: var(--padding-8) 0 0;
         padding: 0 var(--padding-2);
         position: sticky;
         top: 64px;
@@ -2283,7 +2283,7 @@ onUnmounted(() => {
         height: auto;
         align-self: stretch;
         gap: var(--gap-6);
-        margin: 6px;
+        margin: var(--padding-6);
     }
 
     .task {

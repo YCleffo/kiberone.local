@@ -1,0 +1,116 @@
+.mobile__group__dropdown {
+    background-color: var(--surface-primary);
+}
+
+.mobile__group__dropdown .dropdown {
+    padding: 0;
+    border-radius: var(--ui-radius) !important;
+    overflow: hidden;
+}
+
+.mobile__group__dropdown .dropdown__button {
+    border-radius: var(--ui-radius) !important;
+    box-shadow: inset 0 -1px 0 var(--divider-color) !important;
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    font-size: var(--font-size-17);
+    padding: var(--padding-12) var(--padding-12) var(--padding-12) var(--padding-24) !important;
+}
+
+.mobile__group__dropdown:last-child .dropdown__button,
+.mobile__group__dropdown:last-child .dropdown__menu {
+    box-shadow: none !important;
+}
+
+.mobile__group__dropdown .dropdown__open > .dropdown__button {
+    border-radius: var(--ui-radius) var(--ui-radius) 0 0 !important;
+}
+
+.mobile__group__dropdown .dropdown__open > .dropdown__menu {
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius) !important;
+}
+
+.mobile__group__dropdown .dropdown__button .checkbox-wrapper {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+
+.mobile__group__dropdown .dropdown__button .checkbox-container {
+    width: 18px;
+    height: 18px;
+}
+
+.mobile__group__dropdown .dropdown__button .checkbox-container svg {
+    width: 18px;
+    height: 18px;
+}
+
+.attendance-status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 100%;
+    margin-right: var(--padding-4);
+}
+
+.attendance-status-dot.present {
+    background-color: var(--status-success) !important;
+}
+
+.attendance-status-dot.absent {
+    background-color: var(--status-danger) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu {
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: inset 0 -1px 0 var(--divider-color) !important;
+    border-radius: var(--ui-radius) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu__iteam a {
+    color: var(--interactive-color);
+    background-color: var(--surface-primary);
+    border-radius: var(--ui-radius);
+    padding: var(--padding-12);
+}
+
+.mobile__group__dropdown .dropdown__menu__iteam {
+    padding: 0 var(--padding-6);
+    border-radius: var(--ui-radius);
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.mobile__group__dropdown .dropdown__menu .btn {
+    border-radius: var(--ui-radius) !important;
+    overflow: hidden;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--secondary {
+    color: var(--interactive-color) !important;
+    background-color: var(--surface-raised) !important;
+    box-shadow: inset 0 0 0 1.5px var(--main-color) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--primary {
+    color: var(--text-on-interactive) !important;
+    background-color: var(--interactive-color) !important;
+}
+
+.mobile__group__dropdown .dropdown__menu .btn--danger {
+    color: var(--text-on-accent) !important;
+}
+
+@media (max-width: 1040px) {
+    .mobile__group__dropdown {
+        display: block !important;
+    }
+}

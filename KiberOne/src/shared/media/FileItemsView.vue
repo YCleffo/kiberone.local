@@ -372,7 +372,7 @@ watch(
     border-radius: var(--ui-radius);
     background: var(--main-color);
     color: var(--white);
-    font-size: 8px;
+    font-size: var(--font-size-8);
     font-weight: 800;
     line-height: 1;
 }

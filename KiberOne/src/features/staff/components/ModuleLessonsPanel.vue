@@ -370,20 +370,20 @@ defineExpose({ reload: () => loadLessons(true) })
 
 @media (max-width: 768px) {
     .module-lessons-panel {
-        margin-top: 4px;
+        margin-top: var(--padding-4);
         padding-top: var(--padding-10);
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .lesson-row {
         padding: var(--padding-10);
-        gap: 8px;
+        gap: var(--gap-8);
         align-items: stretch;
     }
 
     .lesson-row__main {
         align-items: flex-start;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .lesson-number {

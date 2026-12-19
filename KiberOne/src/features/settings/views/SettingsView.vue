@@ -4,7 +4,7 @@ import { onMounted, computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
-import { THEME_OPTIONS } from '@/app/theme/palette.js'
+import { DEFAULT_ACCENT, THEME_OPTIONS } from '@/app/theme/palette.js'
 import SettingsRow from '@/features/settings/components/SettingsRow.vue'
 import ThemePickerOverlay from '@/features/settings/components/ThemePickerOverlay.vue'
 import TransitionSpeedPickerOverlay from '@/features/settings/components/TransitionSpeedPickerOverlay.vue'
@@ -236,11 +236,11 @@ const normalizeColorHex = normalizeSettingsColorHex
 
 const themeWaveColorHex = computed(() => {
     themeStore.currentTheme
-    if (typeof window === 'undefined') return '#2260ff'
+    if (typeof window === 'undefined') return DEFAULT_ACCENT
     const raw = window
         .getComputedStyle(document.documentElement)
         .getPropertyValue('--main-color')
-    return normalizeColorHex(raw, '#2260ff')
+    return normalizeColorHex(raw, DEFAULT_ACCENT)
 })
 
 const waveColorValue = computed(() =>
@@ -812,7 +812,7 @@ onMounted(async () => {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--gap-4);
 }
 
 .settings-label {
@@ -988,7 +988,7 @@ onMounted(async () => {
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
     border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
@@ -1009,7 +1009,7 @@ onMounted(async () => {
 .mobile-settings-menu {
     display: flex !important;
     flex-direction: column !important;
-    gap: 8px !important;
+    gap: var(--gap-8) !important;
     width: 100%;
 }
 
@@ -1018,7 +1018,7 @@ onMounted(async () => {
     align-items: center !important;
     width: 100%;
     min-height: 52px !important;
-    gap: 10px;
+    gap: var(--gap-10);
     background-color: var(--surface-primary) !important;
     border-radius: var(--ui-radius) !important;
     padding: var(--padding-10) var(--padding-14) !important;
@@ -1053,7 +1053,7 @@ onMounted(async () => {
 .mobile-menu-item .item-left {
     display: flex;
     align-items: center;
-    gap: 10px !important;
+    gap: var(--gap-10) !important;
     min-width: 0;
 }
 
@@ -1156,7 +1156,7 @@ onMounted(async () => {
     color: var(--interactive-color);
     font-size: var(--font-size-13);
     font-weight: 600;
-    gap: 4px;
+    gap: var(--gap-4);
 }
 
 .overlay-title {
@@ -1173,7 +1173,7 @@ onMounted(async () => {
     padding: var(--padding-12) var(--padding-10) var(--padding-24);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
 }
 
 .overlay-section-title {
@@ -1197,7 +1197,7 @@ onMounted(async () => {
 .overlay-list.no-box-shadow {
     box-shadow: none !important;
     background-color: var(--transparent) !important;
-    gap: 6px;
+    gap: var(--gap-6);
     border-radius: 0;
     overflow: visible;
 }
@@ -1213,7 +1213,7 @@ onMounted(async () => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--gap-10);
 }
 
 .overlay-item:last-child {
@@ -1237,12 +1237,12 @@ onMounted(async () => {
 }
 
 .custom-duration-apply-btn {
-    margin-top: 8px;
+    margin-top: var(--padding-8);
 }
 
 .custom-duration-hint {
     display: block;
-    margin-top: 4px;
+    margin-top: var(--padding-4);
 }
 
 @media (max-width: 1040px) {
@@ -1292,11 +1292,11 @@ onMounted(async () => {
     }
 
     .settings-label {
-        font-size: 12.5px !important;
+        font-size: var(--font-size-13) !important;
     }
 
     .settings-description {
-        font-size: 10.5px !important;
+        font-size: var(--font-size-11) !important;
     }
 
     .settings-split-view {
@@ -1357,7 +1357,7 @@ onMounted(async () => {
 
     .overlay-content {
         padding: var(--padding-10) var(--padding-4) var(--padding-24) !important;
-        gap: 8px !important;
+        gap: var(--gap-8) !important;
     }
 
     .overlay-section-title {
@@ -1366,7 +1366,7 @@ onMounted(async () => {
 
     .overlay-item {
         padding: var(--padding-10) var(--padding-12) !important;
-        font-size: 12.5px !important;
+        font-size: var(--font-size-13) !important;
     }
 
     .check-icon {

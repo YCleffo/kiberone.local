@@ -52,7 +52,7 @@ defineProps({
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
-    gap: 12px;
+    gap: var(--gap-12);
     width: 100%;
     padding: 0 0 var(--padding-12);
 }
@@ -77,7 +77,7 @@ defineProps({
 @media (max-width: 1040px) {
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 10px;
+        gap: var(--gap-10);
         padding-bottom: var(--padding-12);
     }
 

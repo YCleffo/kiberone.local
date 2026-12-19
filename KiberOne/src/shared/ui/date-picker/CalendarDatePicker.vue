@@ -899,7 +899,7 @@ onMounted(() => {
     }
 
     .datepicker :deep(.days) {
-        row-gap: 2px;
+        row-gap: var(--gap-2);
     }
 
     .datepicker :deep(.day),

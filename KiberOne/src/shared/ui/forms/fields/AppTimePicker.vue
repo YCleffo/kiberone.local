@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
                     <div class="time-wheel-highlight" aria-hidden="true" />
                     <div
                         ref="hoursWheel"
-                        class="time-wheel"
+                        class="time-wheel scrollbar--hidden"
                         role="group"
                         aria-label="Часы"
                         tabindex="0"
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
                     <div class="time-wheel-highlight" aria-hidden="true" />
                     <div
                         ref="minutesWheel"
-                        class="time-wheel"
+                        class="time-wheel scrollbar--hidden"
                         role="group"
                         aria-label="Минуты"
                         tabindex="0"
@@ -320,7 +320,6 @@ onBeforeUnmount(() => {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scroll-snap-type: y mandatory;
-    scrollbar-width: none;
     padding-block: var(--padding-80);
     box-sizing: border-box;
     touch-action: pan-y;
@@ -333,15 +332,12 @@ onBeforeUnmount(() => {
     );
 }
 
-.time-wheel::-webkit-scrollbar {
-    display: none;
-}
 
 .time-wheel button {
     display: block;
     width: 100%;
-    height: 40px;
-    min-height: 40px;
+    height: var(--control-height-small);
+    min-height: var(--control-height-small);
     padding: 0;
     border: 0;
     border-radius: var(--ui-radius);
@@ -363,7 +359,7 @@ onBeforeUnmount(() => {
 .time-wheel-highlight {
     position: absolute;
     top: 80px;
-    height: 40px;
+    height: var(--control-height-small);
     inset-inline: 4px;
     background-color: var(--surface-selected);
     border-radius: var(--ui-radius);
@@ -372,7 +368,7 @@ onBeforeUnmount(() => {
 }
 
 .time-picker-separator {
-    font-size: 26px;
+    font-size: var(--font-size-26);
     font-weight: 800;
     color: var(--interactive-color);
     padding-bottom: var(--padding-18);

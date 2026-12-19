@@ -278,7 +278,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 
     .cyberons__asside h2 {
-        font-size: 22px;
+        font-size: var(--font-size-22);
     }
 
     .cyberons__asside {

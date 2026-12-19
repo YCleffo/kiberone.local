@@ -639,13 +639,13 @@ defineExpose({ closePreviewDirectly })
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 8px;
+    margin-bottom: var(--padding-8);
     box-shadow: inset 0 0 0 2px var(--blue__white-mutted-3);
 }
 
 .preview-audio {
     width: 100%;
-    margin-top: 8px;
+    margin-top: var(--padding-8);
 }
 
 .preview-generic-card {
@@ -666,7 +666,7 @@ defineExpose({ closePreviewDirectly })
     background: var(--blue__white-mutted-1);
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
-    margin-bottom: 12px;
+    margin-bottom: var(--padding-12);
 }
 
 .preview-file-name {

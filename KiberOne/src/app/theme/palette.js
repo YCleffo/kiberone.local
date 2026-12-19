@@ -1,4 +1,4 @@
-const DEFAULT_ACCENT = '#2260FF'
+export const DEFAULT_ACCENT = '#2260ff'
 const DEFAULT_BACKGROUND = '#F6F8FC'
 
 const SURFACE_CONTRAST = {

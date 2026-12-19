@@ -99,13 +99,13 @@ const handleClick = (event) => {
     .admin-summary-card {
         min-height: 72px;
         padding: var(--padding-10) var(--padding-12);
-        gap: 4px;
+        gap: var(--gap-4);
         border-radius: var(--ui-radius);
     }
 
     .admin-summary-card span,
     .admin-summary-card small {
-        font-size: 10.5px;
+        font-size: var(--font-size-11);
         line-height: 1.2;
         opacity: 0.88;
     }

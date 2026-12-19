@@ -261,7 +261,7 @@
     display: block;
     width: 8px;
     height: 14px;
-    margin-top: -10px;
+    margin-top: calc(-1 * var(--padding-10));
     background-color: currentColor;
     clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
     color: var(--white);
@@ -288,7 +288,7 @@
 }
 
 .message__item__content.selected.sent {
-    margin-left: -30px;
+    margin-left: calc(-1 * var(--padding-30));
     transition-delay: var(--selection-delay);
 }
 
@@ -328,8 +328,8 @@
 }
 
 .message__item__content--search-active {
-    margin-top: 10px;
-    margin-bottom: 10px;
+    margin-top: var(--padding-10);
+    margin-bottom: var(--padding-10);
 }
 
 .message__item__content--search-active.sent .message__item {
@@ -346,7 +346,7 @@
     gap: var(--gap-6);
     width: 100%;
     max-width: 100%;
-    margin: 0 0 6px;
+    margin: 0 0 var(--padding-6);
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
     background: var(--main-color-mutted-1);
@@ -370,7 +370,7 @@
 }
 
 .message-forward-label {
-    margin-bottom: 4px;
+    margin-bottom: var(--padding-4);
 }
 
 .message-quote__author {
@@ -442,7 +442,7 @@
 }
 
 .message__item__content.selected {
-    margin-left: 30px;
+    margin-left: var(--padding-30);
 }
 
 .checkbox__input {
@@ -522,7 +522,7 @@
 
 .chat-list-title {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--font-size-22);
     font-weight: 700;
 }
 
@@ -586,7 +586,7 @@
     position: absolute;
     right: 0;
     top: 100%;
-    margin-top: 12px;
+    margin-top: var(--padding-12);
     padding: var(--padding-6);
     z-index: 99;
 }
@@ -621,12 +621,12 @@
 }
 
 .day-group + .day-group {
-    margin-top: 22px;
+    margin-top: var(--padding-22);
 }
 
 .day-separator {
     z-index: 9;
-    margin: 8px 0 12px;
+    margin: var(--padding-8) 0 var(--padding-12);
 }
 
 .new-day {
@@ -986,7 +986,7 @@
     width: 100%;
     z-index: 20;
     padding: var(--padding-6) var(--padding-12) var(--padding-12) var(--padding-12);
-    margin-top: 6px;
+    margin-top: var(--padding-6);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--interactive-color);
@@ -1096,7 +1096,7 @@
 }
 
 .chat-global-player .repeat-badge-one {
-    font-size: 8px;
+    font-size: var(--font-size-8);
     font-weight: 800;
     position: absolute;
     top: 0px;
@@ -1123,7 +1123,7 @@
     left: auto;
     width: max-content;
     min-width: 64px;
-    margin-top: 6px;
+    margin-top: var(--padding-6);
     right: 0;
     background: var(--surface-primary);
     box-shadow:
@@ -1481,7 +1481,7 @@
     appearance: none;
     width: 11px;
     height: 11px;
-    margin-top: -5px;
+    margin-top: calc(-1 * var(--padding-5));
     border-radius: 100%;
     box-shadow: 0 0 0 2px var(--main-color) inset;
     background: var(--surface-primary);
@@ -1516,7 +1516,7 @@
 .global-eq-preamp-slider:active::-webkit-slider-thumb {
     width: 14px;
     height: 14px;
-    margin-top: -6px;
+    margin-top: calc(-1 * var(--padding-6));
 }
 
 .global-eq-musician-slider:active::-moz-range-thumb,
@@ -1710,7 +1710,7 @@
 @media (max-width: 768px) {
     .chat-global-player {
         padding: var(--padding-6) var(--padding-6) var(--padding-6) var(--padding-6);
-        margin-top: 4px;
+        margin-top: var(--padding-4);
         border-radius: var(--ui-radius);
     }
 
@@ -2167,7 +2167,7 @@
     border-radius: var(--ui-radius);
     background: var(--main-color);
     color: var(--white);
-    font-size: 9px;
+    font-size: var(--font-size-9);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;

@@ -784,7 +784,7 @@ onBeforeUnmount(() => {
 .chat-video-player .waveform-hover-hint {
     position: absolute;
     bottom: 100%;
-    margin-bottom: 8px;
+    margin-bottom: var(--padding-8);
     z-index: 2147483200;
     min-width: 44px;
     padding: var(--padding-6) var(--padding-6);
@@ -817,7 +817,7 @@ onBeforeUnmount(() => {
     width: 4px;
     height: 4px;
     display: inline-block;
-    margin: 0 2px;
+    margin: 0 var(--padding-2);
     border-radius: 100%;
     background: currentColor;
     opacity: 0.72;
@@ -924,7 +924,7 @@ onBeforeUnmount(() => {
 .chat-video-player .tone-slider-value-hint {
     position: absolute;
     bottom: 100%;
-    margin-bottom: 7px;
+    margin-bottom: var(--padding-7);
     left: 0;
     min-width: 42px;
     padding: var(--padding-6) var(--padding-6);
@@ -959,142 +959,13 @@ onBeforeUnmount(() => {
     transition-delay: var(--motion-delay-none);
 }
 
-.chat-video-player .viewer-video-speed-select {
-    width: 104px;
-    min-width: 104px;
-    flex: 0 0 104px;
-}
-
-.chat-video-player .viewer-video-speed-select .app-select {
-    width: 100% !important;
-    min-width: 0 !important;
-}
-
-.chat-video-player .viewer-video-speed-select .app-select-trigger {
-    height: 38px;
-    min-height: 38px;
-    padding: 0 var(--padding-12);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-6);
-    border-radius: var(--ui-radius);
-    background: var(--cpv-bg-soft);
-    color: var(--cpv-text);
-    box-shadow:
-        0 10px 24px var(--black-mutted-1),
-        0 0 0 1px var(--main-color-mutted-2) inset;
-    cursor: pointer;
-    transition:
-        background var(--motion-duration-quick) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-quick) var(--motion-ease-standard),
-        transform var(--motion-duration-quick) var(--motion-ease-standard);
-}
-
-
-.chat-video-player .viewer-video-speed-select .app-select.is-open .app-select-trigger {
-    background: var(--cpv-accent);
-    color: var(--white);
-    box-shadow:
-        0 14px 30px var(--main-color-mutted-3),
-        0 0 0 1px var(--main-color) inset;
-}
-
-.chat-video-player .viewer-video-speed-select .app-select-single {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--font-size-12);
-    font-weight: 800;
-    line-height: 1;
-}
-
-.chat-video-player .viewer-video-speed-select .app-select-actions {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-}
-
-.chat-video-player .viewer-video-speed-select .app-select-arrow {
-    width: 14px;
-    height: 14px;
-    display: inline-flex;
-    color: currentColor;
-    opacity: 0.72;
-}
-
-.app-select-dropdown {
-    position: fixed;
-    z-index: 2147483200;
-    overflow: hidden;
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow:
-        0 18px 46px var(--black-mutted-3),
-        0 0 0 1px var(--main-color-mutted-2) inset;
-
-    transform-origin: top center;
-}
-
-.app-select-list {
-    list-style: none;
-    margin: 0;
-    padding: var(--padding-6);
-    overflow-y: auto;
-}
-
-.app-select-option,
-.app-select-message {
-    position: relative;
-    padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
-    border-radius: var(--ui-radius);
-    color: currentColor;
-    font-size: var(--font-size-13);
-    font-weight: 700;
-    line-height: 1;
-    cursor: pointer;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    transition:
-        background var(--motion-duration-fast) var(--motion-ease-standard),
-        color var(--motion-duration-fast) var(--motion-ease-standard),
-        transform var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.app-select-option.is-highlighted, 
-.app-select-option.is-selected {
-    background: var(--main-color);
-    color: var(--white);
-}
-
-.app-select-option-check {
-    position: absolute;
-    right: 9px;
-    top: 50%;
-    width: 14px;
-    height: 14px;
-    display: inline-grid;
-    place-items: center;
-    transform: translateY(-50%);
-    color: currentColor;
-}
-
-.app-select-option-check svg {
-    width: 14px;
-    height: 14px;
-}
-
 .chat-video-player.is-mini .chat-video-player__name {
     display: none;
 }
 
 .chat-video-player.is-mini .chat-video-player__caption {
     justify-content: flex-end;
-    margin-bottom: -2px;
+    margin-bottom: calc(-1 * var(--padding-2));
 }
 
 .chat-video-player.is-mini .viewer-video-controls-row {
@@ -1142,7 +1013,7 @@ onBeforeUnmount(() => {
 
 .chat-video-player.is-mini .video-range-hover-hint {
     bottom: 100%;
-    margin-bottom: 12px;
+    margin-bottom: var(--padding-12);
     z-index: 2147483600;
 }
 
@@ -1323,4 +1194,3 @@ onBeforeUnmount(() => {
     pointer-events: none !important;
 }
 </style>
-

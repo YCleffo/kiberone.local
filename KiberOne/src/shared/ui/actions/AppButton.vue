@@ -153,6 +153,12 @@ const computedAriaLabel = computed(() => {
     text-align: center;
     text-transform: uppercase;
     white-space: nowrap;
+    min-height: var(--control-height-medium);
+    transition:
+        background-color var(--motion-duration-standard) var(--motion-ease-standard),
+        color var(--motion-duration-standard) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-standard) var(--motion-ease-standard),
+        opacity var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
 .btn.btn--icon-only:not(.btn--unstyled) {

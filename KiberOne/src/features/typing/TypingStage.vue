@@ -206,7 +206,7 @@ defineExpose({ focusInput })
     height: 4lh;
     overflow: hidden;
     font-family: var(--kiberone-font-family, monospace);
-    font-size: clamp(20px, calc(2.4vw / var(--ui-scale, 1)), 30px);
+    font-size: clamp(var(--font-size-20), calc(2.4vw / var(--ui-scale, 1)), var(--font-size-30));
     font-weight: 500;
     line-height: 1.65;
     letter-spacing: 0.01em;
@@ -263,7 +263,7 @@ defineExpose({ focusInput })
 }
 
 .typing-stage__zen-hint {
-    margin-bottom: 10px;
+    margin-bottom: var(--padding-10);
     font-size: var(--font-size-13);
     color: var(--text-muted);
 }
@@ -271,7 +271,7 @@ defineExpose({ focusInput })
 .typing-stage__zen-text {
     white-space: pre-wrap;
     word-break: break-word;
-    font-size: clamp(20px, calc(2.4vw / var(--ui-scale, 1)), 30px);
+    font-size: clamp(var(--font-size-20), calc(2.4vw / var(--ui-scale, 1)), var(--font-size-30));
     line-height: 1.6;
     color: var(--text-primary);
 }

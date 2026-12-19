@@ -500,3 +500,200 @@ defineExpose({
     fileInputRef
 })
 </script>
+
+
+<style scoped>
+.app-file-dropzone {
+    width: 100%;
+    position: relative;
+}
+
+.app-file-dropzone__input {
+    display: none;
+}
+
+.app-file-dropzone__zone {
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    border-radius: var(--ui-radius);
+    padding: var(--padding-24) var(--padding-24);
+    background: var(--surface-control);
+    text-align: center;
+    min-height: var(--textarea-min-height-sm);
+    color: var(--text-primary);
+    transition:
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
+    outline: none;
+    box-sizing: border-box;
+}
+
+.app-file-dropzone__zone:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--focus-ring-color);
+    background: var(--surface-hover);
+}
+
+.app-file-dropzone--drag-active .app-file-dropzone__zone {
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+    background: var(--surface-hover);
+    transform: scale(1.01);
+}
+
+.app-file-dropzone--has-error .app-file-dropzone__zone {
+    box-shadow: 0 0 0 2px var(--main-color-red, var(--status-danger-token)) inset;
+}
+
+.app-file-dropzone--disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.app-file-dropzone__icon-container {
+    width: var(--avatar-size-lg);
+    height: var(--avatar-size-lg);
+    border-radius: 100%;
+    background: var(--transparent);
+    color: var(--interactive-color);
+    transition:
+        transform var(--app-transition-speed) var(--motion-ease-standard),
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.app-file-dropzone--drag-active .app-file-dropzone__icon-container {
+    background: var(--interactive-color);
+    color: var(--text-on-interactive);
+    transform: translateY(-3px);
+}
+
+.app-file-dropzone__title {
+    font-size: var(--font-size-15);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.app-file-dropzone__hint {
+    font-size: var(--font-size-12);
+    color: var(--text-secondary);
+    line-height: 1.3;
+}
+
+.app-file-dropzone__formats {
+    font-size: var(--font-size-11);
+    color: var(--gray);
+    opacity: 0.85;
+    line-height: 1.2;
+}
+
+.app-file-dropzone__error {
+    font-size: var(--font-size-13);
+    font-weight: 600;
+    color: var(--main-color-red);
+}
+
+.app-file-dropzone__previews {
+    width: 100%;
+}
+
+.app-file-dropzone__card {
+    padding: var(--padding-6) var(--padding-12);
+    background: var(--surface-raised);
+    border-radius: var(--ui-radius);
+    transition:
+        background-color var(--motion-duration-standard) var(--motion-ease-standard),
+        border-color var(--motion-duration-standard) var(--motion-ease-standard);
+    box-shadow: inset 0 0 0 1px var(--border-color-card, var(--white-mutted-08));
+}
+
+.app-file-dropzone__thumb {
+    width: var(--avatar-size-md);
+    height: var(--avatar-size-md);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    color: var(--interactive-color);
+    overflow: hidden;
+}
+
+.app-file-dropzone__thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.app-file-dropzone__card-name {
+    font-size: var(--font-size-13);
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.app-file-dropzone__card-size {
+    font-size: var(--font-size-11);
+    color: var(--text-secondary);
+    margin-top: var(--gap-2);
+}
+
+.app-file-dropzone__card-remove {
+    width: var(--avatar-size-sm);
+    height: var(--avatar-size-sm);
+    border-radius: var(--ui-radius);
+    background: var(--transparent);
+    color: var(--interactive-color);
+    opacity: 0.7;
+    transition:
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        color var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.app-file-dropzone__compact {
+    width: 100%;
+}
+
+.app-file-dropzone__compact-info {
+    font-size: var(--font-size-14);
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.app-file-dropzone__compact-name {
+    max-width: var(--popup-max-width);
+}
+
+.app-file-dropzone__compact-size {
+    font-size: var(--font-size-12);
+    color: var(--interactive-color);
+    opacity: 0.7;
+}
+
+.app-file-dropzone__compact-clear {
+    width: var(--avatar-size-xs);
+    height: var(--avatar-size-xs);
+    border-radius: var(--ui-radius);
+    background: var(--transparent);
+    color: var(--interactive-color);
+    opacity: 0.7;
+    transition:
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        color var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.app-file-dropzone__compact-placeholder {
+    font-size: var(--font-size-13);
+    color: var(--interactive-color);
+    opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-file-dropzone__zone,
+    .app-file-dropzone__icon-container {
+        transition: none;
+    }
+
+    .app-file-dropzone--drag-active .app-file-dropzone__zone,
+    .app-file-dropzone--drag-active .app-file-dropzone__icon-container {
+        transform: none;
+    }
+}
+</style>

@@ -635,7 +635,7 @@ onMounted(() => {
 }
 
 .activity-total {
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     color: var(--blue__white-mutted-6);
     white-space: nowrap;
 }
@@ -648,7 +648,7 @@ onMounted(() => {
 .activity-panel {
     flex: 1 1 auto;
     min-height: 0;
-    margin-top: 2px;
+    margin-top: var(--padding-2);
     padding: var(--padding-10) var(--padding-10) 0;
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
@@ -689,7 +689,7 @@ onMounted(() => {
 .activity-row-main {
     display: grid;
     grid-template-columns: 104px 176px 168px minmax(180px, 1fr) 132px 92px 96px;
-    gap: 10px;
+    gap: var(--gap-10);
     align-items: center;
 }
 
@@ -702,7 +702,7 @@ onMounted(() => {
     box-shadow:
         inset 0 -1px 0 var(--blue__white-mutted-2),
         0 8px 0 0 var(--surface-primary);
-    font-size: 9.5px;
+    font-size: var(--font-size-10);
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -722,7 +722,7 @@ onMounted(() => {
 .activity-th {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--gap-4);
     min-width: 0;
     padding: 0;
     border: none;
@@ -773,7 +773,7 @@ onMounted(() => {
 }
 
 .activity-cell-time {
-    gap: 2px;
+    gap: var(--gap-2);
     min-width: 0;
 }
 
@@ -785,7 +785,7 @@ onMounted(() => {
 }
 
 .channel-badge {
-    font-size: 9px;
+    font-size: var(--font-size-9);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.3px;
@@ -823,7 +823,7 @@ onMounted(() => {
 .action-raw {
     max-width: 100%;
     color: var(--blue__white-mutted-6);
-    font-size: 9.5px;
+    font-size: var(--font-size-10);
     line-height: 1.25;
     overflow-wrap: anywhere;
 }
@@ -842,7 +842,7 @@ onMounted(() => {
 
 .route-hint {
     color: var(--blue__white-mutted-6);
-    font-size: 9.5px;
+    font-size: var(--font-size-10);
     font-family: monospace;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -884,7 +884,7 @@ onMounted(() => {
 .details-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--gap-8);
 }
 
 .detail-card {
@@ -913,7 +913,7 @@ onMounted(() => {
 }
 
 .detail-kv-list {
-    font-size: 11.5px;
+    font-size: var(--font-size-12);
     line-height: 1.35;
     color: var(--interactive-color);
     overflow-wrap: anywhere;
@@ -944,7 +944,7 @@ onMounted(() => {
     margin-left: auto;
     text-align: right;
     color: var(--interactive-color);
-    font-size: 11.5px;
+    font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -952,13 +952,13 @@ onMounted(() => {
 
 .detail-kv-value small {
     color: var(--blue__white-mutted-6);
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     font-weight: 400;
 }
 
 .detail-kv-code {
     font-family: monospace;
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     font-weight: 500;
     word-break: break-all;
 }
@@ -971,7 +971,7 @@ onMounted(() => {
 @media (min-width: 1041px) {
     .activity-table-header {
         padding: var(--padding-8) var(--padding-10);
-        font-size: 10.5px;
+        font-size: var(--font-size-11);
     }
 
     .activity-row-main {
@@ -979,7 +979,7 @@ onMounted(() => {
     }
 
     .time-main {
-        font-size: 12.5px;
+        font-size: var(--font-size-13);
     }
 
     .channel-badge {
@@ -987,7 +987,7 @@ onMounted(() => {
     }
 
     .actor-name {
-        font-size: 13.5px;
+        font-size: var(--font-size-14);
     }
 
     .actor-role {
@@ -1002,15 +1002,15 @@ onMounted(() => {
     }
 
     .action-raw {
-        font-size: 10.5px;
+        font-size: var(--font-size-11);
     }
 
     .summary-text {
-        font-size: 13.5px;
+        font-size: var(--font-size-14);
     }
 
     .route-hint {
-        font-size: 10.5px;
+        font-size: var(--font-size-11);
     }
 
     .subject-tag {
@@ -1025,11 +1025,11 @@ onMounted(() => {
     .activity-date-pill {
         min-height: 32px;
         padding: 0 var(--padding-12);
-        font-size: 10.5px;
+        font-size: var(--font-size-11);
     }
 
     .activity-total {
-        font-size: 11.5px;
+        font-size: var(--font-size-12);
     }
 
     .activity-filter-select :deep(.app-select-trigger),
@@ -1058,13 +1058,13 @@ onMounted(() => {
     .activity-table-header,
     .activity-row-main {
         grid-template-columns: 92px 150px 150px minmax(160px, 1fr) 118px 84px 88px;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 }
 
 @media (max-width: 1040px) {
     .activity-log-view {
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .activity-toolbar {
@@ -1117,7 +1117,7 @@ onMounted(() => {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .activity-cell-result {
@@ -1169,7 +1169,7 @@ onMounted(() => {
     }
 
     .summary-text {
-        font-size: 11.5px;
+        font-size: var(--font-size-12);
     }
 }
 </style>

@@ -239,18 +239,19 @@ defineExpose({
 
 .app-search-bar__icon {
     flex-shrink: 0;
-    margin-right: 8px;
+    margin-right: var(--padding-8);
     color: var(--interactive-color);
 }
 
 .app-search-bar__input {
     flex: 1;
     min-width: 0;
-    height: 48px;
-    background: var(--transparent) !important;
-    box-shadow: none !important;
-    outline: none !important;
-    padding: 0 !important;
+    height: var(--search-control-height, var(--control-height-standard));
+    min-height: var(--search-control-height, var(--control-height-standard));
+    background: var(--transparent);
+    box-shadow: none;
+    outline: none;
+    padding: 0;
     color: var(--text-primary);
     font-size: var(--font-size-14);
 }

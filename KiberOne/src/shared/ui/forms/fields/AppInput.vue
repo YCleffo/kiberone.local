@@ -208,7 +208,7 @@ defineExpose({
                     :aria-label="ariaLabel || label || effectivePlaceholder"
                     :aria-invalid="error ? 'true' : undefined"
                     :aria-describedby="error ? errorId : hint ? hintId : undefined"
-                    :class="['input w-100 h-44 has-floating-placeholder', inputClass]"
+                    :class="['input w-100 has-floating-placeholder', inputClass]"
                     @animationstart="handleAutofillAnimation"
                     @change="syncModelFromInput"
                     v-bind="forwardedAttrs"
@@ -246,12 +246,15 @@ defineExpose({
     display: flex;
     align-items: center;
     min-width: 0;
-    min-height: var(--control-height-medium);
+    height: var(--control-height-standard);
+    min-height: var(--control-height-standard);
+    padding-inline: var(--padding-16);
     color: var(--text-primary);
     background-color: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--border-control);
     border-radius: var(--ui-radius);
     overflow: hidden;
+    transition: box-shadow var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
 .app-input-field:focus-within {
@@ -317,7 +320,8 @@ defineExpose({
 .input {
     min-width: 0;
     flex: 1 1 auto;
-    padding: var(--padding-12);
+    height: 100%;
+    padding: 0;
     background-color: var(--transparent);
     color: var(--text-primary);
     font-size: var(--font-size-15);
@@ -334,12 +338,6 @@ defineExpose({
     color: var(--transparent);
     opacity: 0;
     transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.white__input {
-    padding-inline: var(--padding-12) !important;
-    background-color: var(--surface-raised) !important;
-    color: var(--text-primary) !important;
 }
 
 .input:is(:autofill, :-webkit-autofill) {
@@ -383,106 +381,5 @@ defineExpose({
         .app-input-floating-placeholder {
         transform: translateY(-50%);
     }
-}
-</style>
-
-<style>
-.form__title {
-    font-size: var(--font-size-16);
-    color: var(--interactive-color);
-    text-align: left;
-}
-
-.form {
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) {
-    width: 100%;
-    cursor: text;
-    display: flex;
-    align-items: center;
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-    border-radius: var(--ui-radius);
-    min-height: 55px;
-    padding: 0 var(--padding-24);
-    overflow: hidden;
-}
-
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea {
-    height: 200px !important;
-    position: relative;
-    line-height: 30px;
-    font-size: var(--font-size-20);
-}
-
-.form .input__label input,
-.form .input__label input::placeholder {
-    color: var(--white) !important;
-}
-
-.form .input__label.avatar__label {
-    background-color: var(--interactive-color);
-    color: var(--surface-primary);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.form .input__label {
-    background-color: var(--transparent__gray);
-    box-shadow: 0 0 0 2px var(--white) inset;
-}
-
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) textarea,
-.form label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label) input {
-    display: block;
-    color: var(--interactive-color) !important;
-    width: 100%;
-    font-size: var(--font-size-18);
-    height: 100%;
-    outline: none;
-    resize: none;
-    border-radius: var(--ui-radius);
-}
-
-.form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    textarea::placeholder,
-.form
-    label:not(.checkbox-wrapper, .btn-radio, .app-input-field, .app-select-label)
-    input::placeholder {
-    color: var(--interactive-color) !important;
-}
-
-.form label.textarea__cont:not(.checkbox-wrapper):not(.btn-radio) {
-    display: block;
-    padding: 0 !important;
-    box-shadow: none !important;
-    overflow: visible !important;
-}
-
-.textarea__cont textarea {
-    display: block;
-    width: 100%;
-    height: 200px;
-    line-height: 30px;
-    padding: 0 var(--padding-24);
-    resize: none;
-    outline: none;
-    color: var(--interactive-color);
-    border-radius: var(--ui-radius) !important;
-    box-shadow: 0 0 0 2px var(--interactive-color) inset;
-    background-color: var(--surface-primary);
-    background-image: repeating-linear-gradient(
-        var(--transparent) 0px,
-        var(--transparent) 29px,
-        var(--main-color-mutted-2) 29px,
-        var(--main-color-mutted-2) 30px
-    );
-    background-size: 100% 30px;
-    background-attachment: local;
-    background-position: 0 0;
 }
 </style>

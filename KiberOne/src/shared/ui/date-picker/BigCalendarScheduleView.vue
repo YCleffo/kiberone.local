@@ -142,7 +142,7 @@ const formattedDate = (birthdate) => {
     padding: var(--padding-12);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
     overscroll-behavior: contain;
 }
 .schedule-header {
@@ -150,7 +150,7 @@ const formattedDate = (birthdate) => {
     top: -12px;
     z-index: 5;
     min-height: 44px;
-    margin: -12px -12px 0;
+    margin: calc(-1 * var(--padding-12)) calc(-1 * var(--padding-12)) 0;
     padding: var(--padding-10) var(--padding-12);
     background-color: var(--surface-primary);
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
@@ -165,7 +165,7 @@ const formattedDate = (birthdate) => {
 }
 .schedule-subtitle {
     color: var(--blue__white-mutted-6);
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     font-weight: 600;
     line-height: 1.2;
 }
@@ -187,7 +187,7 @@ const formattedDate = (birthdate) => {
     text-align: center;
     padding: var(--padding-32) var(--padding-12);
 }
-.schedule-days-list { gap: 10px; }
+.schedule-days-list { gap: var(--gap-10); }
 .schedule-day__title {
     min-height: 36px;
     color: var(--interactive-color);
@@ -195,7 +195,7 @@ const formattedDate = (birthdate) => {
     font-weight: 700;
     padding: var(--padding-2) var(--padding-2) 0;
 }
-.schedule-day__name { min-width: 0; gap: 6px; }
+.schedule-day__name { min-width: 0; gap: var(--gap-6); }
 .schedule-day__weekday { color: var(--interactive-color); }
 .schedule-day__date {
     color: var(--blue__white-mutted-6);
@@ -210,7 +210,7 @@ const formattedDate = (birthdate) => {
     border-radius: var(--ui-pill-radius);
     background: var(--red);
     color: var(--white);
-    font-size: 9px;
+    font-size: var(--font-size-9);
     font-weight: 700;
     letter-spacing: 0.3px;
     text-transform: uppercase;
@@ -296,16 +296,16 @@ const formattedDate = (birthdate) => {
     overflow-wrap: anywhere;
 }
 @media (max-width: 540px) {
-    .schedule-view { padding: var(--padding-10); gap: 8px; }
-    .schedule-header { top: -10px; margin: -10px -10px 0; padding: var(--padding-8) var(--padding-10); }
+    .schedule-view { padding: var(--padding-10); gap: var(--gap-8); }
+    .schedule-header { top: -10px; margin: calc(-1 * var(--padding-10)) calc(-1 * var(--padding-10)) 0; padding: var(--padding-8) var(--padding-10); }
     .schedule-task { padding: var(--padding-8) var(--padding-10) var(--padding-8) var(--padding-12); }
-    .schedule-day__title { font-size: 11.5px; }
+    .schedule-day__title { font-size: var(--font-size-12); }
     .schedule-range { font-size: var(--font-size-14); }
     .schedule-subtitle { font-size: var(--font-size-10); }
     .schedule-nav-btn { width: 32px; height: 32px; flex: 0 0 32px; }
-    .schedule-task__time { font-size: 10.5px; }
-    .schedule-task__type { font-size: 9.5px; }
+    .schedule-task__time { font-size: var(--font-size-11); }
+    .schedule-task__type { font-size: var(--font-size-10); }
     .schedule-task__title { font-size: var(--font-size-12); }
-    .schedule-task__line { font-size: 10.5px; }
+    .schedule-task__line { font-size: var(--font-size-11); }
 }
 </style>

@@ -212,7 +212,7 @@ onMounted(() => {
 
 .user__calendar__day__data {
     width: 100%;
-    margin: 12px 24px;
+    margin: var(--padding-12) var(--padding-24);
     overflow: auto;
     border-radius: var(--ui-radius);
 }
@@ -236,7 +236,7 @@ onMounted(() => {
 }
 
 .student-typing-card p {
-    margin-top: 4px;
+    margin-top: var(--padding-4);
     font-size: var(--font-size-13);
     color: var(--text-secondary);
 }

@@ -194,7 +194,7 @@ const handleQuickAction = (action) => {
     font-size: var(--font-size-12);
     color: var(--text__gray);
     font-weight: normal;
-    margin-left: 8px;
+    margin-left: var(--padding-8);
 }
 
 .search-result-item .text-gray {

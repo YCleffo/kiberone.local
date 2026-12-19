@@ -510,7 +510,7 @@ onMounted(async () => {
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: calc(38dvh / var(--ui-scale, 1));
-        gap: 4px;
+        gap: var(--gap-4);
     }
 
     .group-student-item {

@@ -496,7 +496,7 @@ onMounted(async () => {
 
 .progress-title {
     margin: 0;
-    font-size: var(--font-size-24, 24px);
+    font-size: var(--font-size-24, var(--font-size-24));
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -519,7 +519,7 @@ onMounted(async () => {
 
 .progress-section-title {
     margin: 0;
-    font-size: var(--font-size-18, 18px);
+    font-size: var(--font-size-18, var(--font-size-18));
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -570,7 +570,7 @@ onMounted(async () => {
 
 .attendance-detail dd {
     margin: 0;
-    font-size: var(--font-size-20, 20px);
+    font-size: var(--font-size-20, var(--font-size-20));
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -636,7 +636,7 @@ onMounted(async () => {
 }
 
 .homework-stat strong {
-    font-size: var(--font-size-20, 20px);
+    font-size: var(--font-size-20, var(--font-size-20));
     color: var(--text-primary);
 }
 

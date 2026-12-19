@@ -164,7 +164,7 @@ const handleBackdropClick = (event) => {
     display: flex;
     flex-direction: column;
     gap: var(--gap-6);
-    margin-bottom: 16px;
+    margin-bottom: var(--padding-16);
 }
 
 .rename-input-field {

@@ -78,7 +78,7 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
 .notifications-dropdown {
     position: absolute;
     top: 100%;
-    margin-top: 12px;
+    margin-top: var(--padding-12);
     right: 0;
     width: 320px;
     max-height: 460px;

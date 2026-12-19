@@ -87,7 +87,7 @@ watch(() => [route.params.chatId, chatStore.chats], syncChatFromRoute)
 }
 
 .chat-connection-notice {
-    margin: 0 0 6px;
+    margin: 0 0 var(--padding-6);
     padding: var(--padding-6) var(--padding-12);
     color: var(--status-warning-text);
     background: var(--surface-primary);

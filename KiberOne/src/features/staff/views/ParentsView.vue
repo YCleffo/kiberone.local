@@ -1,4 +1,5 @@
 <script setup>
+import '@/features/staff/styles/staff-layout.css'
 import { computed, onMounted, ref } from 'vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'

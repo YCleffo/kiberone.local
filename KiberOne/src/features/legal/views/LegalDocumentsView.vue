@@ -375,14 +375,14 @@ const documents = [
 }
 
 .legal-document h2 {
-    margin-bottom: 12px;
+    margin-bottom: var(--padding-12);
     color: var(--text-primary);
     font-size: var(--font-size-18);
     line-height: 1.3;
 }
 
 .legal-document p {
-    margin: 0 0 12px;
+    margin: 0 0 var(--padding-12);
     font-size: var(--font-size-14);
     line-height: 1.7;
     color: var(--text-secondary);

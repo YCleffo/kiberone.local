@@ -132,4 +132,7 @@ onMounted(() => {
 .calendar-filter-item__label {
     min-width: 0;
 }
+.filter-calendar :deep(.dropdown__menu) {
+    box-shadow: none;
+}
 </style>

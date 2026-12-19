@@ -79,7 +79,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: -1px;
+    margin: calc(-1 * var(--padding-1));
     padding: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);

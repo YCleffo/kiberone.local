@@ -1,4 +1,6 @@
 <script setup>
+import '@/shared/ui/navigation/lists/mobile-list.css'
+import '@/features/staff/styles/staff-layout.css'
 import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
@@ -1278,7 +1280,7 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-10) !important;
     line-height: 1.15;
     white-space: normal;
-    gap: 5px;
+    gap: var(--gap-5);
 }
 
 .students-sort-btn__dir {
@@ -1409,7 +1411,7 @@ onBeforeUnmount(() => {
 .student-card-divider {
     height: 1px;
     background-color: var(--interactive-color);
-    margin: 0 10px;
+    margin: 0 var(--padding-10);
 }
 
 .student-card-label {

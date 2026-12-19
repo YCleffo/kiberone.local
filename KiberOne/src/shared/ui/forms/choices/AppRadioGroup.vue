@@ -75,10 +75,67 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
     </div>
 </template>
 <style scoped>
+.radio-group-container {
+    width: 100%;
+    flex-wrap: wrap;
+}
+
 .btn-radio {
     position: relative;
     cursor: pointer;
+    min-height: var(--control-height-standard);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
+    text-transform: none;
+    font-weight: 500;
+    border-radius: var(--ui-radius);
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        opacity var(--app-transition-speed) var(--motion-ease-standard),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: var(--padding-6) var(--padding-12);
+    line-height: 1.25;
+    white-space: normal;
+    min-width: 0;
+    flex: 1 1 auto;
 }
+
+.btn-radio.selected {
+    background-color: var(--surface-selected);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+    color: var(--interactive-color);
+}
+
+.hidden-radio {
+    display: none;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.option-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-12);
+    width: 100%;
+    min-width: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: normal;
+    word-break: break-word;
+}
+
 
 .btn-radio input {
     position: absolute;

@@ -97,3 +97,41 @@ const emit = defineEmits(['close'])
         </div>
     </component>
 </template>
+
+
+<style scoped>
+.app-modal-header {
+    color: var(--interactive-color);
+    text-align: left;
+    width: 100%;
+    padding: var(--padding-24);
+    background-color: var(--surface-primary);
+    box-sizing: border-box;
+}
+
+.app-modal-header.sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.app-modal-header__title {
+    font-size: var(--font-size-18);
+    font-weight: 700;
+    color: var(--interactive-color);
+    line-height: 1.3;
+}
+
+.app-modal-header__subtitle {
+    font-size: var(--font-size-13);
+    color: var(--interactive-color);
+    opacity: 0.75;
+    line-height: 1.3;
+}
+
+@media (max-width: 540px) {
+    .app-modal-header {
+        padding: var(--padding-12);
+    }
+}
+</style>

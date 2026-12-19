@@ -191,6 +191,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
@@ -201,7 +202,7 @@ import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 const props = defineProps({
     initialColor: {
         type: String,
-        default: '#2260ff'
+        default: DEFAULT_ACCENT
     },
     onSelect: {
         type: Function,
@@ -213,7 +214,7 @@ const modalStore = useModalStore()
 const activeTab = ref('palette')
 
 const themePresets = [
-    '#2260ff',
+    DEFAULT_ACCENT,
     '#5cdb95',
     '#ff4b4b',
     '#e0a96d',
@@ -248,10 +249,11 @@ const hue = ref(0)
 const saturation = ref(100)
 const value = ref(100)
 
-const rgb = reactive({ r: 34, g: 96, b: 255 })
-const hex = ref('#2260ff')
-const hexInput = ref('#2260ff')
-const rgbInput = ref('34, 96, 255')
+const [defaultRed, defaultGreen, defaultBlue] = DEFAULT_ACCENT.slice(1).match(/../g).map((part) => parseInt(part, 16))
+const rgb = reactive({ r: defaultRed, g: defaultGreen, b: defaultBlue })
+const hex = ref(DEFAULT_ACCENT)
+const hexInput = ref(DEFAULT_ACCENT)
+const rgbInput = ref([defaultRed, defaultGreen, defaultBlue].join(', '))
 const initialNormalizedHex = ref('')
 const isDirty = computed(
     () =>
@@ -797,7 +799,7 @@ onBeforeUnmount(() => {
     background: var(--surface-raised);
     cursor: pointer;
     box-shadow: 0 1px 4px var(--black-solid-mutted-4);
-    margin-top: -5px;
+    margin-top: calc(-1 * var(--padding-5));
 }
 
 .rgb-range-input::-moz-range-thumb {

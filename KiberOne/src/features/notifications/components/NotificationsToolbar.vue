@@ -55,7 +55,7 @@ const emit = defineEmits(['mark-all'])
     background: var(--main-color-mutted-1);
     box-shadow: var(--shadow-outline-surface);
     color: var(--interactive-color);
-    gap: 10px;
+    gap: var(--gap-10);
 }
 
 .summary-chip span {
@@ -79,14 +79,14 @@ const emit = defineEmits(['mark-all'])
 @media (max-width: 768px) {
     .notifications-toolbar {
         padding: var(--padding-8) var(--padding-10);
-        gap: 8px;
+        gap: var(--gap-8);
         border-radius: var(--ui-radius);
     }
 
     .summary-chip {
         height: 36px;
         padding: 0 var(--padding-10);
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .summary-chip span {

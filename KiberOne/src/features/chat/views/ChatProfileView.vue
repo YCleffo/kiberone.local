@@ -298,13 +298,13 @@ onMounted(loadProfile)
 }
 
 .chat-profile-title h1 {
-    font-size: clamp(28px, calc(4vw / var(--ui-scale, 1)), 46px);
+    font-size: clamp(var(--font-size-28), calc(4vw / var(--ui-scale, 1)), 46px);
     font-weight: 600;
 }
 
 .chat-profile-title p {
     color: var(--white-mutted);
-    font-size: var(--font-size-16, 16px);
+    font-size: var(--font-size-16, var(--font-size-16));
 }
 
 .chat-profile-card {

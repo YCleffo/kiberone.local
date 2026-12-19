@@ -1257,7 +1257,7 @@ defineExpose({
 
 .crop-editor-topbar h3 {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--font-size-22);
 }
 
 .crop-editor-topbar span {
@@ -1343,8 +1343,8 @@ defineExpose({
 .field-error {
     color: var(--status-danger-text);
     font-size: var(--font-size-12);
-    margin-top: -2px;
-    margin-bottom: 4px;
+    margin-top: calc(-1 * var(--padding-2));
+    margin-bottom: var(--padding-4);
 }
 
 .email-code-resend {
@@ -1383,12 +1383,12 @@ defineExpose({
 .field-success {
     color: var(--interactive-color);
     font-size: var(--font-size-12);
-    margin-top: -2px;
-    margin-bottom: 4px;
+    margin-top: calc(-1 * var(--padding-2));
+    margin-bottom: var(--padding-4);
 }
 
 .avatar-error {
-    margin-top: 4px;
+    margin-top: var(--padding-4);
 }
 
 .rotate-btn {

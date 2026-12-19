@@ -153,11 +153,11 @@
 }
 
 .h-50 {
-    height: 50px;
+    height: var(--control-height-standard);
 }
 
 .h-45 {
-    height: 45px !important;
+    height: var(--control-height-medium);
 }
 
 .h-44 {
@@ -165,11 +165,11 @@
 }
 
 .h-35 {
-    height: 35px;
+    height: var(--control-height-xs);
 }
 
 .h-33 {
-    height: 33px;
+    height: var(--control-height-xxs);
 }
 
 .w-44 {

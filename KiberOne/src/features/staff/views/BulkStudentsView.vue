@@ -1047,7 +1047,7 @@ onBeforeUnmount(() => {
 .bulk-export-grid {
     display: grid;
     grid-template-columns: minmax(220px, 320px) 1fr;
-    gap: 10px;
+    gap: var(--gap-10);
     align-items: end;
 }
 
@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--status-danger-text);
-    font-size: 11.5px;
+    font-size: var(--font-size-12);
     max-height: 220px;
     overflow-y: auto;
 }
@@ -1207,11 +1207,11 @@ onBeforeUnmount(() => {
     }
 
     .bulk-card {
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .bulk-card-title {
-        font-size: 13.5px;
+        font-size: var(--font-size-14);
     }
 
     .bulk-subtitle {
@@ -1289,14 +1289,14 @@ onBeforeUnmount(() => {
     }
 
     .bulk-file-input::file-selector-button {
-        margin-right: 8px;
+        margin-right: var(--padding-8);
         padding: var(--padding-6) var(--padding-10);
         border: none;
         border-radius: var(--ui-pill-radius);
         background-color: var(--interactive-color);
         color: var(--white);
         font-family: var(--kiberone-font-family);
-        font-size: 9.5px;
+        font-size: var(--font-size-10);
         font-weight: 700;
         text-transform: uppercase;
         cursor: pointer;
@@ -1307,7 +1307,7 @@ onBeforeUnmount(() => {
     }
 
     .bulk-table-wrap {
-        margin: 0 -4px;
+        margin: 0 calc(-1 * var(--padding-4));
     }
 
     .bulk-table {

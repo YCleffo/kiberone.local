@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 let popstateListener = null
 import { markRaw } from 'vue'
 import { setThemeChangedListener, useThemeStore } from '@/app/stores/themeStore.js'
+import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
 import {
     getAppAudioContext,
     migrateNotificationSoundDefaults,
@@ -199,7 +200,7 @@ export const useModalStore = defineStore('modalStore', {
         bgVisBarWidth: 3,
         bgVisAudioCount: 128,
         bgVisColorType: 'rainbow', // 'rainbow' | 'theme' | 'custom'
-        bgVisCustomColor: '#2260ff',
+        bgVisCustomColor: DEFAULT_ACCENT,
         bgVisAutoRotate: true,
         bgVisRotateSpeed: 0.5,
         bgVisBassShake: true,
@@ -218,7 +219,7 @@ export const useModalStore = defineStore('modalStore', {
         bgWaveEdgeFade: 0,
         bgWaveColorCycle: '#ffffff',
         bgWaveColorType: 'theme',
-        bgWaveCustomColor: '#2260ff',
+        bgWaveCustomColor: DEFAULT_ACCENT,
         bgWaveBrightness: 1.0,
         bgRefractionEnabled: true,
         bgRefractionRadius: 165,
@@ -796,7 +797,7 @@ export const useModalStore = defineStore('modalStore', {
             this.bgVisBarWidth = 3
             this.bgVisAudioCount = 128
             this.bgVisColorType = 'rainbow'
-            this.bgVisCustomColor = '#2260ff'
+            this.bgVisCustomColor = DEFAULT_ACCENT
             this.bgVisAutoRotate = true
             this.bgVisRotateSpeed = 0.5
             this.bgVisBassShake = true
@@ -815,7 +816,7 @@ export const useModalStore = defineStore('modalStore', {
             this.bgWaveEdgeFade = 0
             this.bgWaveColorCycle = '#ffffff'
             this.bgWaveColorType = 'theme'
-            this.bgWaveCustomColor = '#2260ff'
+            this.bgWaveCustomColor = DEFAULT_ACCENT
             this.bgWaveBrightness = 1.0
             this.bgRefractionEnabled = true
             this.bgRefractionRadius = 165

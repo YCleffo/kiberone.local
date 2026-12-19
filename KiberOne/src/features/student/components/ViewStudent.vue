@@ -862,7 +862,7 @@ onMounted(async () => {
 
 .student-tabs {
     flex-shrink: 0;
-    margin-bottom: 24px;
+    margin-bottom: var(--padding-24);
     padding-bottom: var(--padding-12);
 }
 
@@ -879,7 +879,7 @@ onMounted(async () => {
 }
 
 .chart-controls {
-    margin-bottom: 20px;
+    margin-bottom: var(--padding-20);
     width: 100%;
 }
 
@@ -958,7 +958,7 @@ onMounted(async () => {
 
 .tooltip-date {
     font-weight: bold;
-    margin-bottom: 4px;
+    margin-bottom: var(--padding-4);
     padding-bottom: var(--padding-6);
 }
 

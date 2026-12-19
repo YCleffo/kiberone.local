@@ -227,6 +227,39 @@ defineExpose({
 </template>
 
 <style scoped>
+.textarea__cont {
+    display: block;
+    background: var(--transparent);
+}
+
+.textarea__cont .input {
+    display: block;
+    width: 100%;
+    min-height: var(--textarea-min-height-field);
+    padding: var(--padding-12) var(--padding-16);
+    border-radius: var(--ui-radius);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    background: var(--surface-control);
+    color: var(--text-primary);
+    line-height: 1.5;
+    font-size: var(--font-size-15);
+    resize: vertical;
+    outline: none;
+}
+
+.textarea__cont .input::placeholder {
+    color: var(--transparent);
+    opacity: 0;
+}
+
+.textarea__cont .input:focus {
+    box-shadow: inset 0 0 0 1px var(--focus-ring-color), 0 0 0 3px var(--surface-selected);
+}
+
+.has-error .textarea__cont .input {
+    box-shadow: inset 0 0 0 1px var(--status-danger-text);
+}
+
 .app-textarea-floating-placeholder {
     position: absolute;
     font-style: normal;

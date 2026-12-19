@@ -1,4 +1,6 @@
 <script setup>
+import '@/features/staff/styles/attendance.css'
+import '@/features/staff/styles/staff-layout.css'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, onUnmounted, watch, nextTick } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -1198,7 +1200,7 @@ onMounted(() => {
                                 <AppDropdown
                                     v-model="topDropdownStates.datePickerDropdown"
                                     class="attendance-top-dropdown date-picker-dropdown"
-                                    menu-class="attendance-top-dropdown__menu attendance-top-dropdown__menu--calendar"
+                                    menu-class="attendance-top-dropdown__menu attendance-top-dropdown__menu--calendar scrollbar--hidden"
                                     @click.capture="preventTopDateOpenWithoutGroup"
                                 >
                                     <template #header="{ isOpen }">
@@ -1624,7 +1626,7 @@ onMounted(() => {
     </div>
 </template>
 <style>
-.attendance__modile {
+.attendance__mobile {
     display: none;
 }
 
@@ -1639,7 +1641,7 @@ onMounted(() => {
 }
 
 .table__attendance__form > .table__grid,
-.table__attendance__form > .attendance__modile {
+.table__attendance__form > .attendance__mobile {
     flex: 1 1 0;
     min-height: 0;
 }
@@ -1654,11 +1656,11 @@ onMounted(() => {
     overflow: hidden;
 }
 
-.attendance__modile .dropdown__menu__iteam .f.g12.faic {
+.attendance__mobile .dropdown__menu__iteam .f.g12.faic {
     justify-content: space-between;
 }
 
-.attendance__modile .record {
+.attendance__mobile .record {
     margin-left: auto;
     flex-shrink: 0;
     text-align: right;
@@ -2489,7 +2491,7 @@ onMounted(() => {
     flex: 0 0 24px;
 }
 
-.attendance__modile .mobile-field-label {
+.attendance__mobile .mobile-field-label {
     color: var(--interactive-color) !important;
     font-size: var(--font-size-14);
     font-weight: 600;
@@ -2592,7 +2594,7 @@ onMounted(() => {
     overflow-y: auto !important;
 }
 
-.attendance__modile {
+.attendance__mobile {
     max-height: 100% !important;
 }
 
@@ -2616,17 +2618,17 @@ onMounted(() => {
         gap: 0;
     }
 
-    .full__screen__attendance .height__on__time .attendance__modile {
+    .full__screen__attendance .height__on__time .attendance__mobile {
         max-height: 100% !important;
         min-height: 0;
     }
 
-    .height__on__time .attendance__modile {
+    .height__on__time .attendance__mobile {
         max-height: 100% !important;
         min-height: 0;
     }
 
-    .attendance__modile {
+    .attendance__mobile {
         display: flex;
         overflow: auto;
         gap: 0 !important;
@@ -2639,7 +2641,7 @@ onMounted(() => {
         display: none;
     }
 
-    .attendance__modile .dropdown__menu__iteam {
+    .attendance__mobile .dropdown__menu__iteam {
         padding: var(--padding-6);
         border-radius: 0;
     }
@@ -2724,7 +2726,7 @@ onMounted(() => {
     }
 
     .form-actions {
-        margin-top: 4px !important;
+        margin-top: var(--padding-4) !important;
         justify-content: flex-end !important;
     }
 

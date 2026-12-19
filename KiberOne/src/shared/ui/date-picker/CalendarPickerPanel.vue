@@ -232,18 +232,18 @@ defineEmits([
 .date-picker-dropdown .dropdown__button {
     padding: 0 var(--padding-24);
     background-color: var(--interactive-color);
-    color: var(--white);
+    color: var(--text-on-interactive);
     border-radius: var(--ui-radius);
     cursor: pointer;
     transition: all var(--app-transition-speed);
 }
 
 .date-picker-dropdown .dropdown__button.h-80 {
-    height: 80px;
+    height: var(--control-height-standard);
 }
 
 .date-picker-dropdown .dropdown__button.h-55 {
-    height: 55px;
+    height: var(--control-height-standard);
 }
 
 .date-picker-dropdown.dropdown__open .dropdown__button,
@@ -506,7 +506,7 @@ defineEmits([
     }
 
     .date-picker-dropdown .calendar-grid.days {
-        row-gap: 2px;
+        row-gap: var(--gap-2);
     }
 
     .date-picker-dropdown .calendar-grid .day__cell {
@@ -531,16 +531,11 @@ defineEmits([
     max-width: 100%;
     max-height: min(90dvh, 680px);
     overflow-y: auto;
-    scrollbar-width: none;
     box-shadow:
         var(--shadow-elevation-medium),
         inset 0 0 0 1px var(--main-color-mutted-4);
 }
 
-.date-picker-dropdown .dropdown__menu::-webkit-scrollbar,
-.dropdown__menu.date-picker-menu::-webkit-scrollbar {
-    display: none;
-}
 
 .date-picker-dropdown .calendar-grid .day,
 .date-picker-dropdown .calendar-grid .weekday {

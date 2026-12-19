@@ -167,3 +167,113 @@ defineExpose({
         </div>
     </div>
 </template>
+
+
+<style scoped>
+.app-switch-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-12);
+    cursor: pointer;
+    user-select: none;
+}
+
+.app-switch-wrapper--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.app-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding: var(--padding-6);
+    border-radius: var(--ui-pill-radius);
+    background-color: var(--surface-control);
+    box-shadow: 0 0 0 1px var(--border-control) inset;
+    cursor: pointer;
+    outline: none;
+    transition:
+        background-color var(--motion-duration-moderate) var(--motion-ease-material),
+        box-shadow var(--motion-duration-moderate) var(--motion-ease-material);
+    flex-shrink: 0;
+}
+
+.app-switch:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.app-switch--checked {
+    background-color: var(--interactive-color);
+    box-shadow: 0 0 0 1px var(--transparent) inset;
+}
+
+.app-switch__thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--text-secondary);
+    border-radius: 100%;
+    box-shadow: 0 2px 4px var(--black-solid-mutted-25);
+    transition: transform var(--motion-duration-moderate) var(--motion-ease-material);
+    transform: translateX(0);
+}
+
+.app-switch--checked .app-switch__thumb {
+    background-color: var(--text-on-interactive);
+}
+
+.app-switch--sm {
+    width: 36px;
+    height: var(--badge-size-sm);
+    padding: var(--padding-2);
+}
+.app-switch--sm .app-switch__thumb {
+    width: 16px;
+    height: 16px;
+}
+.app-switch--sm.app-switch--checked .app-switch__thumb {
+    transform: translateX(16px);
+}
+
+.app-switch--md {
+    width: 46px;
+    height: var(--badge-size-md);
+    padding: var(--padding-3);
+}
+.app-switch--md .app-switch__thumb {
+    width: var(--badge-size-sm);
+    height: var(--badge-size-sm);
+}
+.app-switch--md.app-switch--checked .app-switch__thumb {
+    transform: translateX(var(--badge-size-sm));
+}
+
+.app-switch--lg {
+    width: var(--avatar-size-lg);
+    height: 32px;
+    padding: var(--padding-3);
+}
+.app-switch--lg .app-switch__thumb {
+    width: var(--badge-size-md);
+    height: var(--badge-size-md);
+}
+.app-switch--lg.app-switch--checked .app-switch__thumb {
+    transform: translateX(24px);
+}
+
+.app-switch__label {
+    font-size: var(--font-size-14);
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.app-switch__description {
+    font-size: var(--font-size-12);
+    color: var(--interactive-color);
+    opacity: 0.75;
+}
+</style>

@@ -1,0 +1,74 @@
+.full__screen .attendance__mobile {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
+.full__screen .table__attendance__form {
+    justify-content: center;
+    padding: 0 var(--padding-24) var(--padding-24) var(--padding-24);
+}
+
+.attendance__page .event__fixed__full__screen {
+    top: 300px;
+}
+
+.attendance__page .student-name-cell {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding-right: calc(var(--icon-size-36) + var(--icon-size-36) + var(--padding-12)) !important;
+    overflow: hidden;
+}
+
+.attendance__page .student-name-cell:has(.delete-attendance-btn) {
+    padding-right: calc(
+        var(--icon-size-36) + var(--icon-size-36) + var(--icon-size-36) + var(--padding-12) +
+            var(--gap-6)
+    ) !important;
+}
+
+.attendance__page .student-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-grow: 1;
+}
+
+.attendance__page .student-name-actions {
+    --icon-button-size: var(--icon-size-36);
+    position: absolute;
+    right: var(--padding-6);
+    top: 50%;
+    transform: translateY(-50%);
+    gap: var(--gap-6);
+    z-index: 2;
+}
+
+.attendance__page .record-broken {
+    color: var(--status-danger-text) !important;
+    font-weight: 600 !important;
+    text-shadow: 0 0 2px var(--status-danger-text-soft);
+}
+
+.attendance__page .record-broken-badge {
+    margin-left: var(--padding-4);
+    font-size: 1.1em;
+    display: inline-block;
+    vertical-align: middle;
+    animation: k-flame-pulse var(--motion-duration-linger) infinite alternate
+        var(--motion-ease-in-out);
+}
+
+.attendance__page .student-record-broken-star {
+    margin-left: var(--padding-6);
+    font-size: 1.1em;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.attendance__mobile .record {
+    white-space: nowrap;
+    min-width: 120px;
+}

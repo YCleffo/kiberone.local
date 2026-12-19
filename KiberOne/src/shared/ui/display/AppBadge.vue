@@ -71,14 +71,14 @@ defineProps({
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: var(--gap-4);
     max-width: 100%;
     padding: var(--padding-2) var(--padding-8);
     border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
     color: var(--interactive-color);
     font-family: var(--kiberone-font-family);
-    font-size: 10.5px;
+    font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
@@ -92,7 +92,7 @@ defineProps({
 
 .app-badge--sm {
     padding: var(--padding-2) var(--padding-6);
-    font-size: 9.5px;
+    font-size: var(--font-size-10);
 }
 
 .app-badge--lg {

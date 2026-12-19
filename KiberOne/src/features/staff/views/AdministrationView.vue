@@ -1,4 +1,5 @@
 <script setup>
+import '@/features/staff/styles/staff-layout.css'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
@@ -534,7 +535,7 @@ onBeforeUnmount(() => {
                     :items="roleFilterTabs"
                     variant="pills"
                     size="sm"
-                    class="admin-role-tabs"
+                    class="admin-role-tabs scrollbar--hidden"
                     aria-label="Фильтр сотрудников по роли"
                 />
             </section>
@@ -835,11 +836,6 @@ onBeforeUnmount(() => {
     flex: 0 1 auto;
     max-width: 100%;
     overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.admin-role-tabs::-webkit-scrollbar {
-    display: none;
 }
 
 .admin-stats-line {

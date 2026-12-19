@@ -166,7 +166,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
 
 @media (max-width: 768px) {
     .homework-tutor-page {
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .homework-tutor-scroll {
@@ -180,7 +180,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     }
 
     .homework-empty h3 {
-        font-size: 12.5px;
+        font-size: var(--font-size-13);
     }
 
     .homework-add-btn {

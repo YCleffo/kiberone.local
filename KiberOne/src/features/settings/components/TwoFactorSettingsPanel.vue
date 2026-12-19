@@ -462,14 +462,14 @@ onMounted(() => {
 .two-factor-subtitle,
 .two-factor-text {
     margin: 0;
-    font-size: 11.5px;
+    font-size: var(--font-size-12);
     color: var(--blue__white-mutted-7);
     line-height: 1.4;
 }
 
 .two-factor-step-title {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--font-size-13);
     font-weight: 700;
     color: var(--interactive-color);
 }
@@ -479,7 +479,7 @@ onMounted(() => {
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
     color: var(--interactive-color);
-    font-size: 11.5px;
+    font-size: var(--font-size-12);
 }
 
 .two-factor-alert--error {

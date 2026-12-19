@@ -86,7 +86,7 @@ onMounted(() => {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    gap: 8px;
+    gap: var(--gap-8);
     padding: 0 var(--padding-4) var(--padding-84) 0;
 }
 

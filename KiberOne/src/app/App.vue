@@ -105,6 +105,11 @@ const handleKeyDown = (event) => {
     }
 
     if (isModalVisible.value) {
+        // Let the open select handle Escape before dismissing its containing modal.
+        if (
+            event.target instanceof Element &&
+            event.target.closest('.app-select-trigger[aria-expanded="true"], .app-select-dropdown')
+        ) return
         modalStore.closeModal()
     }
 }

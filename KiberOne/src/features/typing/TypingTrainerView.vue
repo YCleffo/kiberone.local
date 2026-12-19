@@ -737,7 +737,7 @@ onBeforeUnmount(() => {
 .typing-trainer {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-16);
     width: 100%;
     max-width: none;
     min-height: 100%;
@@ -754,7 +754,7 @@ onBeforeUnmount(() => {
 .typing-records {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-16);
     padding: var(--padding-18) var(--padding-20);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -762,7 +762,7 @@ onBeforeUnmount(() => {
 }
 
 .typing-records__head h2 {
-    margin-top: 2px;
+    margin-top: var(--padding-2);
     font-size: var(--font-size-20);
     font-weight: 700;
     color: var(--text-primary);
@@ -771,13 +771,13 @@ onBeforeUnmount(() => {
 .typing-records__cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--gap-12);
 }
 
 .typing-records__card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--gap-4);
     padding: var(--padding-14) var(--padding-16);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
@@ -811,7 +811,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--gap-8);
     height: 40px;
     padding: 0 var(--padding-18);
     border: none;
@@ -889,7 +889,7 @@ onBeforeUnmount(() => {
 .typing-trainer__toolbar {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
     padding: var(--padding-12) var(--padding-14);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -906,14 +906,14 @@ onBeforeUnmount(() => {
 .typing-trainer__divider {
     width: 1px;
     height: 22px;
-    margin: 0 4px;
+    margin: 0 var(--padding-4);
     background: var(--divider-color);
 }
 
 .typing-trainer__custom {
     display: flex;
     align-items: flex-end;
-    gap: 10px;
+    gap: var(--gap-10);
     flex-wrap: wrap;
 }
 
@@ -933,7 +933,7 @@ onBeforeUnmount(() => {
 .typing-trainer__stage-wrap {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gap-12);
 }
 
 .typing-trainer__stage-actions {
@@ -949,7 +949,7 @@ onBeforeUnmount(() => {
 .typing-result {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-16);
     padding: var(--padding-18) var(--padding-20);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -964,7 +964,7 @@ onBeforeUnmount(() => {
 }
 
 .typing-result__head h2 {
-    margin-top: 2px;
+    margin-top: var(--padding-2);
     font-size: var(--font-size-18);
     font-weight: 700;
     color: var(--text-primary);
@@ -977,7 +977,7 @@ onBeforeUnmount(() => {
 .typing-result__grid {
     display: grid;
     grid-template-columns: minmax(140px, 1.2fr) repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--gap-12);
     align-items: stretch;
 }
 
@@ -998,7 +998,7 @@ onBeforeUnmount(() => {
 }
 
 .typing-result__unit {
-    margin-top: 4px;
+    margin-top: var(--padding-4);
     font-size: var(--font-size-13);
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -1009,7 +1009,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: var(--gap-4);
     padding: var(--padding-12) var(--padding-14);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
@@ -1021,7 +1021,7 @@ onBeforeUnmount(() => {
 }
 
 .typing-result__stat strong {
-    font-size: 19px;
+    font-size: var(--font-size-19);
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -1030,7 +1030,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px 12px;
+    gap: var(--gap-8) var(--gap-12);
     padding: var(--padding-12) var(--padding-16);
     border-radius: var(--ui-radius);
     background: var(--surface-selected);
@@ -1050,7 +1050,7 @@ onBeforeUnmount(() => {
 .typing-result__chart {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--gap-8);
     padding: var(--padding-12) var(--padding-10) var(--padding-8);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
@@ -1092,7 +1092,7 @@ onBeforeUnmount(() => {
     display: inline-block;
     width: 16px;
     height: 3px;
-    margin-right: 5px;
+    margin-right: var(--padding-5);
     border-radius: var(--ui-radius);
     vertical-align: middle;
 }
@@ -1143,7 +1143,7 @@ onBeforeUnmount(() => {
         grid-column: 1 / -1;
         flex-direction: row;
         align-items: baseline;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 }
 

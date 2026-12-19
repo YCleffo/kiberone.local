@@ -256,7 +256,7 @@ const changeByStep = (direction) => {
                 @keydown="onKeydown"
                 @paste="onPaste"
                 @blur="onBlur"
-                :class="['input h-44 w-100', inputClass]"
+                :class="['input w-100', inputClass]"
                 :style="inputStyle"
                 v-bind="forwardedAttrs"
             />
@@ -285,6 +285,7 @@ const changeByStep = (direction) => {
 }
 
 .app-number-input {
+    --number-control-height: var(--control-height-standard);
     min-width: 0;
     width: 100%;
 }
@@ -307,12 +308,30 @@ const changeByStep = (direction) => {
     text-align: center;
 }
 
+.app-number-input:not(.app-number-input--vertical) .input {
+    height: var(--number-control-height);
+    min-height: var(--number-control-height);
+    color: var(--text-primary);
+}
+
+.app-number-input:not(.app-number-input--controlled) .input {
+    padding-inline: var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--surface-control);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.app-number-input:not(.app-number-input--controlled) .input:focus-visible {
+    box-shadow: var(--shadow-focus-ring);
+}
+
 .app-number-input--controlled {
     --app-number-input-length: 220px;
     width: min(var(--app-number-input-length), 100%);
     min-width: 156px;
     margin-left: auto;
-    height: var(--control-height-medium);
+    height: var(--number-control-height);
     overflow: hidden;
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
@@ -331,7 +350,7 @@ const changeByStep = (direction) => {
 
 .app-number-input--controlled.app-number-input--vertical {
     flex-direction: column-reverse;
-    width: var(--control-height-medium);
+    width: var(--number-control-height);
     height: var(--app-number-input-length);
     min-width: 0;
     margin-left: auto;
@@ -370,9 +389,9 @@ const changeByStep = (direction) => {
 }
 
 .app-number-input__step {
-    width: var(--control-height-medium);
-    height: var(--control-height-medium);
-    flex: 0 0 var(--control-height-medium);
+    width: var(--number-control-height);
+    height: var(--number-control-height);
+    flex: 0 0 var(--number-control-height);
     background: var(--transparent);
     color: var(--interactive-color);
     box-shadow: none;
@@ -385,7 +404,7 @@ const changeByStep = (direction) => {
 .app-number-input--vertical .app-number-input__step {
     width: 100%;
     height: auto;
-    flex: 0 0 var(--control-height-medium);
+    flex: 0 0 var(--number-control-height);
 }
 
 .app-number-input__step:disabled {

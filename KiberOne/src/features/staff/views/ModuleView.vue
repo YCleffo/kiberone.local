@@ -569,7 +569,7 @@ watch(
 .module-fact {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--gap-4);
     padding: var(--padding-4) var(--padding-10);
     border-radius: var(--ui-pill-radius);
     background-color: var(--main-color-mutted-1);
@@ -703,7 +703,7 @@ watch(
 @media (max-width: 768px) {
     .modules-toolbar {
         padding: var(--padding-12);
-        gap: 10px;
+        gap: var(--gap-10);
         border-radius: var(--ui-radius);
     }
 
@@ -735,7 +735,7 @@ watch(
 
     .modules-catalog {
         grid-template-columns: 1fr;
-        gap: 8px;
+        gap: var(--gap-8);
     }
 
     .catalog-card {

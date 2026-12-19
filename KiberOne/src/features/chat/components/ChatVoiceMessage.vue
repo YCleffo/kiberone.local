@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
     --voice-wave-idle: color-mix(in srgb, var(--interactive-color) 38%, var(--surface-primary));
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--gap-8);
     width: min(360px, calc(72vw / var(--ui-scale, 1)));
     padding: var(--padding-8) var(--padding-10);
     border-radius: var(--ui-radius);
@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
 .chat-voice-message__meta {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--gap-8);
     font-size: var(--font-size-10);
     opacity: 0.8;
 }

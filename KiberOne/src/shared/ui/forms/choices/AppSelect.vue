@@ -678,6 +678,7 @@ function onTriggerKeydown(event) {
     if (key === 'Escape') {
         if (!isOpen.value) return
         event.preventDefault()
+        event.stopPropagation()
         closeDropdown()
         triggerRef.value?.focus?.({ preventScroll: true })
         return
@@ -1114,150 +1115,7 @@ defineExpose({
         </span>
     </div>
 </template>
-<style>
-.select-component.active-cell .select-header {
-    box-shadow: 0 0 0 2px var(--interactive-color);
-}
-
-.select-component.modal__select .select-header {
-    box-shadow: 0 0 0 2px var(--interactive-color) inset;
-}
-
-.select-component {
-    white-space: nowrap;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-
-.select-component.active {
-    z-index: 101;
-}
-
-.form > div,
-.form__container > div {
-    z-index: auto !important;
-}
-
-.select-header {
-    border-radius: var(--ui-radius);
-    transition: all var(--app-transition-speed) var(--motion-ease-standard);
-    padding: 0 var(--padding-12);
-    box-shadow: 0 0 0 2px var(--interactive-color) inset;
-    min-height: 44px;
-}
-
-.select-component.active .select-header {
-    box-shadow: 0 0 0 2px var(--interactive-color) inset;
-}
-
-.select-label {
-    font-size: var(--font-size-15);
-    color: var(--interactive-color);
-}
-
-.select-icon {
-    display: inline-flex;
-    transition: none;
-}
-
-.select-icon.swinging {
-    animation: none;
-}
-
-.select-header.active .select-icon {
-    transform: rotate(-180deg);
-}
-
-.select-dropdown {
-    cursor: default;
-    max-height: 342px;
-    overflow: auto;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    margin: 6px 0;
-    padding: var(--padding-6);
-    text-align: left;
-    background-color: var(--interactive-color);
-    border-radius: var(--ui-radius);
-    box-shadow: 0 2px 8px 0 var(--black-mutted-4);
-    z-index: 10;
-}
-
-.select-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-12);
-    min-height: 36px;
-    padding: var(--padding-6) var(--padding-12);
-    font-size: var(--font-size-15);
-    line-height: 1.2;
-    color: var(--interactive-color);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-raised);
-    transition: all var(--app-transition-speed);
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.select-option > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.select-option svg {
-    flex: 0 0 auto;
-}
-
-.select-option.selected {
-    background-color: var(--main-color-mutted-1);
-    box-shadow: 0 0 0 2px var(--main-color-mutted-2) inset;
-    color: var(--interactive-color);
-}
-
-.select-option--back {
-    justify-content: flex-start;
-    font-weight: 700;
-    box-shadow: 0 -1px 0 0 var(--blue__white-mutted-2) inset;
-}
-
-.select-header.disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.attendance-trainer-select .select-header {
-    height: 40px;
-    min-height: 40px;
-    padding: 0 var(--padding-12);
-}
-
-.attendance-trainer-select .select-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.attendance-trainer-dropdown {
-    max-height: 240px;
-    margin: 4px 0;
-    padding: var(--padding-6);
-    border-radius: var(--ui-radius);
-    gap: var(--gap-6);
-    box-shadow: 0 8px 32px var(--black-mutted-3);
-}
-
-.attendance-trainer-dropdown .select-option {
-    min-height: 36px;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-}
-
+<style scoped>
 .app-select-container {
     display: contents;
 }
@@ -1265,12 +1123,6 @@ defineExpose({
 .app-select-wrapper {
     position: relative;
     width: 100%;
-}
-
-.app-select-label {
-    font-size: var(--font-size-15);
-    font-weight: 500;
-    color: var(--interactive-color);
 }
 
 .app-select {
@@ -1292,8 +1144,8 @@ defineExpose({
 
 .app-select.is-compact .app-select-trigger {
     width: auto;
-    min-height: 44px;
-    height: 44px;
+    min-height: var(--control-height-medium);
+    height: var(--control-height-medium);
     padding: 0 var(--padding-12);
     justify-content: center;
     gap: var(--gap-6);
@@ -1311,69 +1163,15 @@ defineExpose({
     box-shadow: 0 -1px 0 0 var(--blue__white-mutted-2) inset;
 }
 
-.app-select-trigger {
-    min-height: 55px;
-    height: 55px;
-    padding: 0 var(--padding-12);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-12);
-    border-radius: var(--ui-radius);
-    box-shadow: 0 0 0 2px var(--interactive-color) inset;
-    background: var(--transparent);
-    color: var(--interactive-color);
-    cursor: pointer;
-    transition: all var(--app-transition-speed) var(--motion-ease-standard);
-    font-size: var(--font-size-15);
-    box-sizing: border-box;
-}
-
-.app-select-trigger:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.app-select.is-open .app-select-trigger {
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
 .app-select.is-disabled .app-select-trigger {
     opacity: 0.55;
     cursor: not-allowed;
 }
 
-.app-select-single,
-.app-select-values {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-align: left;
-    font-size: var(--font-size-15);
-}
-
 .app-select-placeholder {
-    color: var(--interactive-color);
-    opacity: 0.65;
-}
-
-.app-select-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-6);
-    flex-shrink: 0;
-}
-
-.app-select-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    color: var(--interactive-color);
-    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
+    color: var(--text-secondary);
+    opacity: 1;
+    transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
 .app-select-arrow svg {
@@ -1382,34 +1180,30 @@ defineExpose({
     stroke-width: 1.5;
 }
 
-.app-select-arrow.is-open {
-    transform: rotate(180deg);
-}
-
 .app-select-dropdown {
     position: fixed;
     z-index: 2147483200;
     overflow: hidden;
     border-radius: var(--ui-radius);
-    background: var(--main-color);
-    color: var(--white);
-    box-shadow: 0 8px 32px var(--black-mutted-3);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-elevation-medium), inset 0 0 0 1px var(--border-control);
     box-sizing: border-box;
 }
 
 .app-select-search {
     padding: var(--padding-6) var(--padding-12);
-    box-shadow: inset 0 -1px 0 var(--main-color-mutted-2, var(--white-mutted-1));
+    box-shadow: inset 0 -1px 0 var(--border-control);
 }
 
 .app-select-search input {
     width: 100%;
-    height: 36px;
+    height: var(--control-height-xs);
     padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
     outline: none;
-    background: var(--white-mutted-15);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-14);
 }
 
@@ -1418,7 +1212,7 @@ defineExpose({
 }
 
 .app-select-list {
-    --scrollbar-thumb: var(--white-mutted-25);
+    --scrollbar-thumb: var(--interactive-color);
     --scrollbar-border: var(--transparent);
     --scrollbar-track: var(--transparent);
     list-style: none;
@@ -1433,22 +1227,40 @@ defineExpose({
     padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     font-size: var(--font-size-14);
-    color: var(--white);
+    color: var(--text-primary);
+    background: var(--transparent);
     cursor: pointer;
     transition:
         background-color var(--motion-duration-fast) var(--motion-ease-standard),
         color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.app-select-option.is-highlighted, 
+.app-select-option.is-highlighted {
+    background: var(--surface-hover);
+}
+
 .app-select-option.is-selected {
-    background: var(--white-mutted-2);
-    color: var(--white);
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+}
+
+.app-select-option.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.app-select-message {
+    cursor: default;
+    color: var(--text-secondary);
+}
+
+.app-select-message.is-error {
+    color: var(--status-danger-text);
 }
 
 .app-select-option-check {
     position: absolute;
-    right: 10px;
+    right: var(--padding-10);
     top: 50%;
     transform: translateY(-50%);
     width: 16px;
@@ -1457,15 +1269,26 @@ defineExpose({
 }
 
 .app-select-error {
-    color: var(--red);
+    color: var(--status-danger-text);
     font-size: var(--font-size-13);
-    margin-top: 2px;
+    margin-top: var(--padding-2);
 }
 
 .app-select-hint {
-    color: var(--interactive-color);
-    opacity: 0.7;
+    color: var(--text-secondary);
     font-size: var(--font-size-13);
-    margin-top: 2px;
+    margin-top: var(--padding-2);
+}
+
+.app-select.is-open .app-select-placeholder {
+    opacity: 0.55;
+}
+
+.has-error .app-select-trigger {
+    box-shadow: inset 0 0 0 1px var(--status-danger-text);
+}
+
+.app-select-clear {
+    color: var(--interactive-color);
 }
 </style>

@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
     <AppDropdown
         v-model="isOpen"
         :absolute="absoluteMenu"
-        :menu-class="dateOnly ? 'date-picker-menu' : ''"
+        :menu-class="dateOnly ? 'date-picker-menu scrollbar--hidden' : 'scrollbar--hidden'"
         class="date-picker-dropdown"
     >
         <template #header="{ isOpen }">

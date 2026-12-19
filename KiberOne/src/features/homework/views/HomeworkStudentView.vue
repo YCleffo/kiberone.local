@@ -157,7 +157,7 @@ const submitHomework = async (homework) => {
 .homework-submission-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap-10);
     margin-top: auto;
     padding-top: var(--padding-12);
     color: var(--interactive-color);
@@ -172,7 +172,7 @@ const submitHomework = async (homework) => {
 .homework-submission-form__file {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--gap-6);
     padding: var(--padding-10);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
