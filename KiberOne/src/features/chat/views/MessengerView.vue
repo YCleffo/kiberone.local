@@ -7,6 +7,9 @@ import { computed, onMounted, watch } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useRoute, useRouter } from 'vue-router'
+import { fetchChatUserProfile } from '@/features/chat/services/chatApi.js'
+import { openDirectChat } from '@/features/chat/lib/openDirectChat.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 
 const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)
@@ -16,6 +19,7 @@ const modalStore = useModalStore()
 const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
 const route = useRoute()
 const router = useRouter()
+const errorModalStore = useErrorModalStore()
 const activeChatId = computed(() => {
     const chat = currentChat.value
     return chat && !chat.is_draft && String(chat.id) === String(route.params.chatId)
@@ -25,6 +29,7 @@ const activeChatId = computed(() => {
 const { connectionInterrupted } = useChatPolling(chatStore, activeChatId)
 
 const syncChatFromRoute = () => {
+    if (route.query.to) return
     const routeChatId = route.params.chatId ? String(route.params.chatId) : ''
 
     if (!routeChatId) {
@@ -51,12 +56,45 @@ const syncChatFromRoute = () => {
     }
 }
 
+watch(
+    () => route.query.to,
+    async (value, _, onCleanup) => {
+        if (value === undefined) return
+        const userId = Number(value)
+        if (!Number.isSafeInteger(userId) || userId <= 0) {
+            await router.replace({ name: 'chat' })
+            return
+        }
+        let cancelled = false
+        const controller = new AbortController()
+        onCleanup(() => {
+            cancelled = true
+            controller.abort()
+        })
+        try {
+            const [response] = await Promise.all([
+                fetchChatUserProfile(userId, { signal: controller.signal }),
+                chatStore.fetchChats()
+            ])
+            if (cancelled) return
+            const profile = response.data?.profile || response.data?.data?.profile
+            if (Number(profile?.id) !== userId) throw new Error('Профиль не найден')
+            await openDirectChat(chatStore, router, profile, { replace: true })
+        } catch {
+            if (cancelled) return
+            await router.replace({ name: 'chat' })
+            errorModalStore.openErrorModal('Не удалось открыть диалог.')
+        }
+    },
+    { immediate: true }
+)
+
 onMounted(() => {
     syncChatFromRoute()
-    if (!chatStore.chats.length) void chatStore.fetchChats()
+    if (!route.query.to && !chatStore.chats.length) void chatStore.fetchChats()
 })
 
-watch(() => [route.params.chatId, chatStore.chats], syncChatFromRoute)
+watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFromRoute)
 </script>
 <template>
     <div class="messenger-layout">

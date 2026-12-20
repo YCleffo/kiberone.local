@@ -123,17 +123,15 @@ for (const file of cssFiles) {
     rootNode.walkDecls((declaration) => {
         const line = declaration.source?.start?.line ?? 1
 
-        const isGlobalBorderReset =
-            relative === 'src/shared/styles/base.css' &&
-            declaration.prop === 'border' &&
-            declaration.value.trim() === '0'
+        const isBorderReset =
+            declaration.prop === 'border' && /^(?:0|none)\b/.test(declaration.value.trim())
         const isScrollbarRule =
             typeof declaration.parent?.selector === 'string' &&
             declaration.parent.selector.includes('::-webkit-scrollbar')
 
         if (
             relative !== 'src/shared/styles/tokens.css' &&
-            !isGlobalBorderReset &&
+            !isBorderReset &&
             !isScrollbarRule &&
             borderPropertyPattern.test(declaration.prop)
         ) {

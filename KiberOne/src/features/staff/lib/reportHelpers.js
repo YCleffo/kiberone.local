@@ -1,3 +1,4 @@
+import { formatSchoolDateTime } from '@/shared/lib/dateHelpers.js'
 const toNumber = (value) => {
     if (value === null || value === undefined || value === '') return null
     const numeric = Number(value)
@@ -554,21 +555,7 @@ export const normalizeReportPayload = (input) => {
     }
 }
 
-export const formatReportDate = (value) => {
-    if (!value) return '—'
-    const numeric = Number(value)
-    const date = Number.isFinite(numeric)
-        ? new Date(numeric > 1000000000000 ? numeric : numeric * 1000)
-        : new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return String(value)
-    return new Intl.DateTimeFormat('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).format(date)
-}
+export const formatReportDate = (value) => formatSchoolDateTime(value)
 
 export const formatDateInputValue = (date) => {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''

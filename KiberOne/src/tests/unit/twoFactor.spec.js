@@ -3,7 +3,7 @@ import {
     extractTotpChallenge,
     isTotpRelatedResponse,
     readTotpErrorMessage
-} from '@/features/auth/lib/twoFactor.js'
+} from '@/shared/lib/twoFactor.js'
 
 describe('twoFactor helpers', () => {
     it('extracts challenge token from error and data envelopes', () => {

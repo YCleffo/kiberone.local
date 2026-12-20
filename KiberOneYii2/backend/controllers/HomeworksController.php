@@ -6,6 +6,7 @@ use app\models\Homework;
 use app\models\HomeworkSearch;
 use backend\components\crud\CrudGridConfig;
 use backend\services\homework\HomeworkService;
+use Yii;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
 
@@ -30,6 +31,7 @@ class HomeworksController extends AdminCrudController
                 if ($result['success'] ?? false) {
                     $created = Homework::findOne((int)$result['homework']['id']);
                     $this->recordCrudAudit('create', $created, ['metadata' => ['attributes' => $created->attributes]]);
+                    Yii::$app->session->setFlash('success', 'Домашнее задание создано.');
                     return $this->redirectToCrudView($created);
                 }
                 $model->addError('title', (string)($result['message'] ?? 'Не удалось создать домашнее задание.'));

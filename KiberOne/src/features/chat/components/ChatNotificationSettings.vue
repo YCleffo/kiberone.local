@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
-import SettingsRow from '@/features/settings/components/SettingsRow.vue'
+import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -11,10 +11,6 @@ const props = defineProps({
     chat: {
         type: Object,
         default: null
-    },
-    modalClass: {
-        type: String,
-        default: ''
     }
 })
 

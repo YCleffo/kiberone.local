@@ -1,5 +1,5 @@
 import { computed, ref, watch, nextTick } from 'vue'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import ProfileEditorCore from '@/features/profile/components/ProfileEditorCore.vue'
 

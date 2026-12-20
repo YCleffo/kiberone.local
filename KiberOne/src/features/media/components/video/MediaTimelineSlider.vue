@@ -55,7 +55,6 @@ const props = defineProps({
     peaks: { type: Array, default: () => [] },
     decodeAudioPeaks: { type: Boolean, default: true },
     pageStep: { type: Number, default: 5 },
-    resetValue: { type: Number, default: null },
     minVisualBars: { type: Number, default: 180 },
     maxVisualBars: { type: Number, default: 820 },
     hint: { type: String, default: '' },
@@ -503,7 +502,6 @@ onBeforeUnmount(() => {
         :keyboard-step="keyboardSeekStep"
         :page-step="pageStepValue"
         :sync-drift-sec="0.08"
-        :reset-value="resetValue"
         :hint-u="hint || undefined"
         :interaction-mode="'free'"
         :thumb-hit-radius="16"

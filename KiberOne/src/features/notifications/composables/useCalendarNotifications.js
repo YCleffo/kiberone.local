@@ -1,7 +1,7 @@
 import { ref, onMounted, watch } from 'vue'
-import { useTaskStore } from '@/features/staff/stores/taskStore.js'
+import { useTaskStore } from '@/features/staff/public/tasks.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { areSystemSoundsEnabled, getAppAudioContext } from '@/features/settings/lib/systemAudio.js'
+import { areSystemSoundsEnabled, getAppAudioContext } from '@/shared/lib/systemAudio.js'
 
 const permissionStatus = ref('default')
 let checkTimeout = null

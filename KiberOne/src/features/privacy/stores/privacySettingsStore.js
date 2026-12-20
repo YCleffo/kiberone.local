@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 
 const defaults = Object.freeze({
@@ -47,6 +48,7 @@ export const usePrivacySettingsStore = defineStore('privacy-settings', () => {
             const payload = unwrapApiData(response)
             settings.value = { ...defaults, ...(payload.settings || settings.value) }
             isLoaded.value = true
+            useToastStore().addToast({ message: 'Настройки конфиденциальности сохранены', groupKey: 'privacy-settings' })
             return true
         } catch (error) {
             settings.value = { ...settings.value, [key]: previous }

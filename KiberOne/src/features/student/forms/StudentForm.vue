@@ -1,10 +1,12 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { generateParentInvite } from '@/app/services/accountApi.js'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
-import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
+import { useGroupsStore } from '@/features/staff/public/groups.js'
+import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useStudentFormState } from '@/features/student/composables/useStudentFormState.js'
 import {
@@ -13,14 +15,14 @@ import {
 } from '@/features/student/composables/useStudentFormPayload.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
-import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
+import { ProfileEditorCore } from '@/features/profile/public/profileView.js'
+import { withProfileAvatar } from '@/shared/lib/http/profilePayload.js'
 
 const props = defineProps({
     mode: {
@@ -39,6 +41,14 @@ const errorModalStore = useErrorModalStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
 const studentDirectoryStore = useStudentDirectoryStore()
+const generatedInviteCode = ref('')
+const { copy: copyInviteCode, feedback: inviteCopyFeedback } = useCopyToClipboard()
+
+const handleCopyInviteCode = async () => {
+    if (await copyInviteCode(generatedInviteCode.value, 'Код скопирован', 'Не удалось скопировать код')) {
+        toastStore.addToast({ message: 'Код приглашения скопирован' })
+    }
+}
 
 const currentStudent = computed(() => props.student || studentDirectoryStore.currentStudent)
 
@@ -52,39 +62,106 @@ const formState = useStudentFormState(
     isEditMode.value ? currentStudent.value : null,
     isEditMode.value
 )
-useFormSafety(formState.isDirty)
+const avatarFile = ref(null)
+const isDirty = computed(() => formState.isDirty.value || Boolean(avatarFile.value))
+useFormSafety(isDirty)
 
 const { optionsGroup, optionsContract, optionsStatus } = useStudentFormOptions(groupsStore)
 const isEmailPlaceholder = computed(() => isPlaceholderEmail(formState.email.value))
+const birthdayRoot = ref(null)
+const birthdayTrigger = ref(null)
+
+const openBirthdayOnFocus = (event) => {
+    if (event.currentTarget.matches(':focus-visible') && !formState.isCalendarOpen.value) {
+        formState.toggleCalendar()
+    }
+}
+
+const closeBirthday = () => formState.setOpenDropdown(null)
+
+const birthdayFocusOut = (event) => {
+    if (event.relatedTarget && !birthdayRoot.value?.contains(event.relatedTarget)) closeBirthday()
+}
+
+const focusBirthdayTrigger = () => {
+    birthdayTrigger.value?.focus({ preventScroll: true })
+    closeBirthday()
+}
+
+const birthdayKeydown = async (event) => {
+    if (event.key === 'Escape' && formState.isCalendarOpen.value) {
+        event.preventDefault()
+        event.stopPropagation()
+        focusBirthdayTrigger()
+        return
+    }
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }
+    if (!(event.key in steps)) return
+    event.preventDefault()
+    if (!formState.isCalendarOpen.value) formState.toggleCalendar()
+    await nextTick()
+    const cells = [...(birthdayRoot.value?.querySelectorAll(
+        '.year-cell, .month-cell, button.day:not(.prev):not(.next)'
+    ) || [])]
+    if (!cells.length) return
+    const index = cells.indexOf(document.activeElement)
+    const columns = formState.calendar.viewMode.value === 'days' ? 7 : 3
+    const step = steps[event.key] * (['ArrowDown', 'ArrowUp'].includes(event.key) ? columns : 1)
+    cells[index < 0 ? 0 : (index + step + cells.length) % cells.length]?.focus()
+}
+
+watch(formState.calendar.viewMode, async () => {
+    if (!formState.isCalendarOpen.value || !birthdayRoot.value?.contains(document.activeElement)) return
+    await nextTick()
+    if (!formState.isCalendarOpen.value) return
+    const root = birthdayRoot.value
+    const cell = root?.querySelector('.month-cell.active, .year-cell.active, button.day.selected') ||
+        root?.querySelector('.month-cell, .year-cell, button.day:not(.prev):not(.next)')
+    cell?.focus()
+})
+
+const selectBirthday = (date) => {
+    formState.selectDate(date)
+    focusBirthdayTrigger()
+}
+
+const clearBirthday = () => {
+    formState.clearDate()
+    focusBirthdayTrigger()
+}
 
 const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncAction(
     async () => {
         const users = buildStudentPayload(formState)
         if (isEditMode.value) {
-            const result = await studentDirectoryStore.updateStudent(users, currentStudent.value.id)
+            const result = await studentDirectoryStore.updateStudent(withProfileAvatar(users, avatarFile.value), currentStudent.value.id)
             if (result && result.success) {
                 formState.resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                toastStore.addToast({ message: `${currentStudent.value.first_name} ${currentStudent.value.last_name} — информация успешно обновлена` })
+                toastStore.addToast({
+                    message: `Данные ученика обновлены: ${users.first_name} ${users.last_name}`
+                })
                 formState.selectedDate.value = null
             } else {
                 const errorMessage = result?.errors
                     ? Object.values(result.errors).flat().join(', ')
-                    : 'Ошибка при сохранении ученика на сервере.'
+                    : result?.message || 'Ошибка при сохранении ученика на сервере.'
                 errorModalStore.openErrorModal(errorMessage)
             }
         } else {
-            const result = await studentDirectoryStore.addStudent(users)
+            const result = await studentDirectoryStore.addStudent(withProfileAvatar(users, avatarFile.value))
             if (result && result.success) {
                 formState.resetDirty()
                 modalStore.resetBeforeClose()
                 modalStore.closeModal()
-                toastStore.addToast({ message: `${formState.first_name.value} ${formState.last_name.value} был успешно добавлен` })
+                toastStore.addToast({
+                    message: `Ученик добавлен: ${users.first_name} ${users.last_name}`
+                })
             } else {
                 const errorMessage = result?.errors
                     ? Object.values(result.errors).flat().join(', ')
-                    : 'Ошибка при сохранении ученика на сервере.'
+                    : result?.message || 'Ошибка при сохранении ученика на сервере.'
                 errorModalStore.openErrorModal(errorMessage)
             }
         }
@@ -97,7 +174,12 @@ const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncActio
 )
 
 const submitStudent = async () => {
-    if (!formState.isDirty.value) {
+    if (!formState.first_name.value.trim() || !formState.last_name.value.trim()) {
+        errorModalStore.openErrorModal('Укажите имя и фамилию ученика.')
+        return
+    }
+
+    if (isEditMode.value && !isDirty.value) {
         modalStore.resetBeforeClose()
         modalStore.closeModal()
         return
@@ -118,8 +200,14 @@ const { confirmAndDelete } = useEntityDelete({
     },
     title: 'Удалить ученика?',
     message: 'Вы уверены, что хотите удалить ученика? Это действие нельзя будет отменить.',
-    successTitle: 'Удален ученик!',
-    successMessage: (entity) => `${entity?.first_name || ''} ${entity?.last_name || ''}`.trim(),
+    successTitle: 'Готово',
+    successMessage: (entity) => `Ученик удалён: ${entity.first_name || ''} ${entity.last_name || ''}`.trim(),
+    closeModalOnSuccess: false,
+    onSuccess: () => {
+        formState.resetDirty()
+        modalStore.resetBeforeClose()
+        modalStore.closeModal()
+    },
     errorMessage: 'Ошибка при удалении ученика.'
 })
 
@@ -133,11 +221,13 @@ const handleDeleteStudent = async () => {
 
 const { isLoading: isGeneratingInvite, execute: executeGenerateInvite } = useAsyncAction(
     async () => {
-        const response = await api.post(apiConfig.generateInvite, {
+        const response = await generateParentInvite({
             student_id: currentStudent.value.id
         })
-        if (response.data.success) {
-            toastStore.addToast({ message: `Код сгенерирован! Отправьте этот код родителю: ${response.data.code}` })
+        const { code } = unwrapApiData(response)
+        if (response.data.success && code) {
+            generatedInviteCode.value = code
+            toastStore.addToast({ message: 'Код приглашения создан' })
         } else {
             errorModalStore.openErrorModal(response.data.message || 'Ошибка генерации кода')
         }
@@ -167,11 +257,14 @@ onMounted(async () => {
 
 <template>
     <AppForm @submit="submitStudent" class="f fdc g24 form__container form">
+        <ProfileEditorCore v-model:avatar="avatarFile" selected-field="avatar" :initial-value="isEditMode ? currentStudent?.avatar || '' : ''" embedded :guard-modal-close="false" />
         <div class="f g12 falis w-100 mobile__vertical__gap">
             <AppInput
                 id="first_name"
                 v-model="formState.first_name.value"
                 name="student_first_name"
+                required
+                :maxlength="50"
                 label="Имя"
                 placeholder="Имя"
                 autocomplete="given-name"
@@ -182,6 +275,8 @@ onMounted(async () => {
                 id="last_name"
                 v-model="formState.last_name.value"
                 name="student_last_name"
+                required
+                :maxlength="50"
                 label="Фамилия"
                 placeholder="Фамилия"
                 autocomplete="family-name"
@@ -221,15 +316,23 @@ onMounted(async () => {
             <div class="f fdc g6 falis w-100 app-select-wrapper">
                 <label class="app-select-label">День рождения</label>
                 <div
+                    ref="birthdayRoot"
                     :class="[
-                        'app-select student-birthday-select relative w-100',
+                        'app-select student-birthday-select date-picker-dropdown relative w-100',
                         formState.isCalendarOpen.value ? 'is-open' : ''
                     ]"
                     @click.stop
+                    @focusout="birthdayFocusOut"
+                    @keydown="birthdayKeydown"
                 >
-                    <span
-                        @click.stop="formState.toggleCalendar"
+                    <button
+                        ref="birthdayTrigger"
+                        type="button"
                         class="app-select-trigger student-birthday-trigger w-100 f faic fjcsb pointer"
+                        aria-label="День рождения"
+                        :aria-expanded="formState.isCalendarOpen.value"
+                        @focus="openBirthdayOnFocus"
+                        @click.stop="formState.toggleCalendar"
                     >
                         <span class="app-select-single">
                             <span>{{ formState.displayDate.value }}</span>
@@ -247,32 +350,24 @@ onMounted(async () => {
                                 />
                             </span>
                         </span>
-                    </span>
+                    </button>
                     <transition name="k-scale">
                         <div
                             v-if="formState.isCalendarOpen.value"
                             class="dropdown__menu f fdc g12 scrollbar"
                         >
                             <CalendarPickerPanel
-                                :current-date="formState.currentDate.value"
-                                :view-mode="formState.viewMode.value"
-                                :current-month-name="formState.currentMonthName.value"
-                                :current-year="formState.currentYear.value"
-                                :years-range-title="formState.yearsRangeTitle.value"
-                                :localized-months="formState.localizedMonths"
-                                :localized-days-of-week="formState.localizedDaysOfWeek"
-                                :dates="formState.dates.value"
-                                :years="formState.years.value"
+                                :calendar="formState.calendar"
                                 :is-selected="formState.isSelected"
-                                :is-today="formState.isToday"
-                                @update:view-mode="formState.toggleViewMode"
-                                @select-date="formState.selectDate"
-                                @select-today="formState.selectToday"
-                                @select-month="formState.selectMonth"
-                                @select-year="formState.selectYear"
-                                @previous="formState.prevBtnAction"
-                                @next="formState.nextBtnAction"
-                            />
+                                :show-today="false"
+                                @select-date="selectBirthday"
+                            >
+                                <template #actions>
+                                    <AppButton type="button" variant="secondary" size="sm" @click="clearBirthday">
+                                        Без даты
+                                    </AppButton>
+                                </template>
+                            </CalendarPickerPanel>
                         </div>
                     </transition>
                 </div>
@@ -348,6 +443,11 @@ onMounted(async () => {
             />
         </div>
 
+        <div v-if="generatedInviteCode" class="f faic g12">
+            <span>Код приглашения: <strong>{{ generatedInviteCode }}</strong></span>
+            <AppButton variant="secondary" size="sm" @click="handleCopyInviteCode">Копировать</AppButton>
+            <span v-if="inviteCopyFeedback" role="status">{{ inviteCopyFeedback }}</span>
+        </div>
         <div class="f faic fjce g12 w-100 app-form-actions student-form-actions sticky__bottom">
             <AppButton
                 v-if="isEditMode"
@@ -401,14 +501,22 @@ onMounted(async () => {
 }
 
 .student-birthday-select .dropdown__menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
+    position: relative;
+    margin-top: 6px;
     width: 100%;
-    max-height: calc(35dvh / var(--ui-scale, 1));
-    overflow: auto;
-    z-index: 140;
+    max-height: calc(49dvh / var(--ui-scale, 1));
+    min-height: 120px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: var(--ui-radius);
 }
 
+.student-birthday-select :deep(.calendar-picker-panel > .header) {
+    position: sticky;
+    top: calc(-1 * var(--padding-12));
+    z-index: 5;
+    background: var(--surface-primary);
+    padding-block: var(--padding-6);
+    flex-wrap: wrap;
+}
 </style>

@@ -1,9 +1,7 @@
-import { computed, ref, watch, onBeforeUnmount, onMounted } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { usePhotoZoom } from '@/shared/media/usePhotoZoom.js'
 import { useFullscreen } from '@/shared/lib/composables/useFullscreen.js'
-import { useFocusTrap } from '@/shared/lib/composables/useFocusTrap.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import {
     downloadPreviewNode,
     formatPreviewSize,
@@ -12,9 +10,7 @@ import {
     isPreviewVideoFile
 } from '@/shared/media/filePreviewHelpers.js'
 
-const PREVIEW_HISTORY_KEY = '__kiberone_preview_modal'
-
-export function useAppPreviewModal(confirmApi) {
+export function useAppPreviewModal() {
     const modalStore = useModalStore()
     const photoStageRef = ref(null)
     const photoRef = ref(null)
@@ -22,9 +18,6 @@ export function useAppPreviewModal(confirmApi) {
     const previewControlsVisible = ref(true)
     const previewVideoMiniMode = ref(false)
     let previewControlsTimer = null
-    let previewHistoryToken = null
-    let isClosingPreviewFromBrowserBack = false
-    let isRemovingPreviewHistoryEntry = false
 
     const photoZoom = usePhotoZoom(photoStageRef, photoRef)
     const { toggleFullscreen } = useFullscreen()
@@ -88,59 +81,7 @@ export function useAppPreviewModal(confirmApi) {
         }, 3000)
     }
 
-    const isCurrentHistoryPreviewEntry = () =>
-        Boolean(previewHistoryToken) &&
-        window.history.state?.[PREVIEW_HISTORY_KEY] === previewHistoryToken
-
-    const pushPreviewHistoryEntry = () => {
-        if (!modalStore.isPreviewVisible || previewHistoryToken) return
-        previewHistoryToken = `${Date.now()}-${Math.random().toString(16).slice(2)}`
-        window.history.pushState(
-            {
-                ...(window.history.state || {}),
-                [PREVIEW_HISTORY_KEY]: previewHistoryToken
-            },
-            '',
-            window.location.href
-        )
-    }
-
-    const removePreviewHistoryEntry = () => {
-        if (!previewHistoryToken || isClosingPreviewFromBrowserBack || isRemovingPreviewHistoryEntry) {
-            previewHistoryToken = null
-            return
-        }
-        if (isCurrentHistoryPreviewEntry()) {
-            isRemovingPreviewHistoryEntry = true
-            window.history.back()
-            window.setTimeout(() => {
-                isRemovingPreviewHistoryEntry = false
-            }, 0)
-        }
-        previewHistoryToken = null
-    }
-
-    const closePreviewDirectly = ({ fromBrowserBack = false } = {}) => {
-        if (!modalStore.isPreviewVisible) return
-        isClosingPreviewFromBrowserBack = fromBrowserBack
-        modalStore.closePreview()
-        if (!fromBrowserBack) {
-            removePreviewHistoryEntry()
-        } else {
-            previewHistoryToken = null
-        }
-        isClosingPreviewFromBrowserBack = false
-    }
-
-    const requestPreviewCloseConfirmation = async () => {
-        if (!modalStore.isPreviewVisible || confirmApi.state.isOpen) return
-        await confirmAction({
-            message: 'Закрыть предпросмотр файла?',
-            variant: 'warning',
-            confirmText: 'Закрыть',
-            action: () => closePreviewDirectly()
-        })
-    }
+    const closePreviewDirectly = () => modalStore.closePreview()
 
     const handlePreviewActivity = () => showPreviewControls()
     const isPreviewMediaOrControlClick = (target) => {
@@ -180,10 +121,7 @@ export function useAppPreviewModal(confirmApi) {
     }
     const togglePreviewFullscreen = () => {
         showPreviewControls()
-        toggleFullscreen(previewModalRef.value || document.documentElement)
-    }
-    const handlePreviewBackdropClick = (event) => {
-        if (event.target === event.currentTarget) void requestPreviewCloseConfirmation()
+        toggleFullscreen(previewModalRef.value?.getElement() || document.documentElement)
     }
     const handlePreviewModalKeydown = (event) => {
         if (event.key === 'Escape') {
@@ -199,11 +137,6 @@ export function useAppPreviewModal(confirmApi) {
     const handleDownloadPreviewNode = () =>
         downloadPreviewNode(modalStore.previewNode, modalStore.previewUrl)
 
-    const handleBrowserBackForPreview = () => {
-        if (!modalStore.isPreviewVisible || !previewHistoryToken) return
-        closePreviewDirectly({ fromBrowserBack: true })
-    }
-
     watch(
         () => modalStore.isPreviewVisible,
         (visible) => {
@@ -211,13 +144,11 @@ export function useAppPreviewModal(confirmApi) {
                 photoZoom.resetPhotoTransform()
                 previewVideoMiniMode.value = false
                 showPreviewControls()
-                pushPreviewHistoryEntry()
             } else {
                 photoZoom.cleanup()
                 previewVideoMiniMode.value = false
                 clearPreviewControlsTimer()
                 previewControlsVisible.value = true
-                if (!isClosingPreviewFromBrowserBack) removePreviewHistoryEntry()
             }
         }
     )
@@ -239,13 +170,7 @@ export function useAppPreviewModal(confirmApi) {
         { flush: 'post' }
     )
 
-    useFocusTrap(previewModalRef, () => modalStore.isPreviewVisible)
-
-    onMounted(() => {
-        window.addEventListener('popstate', handleBrowserBackForPreview)
-    })
     onBeforeUnmount(() => {
-        window.removeEventListener('popstate', handleBrowserBackForPreview)
         clearPreviewControlsTimer()
         photoZoom.cleanup()
     })
@@ -266,11 +191,9 @@ export function useAppPreviewModal(confirmApi) {
         previewControlIconColor,
         ...photoZoom,
         closePreviewDirectly,
-        requestPreviewCloseConfirmation,
         handlePreviewActivity,
         handleChatVisualPreviewClick,
         togglePreviewFullscreen,
-        handlePreviewBackdropClick,
         handlePreviewModalKeydown,
         handleDownloadPreviewNode,
         showPreviewControls,

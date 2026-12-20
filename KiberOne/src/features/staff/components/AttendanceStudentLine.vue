@@ -42,7 +42,6 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                 :id="`attendance-mobile-student-${student.id}`"
                 class="attendance-selection-check attendance-selection-check--mobile"
                 :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
-                stroke-color="var(--attendance-main-color)"
                 @update:model-value="emit('toggle-student-selection', student)"
                 @click.stop
             />

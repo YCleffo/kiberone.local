@@ -2,6 +2,7 @@
 
 namespace backend\services\staff;
 
+use backend\components\Pagination;
 use app\models\AccountSettings;
 use app\models\AdminNotifications;
 use app\models\Admins;
@@ -58,8 +59,7 @@ final class StaffParentsService
         }
 
         $page = max(1, (int)($query['page'] ?? 1));
-        $limitRaw = $query['limit'] ?? $query['pageSize'] ?? $query['per_page'] ?? 50;
-        $limit = max(1, min(200, (int)$limitRaw));
+        $limit = Pagination::parentsLimit($query);
         $total = (int)(clone $modelQuery)->count();
 
         $parents = $modelQuery
@@ -104,7 +104,7 @@ final class StaffParentsService
         ];
     }
 
-    public function createParent(Admins $actor, array $data): array
+    public function createParent(Admins $actor, array $data, ?\yii\web\UploadedFile $avatar = null): array
     {
         if (!$actor->isAdmin()) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -168,7 +168,7 @@ final class StaffParentsService
         $parent->created_at = $now;
         $parent->updated_at = $now;
 
-        if (!$parent->save()) {
+        if (!(new AvatarService())->handleUpload($parent, $avatar)) {
             return ['success' => false, 'message' => 'Не удалось сохранить родителя.', 'errors' => $parent->getErrors(), 'status' => 422, 'code' => 'validation_error'];
         }
 
@@ -189,7 +189,7 @@ final class StaffParentsService
         return $result;
     }
 
-    public function updateParent(Admins $actor, int $id, array $data): array
+    public function updateParent(Admins $actor, int $id, array $data, ?\yii\web\UploadedFile $avatar = null): array
     {
         if (!$actor->isAdmin()) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -254,7 +254,7 @@ final class StaffParentsService
         }
         $parent->updated_at = date('Y-m-d H:i:s');
 
-        if (!$parent->save()) {
+        if (!(new AvatarService())->handleUpload($parent, $avatar)) {
             return ['success' => false, 'message' => 'Не удалось сохранить родителя.', 'errors' => $parent->getErrors(), 'status' => 422, 'code' => 'validation_error'];
         }
 

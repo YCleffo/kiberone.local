@@ -1,9 +1,9 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import { getApiErrorMessage, isSuccessfulResponse, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import {
     appendWpmSample,
@@ -83,6 +83,7 @@ export function useTypingSession() {
     const monthlyRecord = ref(null)
 
     let timer = null
+    let historyVersion = 0
     let lastSampleSecond = 0
 
     const isZen = computed(() => config.value.submode === 'zen')
@@ -162,12 +163,14 @@ export function useTypingSession() {
 
     const loadRemoteHistory = async () => {
         if (!isStudentAccount(userStore.user)) return
+        const version = historyVersion
         try {
             const response = await api.get(apiConfig.studentTypingResults, {
                 params: { limit: 60 }
             })
             const payload = unwrapApiData(response)
             const records = Array.isArray(payload?.records) ? payload.records : []
+            if (version !== historyVersion) return
             if (records.length > 0) {
                 history.value = records.map(mapRemoteRecord)
                 try {
@@ -194,7 +197,10 @@ export function useTypingSession() {
 
         if (isStudentAccount(userStore.user) && serverId > 0) {
             try {
-                await api.delete(apiConfig.deleteTypingResult(serverId))
+                const response = await api.delete(apiConfig.deleteTypingResult(serverId))
+                if (!isSuccessfulResponse(response)) {
+                    return { success: false, message: 'Не удалось удалить результат.' }
+                }
             } catch (error) {
                 return {
                     success: false,
@@ -221,12 +227,15 @@ export function useTypingSession() {
     const clearHistory = async () => {
         if (isStudentAccount(userStore.user)) {
             try {
-                await api.delete(apiConfig.studentTypingResults)
+                const response = await api.delete(apiConfig.studentTypingResults)
+                if (!isSuccessfulResponse(response)) return false
             } catch {
                 return false
             }
         }
+        historyVersion++
         history.value = []
+        monthlyRecord.value = null
         try {
             localStorage.removeItem(HISTORY_KEY)
         } catch {

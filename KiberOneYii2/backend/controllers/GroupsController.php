@@ -53,6 +53,11 @@ class GroupsController extends AdminCrudController
         return ['name'];
     }
 
+    protected function crudHeaderParams(): array
+    {
+        return array_merge(parent::crudHeaderParams(), ['searchPlaceholder' => 'Поиск по названию группы']);
+    }
+
     protected function crudColumns(): array
     {
         return CrudGridConfig::columns([
@@ -91,9 +96,7 @@ class GroupsController extends AdminCrudController
                 'inputType' => 'time',
                 'label' => 'Время',
                 'options' => [
-                    'min' => '10:00',
-                    'max' => '20:00',
-                    'step' => '900',
+                    'step' => '60',
                 ],
             ],
             'users' => [

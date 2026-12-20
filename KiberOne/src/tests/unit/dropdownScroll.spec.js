@@ -63,6 +63,24 @@ describe('dropdownScroll utility', () => {
         })
     })
 
+    it('scrolls the root element of a mobile list component', () => {
+        const scrollTo = vi.fn()
+        const component = {
+            $el: {
+                scrollTop: 100,
+                scrollHeight: 1000,
+                getBoundingClientRect: () => ({ top: 0, height: 300 }),
+                scrollTo
+            }
+        }
+        const dropdown = { getBoundingClientRect: () => ({ top: 200 }) }
+
+        scrollDropdownIntoView(dropdown, component, 250, 6)
+        vi.advanceTimersByTime(60)
+
+        expect(scrollTo).toHaveBeenCalledWith({ top: 256, behavior: 'smooth' })
+    })
+
     it('scrolls smoothly down by the required delta when possible', () => {
         const scrollTo = vi.fn()
         const container = {

@@ -4,7 +4,7 @@ import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
@@ -207,7 +207,6 @@ const { isLoading: isSubmitting, execute: executeSubmitTask } = useAsyncAction(
                 modalStore.closeModal()
                 const label = taskTypeTranslations[taskType.value] || 'Задача'
                 toastStore.addToast({ message: `${label} добавлена!` })
-                modalStore.closeDatepicker()
                 taskStore.loadTasks(true)
                 resetForm()
                 return

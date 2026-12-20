@@ -205,6 +205,24 @@ function accessMeta(string $target, string $path, string $method, array $publicT
         ];
     }
 
+    if (str_starts_with($target, 'api/v1/mafia/')) {
+        return [
+            'actor' => 'authenticated',
+            'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant', 'student'],
+            'scope' => 'group',
+            'description' => 'Сотрудник в доступной ему группе или ученик в текущей группе. Управление партией доступно ведущему; роли и ночные решения фильтруются по актору.',
+        ];
+    }
+
+    if (str_starts_with($target, 'api/v1/cps-results/')) {
+        return [
+            'actor' => 'authenticated',
+            'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant', 'student'],
+            'scope' => 'self',
+            'description' => 'История теста скорости кликов текущего ученика или сотрудника.',
+        ];
+    }
+
     if (str_starts_with($target, 'api/v1/auth/')) {
         return [
             'actor' => 'authenticated',
@@ -243,6 +261,8 @@ function tagFor(string $target, string $path): string
     if (str_starts_with($target, 'api/v1/settings/')) return 'Settings';
     if (str_starts_with($target, 'api/v1/notifications/')) return 'Notifications';
     if (str_starts_with($target, 'api/v1/media/')) return 'Media';
+    if (str_starts_with($target, 'api/v1/mafia/')) return 'Mafia';
+    if (str_starts_with($target, 'api/v1/cps-results/')) return 'CPS';
     if (str_starts_with($target, 'api/v1/chat/') || str_starts_with($path, '/chats') || str_starts_with($path, '/chat-users') || str_starts_with($path, '/chat-') || str_starts_with($path, '/presence')) return 'Chat';
 
     if (str_starts_with($target, 'api/v1/staff/')) {
@@ -314,6 +334,12 @@ $summaries = [
     'POST /auth/logout' => 'Выход из текущей сессии',
     'POST /auth/logout-all' => 'Завершить все сессии аккаунта',
     'GET /auth/me' => 'Профиль текущего аккаунта и роли',
+    'GET /mafia' => 'Состояние игры Мафия в текущей учебной группе',
+    'POST /mafia/action' => 'Создать лобби, подтвердить готовность, голосовать или управлять фазой игры',
+    'GET /cps-results' => 'История попыток и личные рекорды CPS',
+    'POST /cps-results' => 'Сохранить результат теста скорости кликов',
+    'DELETE /cps-results/{id}' => 'Удалить собственный результат CPS',
+    'DELETE /cps-results' => 'Очистить собственную историю CPS',
     'GET /auth/sessions' => 'Список активных сессий',
     'DELETE /auth/sessions/{id}' => 'Отозвать сессию по ID',
     'POST /auth/sessions/revoke-others' => 'Отозвать все сессии кроме текущей',
@@ -563,6 +589,10 @@ $queryParams = [
     'GET /students/me/typing-results' => [
         ['name' => 'limit', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'default' => 60]],
     ],
+    'GET /mafia' => [
+        ['name' => 'group_id', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1], 'description' => 'Группа сотрудника. Для ученика группа определяется по текущему членству.'],
+        ['name' => 'list_only', 'in' => 'query', 'schema' => ['type' => 'integer', 'enum' => [0, 1]], 'description' => 'Получить список доступных сотруднику групп.'],
+    ],
     'GET /parents/me/children/homeworks' => [
         ['name' => 'student_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
     ],
@@ -626,6 +656,8 @@ $requestSchemas = [
     'POST /students/me/homeworks/submit' => ['#/components/schemas/HomeworkSubmitRequest', true],
     'POST /students/me/homework-assignments/{id}/submission' => ['#/components/schemas/HomeworkSubmitRequest', false],
     'POST /students/me/typing-results' => ['#/components/schemas/TypingResultRequest', true],
+    'POST /mafia/action' => ['#/components/schemas/MafiaActionRequest', true],
+    'POST /cps-results' => ['#/components/schemas/CpsResultRequest', true],
     'POST /me/settings' => ['#/components/schemas/SettingsSaveRequest', true],
     'POST /students/me/settings' => ['#/components/schemas/SettingsSaveRequest', true],
     'POST /staff/me/settings' => ['#/components/schemas/SettingsSaveRequest', true],
@@ -694,6 +726,10 @@ $successSchemas = [
     'POST /chats/messages/update' => 'GenericSuccess',
     'PATCH /chats/{id}' => 'GenericSuccess',
     'POST /chats/update' => 'GenericSuccess',
+    'GET /cps-results' => 'CpsResultsResponse',
+    'POST /cps-results' => 'CpsResultsResponse',
+    'DELETE /cps-results/{id}' => 'CpsResultsResponse',
+    'DELETE /cps-results' => 'CpsResultsResponse',
 ];
 
 $rawResponses = [
@@ -728,6 +764,7 @@ $tagsDescription = [
     'Notifications' => 'Уведомления текущего аккаунта',
     'Settings' => 'Настройки текущего аккаунта',
     'Media' => 'Медиафайлы',
+    'CPS' => 'Тест скорости кликов и личные рекорды',
     'API' => 'Документация API',
 ];
 
@@ -1244,6 +1281,62 @@ $schemas = [
             ],
         ],
     ],
+    'MafiaActionRequest' => [
+        'type' => 'object',
+        'required' => ['action'],
+        'properties' => [
+            'action' => ['type' => 'string', 'enum' => ['create', 'ready', 'start', 'vote', 'advance', 'cancel']],
+            'group_id' => ['type' => 'integer', 'minimum' => 1],
+            'game_key' => ['type' => 'string', 'description' => 'Ключ текущей партии, обязателен для действий в существующей игре.'],
+            'step' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Номер фазы, защита от устаревших действий.'],
+            'ready' => ['type' => 'boolean'],
+            'target_id' => ['type' => 'integer', 'minimum' => 0, 'description' => 'ID цели, 0 — пропуск хода.'],
+        ],
+    ],
+    'CpsResultRequest' => [
+        'type' => 'object',
+        'required' => ['attempt_id', 'mode', 'target', 'clicks', 'elapsed_ms'],
+        'properties' => [
+            'attempt_id' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$', 'description' => 'Уникальный ключ попытки для повторной отправки.'],
+            'mode' => ['type' => 'string', 'enum' => ['time', 'clicks']],
+            'target' => ['type' => 'integer', 'enum' => [1, 5, 10, 15, 20, 25, 30, 45, 50, 60, 100, 200], 'description' => 'В режиме time длительность в секундах (1, 5, 10, 15, 20, 30, 45, 60). В режиме clicks число кликов (10, 25, 50, 100, 200).'],
+            'clicks' => ['type' => 'integer', 'minimum' => 1],
+            'elapsed_ms' => ['type' => 'integer', 'minimum' => 1],
+        ],
+    ],
+    'CpsResult' => [
+        'type' => 'object',
+        'required' => ['mode', 'target', 'clicks', 'elapsed_ms', 'cps'],
+        'properties' => [
+            'id' => ['type' => 'integer', 'description' => 'Присутствует у отдельной попытки.'],
+            'attempt_id' => ['type' => 'string'],
+            'mode' => ['type' => 'string', 'enum' => ['time', 'clicks']],
+            'target' => ['type' => 'integer'],
+            'clicks' => ['type' => 'integer'],
+            'elapsed_ms' => ['type' => 'integer'],
+            'cps' => ['type' => 'number'],
+            'created_at' => ['type' => 'string'],
+        ],
+    ],
+    'CpsResultsResponse' => [
+        'allOf' => [
+            ['$ref' => '#/components/schemas/GenericSuccess'],
+            [
+                'type' => 'object',
+                'properties' => [
+                    'data' => [
+                        'type' => 'object',
+                        'required' => ['records', 'best'],
+                        'properties' => [
+                            'record' => ['$ref' => '#/components/schemas/CpsResult'],
+                            'records' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/CpsResult']],
+                            'best' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/CpsResult']],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ],
     'TypingResultRequest' => [
         'type' => 'object',
         'properties' => [
@@ -1568,6 +1661,9 @@ foreach ($operations as $op) {
         if (preg_match('/\{[^}]+\}/', $path)) {
             $responses['404'] = $errorRef('NotFound');
         }
+        if ($key === 'POST /cps-results') {
+            $responses['409'] = $errorRef('Conflict');
+        }
         if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) || preg_match('/\{[^}]+\}/', $path)) {
             $responses['422'] = $errorRef('ValidationError');
         }
@@ -1629,6 +1725,10 @@ $spec = [
             ],
             'NotFound' => [
                 'description' => 'Ресурс не найден (404)',
+                'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ErrorResponse']]],
+            ],
+            'Conflict' => [
+                'description' => 'Конфликт с существующей записью (409)',
                 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ErrorResponse']]],
             ],
             'ValidationError' => [

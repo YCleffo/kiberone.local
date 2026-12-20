@@ -116,6 +116,7 @@ const ICON_MAP = {
     list: 'list/list',
     lk: 'users/user-circle',
     logout: 'arrows-action/logout',
+    'mail-placeholder': 'messages/letter-unread',
     'menu-close': 'ui/close',
     'menu-dots': 'ui/menu-dots',
     minus: 'ui/minus',
@@ -232,7 +233,7 @@ if (missingSources.length > 0) {
 }
 
 const output = `<template>
-    <svg class="app-icon-sprite" aria-hidden="true" focusable="false" style="display: none">
+    <svg class="app-icon-sprite d__none" aria-hidden="true" focusable="false">
         <defs>
 ${symbols.join('\n')}
         </defs>

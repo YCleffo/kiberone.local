@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
+import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 defineOptions({ inheritAttrs: false })

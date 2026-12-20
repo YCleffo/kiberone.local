@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => ({
         },
         https: devHttps,
         headers: {
-            'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self)'
+            'Permissions-Policy': 'camera=(), microphone=(self), display-capture=()'
         },
         proxy: {
             '/api': { target: apiTarget, changeOrigin: true, secure: false },

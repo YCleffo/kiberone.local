@@ -205,6 +205,7 @@ export const useChatStore = defineStore('chatStore', () => {
         // messagesStore actions
         retrySendMessage: messagesStore.retrySendMessage,
         removeFailedMessage: messagesStore.removeFailedMessage,
+        findPendingMessage: messagesStore.findPendingMessage,
         fetchChats: messagesStore.fetchChats,
         pollCurrentChat: messagesStore.pollCurrentChat,
         setCurrentChat: messagesStore.setCurrentChat,
@@ -212,6 +213,7 @@ export const useChatStore = defineStore('chatStore', () => {
         updateMessageApiAndEmit: messagesStore.updateMessageApiAndEmit,
         loadMessages: messagesStore.loadMessages,
         loadMessageContext: messagesStore.loadMessageContext,
+        loadLatestMessages: messagesStore.loadLatestMessages,
         deleteMessages: messagesStore.deleteMessages,
         addChat: messagesStore.addChat,
         addChatFormIsGroup: messagesStore.addChatFormIsGroup,

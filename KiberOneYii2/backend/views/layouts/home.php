@@ -20,7 +20,6 @@ use app\models\Admins;
 use app\models\Parents;
 use backend\policies\AdminPanelAccessPolicy;
 
-// Dynamic Controller Menu scanner script with unified premium SVG iconography
 $unreadCount = AdminNotifications::unreadCount();
 try {
     $pendingParentsCount = Parents::find()->where(['status' => 'pending'])->count();
@@ -28,152 +27,48 @@ try {
     Yii::warning(['event' => 'pending_parents_count_failed'], 'home-layout');
     $pendingParentsCount = 0;
 }
-$menuItems = [
-    'pages' => [
-        'label' => 'Обзор',
-        'icon' => '<svg><use xlink:href="#icon-dashboard"></use></svg>'
+$menuSections = [
+    '' => [
+        'pages' => ['Обзор', 'dashboard'],
     ],
-    'migrations' => [
-        'label' => 'Миграции',
-        'icon' => '<svg><use xlink:href="#icon-migrations"></use></svg>'
+    'Учебный процесс' => [
+        'users' => ['Ученики', 'students'],
+        'groups' => ['Группы', 'group'],
+        'student-group-memberships' => ['Состав групп', 'students'],
+        'modules' => ['Модули', 'module'],
+        'lessons' => ['Занятия', 'clock'],
+        'attendance' => ['Посещаемость', 'attendance'],
+        'homeworks' => ['Домашние задания', 'homework'],
+        'homework-submissions' => ['Ответы на задания', 'homework-submission'],
+        'typing-records' => ['История печати', 'module'],
+        'tasks' => ['Календарь', 'calendar'],
+        'trainer-notes' => ['Заметки тьюторов', 'notes'],
     ],
-    'database' => [
-        'label' => 'База данных',
-        'icon' => '<svg><use xlink:href="#icon-database"></use></svg>'
+    'Участники' => [
+        'admins' => ['Сотрудники', 'lk'],
+        'trainers' => ['Профили тьюторов', 'lk'],
+        'admin-group' => ['Доступ к группам', 'admin-panel'],
+        'parents' => ['Родители', 'parent', (int)$pendingParentsCount],
+        'parent-student' => ['Связи с учениками', 'parent-link'],
+        'parent-invites' => ['Приглашения', 'invite'],
     ],
-    'users' => [
-        'label' => 'Ученики',
-        'icon' => '<svg><use xlink:href="#icon-students"></use></svg>'
+    'Общение' => [
+        'chat' => ['Чаты', 'chat'],
+        'message' => ['Сообщения', 'chat'],
+        'message-status' => ['Статусы сообщений', 'chat'],
+        'admin-notifications' => ['Уведомления', 'bell', (int)$unreadCount],
     ],
-    'groups' => [
-        'label' => 'Группы',
-        'icon' => '<svg><use xlink:href="#icon-group"></use></svg>'
-    ],
-    'student-group-memberships' => [
-        'label' => 'Состав групп',
-        'icon' => '<svg><use xlink:href="#icon-students"></use></svg>'
-    ],
-    'admin-group' => [
-        'label' => 'Доступы',
-        'icon' => '<svg><use xlink:href="#icon-admin-panel"></use></svg>'
-    ],
-    'admins' => [
-        'label' => 'Админы',
-        'icon' => '<svg><use xlink:href="#icon-lk"></use></svg>'
-    ],
-    'modules' => [
-        'label' => 'Модули',
-        'icon' => '<svg><use xlink:href="#icon-module"></use></svg>'
-    ],
-    'tasks' => [
-        'label' => 'Задачи',
-        'icon' => '<svg><use xlink:href="#icon-calendar"></use></svg>'
-    ],
-    'lessons' => [
-        'label' => 'Занятия',
-        'icon' => '<svg><use xlink:href="#icon-clock"></use></svg>'
-    ],
-    'attendance' => [
-        'label' => 'Посещ.',
-        'icon' => '<svg><use xlink:href="#icon-attendance"></use></svg>'
-    ],
-    'typing-records' => [
-        'label' => 'Рекорды',
-        'icon' => '<svg><use xlink:href="#icon-module"></use></svg>'
-    ],
-    'chat' => [
-        'label' => 'Чаты',
-        'icon' => '<svg><use xlink:href="#icon-chat"></use></svg>'
-    ],
-    'message' => [
-        'label' => 'Сообщения',
-        'icon' => '<svg><use xlink:href="#icon-chat"></use></svg>'
-    ],
-    'trainers' => [
-        'label' => 'Тьюторы',
-        'icon'  => '<svg><use xlink:href="#icon-lk"></use></svg>'
-    ],
-    'message-status' => [
-        'label' => 'Статусы',
-        'icon'  => '<svg><use xlink:href="#icon-chat"></use></svg>'
-    ],
-    'parents' => [
-        'label' => 'Родители',
-        'icon'  => '<svg><use xlink:href="#icon-parent"></use></svg>',
-        'badge' => $pendingParentsCount > 0 ? $pendingParentsCount : null,
-    ],
-    'parent-student' => [
-        'label' => 'Связи',
-        'icon'  => '<svg><use xlink:href="#icon-parent-link"></use></svg>'
-    ],
-    'trainer-notes' => [
-        'label' => 'Заметки',
-        'icon'  => '<svg><use xlink:href="#icon-notes"></use></svg>'
-    ],
-    'admin-notifications' => [
-        'label' => 'Уведомл.',
-        'icon'  => '<svg><use xlink:href="#icon-bell"></use></svg>',
-        'badge' => $unreadCount > 0 ? $unreadCount : null,
-    ],
-    'parent-invites' => [
-        'label' => 'Инвайты',
-        'icon'  => '<svg><use xlink:href="#icon-invite"></use></svg>'
-    ],
-    'homeworks' => [
-        'label' => 'ДЗ',
-        'icon'  => '<svg><use xlink:href="#icon-homework"></use></svg>'
-    ],
-    'homework-submissions' => [
-        'label' => 'Ответы ДЗ',
-        'icon'  => '<svg><use xlink:href="#icon-homework-submission"></use></svg>'
-    ],
-    'audit-events' => [
-        'label' => 'Аудит',
-        'icon'  => '<svg><use xlink:href="#icon-notes"></use></svg>'
-    ],
-    'security-events' => [
-        'label' => 'Безопасн.',
-        'icon'  => '<svg><use xlink:href="#icon-notes"></use></svg>'
+    'Система' => [
+        'database' => ['База данных', 'database'],
+        'migrations' => ['Миграции', 'migrations'],
+        'audit-events' => ['Журнал действий', 'notes'],
+        'security-events' => ['Безопасность', 'admin-panel'],
     ],
 ];
-
-try {
-    $controllerFiles = glob(Yii::getAlias('@backend/controllers/') . '*Controller.php');
-    if ($controllerFiles) {
-        foreach ($controllerFiles as $file) {
-            $filename = basename($file, '.php');
-            if (in_array($filename, ['SiteController', 'ApiHomeworkController', 'PagesController', 'AdminNotificationsController', 'ParentInvitesController', 'AdminWebController', 'AdminCrudController'])) {
-                continue;
-            }
-
-            $controllerId = ltrim(preg_replace('/[A-Z]/', '-$0', basename($file, 'Controller.php')), '-');
-            $controllerId = strtolower($controllerId);
-
-            if (!isset($menuItems[$controllerId])) {
-                $humanName = preg_replace('/[A-Z]/', ' $0', basename($file, 'Controller.php'));
-                $menuItems[$controllerId] = [
-                    'label' => trim($humanName),
-                    'icon' => '<svg><use xlink:href="#icon-task"></use></svg>'
-                ];
-            }
-        }
-    }
-} catch (\Exception $e) {
-    // Fail-safe default if glob fails
-}
 
 // Fetch current logged in user's photo/avatar path and backend settings
 $avatarUrl = null;
-$backendSettings = [
-    'theme' => 'light',
-    'sidebarCollapsed' => false,
-    'hideLogo' => false,
-    'hideProfile' => false,
-    'enableAnimations' => true,
-    'tableDensity' => 'default',
-    'layoutContainer' => 'fluid',
-    'defaultLanding' => 'index',
-];
+$backendSettings = \backend\services\settings\AdminPanelPreferences::DEFAULTS;
 
 $identity = Yii::$app->user->identity;
 $currentAdmin = $identity instanceof Admins ? $identity : null;
@@ -187,7 +82,7 @@ if ($currentAdmin !== null) {
         (int)$currentAdmin->id,
         \backend\services\settings\SettingsService::SCOPE_ADMIN_PANEL
     );
-    $backendSettings = array_merge($backendSettings, $dbSettings);
+    $backendSettings = \backend\services\settings\AdminPanelPreferences::resolve($dbSettings);
 }
 
 $adminPanelPolicy = new AdminPanelAccessPolicy();
@@ -214,12 +109,15 @@ $logoutRoute = $currentAdmin instanceof Admins
     ? ['/pages/logout']
     : null;
 
-if ($currentAdmin instanceof Admins) {
-    $menuItems = array_filter(
-        $menuItems,
+foreach ($menuSections as $section => $items) {
+    $menuSections[$section] = array_filter(
+        $items,
         static fn(array $item, string $id): bool => $canBackendRoute($id, 'index'),
         ARRAY_FILTER_USE_BOTH
     );
+    if ($menuSections[$section] === []) {
+        unset($menuSections[$section]);
+    }
 }
 
 $canOpenSettings = $canBackendRoute('pages', 'settings');
@@ -234,7 +132,7 @@ if ($currentAdmin instanceof Admins) {
 }
 $isAdminLoginRoute = Yii::$app->controller->route === 'pages/login';
 $isLoginRoute = $isAdminLoginRoute;
-$isMenuActive = static function (string $id, string $controllerId = '') : bool {
+$isMenuActive = static function (string $id): bool {
     $controller = Yii::$app->controller;
     if ($controller === null) {
         return false;
@@ -243,7 +141,7 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
         return $controller->id === 'pages' && $controller->action !== null && $controller->action->id === 'index';
     }
 
-    return $controller->id === $id || ($controllerId !== '' && $controller->id === $controllerId);
+    return $controller->id === $id;
 };
 ?>
 <?php $this->beginPage() ?>
@@ -254,7 +152,7 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
     <meta charset="<?= Yii::$app->charset ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <?php $this->registerCsrfMetaTags() ?>
-    <meta name="theme-color" content="#2260ff">
+    <meta name="theme-color" content="#172a46">
     <title><?= Html::encode($this->title) ?></title>
     <?php $this->head() ?>
 
@@ -361,7 +259,7 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
     <div class="app-container">
         <header class="header">
 
-            <nav class="nav w-100">
+            <nav class="nav w-100" aria-label="Разделы панели управления">
                 <?php if (!Yii::$app->user->isGuest): ?>
 
                     <a href="<?= Yii::$app->urlManager->createUrl(['/']) ?>" class="brand-header">
@@ -376,7 +274,7 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
                     <a href="<?= Yii::$app->urlManager->createUrl($profileRoute) ?>" class="user-card" title="Профиль и настройки">
                         <div class="user-card__avatar">
                             <?php if ($avatarUrl): ?>
-                                <img src="<?= $avatarUrl ?>" class="user-card__avatar-img" onerror="this.classList.add('is-hidden'); this.nextElementSibling.classList.remove('is-hidden');">
+                                <img src="<?= Html::encode($avatarUrl) ?>" alt="" class="user-card__avatar-img" onerror="this.classList.add('is-hidden'); this.nextElementSibling.classList.remove('is-hidden');">
                                 <svg class="user-card__avatar-icon is-hidden" stroke-width="1.5">
                                     <use xlink:href="#icon-lk"></use>
                                 </svg>
@@ -396,22 +294,13 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
                 <div class="nav__links w-100">
                     <?php if (!Yii::$app->user->isGuest): ?>
 
-                        <?php foreach ($menuItems as $id => $item): ?>
-                            <?php
-                            $controllerId = strtolower(ltrim(preg_replace('/[A-Z]/', '-$0', $id), '-'));
-                            $isActive = $isMenuActive($id, $controllerId);
-                            ?>
-                            <a href="<?= Yii::$app->urlManager->createUrl(['/' . $id]) ?>"
-                                class="nav__link <?= $isActive ? 'active' : '' ?> <?= !empty($item['badge']) ? 'has-badge' : '' ?>">
-                                <span class="menu-icon"><?= $item['icon'] ?></span>
-                                <span class="menu-label"><?= Html::encode($item['label']) ?></span>
-                                <?php if (!empty($item['badge'])): ?>
-                                    <span class="menu-badge"><?= (int)$item['badge'] ?></span>
-                                <?php endif; ?>
-                            </a>
-                        <?php endforeach; ?>
+                        <?= $this->render('_sidebar_links', ['sections' => $menuSections, 'isActive' => $isMenuActive]) ?>
 
-                        <a href="<?= Html::encode(rtrim(Yii::$app->params['frontendUrl'] ?? 'https://journal-kiber-one.ru', '/')) ?>/home" target="_blank" rel="noopener noreferrer" class="nav__link nav__link__white">
+                    <?php endif; ?>
+                </div>
+                <?php if (!Yii::$app->user->isGuest): ?>
+                    <div class="nav__utilities">
+                        <a href="<?= Html::encode(rtrim(Yii::$app->params['frontendUrl'], '/')) ?>/home" target="_blank" rel="noopener noreferrer" class="nav__link" title="Открыть дневник">
                             <span class="menu-icon"><svg>
                                     <use xlink:href="#icon-module"></use>
                                 </svg></span>
@@ -419,15 +308,15 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
                         </a>
 
                         <?php if ($canOpenSettings): ?>
-                            <button type="button" class="nav__link js-settings-toggle w-100 nav__link__white">
+                            <button type="button" class="nav__link js-settings-toggle w-100" title="Настройки интерфейса">
                                 <span class="menu-icon"><svg>
                                         <use xlink:href="#icon-settings"></use>
                                     </svg></span>
                                 <span class="menu-label">Настройки</span>
                             </button>
                         <?php endif; ?>
-                    <?php endif; ?>
-                </div>
+                    </div>
+                <?php endif; ?>
                 <script>
                     (function() {
                         const navLinks = document.querySelector('.nav__links');
@@ -468,30 +357,21 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
 
 
             <div class="moibile__menu">
-                <div class="mobile__head w-100 f faic fjcsb g24" id="menuToggle">
+                <button type="button" class="mobile__head w-100 f faic fjcsb g24" id="menuToggle" aria-expanded="false" aria-controls="mobileAdminMenu">
                     <span id="btnText">Открыть меню</span>
-                    <div class="mobile__btn">
+                    <span class="mobile__btn" aria-hidden="true">
                         <span></span>
                         <span></span>
                         <span></span>
-                    </div>
-                </div>
+                    </span>
+                </button>
 
-                <div class="mobile__body w-100 f fdc g6">
+                <div class="mobile__body w-100 f fdc g6" id="mobileAdminMenu">
                     <?php if (!Yii::$app->user->isGuest): ?>
 
-                        <?php foreach ($menuItems as $id => $item): ?>
-                            <a href="<?= Yii::$app->urlManager->createUrl(['/' . $id]) ?>"
-                                class="nav__link <?= $isMenuActive($id) ? 'active' : '' ?> <?= !empty($item['badge']) ? 'has-badge' : '' ?>">
-                                <span class="menu-icon"><?= $item['icon'] ?></span>
-                                <span class="menu-label"><?= Html::encode($item['label']) ?></span>
-                                <?php if (!empty($item['badge'])): ?>
-                                    <span class="menu-badge"><?= (int)$item['badge'] ?></span>
-                                <?php endif; ?>
-                            </a>
-                        <?php endforeach; ?>
+                        <?= $this->render('_sidebar_links', ['sections' => $menuSections, 'isActive' => $isMenuActive]) ?>
 
-                        <a href="<?= Html::encode(rtrim(Yii::$app->params['frontendUrl'] ?? 'https://journal-kiber-one.ru', '/')) ?>/home" target="_blank" rel="noopener noreferrer" class="nav__link">
+                        <a href="<?= Html::encode(rtrim(Yii::$app->params['frontendUrl'], '/')) ?>/home" target="_blank" rel="noopener noreferrer" class="nav__link">
                             <span class="menu-icon"><svg>
                                     <use xlink:href="#icon-module"></use>
                                 </svg></span>
@@ -628,6 +508,17 @@ $isMenuActive = static function (string $id, string $controllerId = '') : bool {
             </div>
         </div>
     </div>
+
+    <dialog id="kiberAdminDialog" class="kiber-admin-dialog" aria-labelledby="kiberAdminDialogTitle" aria-describedby="kiberAdminDialogMessage">
+        <form method="dialog" class="kiber-admin-dialog__card">
+            <h2 id="kiberAdminDialogTitle">Подтверждение</h2>
+            <p id="kiberAdminDialogMessage"></p>
+            <div class="kiber-admin-dialog__actions">
+                <button type="submit" value="cancel" class="btn kiber-admin-dialog__cancel" autofocus>Отмена</button>
+                <button type="submit" value="confirm" class="btn btn__blue kiber-admin-dialog__confirm">Подтвердить</button>
+            </div>
+        </form>
+    </dialog>
 
     <?php $this->endBody() ?>
 </body>

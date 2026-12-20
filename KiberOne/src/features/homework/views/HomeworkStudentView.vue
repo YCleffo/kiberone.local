@@ -1,4 +1,5 @@
 <script setup>
+import { canSubmitHomework } from '@/shared/lib/homeworkStatus.js'
 import { onMounted, computed, ref } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import HomeworkList from '@/features/homework/components/HomeworkList.vue'
@@ -57,10 +58,11 @@ const submitHomework = async (homework) => {
                         :homeworks="homeworks"
                         :card-props="homeworkCardProps"
                         empty-text="У вас пока нет домашних заданий"
+                        empty-description="Когда преподаватель выдаст задание, оно появится здесь."
                     >
                         <template #submission-form="{ homework: hw }">
                             <div
-                                v-if="!hw.submission?.status || hw.submission.status === 'rejected'"
+                                v-if="canSubmitHomework(hw.submission?.status)"
                                 class="homework-submission-form"
                             >
                                 <div class="homework-submission-form__answer">
@@ -69,7 +71,7 @@ const submitHomework = async (homework) => {
                                         v-model="submissionContent[hw.id]"
                                         :name="`homework_answer_${hw.id}`"
                                         :rows="3"
-                                        placeholder="Вставьте ссылку на решение (например, Repl.it) или текст ответа..."
+                                        placeholder="Введите текст ответа или ссылку на решение"
                                         autocomplete="off"
                                         aria-label="Ответ на домашнее задание"
                                     />

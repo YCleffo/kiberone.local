@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 
 const props = defineProps({
     columns: { type: Array, default: () => [] },
@@ -18,43 +18,6 @@ const props = defineProps({
 })
 
 defineEmits(['header-click', 'row-click', 'row-contextmenu'])
-
-const tableRef = ref(null)
-let activeTarget = null
-let activeRow = null
-let activeColIndex = -1
-
-const clearHover = () => {
-    if (activeRow) activeRow.classList.remove('is-row-hover')
-    if (activeTarget) activeTarget.classList.remove('is-crosshair')
-    activeRow = null
-    activeTarget = null
-    activeColIndex = -1
-    if (tableRef.value) delete tableRef.value.dataset.hoverCol
-}
-
-const handleMouseOver = (event) => {
-    const cell = event.target?.closest?.('.app-data-table__cell')
-    if (!cell || !tableRef.value?.contains(cell) || cell === activeTarget) return
-    const row = cell.parentElement
-    const colIndex = row ? Array.prototype.indexOf.call(row.children, cell) : -1
-    if (colIndex < 0) return
-    if (activeRow) activeRow.classList.remove('is-row-hover')
-    if (activeTarget) activeTarget.classList.remove('is-crosshair')
-    activeTarget = cell
-    activeRow = row?.classList.contains('app-data-table__row--head') ? null : row
-    if (activeRow) activeRow.classList.add('is-row-hover')
-    cell.classList.add('is-crosshair')
-    if (activeColIndex !== colIndex) {
-        activeColIndex = colIndex
-        tableRef.value.dataset.hoverCol = String(colIndex)
-    }
-}
-
-watch(
-    () => [props.rows, props.columns],
-    () => clearHover()
-)
 
 const DEFAULT_COLUMN_MIN_WIDTH = '120px'
 
@@ -144,15 +107,12 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
 
 <template>
     <div
-        ref="tableRef"
         class="app-data-table scrollbar"
         :class="{ 'app-data-table--sticky': stickyHeader }"
         :style="{
             '--data-table-columns': templateColumns,
             '--data-table-min-width': `${tableMinWidth}px`
         }"
-        @mouseover="handleMouseOver"
-        @mouseleave="clearHover"
     >
         <div
             v-if="columns.length > 0"

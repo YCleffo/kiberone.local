@@ -1,34 +1,37 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
+import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
 
 const toastStore = useToastStore()
-const modalStore = useModalStore()
 const progress = ref(100)
+const toastRef = ref(null)
+const borderGeometry = ref({ width: 0, height: 0, radius: 0 })
+const TOAST_DURATION = 3000
 let timer = null
 let startTime = null
+let resizeObserver = null
 
+const isToastVisible = computed(() => toastStore.isShowing && !hasBlockingDialog.value)
 const current = computed(() => toastStore.currentToast)
-const queueLength = computed(() => toastStore.queue.length)
-const groupedExtraCount = computed(() => Math.max(0, Number(current.value?.count || 1) - 1))
-const badgeCount = computed(() => groupedExtraCount.value || queueLength.value)
+const isManualMode = computed(() => current.value?.duration === 0)
 
-const effectiveDuration = computed(() => {
-    // Use per-toast duration if set, otherwise use global setting
-    const toastDuration = current.value?.duration
-    if (toastDuration !== undefined && toastDuration !== null) {
-        return toastDuration
-    }
-    return modalStore.notificationDuration
-})
-
-const isManualMode = computed(() => effectiveDuration.value === 0)
+const updateBorderGeometry = () => {
+    const element = toastRef.value
+    if (!element) return
+    const width = element.clientWidth
+    const height = element.clientHeight
+    if (width <= 2 || height <= 2) return
+    const outerRadius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0
+    const radius = Math.max(0, Math.min(outerRadius, width / 2, height / 2) - 1)
+    borderGeometry.value = { width, height, radius }
+}
 
 const startTimer = () => {
     progress.value = 100
     startTime = Date.now()
     if (timer) cancelAnimationFrame(timer)
+    updateBorderGeometry()
 
     // Don't start countdown if manual mode
     if (isManualMode.value) return
@@ -37,11 +40,10 @@ const startTimer = () => {
 }
 
 const updateProgress = () => {
-    if (!toastStore.isShowing) return
+    if (!isToastVisible.value) return
 
-    const duration = effectiveDuration.value || 5000
     const elapsed = Date.now() - startTime
-    progress.value = Math.max(0, 100 - (elapsed / duration) * 100)
+    progress.value = Math.max(0, 100 - (elapsed / TOAST_DURATION) * 100)
 
     if (progress.value > 0) {
         timer = requestAnimationFrame(updateProgress)
@@ -52,126 +54,167 @@ const updateProgress = () => {
 
 const handleClose = () => {
     if (timer) cancelAnimationFrame(timer)
+    timer = null
+    if (!toastStore.isShowing) return
     toastStore.closeCurrent()
 }
 
-const handleUndo = () => {
-    if (current.value?.undoAction) {
-        current.value.undoAction()
-    }
+const handleUndo = async () => {
+    const undoAction = current.value?.undoAction
     handleClose()
+    if (!undoAction) return
+    try {
+        const result = await undoAction()
+        if (result === true) toastStore.addToast({ message: 'Изменения отменены' })
+        else if (result === false) toastStore.addToast({ message: 'Не удалось отменить изменения' })
+    } catch {
+        toastStore.addToast({ message: 'Не удалось отменить изменения' })
+    }
 }
 
-watch(
-    () => toastStore.isShowing,
-    (newVal) => {
-        if (newVal) {
-            startTimer()
-        }
+watch(isToastVisible, (newVal) => {
+    if (newVal) {
+        startTimer()
+    } else if (timer) {
+        cancelAnimationFrame(timer)
+        timer = null
     }
-)
+})
 
 watch(
     () => toastStore.revision,
     () => {
-        if (toastStore.isShowing) {
+        if (isToastVisible.value) {
             startTimer()
         }
     }
 )
 
+watch(
+    toastRef,
+    (element, previous) => {
+        if (previous) resizeObserver?.unobserve(previous)
+        if (element) {
+            resizeObserver?.observe(element)
+            updateBorderGeometry()
+        }
+    },
+    { flush: 'post' }
+)
+
 onMounted(() => {
-    if (toastStore.isShowing) startTimer()
+    if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(updateBorderGeometry)
+        if (toastRef.value) resizeObserver.observe(toastRef.value)
+    }
+    if (isToastVisible.value) startTimer()
 })
 
 onUnmounted(() => {
     if (timer) cancelAnimationFrame(timer)
+    resizeObserver?.disconnect()
 })
 </script>
 
 <template>
-    <transition name="k-toast">
-        <div v-if="toastStore.isShowing && current" class="toast-container f faic g24">
-            <div
-                v-if="!isManualMode"
-                class="timer-container relative f faic fjcc"
-                @click="handleClose"
-            >
-                <svg class="progress-ring" width="40" height="40">
-                    <circle
-                        class="progress-ring__circle"
-                        stroke="var(--main-color)"
-                        stroke-width="2"
-                        fill="transparent"
-                        r="17"
-                        cx="20"
-                        cy="20"
-                        :style="{ strokeDashoffset: (106 * (100 - progress)) / 100 }"
-                    />
-                </svg>
-                <span v-if="badgeCount > 0" class="queue-badge f faic fjcc">{{ badgeCount }}</span>
-            </div>
-
-            <div class="f fdc fjcc g6 toast-text-container">
-                <span class="toast-msg">{{ current.message }}</span>
-                <AppButton
-                    v-if="current.undoAction"
-                    variant="primary"
-                    class="undo-btn h-35"
-                    @click="handleUndo"
+    <Teleport to="body">
+        <div v-show="!hasBlockingDialog">
+            <transition name="k-toast">
+                <div
+                    v-if="toastStore.isShowing && current"
+                    ref="toastRef"
+                    class="toast-container f faic g8"
+                    role="status"
+                    aria-live="polite"
                 >
-                    ОТМЕНИТЬ
-                </AppButton>
-            </div>
+                    <svg
+                        v-if="borderGeometry.width > 2 && borderGeometry.height > 2"
+                        class="toast-progress-border"
+                        :viewBox="`0 0 ${borderGeometry.width} ${borderGeometry.height}`"
+                        aria-hidden="true"
+                    >
+                        <rect
+                            x="1"
+                            y="1"
+                            :width="borderGeometry.width - 2"
+                            :height="borderGeometry.height - 2"
+                            :rx="borderGeometry.radius"
+                            fill="none"
+                            stroke="var(--main-color)"
+                            stroke-width="2"
+                            pathLength="100"
+                            stroke-dasharray="100"
+                            :stroke-dashoffset="100 - progress"
+                        />
+                    </svg>
+                    <AppButton
+                        class="toast-dismiss"
+                        aria-label="Закрыть уведомление"
+                        @click="handleClose"
+                    />
 
-            <AppButton v-if="isManualMode" class="toast-close-btn f faic fjcc" @click="handleClose">
-                <AppIcon name="close-cross" :size="20" />
-            </AppButton>
+                    <div class="f fdc fjcc g6 toast-text-container">
+                        <span class="toast-msg">{{ current.message }}</span>
+                    </div>
+                    <AppButton
+                        v-if="current.undoAction"
+                        variant="primary"
+                        size="sm"
+                        class="undo-btn"
+                        @click="handleUndo"
+                    >
+                        Отменить
+                    </AppButton>
+                </div>
+            </transition>
         </div>
-    </transition>
+    </Teleport>
 </template>
 <style scoped>
 .toast-container {
     position: fixed;
-    bottom: 40px;
+    --toast-page-inset: var(--padding-24);
+    bottom: calc(var(--toast-page-inset) + var(--padding-12) + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     background: var(--surface-primary);
 
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(15px);
-    }
-
-    padding: var(--padding-12) var(--padding-24);
+    padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    z-index: 1000000;
-    min-width: 350px;
-    max-width: calc(80dvw / var(--ui-scale, 1));
-    box-shadow: 0 0 0 2px var(--main-color);
+    z-index: 2147483500;
+    width: max-content;
+    max-width: min(380px, calc(90dvw / var(--ui-scale, 1)));
+    min-height: 38px;
+    box-shadow: 0 4px 12px var(--shadow-soft);
 }
 
-.timer-container {
-    cursor: pointer;
-    width: 40px;
-    height: 40px;
-    position: relative;
-    flex-shrink: 0;
+@media (max-width: 1440px) {
+    .toast-container {
+        --toast-page-inset: var(--padding-12);
+    }
 }
 
-.progress-ring__circle {
-    transition: stroke-dashoffset var(--motion-duration-instant) var(--motion-ease-linear);
-    transform: rotate(-90deg);
-    transform-origin: 50% 50%;
-    stroke-dasharray: 106;
+@media (max-width: 768px) {
+    .toast-container {
+        --toast-page-inset: var(--padding-6);
+    }
 }
 
-.queue-badge {
+.toast-progress-border {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: var(--font-size-14);
-    color: var(--interactive-color);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.toast-dismiss {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--transparent);
+    cursor: pointer;
 }
 
 .toast-text-container {
@@ -181,26 +224,18 @@ onUnmounted(() => {
 
 .toast-msg {
     color: var(--interactive-color);
-    font-size: var(--font-size-16);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: var(--font-size-13);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .undo-btn {
+    position: relative;
+    z-index: 2;
     font-size: var(--font-size-12);
-    padding: 0 var(--padding-12);
-    width: fit-content;
-}
-
-.toast-close-btn {
-    background: none;
-    cursor: pointer;
-    padding: var(--padding-6);
-    border-radius: 100%;
-    color: var(--interactive-color);
-    opacity: 0.6;
-    transition: all var(--app-transition-speed) var(--motion-ease-standard);
+    padding: 0 var(--padding-8);
+    min-height: 26px;
     flex-shrink: 0;
+    width: fit-content;
 }
 </style>

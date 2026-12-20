@@ -45,6 +45,7 @@ describe('StaffForm create mode', () => {
             first_name: 'Иван',
             last_name: 'Петров',
             email: 'ivan@example.com',
+            birthdate: null,
             role: 'assistant',
             group_ids: [],
             groups: [],

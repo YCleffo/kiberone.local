@@ -1,0 +1,4 @@
+.image__crop_wrapper .cropper-view-box img,
+.image__crop_wrapper .cropper-canvas img {
+    filter: var(--cropper-filter, none) !important;
+}

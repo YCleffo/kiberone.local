@@ -2,6 +2,8 @@
 
 namespace backend\services\staff;
 
+use backend\components\ApiDateTime;
+use backend\components\LockedQuery;
 use backend\components\auth\Role;
 
 
@@ -33,6 +35,8 @@ use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\audit\AuditService;
+use backend\services\avatar\AvatarService;
+use yii\web\UploadedFile;
 use backend\services\attendance\AttendanceRecordsService;
 use backend\services\auth\PasswordService;
 use backend\services\auth\SessionService;
@@ -233,46 +237,53 @@ final class StaffApiService
         $now = date('Y-m-d H:i:s');
         $transaction = Yii::$app->db->beginTransaction();
         try {
-            foreach (array_values(array_unique(array_map('intval', $studentIds))) as $studentId) {
-                $student = Users::findOne($studentId);
-                if (!$student instanceof Users) {
+            $db = Yii::$app->db;
+            $ids = array_values(array_unique(array_map('intval', $studentIds)));
+            sort($ids, SORT_NUMERIC);
+            // Lock the same student rows as the single-student transfer operation.
+            $students = LockedQuery::all(Users::find()->select('id')
+                ->where(['id' => $ids])->orderBy(['id' => SORT_ASC]), $db);
+            if (count($students) !== count($ids)) {
+                $transaction->rollBack();
+                return $this->fail('Ученик не найден.');
+            }
+
+            $memberships = LockedQuery::all(StudentGroupMembership::find()
+                ->select(['id', 'student_id', 'group_id', 'left_at'])
+                ->where(['student_id' => $ids, 'status' => StudentGroupMembership::STATUS_ACTIVE])
+                ->orderBy(['student_id' => SORT_ASC, 'id' => SORT_ASC]), $db);
+            $alreadyInGroup = [];
+            $closeIds = [];
+            foreach ($memberships as $membership) {
+                $studentId = (int)$membership['student_id'];
+                if ($membership['left_at'] !== null) {
                     $transaction->rollBack();
-                    return $this->fail('Ученик не найден.');
+                    return $this->fail("Некорректное активное членство ученика {$studentId}.");
                 }
-
-                $activeMemberships = StudentGroupMembership::find()
-                    ->where(['student_id' => $studentId, 'status' => StudentGroupMembership::STATUS_ACTIVE, 'left_at' => null])
-                    ->all();
-
-                $alreadyInGroup = false;
-                foreach ($activeMemberships as $m) {
-                    if ((int)$m->group_id === $group_id) {
-                        $alreadyInGroup = true;
-                        continue;
-                    }
-                    if (!$actor->isAdmin()) {
-                        if (!in_array((int)$m->group_id, $allowed_group_ids, true)) {
-                            $transaction->rollBack();
-                            return $this->fail("Доступ запрещён: ученик {$studentId} относится к другой группе.", 403, 'forbidden');
-                        }
-                    }
-                    $m->left_at = $now;
-                    $m->status = StudentGroupMembership::STATUS_TRANSFERRED;
-                    $m->save(false);
+                if ((int)$membership['group_id'] === $group_id) {
+                    $alreadyInGroup[] = $studentId;
+                    continue;
                 }
-
-                if (!$alreadyInGroup) {
-                    $membership = new StudentGroupMembership([
-                        'student_id' => $studentId,
-                        'group_id' => $group_id,
-                        'joined_at' => $now,
-                        'status' => StudentGroupMembership::STATUS_ACTIVE,
-                    ]);
-                    if (!$membership->save()) {
-                        $transaction->rollBack();
-                        return ['success' => false, 'errors' => $membership->getErrors()];
-                    }
+                if (!$actor->isAdmin() && !in_array((int)$membership['group_id'], $allowed_group_ids, true)) {
+                    $transaction->rollBack();
+                    return $this->fail("Доступ запрещён: ученик {$studentId} относится к другой группе.", 403, 'forbidden');
                 }
+                $closeIds[] = (int)$membership['id'];
+            }
+
+            if ($closeIds !== []) {
+                StudentGroupMembership::updateAll([
+                    'left_at' => $now,
+                    'status' => StudentGroupMembership::STATUS_TRANSFERRED,
+                ], ['id' => $closeIds]);
+            }
+            $newIds = array_diff($ids, $alreadyInGroup);
+            if ($newIds !== []) {
+                $rows = array_map(static fn($id) => [
+                    $id, $group_id, $now, StudentGroupMembership::STATUS_ACTIVE,
+                ], $newIds);
+                $db->createCommand()->batchInsert(StudentGroupMembership::tableName(),
+                    ['student_id', 'group_id', 'joined_at', 'status'], $rows)->execute();
             }
             $transaction->commit();
 
@@ -410,7 +421,7 @@ final class StaffApiService
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
-    public function createStudent(Admins $actor, array $data): array
+    public function createStudent(Admins $actor, array $data, ?UploadedFile $avatar = null): array
     {
         if (!$this->isTutor($actor)) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -439,19 +450,16 @@ final class StaffApiService
 
         $student = new Users();
         $this->assignStudent($student, $data);
-        $student->contract = $data['contract'] ?? 'No';
         if (!empty($data['password'])) {
             $student->password = Yii::$app->security->generatePasswordHash((string)$data['password']);
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
+        $membershipErrors = null;
         try {
-            if (!$student->save()) {
-                $transaction->rollBack();
-                return ['success' => false, 'errors' => $student->getErrors()];
-            }
-
-            if ($group_id > 0) {
+            $saved = (new AvatarService())->handleUpload($student, $avatar, 'avatar', function () use ($student, $group_id, &$membershipErrors): void {
+                if ($group_id <= 0) {
+                    return;
+                }
                 $membership = new StudentGroupMembership([
                     'student_id' => (int)$student->id,
                     'group_id' => $group_id,
@@ -459,12 +467,13 @@ final class StaffApiService
                     'status' => StudentGroupMembership::STATUS_ACTIVE,
                 ]);
                 if (!$membership->save()) {
-                    $transaction->rollBack();
-                    return ['success' => false, 'errors' => $membership->getErrors()];
+                    $membershipErrors = $membership->getErrors();
+                    throw new \RuntimeException('Membership was not saved.');
                 }
+            });
+            if (!$saved) {
+                return ['success' => false, 'errors' => $student->getErrors()];
             }
-
-            $transaction->commit();
 
             (new AuditService())->record('student.create', 'success', [
                 'actor_type' => PrincipalResolver::ACTOR_STAFF,
@@ -474,8 +483,8 @@ final class StaffApiService
             ]);
             return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
         } catch (\Throwable $e) {
-            if ($transaction && $transaction->isActive) {
-                $transaction->rollBack();
+            if ($membershipErrors !== null) {
+                return ['success' => false, 'errors' => $membershipErrors];
             }
             throw $e;
         }
@@ -485,7 +494,7 @@ final class StaffApiService
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
-    public function updateStudent(Admins $actor, int $id, array $data): array
+    public function updateStudent(Admins $actor, int $id, array $data, ?UploadedFile $avatar = null): array
     {
         if (!$this->isTutor($actor)) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -529,49 +538,42 @@ final class StaffApiService
             $student->password = Yii::$app->security->generatePasswordHash((string)$data['password']);
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
-            if (!$student->save()) {
-                $transaction->rollBack();
-                return ['success' => false, 'errors' => $student->getErrors()];
+        $saved = (new AvatarService())->handleUpload($student, $avatar, 'avatar', function () use ($student, $data, $currentGroupId, $activeM): void {
+            if (!array_key_exists('group_id', $data)) {
+                return;
             }
-
-            if (array_key_exists('group_id', $data)) {
-                $requestedGroupId = (int)$data['group_id'];
-                if ($requestedGroupId !== $currentGroupId) {
-                    $now = date('Y-m-d H:i:s');
-                    if ($activeM) {
-                        $activeM->left_at = $now;
-                        $activeM->status = StudentGroupMembership::STATUS_TRANSFERRED;
-                        $activeM->save(false);
-                    }
-                    if ($requestedGroupId > 0) {
-                        $newM = new StudentGroupMembership([
-                            'student_id' => (int)$student->id,
-                            'group_id' => $requestedGroupId,
-                            'joined_at' => $now,
-                            'status' => StudentGroupMembership::STATUS_ACTIVE,
-                        ]);
-                        $newM->save(false);
-                    }
-                }
+            $requestedGroupId = (int)$data['group_id'];
+            if ($requestedGroupId === $currentGroupId) {
+                return;
             }
-
-            $transaction->commit();
-
-            (new AuditService())->record('student.update', 'success', [
-                'actor_type' => PrincipalResolver::ACTOR_STAFF,
-                'actor_id' => $actor->id,
-                'subject_type' => 'student',
-                'subject_id' => $student->id,
-            ]);
-            return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
-        } catch (\Throwable $e) {
-            if ($transaction && $transaction->isActive) {
-                $transaction->rollBack();
+            $now = date('Y-m-d H:i:s');
+            if ($activeM) {
+                $activeM->left_at = $now;
+                $activeM->status = StudentGroupMembership::STATUS_TRANSFERRED;
+                $activeM->save(false);
             }
-            throw $e;
+            if ($requestedGroupId > 0) {
+                $newM = new StudentGroupMembership([
+                    'student_id' => (int)$student->id,
+                    'group_id' => $requestedGroupId,
+                    'joined_at' => $now,
+                    'status' => StudentGroupMembership::STATUS_ACTIVE,
+                ]);
+                $newM->save(false);
+            }
+        });
+        if (!$saved) {
+            return ['success' => false, 'errors' => $student->getErrors()];
         }
+        $student->refresh();
+
+        (new AuditService())->record('student.update', 'success', [
+            'actor_type' => PrincipalResolver::ACTOR_STAFF,
+            'actor_id' => $actor->id,
+            'subject_type' => 'student',
+            'subject_id' => $student->id,
+        ]);
+        return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
     }
 
     /**
@@ -1122,7 +1124,7 @@ final class StaffApiService
                 'lesson_id' => (int)$homework->lesson_id,
                 'title' => $homework->title,
                 'description' => $homework->description,
-                'deadline_at' => $homework->deadline_at,
+                'deadline_at' => ApiDateTime::iso($homework->deadline_at),
                 'author_id' => (int)$homework->author_id,
                 'assigned_count' => count($assignments),
                 'submissions_count' => $submissionsCount,
@@ -1179,7 +1181,12 @@ final class StaffApiService
             }
         }
 
-        $startsAt = !empty($data['starts_at']) ? str_replace('T', ' ', trim((string)$data['starts_at'])) : null;
+        try {
+            $startsAt = ApiDateTime::storage($data['starts_at'] ?? null);
+            $endsAt = ApiDateTime::storage($data['ends_at'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->fail($exception->getMessage());
+        }
         if (empty($startsAt)) {
             return $this->fail('Требуется starts_at.');
         }
@@ -1208,7 +1215,7 @@ final class StaffApiService
             'group_module_id' => $groupModuleId,
             'lesson_number' => $lessonNumber,
             'starts_at' => $startsAt,
-            'ends_at' => !empty($data['ends_at']) ? str_replace('T', ' ', trim((string)$data['ends_at'])) : null,
+            'ends_at' => $endsAt,
             'tutor_id' => !empty($data['tutor_id']) ? (int)$data['tutor_id'] : (int)$actor->id,
             'status' => $data['status'] ?? Lesson::STATUS_SCHEDULED,
         ]);
@@ -1234,11 +1241,18 @@ final class StaffApiService
             }
         }
 
-        if (array_key_exists('starts_at', $data)) {
-            $lesson->starts_at = str_replace('T', ' ', (string)$data['starts_at']);
-        }
-        if (array_key_exists('ends_at', $data)) {
-            $lesson->ends_at = !empty($data['ends_at']) ? str_replace('T', ' ', (string)$data['ends_at']) : null;
+        try {
+            if (array_key_exists('starts_at', $data)) {
+                $lesson->starts_at = ApiDateTime::storage($data['starts_at']);
+                if ($lesson->starts_at === null) {
+                    return $this->fail('Требуется starts_at.');
+                }
+            }
+            if (array_key_exists('ends_at', $data)) {
+                $lesson->ends_at = ApiDateTime::storage($data['ends_at']);
+            }
+        } catch (\InvalidArgumentException $exception) {
+            return $this->fail($exception->getMessage());
         }
         if (array_key_exists('lesson_number', $data)) {
             $lesson->lesson_number = (int)$data['lesson_number'];
@@ -2232,7 +2246,7 @@ final class StaffApiService
         return ['success' => true, 'tasks' => $tasks];
     }
 
-    public function createStaff(Admins $actor, array $data): array
+    public function createStaff(Admins $actor, array $data, ?UploadedFile $avatar = null): array
     {
         if (!$actor->isAdmin()) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -2318,44 +2332,31 @@ final class StaffApiService
         $admin->must_change = $generatedPassword ? 1 : 0;
         $admin->online = 0;
 
-        $transaction = Yii::$app->db->beginTransaction();
+        $admin->birthdate = !empty($data['birthdate']) ? $data['birthdate'] : null;
+
+        $linkErrors = null;
         try {
-            if (!$admin->save()) {
-                $transaction->rollBack();
-                return [
-                    'success' => false,
-                    'message' => 'Не удалось сохранить сотрудника.',
-                    'errors' => $admin->getErrors(),
-                    'status' => 422,
-                    'code' => 'validation_error',
-                ];
-            }
-
-            if ($role === 'superadmin') {
-                Admins::updateAll(['role' => 'superadmin'], ['id' => (int)$admin->id]);
-                $admin->role = 'superadmin';
-            }
-
-            foreach ($groupIds as $groupId) {
-                $link = new AdminGroup();
-                $link->admin_id = (int)$admin->id;
-                $link->group_id = $groupId;
-                if (!$link->save()) {
-                    $transaction->rollBack();
-                    return [
-                        'success' => false,
-                        'message' => 'Не удалось привязать группы сотрудника.',
-                        'errors' => $link->getErrors(),
-                        'status' => 422,
-                        'code' => 'validation_error',
-                    ];
+            $saved = (new AvatarService())->handleUpload($admin, $avatar, 'avatar', function () use ($admin, $role, $groupIds, &$linkErrors): void {
+                if ($role === 'superadmin') {
+                    Admins::updateAll(['role' => 'superadmin'], ['id' => (int)$admin->id]);
+                    $admin->role = 'superadmin';
                 }
+                foreach ($groupIds as $groupId) {
+                    $link = new AdminGroup();
+                    $link->admin_id = (int)$admin->id;
+                    $link->group_id = $groupId;
+                    if (!$link->save()) {
+                        $linkErrors = $link->getErrors();
+                        throw new \RuntimeException('Group assignment failed.');
+                    }
+                }
+            });
+            if (!$saved) {
+                return ['success' => false, 'message' => 'Не удалось сохранить сотрудника.', 'errors' => $admin->getErrors(), 'status' => 422, 'code' => 'validation_error'];
             }
-
-            $transaction->commit();
         } catch (\Throwable $exception) {
-            if ($transaction->isActive) {
-                $transaction->rollBack();
+            if ($linkErrors !== null) {
+                return ['success' => false, 'message' => 'Не удалось привязать группы сотрудника.', 'errors' => $linkErrors, 'status' => 422, 'code' => 'validation_error'];
             }
             throw $exception;
         }

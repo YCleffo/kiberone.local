@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import SettingsRow from '@/features/settings/components/SettingsRow.vue'
+import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 
 describe('SettingsRow.vue', () => {
     const defaultStubs = {

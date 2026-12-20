@@ -2,6 +2,7 @@
 
 use backend\components\crud\CrudGridConfig;
 use yii\grid\GridView;
+use yii\helpers\Html;
 
 /** @var yii\web\View $this */
 /** @var yii\data\ActiveDataProvider $dataProvider */
@@ -22,7 +23,10 @@ $headerParams = $headerParams ?? [
 $headerParams['dataProvider'] = $dataProvider;
 ?>
 <div class="crud-index">
-
+    <div class="index-page-heading">
+        <h1 class="index-title"><?= Html::encode($this->title) ?></h1>
+        <span class="index-count">Всего <?= number_format((int)$dataProvider->getTotalCount(), 0, ',', ' ') ?></span>
+    </div>
     <?= $this->render('@backend/views/layouts/_grid_header.php', $headerParams) ?>
 
     <?php if (!empty($filterDrawerParams)): ?>

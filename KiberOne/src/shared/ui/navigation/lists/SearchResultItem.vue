@@ -4,8 +4,10 @@
         :class="[`search-result-item--${variant}`, { 'is-selected': isSelected }]"
         role="button"
         tabindex="0"
+        :title="item.type === 'parent' && item.student_id ? 'Открыть карточку ученика' : undefined"
         @click="emit('select', item)"
-        @keydown.enter.prevent="emit('select', item)"
+        @keydown.enter.self.prevent.stop="emit('select', item)"
+        @keydown.space.self.prevent.stop="emit('select', item)"
     >
         <AppAvatar
             v-if="shouldShowAvatar"
@@ -34,19 +36,22 @@
             </span>
             <span class="search-result-subtitle" :class="{ 'mt-4': variant === 'view' }">
                 {{ item.subtitle }}
+                <template v-if="item.type === 'parent' && item.student_id">
+                    {{ item.subtitle ? ' · ' : '' }}Карточка ученика
+                </template>
             </span>
         </div>
 
-        <div class="search-result-quick-actions f faic g6">
+        <div v-if="item.chat_user_id" class="search-result-quick-actions f faic g6">
             <AppButton
-                v-if="hasChatAction"
                 variant="ghost"
                 size="sm"
                 icon-only
                 class="quick-action-btn"
                 title="Написать в чат"
                 aria-label="Написать в чат"
-                @click.stop="handleQuickAction('chat')"
+                @click.stop="emit('chat', item)"
+                @keydown.enter.stop
             >
                 <AppIcon name="chat" size="18" />
             </AppButton>
@@ -73,7 +78,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import { getSearchResultIcon, getSearchResultLabel } from '@/app/search/searchResultMeta.js'
+import { getSearchResultIcon, getSearchResultLabel } from '@/shared/lib/searchResultMeta.js'
 
 const props = defineProps({
     item: {
@@ -88,34 +93,21 @@ const props = defineProps({
     isSelected: {
         type: Boolean,
         default: false
-    },
-    showAvatarAlways: {
-        type: Boolean,
-        default: false
     }
 })
 
-const emit = defineEmits(['select', 'quick-action'])
+const emit = defineEmits(['select', 'chat'])
 
 const iconName = computed(() => getSearchResultIcon(props.item?.type))
-const typeLabel = computed(() =>
-    getSearchResultLabel(props.item?.type, { full: props.variant === 'view' })
-)
-
-const hasChatAction = computed(() => {
-    return ['student', 'parent', 'admin'].includes(props.item?.type)
-})
+const typeLabel = computed(() => getSearchResultLabel(props.item?.type))
 
 const shouldShowAvatar = computed(() => {
-    if (props.variant === 'spotlight' || props.showAvatarAlways) {
+    if (props.variant === 'spotlight') {
         return true
     }
     return ['student', 'parent', 'admin'].includes(props.item?.type)
 })
 
-const handleQuickAction = (action) => {
-    emit('quick-action', { item: props.item, action })
-}
 </script>
 <style scoped>
 .search-result-item {

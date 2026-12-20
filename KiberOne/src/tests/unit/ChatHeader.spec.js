@@ -12,6 +12,10 @@ const mocks = {
     chatStore: {
         currentChat: { id: 5, type: 'dialog', name: 'Companion Name', icon: '' },
         messages: [],
+        parkedSelection: [],
+        get getSelectedMessages() {
+            return [...this.messages.filter((message) => message.isSelected), ...this.parkedSelection]
+        },
         usersLastVisit: {
             12: { is_online: true }
         },
@@ -54,6 +58,31 @@ vi.mock('vue-router', () => ({
 }))
 
 describe('ChatHeader.vue', () => {
+    it('uses a cross to remove selection and keeps back navigation separate', async () => {
+        mocks.chatStore.messages = [{ id: 1, isSelected: true }]
+        const wrapper = mount(ChatHeader, { props: { isMobileTrue: true } })
+        const reset = wrapper.get('[aria-label="Снять выделение сообщений"]')
+        expect(reset.get('use').attributes('href')).toBe('#icon-cross')
+        expect(wrapper.findAll('use').some((icon) => icon.attributes('href') === '#icon-back-arrow')).toBe(true)
+        await reset.trigger('click')
+        expect(mocks.chatStore.resetSelection).toHaveBeenCalledOnce()
+        wrapper.unmount()
+        mocks.chatStore.messages = []
+    })
+
+    it('keeps selection actions visible for messages outside the current history page', () => {
+        mocks.chatStore.messages = []
+        mocks.chatStore.parkedSelection = [{ id: 8, isSelected: true }, { id: 9, isSelected: true }]
+        const wrapper = mount(ChatHeader, { props: { isMobileTrue: false } })
+        try {
+            expect(wrapper.get('[aria-label="Снять выделение сообщений"]').text()).toContain('2')
+            expect(wrapper.get('[aria-label="Удалить выбранные сообщения"]').exists()).toBe(true)
+        } finally {
+            wrapper.unmount()
+            mocks.chatStore.parkedSelection = []
+        }
+    })
+
     it('renders chat name and online status', () => {
         const wrapper = mount(ChatHeader, {
             props: {

@@ -12,7 +12,11 @@ class CrudGridConfig
 {
     public static function serialColumn(): array
     {
-        return ['class' => SerialColumn::class];
+        return [
+            'class' => SerialColumn::class,
+            'headerOptions' => ['class' => 'grid-serial'],
+            'contentOptions' => ['class' => 'grid-serial'],
+        ];
     }
 
     public static function checkboxColumn(?Closure $valueCallback = null): array
@@ -27,6 +31,8 @@ class CrudGridConfig
 
         return [
             'class' => CheckboxColumn::class,
+            'headerOptions' => ['class' => 'checkbox-column grid-checkbox'],
+            'contentOptions' => ['class' => 'checkbox-column grid-checkbox'],
             'checkboxOptions' => static function ($model) use ($resolveValue): array {
                 return ['value' => $resolveValue($model)];
             },
@@ -36,6 +42,7 @@ class CrudGridConfig
                     Html::checkbox('selection[]', false, [
                         'value' => $resolveValue($model),
                         'class' => 'checkbox-in-cell',
+                        'aria-label' => 'Выбрать запись',
                     ]),
                     ['class' => 'checkbox-label-all']
                 );
@@ -44,6 +51,7 @@ class CrudGridConfig
                 'label',
                 Html::checkbox('selection_all', false, [
                     'class' => 'checkbox-in-cell-all',
+                    'aria-label' => 'Выбрать все записи на странице',
                 ]),
                 ['class' => 'checkbox-label-all']
             ),
@@ -54,7 +62,10 @@ class CrudGridConfig
     {
         $column = [
             'class' => ActionColumn::class,
+            'header' => 'Действия',
             'template' => $template,
+            'headerOptions' => ['class' => 'grid-actions'],
+            'contentOptions' => ['class' => 'action-column grid-actions'],
         ];
 
         if ($urlCreator !== null) {

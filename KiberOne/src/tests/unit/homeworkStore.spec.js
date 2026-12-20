@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import apiConfig from '@/apiConfig'
 import api from '@/shared/lib/http/axios.js'
+import { canSubmitHomework, hasHomeworkFeedback, isAwaitingReview } from '@/shared/lib/homeworkStatus.js'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 
 vi.mock('@/shared/lib/http/axios.js', () => ({
@@ -29,6 +30,18 @@ describe('homeworkStore mutations', () => {
         setActivePinia(createPinia())
         vi.clearAllMocks()
         api.get.mockResolvedValue({ data: { success: true, data: [] } })
+    })
+
+    it('preserves all canonical submission statuses and their allowed actions', async () => {
+        const statuses = ['not_submitted', 'submitted', 'in_review', 'accepted', 'revision_required']
+        const homeworks = statuses.map((status, id) => ({ id, submission: { status } }))
+        api.get.mockResolvedValueOnce({ data: { success: true, data: homeworks } })
+        const store = useHomeworkStore()
+        await store.fetchHomeworks()
+        expect(store.homeworks.map((hw) => hw.submission.status)).toEqual(statuses)
+        expect(statuses.filter(canSubmitHomework)).toEqual(['not_submitted', 'revision_required'])
+        expect(statuses.filter(isAwaitingReview)).toEqual(['submitted', 'in_review'])
+        expect(statuses.filter(hasHomeworkFeedback)).toEqual(['accepted', 'revision_required'])
     })
 
     it('creates homework with FormData and progress callback', async () => {

@@ -1,19 +1,21 @@
 <script setup>
+import { fetchStaffProfile } from '@/features/staff/public/staffProfile.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import api from '@/shared/lib/http/axios.js'
 import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
-import apiConfig from '@/apiConfig'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
+import { useGroupsStore } from '@/features/staff/public/groups.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import ProfileViewBase from '@/features/profile/components/ProfileViewBase.vue'
+import ProfileAccountForm from '@/features/profile/components/ProfileAccountForm.vue'
+import { useAuthStore } from '@/app/stores/authStore.js'
 import ProfileGroupMembersModal from '@/features/profile/components/ProfileGroupMembersModal.vue'
-import StaffForm from '@/features/staff/forms/StaffForm.vue'
+import { StaffForm } from '@/features/staff/public/staffEditor.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import { getRoleLabel } from '@/features/auth/lib/roleLabels.js'
+import { getRoleLabel } from '@/shared/lib/roleLabels.js'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const modalStore = useModalStore()
 const groupsStore = useGroupsStore()
 const errorModalStore = useErrorModalStore()
@@ -34,7 +36,7 @@ const loadProfile = async () => {
     if (!staffId.value) return
     isLoading.value = true
     try {
-        const response = await api.get(apiConfig.staffProfile(staffId.value))
+        const response = await fetchStaffProfile(staffId.value)
         const payload = unwrapApiData(response)
         profile.value = payload.profile || null
         permissions.value = payload.permissions || { can_edit: false, can_manage_groups: false }
@@ -51,6 +53,10 @@ const loadProfile = async () => {
 
 const openEdit = () => {
     if (!permissions.value.can_edit || !profile.value) return
+    if (Number(authStore.account?.id) === staffId.value) {
+        modalStore.openModal('Редактирование профиля', ProfileAccountForm, { modalClass: 'profile-modal', onSave: loadProfile })
+        return
+    }
     modalStore.openModal('Редактирование сотрудника', StaffForm, {
         user: profile.value,
         onSave: loadProfile
@@ -95,15 +101,11 @@ watch(staffId, loadProfile)
         :is-online="Boolean(profile.online)"
         :can-edit="Boolean(permissions.can_edit)"
         :can-edit-groups="Boolean(permissions.can_manage_groups)"
-        :show-password="false"
         :show-sessions="false"
         :show-logout="false"
-        heading-prefix="Профиль сотрудника"
-        show-name-fields
         show-birthdate
         show-groups
         @edit-field="openEdit"
-        @start-inline-edit="openEdit"
         @open-group="openGroup"
     />
 </template>

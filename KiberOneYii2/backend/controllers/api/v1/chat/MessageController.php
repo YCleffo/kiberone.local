@@ -2,6 +2,7 @@
 
 namespace backend\controllers\api\v1\chat;
 
+use backend\components\Pagination;
 use backend\services\chat\ChatService;
 use backend\services\chat\MessageService;
 use Yii;
@@ -29,7 +30,7 @@ class MessageController extends BaseChatApiController
             (int)Yii::$app->request->get('chat_id', 0),
             $this->actor_chat_user_id(),
             (int)Yii::$app->request->get('offset', 0),
-            (int)Yii::$app->request->get('limit', 20)
+            (int)Yii::$app->request->get('limit', Pagination::CHAT_DEFAULT)
         ));
     }
 
@@ -39,7 +40,7 @@ class MessageController extends BaseChatApiController
             (int)Yii::$app->request->get('chat_id', 0),
             (int)Yii::$app->request->get('before_id', 0),
             $this->actor_chat_user_id(),
-            (int)Yii::$app->request->get('limit', 20)
+            (int)Yii::$app->request->get('limit', Pagination::CHAT_DEFAULT)
         ));
     }
 
@@ -49,7 +50,7 @@ class MessageController extends BaseChatApiController
             (int)Yii::$app->request->get('chat_id', 0),
             (int)Yii::$app->request->get('after_id', 0),
             $this->actor_chat_user_id(),
-            (int)Yii::$app->request->get('limit', 20)
+            (int)Yii::$app->request->get('limit', Pagination::CHAT_DEFAULT)
         ));
     }
 
@@ -59,7 +60,7 @@ class MessageController extends BaseChatApiController
             (int)Yii::$app->request->get('chat_id', 0),
             (int)Yii::$app->request->get('message_id', 0),
             $this->actor_chat_user_id(),
-            (int)Yii::$app->request->get('limit', 60)
+            (int)Yii::$app->request->get('limit', Pagination::CHAT_CONTEXT_DEFAULT)
         ));
     }
 

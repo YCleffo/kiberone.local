@@ -1,13 +1,13 @@
 <script setup>
 import { isAbsentStatus } from '@/shared/lib/attendanceStatus.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { toValidDate } from '@/shared/lib/dateHelpers.js'
+import { useAttendanceStore } from '@/features/staff/public/attendance.js'
+import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
 
 const attendanceStore = useAttendanceStore()
 const entries = computed(() =>
     attendanceStore.attendance.flatMap((item) => {
-        const date = toValidDate(item.date)
+        const date = toSchoolCalendarDate(item.date)
         if (!date) return []
         const absent = isAbsentStatus(item.status)
         return [{ ...item, date, absent }]

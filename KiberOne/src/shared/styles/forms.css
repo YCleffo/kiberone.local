@@ -41,6 +41,17 @@
         0 0 0 3px var(--surface-selected);
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .app-select-trigger:not(:disabled, [aria-disabled='true']):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-control));
+    }
+
+    .dropdown__menu .dropdown__menu__iteam:not(.active, .is-disabled, [aria-disabled='true']):hover,
+    .dropdown__menu .dropdown__menu__iteam__white:not(.active, .is-disabled, [aria-disabled='true']):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-raised));
+    }
+}
+
 .app-select-single,
 .app-select-values {
     flex: 1;

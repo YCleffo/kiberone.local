@@ -533,6 +533,10 @@
             <path d="M9 12H9.0001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M6 12H6.0001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
+            <symbol id="icon-link" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M10.0464 14C8.54044 12.4882 8.67609 9.90087 10.3494 8.22108L15.197 3.35462C16.8703 1.67483 19.4476 1.53865 20.9536 3.05046C22.4596 4.56228 22.3239 7.14956 20.6506 8.82935L18.2268 11.2626" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M13.9536 10C15.4596 11.5118 15.3239 14.0991 13.6506 15.7789L11.2268 18.2121L8.80299 20.6454C7.12969 22.3252 4.55237 22.4613 3.0464 20.9495C1.54043 19.4377 1.67609 16.8504 3.34939 15.1706L5.77323 12.7373" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            </symbol>
             <symbol id="icon-list" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M20 7L4 7" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M15 12L4 12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -543,13 +547,14 @@
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M17.9691 20C17.81 17.1085 16.9247 15 11.9999 15C7.07521 15 6.18991 17.1085 6.03076 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-link" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M10.0464 14C8.54044 12.4882 8.67609 9.90087 10.3494 8.22108L15.197 3.35462C16.8703 1.67483 19.4476 1.53865 20.9536 3.05046C22.4596 4.56228 22.3239 7.14956 20.6506 8.82935L18.2268 11.2626" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13.9536 10C15.4596 11.5118 15.3239 14.0991 13.6506 15.7789L11.2268 18.2121L8.80299 20.6454C7.12969 22.3252 4.55237 22.4613 3.0464 20.9495C1.54043 19.4377 1.67609 16.8504 3.34939 15.1706L5.77323 12.7373" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
             <symbol id="icon-logout" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M12 20C7.58172 20 4 16.4183 4 12C4 7.58172 7.58172 4 12 4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M10 12H20M17 15L20 12L17 9" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            </symbol>
+            <symbol id="icon-mail-placeholder" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M22 10C22.0185 10.7271 22 11.0542 22 12C22 15.7712 22 17.6569 20.8284 18.8284C19.6569 20 17.7712 20 14 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M6 8L8.1589 9.79908C9.99553 11.3296 10.9139 12.0949 12 12.0949C13.0861 12.0949 14.0045 11.3296 15.8411 9.79908" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <circle cx="19" cy="5" r="3" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
             <symbol id="icon-menu-close" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M19.0068 5L5.00684 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>

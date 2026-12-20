@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const STORAGE_KEY = 'kiberone.chat.notification.settings.v1'
 
@@ -59,12 +60,21 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
     const settingsByChatId = ref(readStorage())
 
     const save = () => {
-        if (typeof window === 'undefined') return
+        if (typeof window === 'undefined') return false
         try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settingsByChatId.value))
+            return true
         } catch {
-            // Local settings are nice-to-have. Do not break chat if storage is unavailable.
+            return false
         }
+    }
+
+    const notifySaved = () => {
+        const saved = save()
+        useToastStore().addToast({
+            message: saved ? 'Настройки чата сохранены' : 'Не удалось сохранить настройки чата в браузере',
+            groupKey: 'chat-notification-settings'
+        })
     }
 
     const getSettings = (chatId) => {
@@ -98,7 +108,7 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
             ...settingsByChatId.value,
             [key]: normalizeSettings(next)
         }
-        save()
+        notifySaved()
         return getSettings(key)
     }
 
@@ -159,7 +169,7 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
         const next = { ...settingsByChatId.value }
         delete next[key]
         settingsByChatId.value = next
-        save()
+        notifySaved()
     }
 
     return {

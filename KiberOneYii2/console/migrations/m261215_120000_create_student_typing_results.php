@@ -1,16 +1,12 @@
 <?php
 
-use yii\db\Migration;
+use console\components\RecoverableTableMigration;
 
-final class m261215_120000_create_student_typing_results extends Migration
+final class m261215_120000_create_student_typing_results extends RecoverableTableMigration
 {
     public function up(): bool
     {
-        if ($this->db->getSchema()->getTableSchema('{{%student_typing_results}}', true) !== null) {
-            return true;
-        }
-
-        $this->createTable('{{%student_typing_results}}', [
+        $this->ensureTable('{{%student_typing_results}}', [
             'id' => $this->primaryKey(),
             'student_id' => $this->integer()->notNull(),
             'practice_date' => $this->date()->notNull(),
@@ -27,27 +23,12 @@ final class m261215_120000_create_student_typing_results extends Migration
             'chars' => $this->integer()->notNull()->defaultValue(0),
             'wpm_samples' => $this->json()->null(),
             'created_at' => $this->dateTime()->notNull(),
-        ], 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC');
-
-        $this->createIndex(
-            'idx_student_typing_results_student_date',
-            '{{%student_typing_results}}',
-            ['student_id', 'practice_date']
-        );
-        $this->createIndex(
-            'idx_student_typing_results_created',
-            '{{%student_typing_results}}',
-            ['student_id', 'created_at']
-        );
-        $this->addForeignKey(
-            'fk_student_typing_results_student',
-            '{{%student_typing_results}}',
-            'student_id',
-            '{{%users}}',
-            'id',
-            'CASCADE',
-            'CASCADE'
-        );
+        ], [
+            'idx_student_typing_results_student_date' => [['student_id', 'practice_date'], false],
+            'idx_student_typing_results_created' => [['student_id', 'created_at'], false],
+        ], [
+            'fk_student_typing_results_student' => ['student_id', '{{%users}}', 'id', 'CASCADE', 'CASCADE'],
+        ]);
 
         return true;
     }

@@ -1,500 +1,42 @@
 <script setup>
-import '@/shared/ui/navigation/lists/mobile-list.css'
+import { useStudentsDirectory } from '../composables/useStudentsDirectory.js'
+import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import '@/features/staff/styles/staff-layout.css'
-import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
-import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
-import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useAuthStore } from '@/app/stores/authStore.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
+
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
-import StudentForm from '@/features/student/forms/StudentForm.vue'
-import ViewStudent from '@/features/student/components/ViewStudent.vue'
-import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
-import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
-import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
-import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
+
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
-import {
-    scrollDropdownIntoView,
-    DEFAULT_MOBILE_DROPDOWN_HEIGHT
-} from '@/shared/ui/navigation/lib/dropdownScroll.js'
-import { useChatStore } from '@/features/chat/stores/chatStore.js'
+
 import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
-import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
-import {
-    useContextMenuStore,
-    normalizeContextMenuEvent,
-    isInteractiveRowClick
-} from '@/shared/ui/navigation/stores/contextMenuStore.js'
+import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
+
 import AppButton from '@/shared/ui/actions/AppButton.vue'
-import { useStudentsDirectoryModel } from '@/features/staff/composables/useStudentsDirectoryModel.js'
-import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
-
-const groupsStore = useGroupsStore()
-const studentDirectoryStore = useStudentDirectoryStore()
-const attendanceStore = useAttendanceStore()
-const chatStore = useChatStore()
-const errorModalStore = useErrorModalStore()
-const modalStore = useModalStore()
-const authStore = useAuthStore()
-const menuStore = useContextMenuStore()
-modalStore.loadStateFromLocalStorage()
-
-const studentSortOptions = [
-    { key: 'name', label: 'Имя', icon: 'students' },
-    { key: 'group', label: 'Группа', icon: 'group' },
-    { key: 'birthdate', label: 'День рождения', icon: 'birthday' },
-    { key: 'status', label: 'Статус', icon: 'check-circle' },
-    { key: 'last_visit', label: 'Визит', icon: 'clock' },
-    { key: 'contract', label: 'Договор', icon: 'files' }
-]
-
-const canIssueTemporaryPassword = computed(
-    () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
-)
-
-const canGenerateLoginLink = computed(
-    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
-)
-
-const isStudentOnline = (student) =>
-    isEntityOnline(student, chatStore.usersLastVisit)
-
-const mobileContainer = ref(null)
-
-const isFilterOpen = computed(() => modalStore.isFilterOpen)
-const filterActionLabel = computed(() => (isFilterOpen.value ? 'Закрыть фильтр' : 'Открыть фильтр'))
-const showMobileSelection = ref(false)
-const openStudentId = ref(null)
-const mobileSortOptions = studentSortOptions.map((option) => ({
-    value: option.key,
-    label: option.label
-}))
-const isOpen = ref(false)
-const mobileCont = ref(null)
-const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
-    useFloatingActionsTarget()
-
-const toggleDropdownStudent = (studentId, event) => {
-    openStudentId.value = openStudentId.value === studentId ? null : studentId
-
-    if (event?.target) {
-        const dropdownElement = event.target.closest('.mobile__group__dropdown')
-        if (dropdownElement) {
-            scrollDropdownIntoView(
-                dropdownElement,
-                mobileCont.value,
-                DEFAULT_MOBILE_DROPDOWN_HEIGHT
-            )
-        }
-    }
-}
-
-const closeDropdown = (event) => {
-    if (!event.target.closest('.dropdown')) {
-        isOpen.value = false
-    }
-}
-
-const toggleFilter = () => {
-    modalStore.toggleSetting('isFilterOpen')
-}
-
-const handleMobileSelectToggle = () => {
-    if (!showMobileSelection.value) {
-        showMobileSelection.value = true
-    }
-    toggleAllVisibleStudents()
-}
-
-const formattedDate = (birthdate) => {
-    if (birthdate) {
-        const date = new Date(birthdate)
-        return date.toLocaleDateString('ru-RU', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        })
-    }
-    return null
-}
-
-const combinedData = computed(() => {
-    const attendanceSummary = attendanceStore.attendance.reduce((acc, record) => {
-        const studentId = record.student_id || record.user_id
-        if (!acc[studentId]) {
-            acc[studentId] = {
-                present: 0,
-                absent: 0,
-                cyberon: 0,
-                additional_cyberon: 0,
-                penalty: 0,
-                penalty_count: 0,
-                restorative: 0
-            }
-        }
-        const isPresent = isPresentStatus(record.status) || record.present === 1
-        const isAbsent = isAbsentStatus(record.status) || record.absent === 1
-        acc[studentId].present += isPresent ? 1 : 0
-        acc[studentId].absent += isAbsent ? 1 : 0
-        acc[studentId].cyberon += record.cyberon || 0
-        acc[studentId].additional_cyberon += record.additional_cyberon || 0
-        acc[studentId].penalty += record.penalty || 0
-        acc[studentId].penalty_count += record.penalty_count || 0
-        acc[studentId].restorative += record.restorative || 0
-
-        return acc
-    }, {})
-
-    return studentDirectoryStore.students.map((student) => {
-        const attendanceRecord = attendanceSummary[student.id] || {
-            present: 0,
-            absent: 0,
-            cyberon: 0,
-            additional_cyberon: 0,
-            penalty: 0,
-            penalty_count: 0,
-            restorative: 0
-        }
-
-        return {
-            ...student,
-            ...attendanceRecord
-        }
-    })
-})
 
 const {
-    searchQuery,
-    sortColumn,
-    sortDirections,
-    filters,
-    currentPage,
-    groupFilterOptions,
-    birthYearFilterOptions,
-    birthdateFilterOptions,
-    contractFilterOptions,
-    statusFilterOptions,
-    hasActiveFilters,
-    filteredAndSortedData,
-    paginatedData,
-    paginatedDataMobile,
-    isPaginationEnabled,
-    totalPages,
-    itemsPerPage,
-    getStudentGroupId,
-    getStudentGroupName,
-    resetFilters,
-    sortBy
-} = useStudentsDirectoryModel({
-    combinedData,
-    groupsStore,
-    modalStore
-})
+    studentDirectoryStore, modalStore, studentSortOptions, canIssueTemporaryPassword,
+    canGenerateLoginLink, isStudentOnline, mobileContainer, isFilterOpen, filterActionLabel,
+    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, isFloatingActionsReady,
+    floatingActionsTarget, floatingPaginationTarget, toggleDropdownStudent, toggleFilter,
+    handleMobileSelectToggle, formattedDate, searchQuery, sortColumn, sortDirections, filters,
+    currentPage, groupFilterOptions, birthYearFilterOptions, birthdateFilterOptions,
+    contractFilterOptions, statusFilterOptions, filteredAndSortedData, paginatedData,
+    paginatedDataMobile, isPaginationEnabled, totalPages, itemsPerPage, getStudentGroupId,
+    getStudentGroupName, resetFilters, sortBy, canResetFilters, canResetOutsideEmptyState,
+    openViewStudent, openChangeStudent, deleteStudent, confirmResetStudentPassword,
+    openStudentActionsMenu, openStudentRowMenu, generateStudentLoginLink, openAddStutentForm,
+    studentColumns, onStudentHeaderClick, studentRowClass, studentSelection,
+    selectedStudentCount, isBulkTargetSelection, bulkMenuOptions, bulkMenuLabel, bulkMenuValue,
+    canApplyBulkAction, resetBulkControls, applyBulkAction, toggleStudentSelection,
+    toggleAllVisibleStudents, gridColumns, parsePhoneNumbers
+} = useStudentsDirectory()
 
-const openViewStudent = (student) => {
-    if (!student) return
-    studentDirectoryStore.setCurrentStudent(student)
-    if (student) {
-        modalStore.openModal(
-            student.first_name + ' ' + student.last_name + ' | Просмотр',
-            ViewStudent,
-            { modalClass: 'modal-content--student-profile' }
-        )
-    } else {
-        errorModalStore.openErrorModal('Невозможно отредактировать ученика. Ученик не найден.')
-    }
-}
-
-const openChangeStudent = (student) => {
-    studentDirectoryStore.setCurrentStudent(student)
-    if (student) {
-        modalStore.openModal(
-            student.first_name + ' ' + student.last_name + ' | Редактирование',
-            StudentForm,
-            { mode: 'edit', student }
-        )
-    } else {
-        errorModalStore.openErrorModal('Невозможно отредактировать ученика. Ученик не найден.')
-    }
-}
-
-const { confirmAndDelete: deleteStudent } = useEntityDelete({
-    deleteAction: (id) => studentDirectoryStore.removeStudent(id),
-    message: (student) => {
-        const fullName = `${student?.first_name || ''} ${student?.last_name || ''}`.trim()
-        return 'Вы уверены, что хотите удалить ученика: ' + fullName + '?'
-    },
-    successTitle: 'Удален ученик!',
-    successMessage: (student) => `${student?.first_name || ''} ${student?.last_name || ''}`.trim(),
-    errorMessage: 'Не удалось удалить ученика.',
-    closeModalOnSuccess: false
-})
-
-const confirmResetStudentPassword = async (student) => {
-    if (!student) return
-    const fullName =
-        `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
-    await confirmAction({
-        message: `Выдать временный пароль ученику ${fullName}? Все текущие сессии будут завершены, при входе ученик должен будет сменить временный пароль.`,
-        action: async () => {
-            await executeStudentPasswordReset(student)
-        }
-    })
-}
-
-const openStudentActionsMenu = (student, event) => {
-    if (!student) return
-    const items = [
-        {
-            label: 'Редактировать',
-            icon: 'edit',
-            action: () => openChangeStudent(student)
-        }
-    ]
-    if (canGenerateLoginLink.value) {
-        items.push({
-            label: 'Ссылка входа',
-            icon: 'link',
-            action: () => generateStudentLoginLink(student)
-        })
-    }
-    if (canIssueTemporaryPassword.value) {
-        items.push({
-            label: 'Выдать временный пароль',
-            icon: 'reset-icon',
-            action: () => confirmResetStudentPassword(student)
-        })
-    }
-    items.push({
-        label: 'Удалить',
-        icon: 'trash',
-        danger: true,
-        action: () => deleteStudent(student)
-    })
-    event?.preventDefault?.()
-    menuStore.showMenu(normalizeContextMenuEvent(event), items, student)
-}
-
-const openStudentRowMenu = (student, rowIndex, event) => {
-    if (!event || menuStore.isVisible || isInteractiveRowClick(event)) return
-    openStudentActionsMenu(student, event)
-}
-
-const executeStudentPasswordReset = async (student) => {
-    const fullName =
-        `${student?.first_name || ''} ${student?.last_name || ''}`.trim() || `ID: ${student?.id}`
-    try {
-        const response = await api.post(apiConfig.resetAccountPassword, {
-            id: student.id,
-            actor_type: 'student'
-        })
-        const responseData = response.data || {}
-        const payload =
-            responseData.data && typeof responseData.data === 'object'
-                ? responseData.data
-                : responseData
-        if (responseData.success) {
-            const tempPassword = payload.tempPassword || responseData.tempPassword
-            if (!tempPassword) {
-                errorModalStore.openErrorModal('Не удалось сбросить пароль.')
-                return
-            }
-            const login =
-                payload.login ||
-                payload.email ||
-                responseData.login ||
-                responseData.email ||
-                student.email ||
-                ''
-            const placeholderEmail = Boolean(
-                payload.placeholderEmail ??
-                responseData.placeholderEmail ??
-                isPlaceholderEmail(login)
-            )
-            modalStore.openModal('Временный пароль', TempPasswordModal, {
-                studentName: fullName,
-                login,
-                tempPassword,
-                emailed: Boolean(payload.emailed ?? responseData.emailed),
-                mustChangePassword: Boolean(
-                    payload.mustChangePassword ?? responseData.mustChangePassword ?? true
-                ),
-                placeholderEmail,
-                message: payload.message || responseData.message || ''
-            })
-            return
-        }
-        errorModalStore.openErrorModal(
-            responseData?.error?.message || responseData?.message || 'Не удалось сбросить пароль.'
-        )
-    } catch (error) {
-        errorModalStore.openErrorModal(
-            error?._normalizedMessage ||
-                error?.response?.data?.error?.message ||
-                error?.response?.data?.message ||
-                'Ошибка при сбросе пароля.'
-        )
-    }
-}
-
-const generateStudentLoginLink = async (student) => {
-    if (!student || !canGenerateLoginLink.value) return
-    const fullName =
-        `${student.first_name || ''} ${student.last_name || ''}`.trim() || `ID: ${student.id}`
-    try {
-        const response = await api.post(
-            apiConfig.studentLoginLink,
-            { student_id: student.id },
-            { suppressErrorModal: true }
-        )
-        const responseData = response.data || {}
-        const payload =
-            responseData.data && typeof responseData.data === 'object'
-                ? responseData.data
-                : responseData
-        if (responseData.success && payload.url) {
-            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
-                studentName: fullName,
-                url: payload.url,
-                expiresAt: payload.expires_at || ''
-            })
-            return
-        }
-        errorModalStore.openErrorModal(
-            responseData?.error?.message ||
-                responseData?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    } catch (error) {
-        errorModalStore.openErrorModal(
-            error?._normalizedMessage ||
-                error?.response?.data?.error?.message ||
-                error?.response?.data?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    }
-}
-
-const openAddStutentForm = () => {
-    studentDirectoryStore.setCurrentStudent(null)
-    modalStore.openModal('Добавление ученика', StudentForm, { mode: 'create' })
-}
-
-const columnWidths = ref([
-    '52px',
-    '48px',
-    '220px',
-    '150px',
-    '170px',
-    '140px',
-    '170px',
-    '110px',
-    '320px',
-    '220px',
-    '64px'
-])
-
-const studentColumns = [
-    { key: 'selection', label: '', width: '52px', align: 'center' },
-    { key: 'index', label: '№', width: '48px', align: 'center' },
-    { key: 'name', label: 'Фамилия Имя', width: '220px', sortable: true },
-    { key: 'group', label: 'Группа', width: '150px', sortable: true },
-    { key: 'birthdate', label: 'День Рождения', width: '170px', sortable: true },
-    { key: 'status', label: 'Статус', width: '140px', sortable: true },
-    { key: 'last_visit', label: 'Последний визит', width: '170px', sortable: true },
-    { key: 'contract', label: 'Договор', width: '110px', sortable: true },
-    { key: 'parents', label: 'ФИО Родителя', width: '320px' },
-    { key: 'phone', label: 'Номер телефона', width: '220px' },
-    { key: 'actions', label: '', width: '64px', align: 'center' }
-]
-
-const onStudentHeaderClick = (column) => {
-    if (column?.sortable) sortBy(column.key)
-}
-
-const studentRowClass = (student) => ({
-    'row-selected': studentSelection.isSelected(student)
-})
-
-watch(
-    [
-        searchQuery,
-        sortColumn,
-        () => filters.value.groupId,
-        () => filters.value.birthYear,
-        () => filters.value.birthdateMode,
-        () => filters.value.contractMode,
-        () => filters.value.status
-    ],
-    () => {
-        currentPage.value = 1
-        studentSelection.clearSelection({ notify: false })
-        resetBulkControls()
-    }
-)
-
-const studentSelection = useSelectionSet(paginatedData)
-const {
-    selectedStudentCount,
-    isBulkTargetSelection,
-    bulkMenuOptions,
-    bulkMenuLabel,
-    bulkMenuValue,
-    canApplyBulkAction,
-    resetBulkControls,
-    applyBulkAction
-} = useStudentBulkActions({
-    selection: studentSelection
-})
-
-const toggleStudentSelection = (student) => {
-    studentSelection.toggleSelect(student)
-}
-
-const toggleAllVisibleStudents = () => {
-    studentSelection.toggleSelectAll(paginatedData.value)
-}
-
-const gridColumns = computed(() => {
-    return columnWidths.value.join(' ')
-})
-
-const parsePhoneNumbers = (phoneString) => {
-    if (!phoneString) return []
-    return String(phoneString)
-        .split(/[\s,]+/)
-        .map((p) => p.replace(/[^\d+]/g, ''))
-        .filter((p) => p.length > 0)
-}
-
-onMounted(async () => {
-    document.addEventListener('click', closeDropdown)
-
-    await Promise.allSettled([
-        groupsStore.loadGroups(),
-        attendanceStore.loadAttendance(),
-        studentDirectoryStore.loadStudents()
-    ])
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('click', closeDropdown)
-})
+useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStudent)
 </script>
 <template>
     <StaffDirectoryShell
@@ -516,13 +58,13 @@ onBeforeUnmount(() => {
                     Фильтры
                 </span>
                 <AppButton
-                    v-if="hasActiveFilters || sortColumn || searchQuery"
+                    v-if="canResetOutsideEmptyState"
                     type="button"
                     variant="secondary"
                     size="sm"
                     @click="resetFilters"
                 >
-                    Сбросить
+                    Сбросить фильтры
                 </AppButton>
             </div>
             <div class="students-filter-panel__filters f g6 fw-w">
@@ -530,35 +72,35 @@ onBeforeUnmount(() => {
                     v-model="filters.groupId"
                     :options="groupFilterOptions"
                     placeholder="Все группы"
-                                        :searchable="false"
+                    :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.birthYear"
                     :options="birthYearFilterOptions"
                     placeholder="Год рождения"
-                                        :searchable="false"
+                    :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.birthdateMode"
                     :options="birthdateFilterOptions"
                     placeholder="День рождения"
-                                        :searchable="false"
+                    :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.contractMode"
                     :options="contractFilterOptions"
                     placeholder="Договор"
-                                        :searchable="false"
+                    :searchable="false"
                     class="students-filter-select"
                 />
                 <AppSelect
                     v-model="filters.status"
                     :options="statusFilterOptions"
                     placeholder="Статус"
-                                        :searchable="false"
+                    :searchable="false"
                     class="students-filter-select"
                 />
             </div>
@@ -590,22 +132,22 @@ onBeforeUnmount(() => {
             </div>
         </div>
         <AppEmptyState
-            v-if="filteredAndSortedData.length === 0"
+            v-if="!studentDirectoryStore.isLoading && filteredAndSortedData.length === 0"
             icon="search"
             :title="
-                searchQuery || sortColumn || hasActiveFilters
+                canResetFilters
                     ? 'Ученики не найдены'
                     : 'Список учеников пока пуст'
             "
             :description="
-                searchQuery || sortColumn || hasActiveFilters
+                canResetFilters
                     ? 'Попробуйте изменить параметры поиска или сбросить фильтры'
                     : 'Добавьте первого ученика в систему'
             "
             class="table__no-data"
         >
             <AppButton
-                v-if="searchQuery || sortColumn || hasActiveFilters"
+                v-if="canResetFilters"
                 variant="outline"
                 class="h-40 px-16 f-s-11"
                 @click="resetFilters"
@@ -636,7 +178,6 @@ onBeforeUnmount(() => {
                     class="student-selection-check"
                     :disabled="paginatedData.length === 0"
                     aria-label="Выбрать всех учеников на странице"
-                    stroke-color="var(--interactive-color)"
                     @update:model-value="toggleAllVisibleStudents"
                     @click.stop
                 />
@@ -654,14 +195,16 @@ onBeforeUnmount(() => {
                     :id="`student-row-${row.id}`"
                     class="student-selection-check"
                     :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
-                    stroke-color="var(--interactive-color)"
                     @update:model-value="toggleStudentSelection(row)"
                     @click.stop
                 />
             </template>
 
             <template #cell-index="{ index }">
-                <span class="student-index pointer" @click.stop="openViewStudent(paginatedData[index])">
+                <span
+                    class="student-index pointer"
+                    @click.stop="openViewStudent(paginatedData[index])"
+                >
                     {{
                         isPaginationEnabled
                             ? (currentPage - 1) * itemsPerPage + index + 1
@@ -671,19 +214,25 @@ onBeforeUnmount(() => {
             </template>
 
             <template #cell-name="{ row }">
-                <div class="student-name-cell f fdc g6">
-                    <AppButton type="button" class="student-name-link" @click="openViewStudent(row)">
-                        {{ row.first_name + ' ' + row.last_name }}
-                    </AppButton>
-                    <AppBadge
-                        v-if="isPlaceholderEmail(row.email)"
-                        variant="warning"
-                        size="sm"
-                        class="student-placeholder-badge"
-                        :title="`Email-заглушка: ${row.email}`"
+                <div class="student-name-cell f g6">
+                    <AppButton
+                        type="button"
+                        class="student-name-link f faic g8"
+                        :title="`${row.first_name} ${row.last_name}`"
+                        @click="openViewStudent(row)"
                     >
-                        Email-заглушка
-                    </AppBadge>
+                        <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" :size="30" aria-hidden="true" />
+                        <span class="text-truncate">{{ row.first_name + ' ' + row.last_name }}</span>
+                    </AppButton>
+                    <span
+                        v-if="isPlaceholderEmail(row.email)"
+                        class="student-placeholder-icon"
+                        title="Email-заглушка"
+                        role="img"
+                        aria-label="Email-заглушка"
+                    >
+                        <AppIcon name="mail-placeholder" size="16" />
+                    </span>
                 </div>
             </template>
 
@@ -744,7 +293,6 @@ onBeforeUnmount(() => {
                         class="row-actions-btn"
                         title="Действия"
                         aria-label="Действия"
-                        hint-u="Действия"
                         @click.stop="openStudentActionsMenu(row, $event)"
                         @contextmenu.stop.prevent="openStudentActionsMenu(row, $event)"
                     >
@@ -775,7 +323,9 @@ onBeforeUnmount(() => {
                                 back-label="Назад"
                                 compact
                                 class="floating-bulk-select"
-                                @back="resetBulkControls" :searchable="false" />
+                                @back="resetBulkControls"
+                                :searchable="false"
+                            />
                             <AppButton
                                 variant="primary"
                                 icon-only
@@ -828,7 +378,7 @@ onBeforeUnmount(() => {
                             <AppIcon name="user-add" size="24" color="var(--white)" />
                         </AppButton>
                         <AppButton
-                            v-if="sortColumn || searchQuery || hasActiveFilters"
+                            v-if="canResetOutsideEmptyState && !isFilterOpen"
                             class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
                             title="Сбросить фильтры"
                             aria-label="Сбросить фильтры"
@@ -860,35 +410,35 @@ onBeforeUnmount(() => {
                                 v-model="filters.groupId"
                                 :options="groupFilterOptions"
                                 placeholder="Все группы"
-                                                                :searchable="false"
+                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.birthYear"
                                 :options="birthYearFilterOptions"
                                 placeholder="Год рождения"
-                                                                :searchable="false"
+                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.birthdateMode"
                                 :options="birthdateFilterOptions"
                                 placeholder="День рождения"
-                                                                :searchable="false"
+                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.contractMode"
                                 :options="contractFilterOptions"
                                 placeholder="Договор"
-                                                                :searchable="false"
+                                :searchable="false"
                                 class="students-filter-select"
                             />
                             <AppSelect
                                 v-model="filters.status"
                                 :options="statusFilterOptions"
                                 placeholder="Статус"
-                                                                :searchable="false"
+                                :searchable="false"
                                 class="students-filter-select"
                             />
                         </div>
@@ -897,12 +447,12 @@ onBeforeUnmount(() => {
                                 :model-value="sortColumn || ''"
                                 :options="mobileSortOptions"
                                 placeholder="Сортировка"
-                                                                class="f-g-1 min-w-0"
+                                class="f-g-1 min-w-0"
                                 @update:model-value="sortBy"
                                 :searchable="false"
                             />
                             <AppButton
-                                v-if="sortColumn || searchQuery || hasActiveFilters"
+                                v-if="canResetOutsideEmptyState"
                                 type="button"
                                 variant="secondary"
                                 icon-only
@@ -921,547 +471,191 @@ onBeforeUnmount(() => {
                 class="scroll__dropdown w-100 f fdc g6 d__none__up__1040 students__view scrollbar"
                 ref="mobileCont"
             >
-                <div
-                    class="mobile__group__dropdown"
+                <AppMobileListItem
                     v-for="(student, index) in paginatedDataMobile"
                     :key="student.id"
+                    compact
+                    :is-open="openStudentId === student.id"
+                    @toggle="toggleDropdownStudent(student.id, $event)"
                 >
-                    <div
-                        :class="[
-                            'dropdown',
-                            openStudentId === student.id ? 'dropdown__open' : 'dropdown__close'
-                        ]"
-                    >
-                        <AppButton
-                            @click="toggleDropdownStudent(student.id, $event)"
-                            class="dropdown__button w-100 h-44 g6 f faic fjcsb"
-                        >
-                            <AppCheckbox
-                                v-if="showMobileSelection"
-                                :model-value="studentSelection.isSelected(student)"
-                                :id="`student-mobile-${student.id}`"
-                                class="student-selection-check"
-                                :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
-                                stroke-color="var(--main-color)"
-                                @update:model-value="toggleStudentSelection(student)"
-                                @click.stop
-                            />
-                            <div class="f fjcsb faic g6 fwrap">
-                                <span
-                                    >{{
-                                        isPaginationEnabled
-                                            ? (currentPage - 1) * itemsPerPage + index + 1
-                                            : index + 1
-                                    }}. {{ student.first_name + ' ' + student.last_name }}</span
-                                >
+                    <template #header>
+                        <AppCheckbox
+                            v-if="showMobileSelection"
+                            :model-value="studentSelection.isSelected(student)"
+                            :id="`student-mobile-${student.id}`"
+                            class="student-selection-check"
+                            :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
+                            @update:model-value="toggleStudentSelection(student)"
+                            @click.stop
+                        />
+                        <div class="f fjcsb faic g6 fwrap">
+                            <AppAvatar :src="student.avatar || ''" :name="student.first_name + ' ' + student.last_name" :size="32" aria-hidden="true" />
+                            <span
+                                >{{
+                                    isPaginationEnabled
+                                        ? (currentPage - 1) * itemsPerPage + index + 1
+                                        : index + 1
+                                }}. {{ student.first_name + ' ' + student.last_name }}</span
+                            >
+                            <span
+                                v-if="isPlaceholderEmail(student.email)"
+                                class="student-placeholder-icon"
+                                title="Email-заглушка"
+                                role="img"
+                                aria-label="Email-заглушка"
+                            >
+                                <AppIcon name="mail-placeholder" size="16" />
+                            </span>
+                            <span>{{ getStudentGroupName(student) }}</span>
+                        </div>
+                    </template>
+                    <div class="student-card-section">
+                        <div class="student-card-row" v-if="student.email">
+                            <span class="student-card-label">Эл. почта</span>
+                            <span class="student-card-value f faic g6 fwrap">
+                                <span class="text-truncate">{{ student.email }}</span>
                                 <AppBadge
                                     v-if="isPlaceholderEmail(student.email)"
                                     variant="warning"
                                     size="sm"
-                                    class="student-placeholder-badge"
                                 >
                                     Email-заглушка
                                 </AppBadge>
-                                <span>{{ getStudentGroupName(student) }}</span>
-                            </div>
-                            <AppIcon name="arrow-down" color="var(--interactive-color)" />
-                        </AppButton>
-                        <div
-                            v-if="openStudentId === student.id"
-                            class="dropdown__menu f fdc g6 scrollbar"
-                        >
-                            <div class="student-card-section">
-                                <div class="student-card-row" v-if="student.email">
-                                    <span class="student-card-label">Эл. почта</span>
-                                    <span class="student-card-value f faic g6 fwrap">
-                                        <span class="text-truncate">{{ student.email }}</span>
-                                        <AppBadge
-                                            v-if="isPlaceholderEmail(student.email)"
-                                            variant="warning"
-                                            size="sm"
-                                        >
-                                            Email-заглушка
-                                        </AppBadge>
-                                    </span>
-                                </div>
-                                <div class="student-card-divider" v-if="student.email" />
-                                <div class="student-card-row">
-                                    <span class="student-card-label">День рождения</span>
-                                    <span
-                                        class="student-card-value"
-                                        :class="{ 'student-card-empty': !student.birthdate }"
-                                    >
-                                        {{ formattedDate(student.birthdate) || '—' }}
-                                    </span>
-                                </div>
-                                <div class="student-card-divider" />
-                                <div class="student-card-row">
-                                    <span class="student-card-label">Договор</span>
-                                    <span class="student-card-value">{{
-                                        student.contract || 'Нет'
-                                    }}</span>
-                                </div>
-                                <div class="student-card-divider" />
-                                <div class="student-card-row">
-                                    <span class="student-card-label">Статус</span>
-                                    <span
-                                        class="student-card-value"
-                                        :class="{
-                                            'student-status-active': student.status === 'Активный',
-                                            'student-status-inactive':
-                                                student.status && student.status !== 'Активный',
-                                            'student-card-empty': !student.status
-                                        }"
-                                        >{{ student.status || '—' }}</span
-                                    >
-                                </div>
-                                <div class="student-card-divider" />
-                                <div class="student-card-row">
-                                    <span class="student-card-label">Последний визит</span>
-                                    <span
-                                        class="student-card-value"
-                                        :class="{
-                                            'student-status-active': isStudentOnline(student),
-                                            'student-card-empty':
-                                                !student.last_visit && !isStudentOnline(student)
-                                        }"
-                                    >
-                                        <AppBadge
-                                            v-if="isStudentOnline(student)"
-                                            variant="success"
-                                            dot
-                                            class="student-online-badge f faic g6"
-                                        >
-                                            В сети
-                                        </AppBadge>
-                                        <template v-else>
-                                            {{
-                                                formatLastVisit(
-                                                    student.last_visit,
-                                                    false,
-                                                    'Никогда'
-                                                )
-                                            }}
-                                        </template>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div
-                                class="student-card-section"
-                                v-if="student.full_name_of_parents || student.phone_number"
+                            </span>
+                        </div>
+                        <div class="student-card-divider" v-if="student.email" />
+                        <div class="student-card-row">
+                            <span class="student-card-label">День рождения</span>
+                            <span
+                                class="student-card-value"
+                                :class="{ 'student-card-empty': !student.birthdate }"
                             >
-                                <div
-                                    class="student-card-col f fdc falis"
-                                    v-if="student.full_name_of_parents"
-                                >
-                                    <span class="student-card-label">ФИО Родителя</span>
-                                    <span class="student-card-value">{{
-                                        student.full_name_of_parents
-                                    }}</span>
-                                </div>
-                                <div
-                                    class="student-card-divider"
-                                    v-if="student.full_name_of_parents && student.phone_number"
-                                />
-                                <div
-                                    class="student-card-col f fdc falis"
-                                    v-if="student.phone_number"
-                                >
-                                    <span class="student-card-label">Номер телефона</span>
-                                    <span class="f fwrap g6">
-                                        <a
-                                            v-for="phone in parsePhoneNumbers(student.phone_number)"
-                                            :key="phone"
-                                            :href="`tel:${phone}`"
-                                            class="student-card-phone"
-                                            >{{ phone }}</a
-                                        >
-                                    </span>
-                                </div>
-                            </div>
-
-                            <AppButton
-                                variant="secondary"
-                                block
-                                class="student-btn-info"
-                                @click="openViewStudent(student)"
+                                {{ formattedDate(student.birthdate) || '—' }}
+                            </span>
+                        </div>
+                        <div class="student-card-divider" />
+                        <div class="student-card-row">
+                            <span class="student-card-label">Договор</span>
+                            <span class="student-card-value">{{ student.contract || 'Нет' }}</span>
+                        </div>
+                        <div class="student-card-divider" />
+                        <div class="student-card-row">
+                            <span class="student-card-label">Статус</span>
+                            <span
+                                class="student-card-value"
+                                :class="{
+                                    'student-status-active': student.status === 'Активный',
+                                    'student-status-inactive':
+                                        student.status && student.status !== 'Активный',
+                                    'student-card-empty': !student.status
+                                }"
+                                >{{ student.status || '—' }}</span
                             >
-                                Информация
-                            </AppButton>
-                            <div class="f g6 w-100">
-                                <AppButton
-                                    variant="primary"
-                                    class="student-btn-edit f-g-1"
-                                    @click="openChangeStudent(student)"
+                        </div>
+                        <div class="student-card-divider" />
+                        <div class="student-card-row">
+                            <span class="student-card-label">Последний визит</span>
+                            <span
+                                class="student-card-value"
+                                :class="{
+                                    'student-status-active': isStudentOnline(student),
+                                    'student-card-empty':
+                                        !student.last_visit && !isStudentOnline(student)
+                                }"
+                            >
+                                <AppBadge
+                                    v-if="isStudentOnline(student)"
+                                    variant="success"
+                                    dot
+                                    class="student-online-badge f faic g6"
                                 >
-                                    Изменить
-                                </AppButton>
-                                <AppButton
-                                    v-if="canGenerateLoginLink"
-                                    variant="primary"
-                                    class="student-btn-edit f-g-1"
-                                    @click="generateStudentLoginLink(student)"
-                                >
-                                    Ссылка входа
-                                </AppButton>
-                                <AppButton
-                                    v-if="canIssueTemporaryPassword"
-                                    variant="primary"
-                                    class="student-btn-edit f-g-1"
-                                    @click="confirmResetStudentPassword(student)"
-                                >
-                                    Выдать временный пароль
-                                </AppButton>
-                                <AppButton
-                                    variant="danger"
-                                    class="student-btn-delete f-g-1"
-                                    @click="deleteStudent(student)"
-                                >
-                                    Удалить
-                                </AppButton>
-                            </div>
+                                    В сети
+                                </AppBadge>
+                                <template v-else>
+                                    {{ formatLastVisit(student.last_visit, false, 'Никогда') }}
+                                </template>
+                            </span>
                         </div>
                     </div>
-                </div>
+
+                    <div
+                        class="student-card-section"
+                        v-if="student.full_name_of_parents || student.phone_number"
+                    >
+                        <div
+                            class="student-card-col f fdc falis"
+                            v-if="student.full_name_of_parents"
+                        >
+                            <span class="student-card-label">ФИО Родителя</span>
+                            <span class="student-card-value">{{
+                                student.full_name_of_parents
+                            }}</span>
+                        </div>
+                        <div
+                            class="student-card-divider"
+                            v-if="student.full_name_of_parents && student.phone_number"
+                        />
+                        <div class="student-card-col f fdc falis" v-if="student.phone_number">
+                            <span class="student-card-label">Номер телефона</span>
+                            <span class="f fwrap g6">
+                                <a
+                                    v-for="phone in parsePhoneNumbers(student.phone_number)"
+                                    :key="phone"
+                                    :href="`tel:${phone}`"
+                                    class="student-card-phone"
+                                    >{{ phone }}</a
+                                >
+                            </span>
+                        </div>
+                    </div>
+
+                    <AppButton
+                        variant="secondary"
+                        block
+                        class="student-btn-info"
+                        @click="openViewStudent(student)"
+                    >
+                        Информация
+                    </AppButton>
+                    <div class="f g6 w-100">
+                        <AppButton
+                            variant="primary"
+                            class="student-btn-edit f-g-1"
+                            @click="openChangeStudent(student)"
+                        >
+                            Изменить
+                        </AppButton>
+                        <AppButton
+                            v-if="canGenerateLoginLink"
+                            variant="primary"
+                            class="student-btn-edit f-g-1"
+                            @click="generateStudentLoginLink(student)"
+                        >
+                            Ссылка входа
+                        </AppButton>
+                        <AppButton
+                            v-if="canIssueTemporaryPassword"
+                            variant="primary"
+                            class="student-btn-edit f-g-1"
+                            @click="confirmResetStudentPassword(student)"
+                        >
+                            Выдать временный пароль
+                        </AppButton>
+                        <AppButton
+                            variant="danger"
+                            class="student-btn-delete f-g-1"
+                            @click="deleteStudent(student)"
+                        >
+                            Удалить
+                        </AppButton>
+                    </div>
+                </AppMobileListItem>
             </div>
         </StaffDirectoryMobileList>
 
-        <teleport
-            v-if="isFloatingActionsReady && totalPages > 1"
-            :to="floatingPaginationTarget"
-        >
-            <AppPagination
-                v-model:current-page="currentPage"
-                :total-pages="totalPages"
-                floating
-            />
+        <teleport v-if="isFloatingActionsReady && totalPages > 1" :to="floatingPaginationTarget">
+            <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" floating />
         </teleport>
     </StaffDirectoryShell>
 </template>
-<style>
-.students-table {
-    min-height: 240px;
-    max-height: 100%;
-}
-
-@media (max-width: 1040px) {
-    .students-table {
-        display: none !important;
-    }
-}
-
-.students-table .app-data-table__cell {
-    color: var(--interactive-color);
-}
-
-.students-table .app-data-table__cell.is-align-center {
-    justify-content: center;
-}
-
-.students-table .is-muted {
-    color: var(--text-secondary);
-}
-
-.student-name-link,
-.student-index {
-    all: unset;
-    cursor: pointer;
-    color: var(--interactive-color);
-    font: inherit;
-}
-
-.student-name-cell {
-    min-width: 0;
-    align-items: flex-start;
-}
-
-.student-name-link {
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
-}
-
-.student-placeholder-badge {
-    max-width: 100%;
-    white-space: nowrap;
-}
-
-
-.student-index:hover {
-    text-decoration: underline;
-}
-
-.student-row-actions {
-    white-space: nowrap;
-}
-
-.group {
-    color: var(--interactive-color);
-}
-
-.group .dropdown__button {
-    position: static;
-    padding: 0 var(--padding-24);
-}
-
-.group .dropdown__open .dropdown__button {
-    box-shadow: none;
-}
-
-.group .scroll__dropdown {
-    overflow-y: auto;
-    border-radius: var(--ui-radius);
-}
-
-.group .width__auto {
-    width: auto;
-}
-
-.group .mobile__group__dropdown {
-    display: none;
-}
-
-.students__view .mobile__group__dropdown .dropdown__button {
-    box-shadow: none;
-}
-
-.students-mobile-filter-panel {
-    min-width: 0;
-}
-
-.students-mobile-filter-grid {
-    min-width: 0;
-}
-
-.students-filter-select {
-    flex: 1 1 160px;
-    min-width: 0;
-    max-width: 100%;
-}
-
-.students-filter-select .app-select-trigger {
-    min-height: var(--control-height-medium);
-    height: var(--control-height-medium);
-}
-
-.students-mobile-filter-grid .students-filter-select {
-    flex: 1 1 140px;
-}
-
-.students-filter-panel {
-    flex-shrink: 0;
-    padding: var(--padding-10) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-primary);
-    box-shadow: var(--shadow-outline-surface);
-}
-
-.students-filter-panel__title {
-    font-size: var(--font-size-10);
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--blue__white-mutted-6);
-}
-
-.students-filter-panel__grid {
-    gap: var(--gap-6);
-}
-
-.students-sort-btn {
-    flex: 1 1 140px;
-    min-height: 38px !important;
-    height: auto !important;
-    padding: var(--padding-6) var(--padding-10) !important;
-    border-radius: var(--ui-radius) !important;
-    font-size: var(--font-size-10) !important;
-    line-height: 1.15;
-    white-space: normal;
-    gap: var(--gap-5);
-}
-
-.students-sort-btn__dir {
-    flex: 0 0 auto;
-    opacity: 0.45;
-    transition: transform var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.students-sort-btn__dir--active {
-    opacity: 1;
-}
-
-@media (max-width: 1040px) {
-    .students-filter-panel {
-        display: none !important;
-    }
-}
-
-.admin-list-header,
-.groups-list-header,
-.group-students-header {
-    position: sticky;
-    top: -12px;
-    z-index: 2;
-    padding: var(--padding-12) var(--padding-12);
-    background-color: var(--surface-primary);
-    color: var(--interactive-color);
-    font-size: var(--font-size-12);
-    font-weight: 700;
-    text-transform: uppercase;
-}
-
-.admin-user-row:hover,
-.group-row-card:hover,
-.student-row-card:hover {
-    background-color: var(--main-color-mutted-1);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.student-selection-check {
-    width: 24px;
-    height: 24px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--interactive-color);
-    font-size: var(--font-size-14);
-    line-height: 1;
-    margin: 0 auto;
-}
-
-
-
-@media (max-width: 768px) {
-    .students-page .dropdown__button {
-        justify-content: flex-start;
-    }
-
-    .students-page .dropdown__button > .f {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    .group .max__height__scroll {
-        height: 100%;
-        min-height: 0;
-        border-radius: var(--ui-radius);
-    }
-
-    .group.full__screen {
-        height: calc(100dvh / var(--ui-scale, 1)) !important;
-    }
-
-    .group .dropdown__menu__iteam:nth-last-child(2) {
-        box-shadow: none;
-    }
-
-    .group .dropdown__menu__iteam {
-        border-radius: 0;
-        box-shadow: 0 1px 0 0 var(--surface-primary);
-    }
-}
-
-.student-online-badge {
-    display: inline-flex;
-    align-items: center;
-    color: var(--green);
-    font-weight: 600;
-    font-size: var(--font-size-13);
-}
-
-.student-last-visit-text {
-    font-size: var(--font-size-13);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.online-indicator-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 100%;
-    background-color: var(--green);
-    box-shadow: 0 0 8px var(--green);
-    flex-shrink: 0;
-}
-
-.student-card-section {
-    box-shadow: 0 0 0 1px var(--main-color);
-    border-radius: var(--ui-radius);
-    overflow: hidden;
-    padding: 0 var(--padding-6);
-}
-
-.student-card-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--padding-12) var(--padding-12);
-    min-height: 44px;
-    gap: var(--gap-6);
-}
-
-.student-card-col {
-    padding: var(--padding-12) var(--padding-12);
-}
-
-.student-card-divider {
-    height: 1px;
-    background-color: var(--interactive-color);
-    margin: 0 var(--padding-10);
-}
-
-.student-card-label {
-    color: var(--interactive-color);
-    font-size: var(--font-size-14);
-    flex-shrink: 0;
-}
-
-.student-card-value {
-    color: var(--interactive-color);
-    font-size: var(--font-size-14);
-    text-align: right;
-    word-break: break-word;
-}
-
-.student-card-empty {
-    opacity: 0.4;
-}
-
-.student-card-phone {
-    color: var(--text-on-accent) !important;
-    font-weight: 500;
-    text-decoration: none;
-    background-color: var(--interactive-color);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-6) var(--padding-6);
-}
-
-.student-status-active {
-    color: var(--status-success) !important;
-    font-weight: 600;
-}
-
-.student-status-inactive {
-    color: var(--status-danger) !important;
-    font-weight: 600;
-}
-
-.student-btn-info,
-.student-btn-edit,
-.student-btn-delete {
-    height: 46px;
-    letter-spacing: 0.5px !important;
-    text-transform: none !important;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.student-btn-info {
-    flex-shrink: 0;
-}
-
-
-</style>
+<style src="./StudentsView-global.css"></style>

@@ -2,6 +2,7 @@
 
 namespace backend\services\notifications;
 
+use backend\components\ApiDateTime;
 use app\models\AdminNotifications;
 use app\models\Homework;
 use app\models\HomeworkAssignment;
@@ -48,7 +49,7 @@ final class HomeworkNotificationService
                 $payload = [
                     'homework_id' => (int)$homework->id,
                     'title' => (string)$homework->title,
-                    'deadline_at' => $homework->deadline_at,
+                    'deadline_at' => ApiDateTime::iso($homework->deadline_at),
                     'lesson_id' => $lessonId,
                     'group_module_id' => $groupModuleId,
                 ];
@@ -240,7 +241,7 @@ final class HomeworkNotificationService
             $payload = [
                 'homework_id' => $homeworkId,
                 'title' => (string)$row['title'],
-                'deadline_at' => $row['deadline_at'],
+                'deadline_at' => ApiDateTime::iso($row['deadline_at']),
                 'lesson_id' => (int)$row['lesson_id'],
                 'group_module_id' => $row['group_module_id'] !== null ? (int)$row['group_module_id'] : null,
             ];

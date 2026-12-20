@@ -1,3 +1,4 @@
+import { PARENTS_PAGE_SIZE } from '@/shared/lib/pagination.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
@@ -80,7 +81,7 @@ export const useParentsStore = defineStore('parentsStore', () => {
         }
     }
 
-    const loadParents = async (params = {}) =>
+    const loadParents = async (params = { limit: PARENTS_PAGE_SIZE }) =>
         withLoading(async () => {
             try {
                 const response = await api.get(apiConfig.parents, { params })
@@ -96,7 +97,7 @@ export const useParentsStore = defineStore('parentsStore', () => {
             }
         })
 
-    const loadParentInvites = async (params = {}) =>
+    const loadParentInvites = async (params = { limit: PARENTS_PAGE_SIZE }) =>
         withLoading(async () => {
             try {
                 const response = await api.get(apiConfig.parentInvites, { params })
@@ -140,7 +141,9 @@ export const useParentsStore = defineStore('parentsStore', () => {
 
     const updateParent = async (id, payload) => {
         try {
-            const response = await api.patch(apiConfig.parent(id), payload)
+            const response = payload instanceof FormData
+                ? await api.post(apiConfig.parentUpdate(id), payload)
+                : await api.patch(apiConfig.parent(id), payload)
             const result = normalizeResult(response, 'Не удалось обновить родителя.')
             if (result.success) {
                 const parent = result.data?.parent

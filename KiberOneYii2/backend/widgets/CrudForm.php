@@ -8,6 +8,7 @@ use yii\base\InvalidConfigException;
 use yii\base\Widget;
 use yii\db\ActiveRecord;
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\widgets\ActiveField;
 use yii\widgets\ActiveForm;
 
@@ -172,10 +173,10 @@ class CrudForm extends Widget
                 return Html::radio($name, $checked, [
                     'value' => $value,
                     'id' => $id,
-                    'class' => 'd__none__important',
+                    'class' => 'crud-choice-input',
                 ])
                 . Html::label($label, $id, [
-                    'class' => 'btn btn__blue f-g-1' . ($checked ? ' checked' : ''),
+                    'class' => 'btn btn__blue f-g-1',
                 ]);
             },
         ])->label(false);
@@ -188,10 +189,11 @@ class CrudForm extends Widget
         $itemClass = $config['itemClass'] ?? 'crud-checkbox-list-item';
 
         if (!empty($config['search'])) {
-            $input .= Html::input('text', null, '', [
+            $input .= Html::input('search', null, '', [
                 'id' => $searchId,
                 'class' => $config['searchClass'] ?? 'input input__search',
                 'placeholder' => $config['searchPlaceholder'] ?? 'Поиск...',
+                'aria-label' => $config['searchPlaceholder'] ?? 'Поиск по списку',
             ]);
         }
 
@@ -203,32 +205,36 @@ class CrudForm extends Widget
                 return Html::checkbox($name, $checked, [
                     'value' => $value,
                     'id' => $id,
-                    'class' => 'd__none__important',
+                    'class' => 'crud-choice-input',
                 ])
                 . Html::label($label, $id, [
-                    'class' => 'btn btn__blue f-g-1 ' . $itemClass . ($checked ? ' checked' : ''),
+                    'class' => 'btn btn__blue f-g-1 ' . $itemClass,
                     'data-label' => mb_strtolower((string)$label, 'UTF-8'),
                 ]);
             },
         ])->label(false);
 
         if (!empty($config['search'])) {
-            $this->view->registerJs("
-                document.addEventListener('DOMContentLoaded', function () {
-                    const searchInput = document.getElementById('" . $searchId . "');
-                    const items = document.querySelectorAll('." . $itemClass . "');
+            $searchIdJson = Json::htmlEncode($searchId);
+            $selectorJson = Json::htmlEncode('.' . $itemClass);
+            $this->view->registerJs(<<<JS
+                (() => {
+                    const searchInput = document.getElementById($searchIdJson);
                     if (!searchInput) return;
+                    const items = searchInput.closest('form').querySelectorAll($selectorJson);
                     searchInput.addEventListener('input', function () {
                         const value = this.value.toLowerCase().trim();
                         const keywords = value.split(/\\s+/).filter(Boolean);
                         items.forEach(label => {
                             const text = label.dataset.label || '';
                             const matches = keywords.every(word => text.includes(word));
-                            label.style.display = matches ? '' : 'none';
+                            label.classList.toggle('is-hidden', !matches);
+                            const choice = document.getElementById(label.htmlFor);
+                            if (choice) choice.tabIndex = matches ? 0 : -1;
                         });
                     });
-                });
-            ");
+                })();
+            JS);
         }
 
         return $input;

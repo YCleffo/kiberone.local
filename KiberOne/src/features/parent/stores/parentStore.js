@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
@@ -9,18 +9,26 @@ import {
     extractTotpChallenge,
     isTotpRelatedResponse,
     readTotpErrorMessage
-} from '@/features/auth/lib/twoFactor.js'
+} from '@/shared/lib/twoFactor.js'
 
 export const useParentStore = defineStore('parent', () => {
     const router = useRouter()
-    const parent = ref(null)
-    const children = ref([])
-    const isAuthenticated = ref(false)
-    const token = ref(null)
-    const selectedChild = ref(null)
-
     const errorModalStore = useErrorModalStore()
     const authStore = useAuthStore()
+    const parent = computed(() =>
+        authStore.hasValidatedSession && authStore.account?.actor_type === 'parent'
+            ? authStore.account
+            : null
+    )
+    const isAuthenticated = computed(() => Boolean(parent.value))
+    const children = computed(() => (parent.value ? authStore.children : []))
+    const token = computed(() => (parent.value ? authStore.token : null))
+    const selectedChild = computed(
+        () =>
+            children.value.find(
+                (child) => String(child.id) === String(authStore.selectedChildId)
+            ) || null
+    )
 
     const login = async (email, password, twoFactor = {}) => {
         const totpCode = String(twoFactor?.totp_code ?? twoFactor?.code ?? '').trim()
@@ -65,33 +73,12 @@ export const useParentStore = defineStore('parent', () => {
                 const parentData = { ...apiSession.account, actor_type: 'parent' }
                 const childrenData = Array.isArray(parentData.children) ? parentData.children : []
 
-                parent.value = parentData
-                children.value = childrenData
-                isAuthenticated.value = true
-                token.value = apiToken
-                selectedChild.value = childrenData[0] || null
-
-                localStorage.removeItem('authToken')
-                localStorage.removeItem('token')
-                localStorage.removeItem('parentToken')
-                localStorage.removeItem('loggedInUser')
-                localStorage.removeItem('sessionId')
-                localStorage.setItem('loggedInParent', JSON.stringify(parentData))
-                localStorage.setItem('parentChildren', JSON.stringify(childrenData))
-                if (selectedChild.value) {
-                    localStorage.setItem('selectedChildId', selectedChild.value.id)
-                }
                 authStore.setSession({
                     account: { ...parentData, actor_type: 'parent' },
                     token: apiToken,
                     children: childrenData,
-                    selectedChildId: selectedChild.value?.id || null,
+                    selectedChildId: childrenData[0]?.id || null,
                     validated: true
-                })
-
-                const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
-                useToastStore().addToast({
-                    message: 'Добро пожаловать, ' + parent.value.first_name
                 })
 
                 if (
@@ -132,27 +119,20 @@ export const useParentStore = defineStore('parent', () => {
         }
     }
 
-    const resetLocalState = () => {
-        parent.value = null
-        children.value = []
-        isAuthenticated.value = false
-        token.value = null
-        selectedChild.value = null
-    }
+    const resetLocalState = () => {}
 
     const logout = async ({ silent = false } = {}) => {
         return authStore.logout({ silent })
     }
 
     const setSelectedChild = (child) => {
-        selectedChild.value = child
         if (child) {
             authStore.setSelectedChildId(child.id)
         } else {
             authStore.setSelectedChildId(null)
         }
 
-        import('@/features/chat/stores/chatStore.js')
+        import('@/features/chat/public/chat.js')
             .then(({ useChatStore }) => {
                 const chatStore = useChatStore()
                 chatStore.fetchChats()
@@ -161,7 +141,7 @@ export const useParentStore = defineStore('parent', () => {
                 void err
             })
 
-        import('@/features/homework/stores/homeworkStore.js')
+        import('@/features/homework/public/homework.js')
             .then(({ useHomeworkStore }) => {
                 const homeworkStore = useHomeworkStore()
                 homeworkStore.fetchHomeworks()
@@ -171,22 +151,15 @@ export const useParentStore = defineStore('parent', () => {
             })
     }
 
-    const syncFromAuthSession = () => {
-        const account = authStore.account
-        if (!authStore.hasValidatedSession || account?.actor_type !== 'parent') {
-            resetLocalState()
-            return false
-        }
+    const syncFromAuthSession = () => isAuthenticated.value
 
-        parent.value = { ...account, actor_type: 'parent' }
-        children.value = Array.isArray(authStore.children) ? authStore.children : []
-        token.value = authStore.token
-        isAuthenticated.value = true
-        selectedChild.value =
-            children.value.find((c) => String(c.id) === String(authStore.selectedChildId)) ||
-            children.value[0] ||
-            null
-        return true
+    const fetchChildren = async (options = {}) => {
+        const response = await api.get(apiConfig.parentChildData, options)
+        const payload = response.data?.data || response.data || {}
+        if (!response.data?.success)
+            throw new Error(payload.message || response.data?.error?.message || '')
+        authStore.setChildren(Array.isArray(payload.children) ? payload.children : [])
+        return children.value
     }
 
     const restoreSession = () => syncFromAuthSession()
@@ -202,6 +175,7 @@ export const useParentStore = defineStore('parent', () => {
         resetLocalState,
         restoreSession,
         syncFromAuthSession,
-        setSelectedChild
+        setSelectedChild,
+        fetchChildren
     }
 })

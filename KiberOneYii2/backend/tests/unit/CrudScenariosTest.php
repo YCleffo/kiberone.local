@@ -414,11 +414,18 @@ final class CrudScenariosTest extends TestCase
         ]);
         $controller = new \backend\controllers\HomeworksController('homeworks', Yii::$app);
         $previousController = Yii::$app->controller;
+        $previousSession = Yii::$app->get('session');
+        $session = $this->createMock(\yii\web\Session::class);
+        $session->expects(self::once())
+            ->method('setFlash')
+            ->with('success', 'Домашнее задание создано.');
+        Yii::$app->set('session', $session);
         Yii::$app->controller = $controller;
         try {
             $response = $controller->actionCreate();
         } finally {
             Yii::$app->controller = $previousController;
+            Yii::$app->set('session', $previousSession);
         }
         self::assertInstanceOf(\yii\web\Response::class, $response);
         $homework = Homework::findOne(['title' => 'Admin web homework']);
@@ -428,6 +435,35 @@ final class CrudScenariosTest extends TestCase
             'homework_id' => (int)$homework->id,
             'student_id' => (int)$student->id,
         ])->exists());
+    }
+
+    public function testStudentAdminServiceTransfersMembershipAndRollsBackOnFailure(): void
+    {
+        $student = $this->createStudent('admin-service');
+        $groupA = $this->createGroup('AdminServiceA');
+        $groupB = $this->createGroup('AdminServiceB');
+        $this->attachStudentToGroup($student, $groupA, '2026-01-01 00:00:00');
+        $service = new \backend\services\admin\StudentAdminService();
+        $student->first_name = 'Updated';
+        self::assertTrue($service->save($student, null, (int)$groupB->id));
+        self::assertTrue($student->refresh());
+        self::assertSame((int)$groupB->id, (int)$student->activeMembership->group_id);
+        self::assertSame('Updated', $student->first_name);
+        self::assertTrue($service->save($student, null, (int)$groupB->id));
+        self::assertSame(1, (int)StudentGroupMembership::find()->where([
+            'student_id' => (int)$student->id, 'status' => StudentGroupMembership::STATUS_ACTIVE,
+        ])->count());
+
+        $student->first_name = 'Rollback';
+        try {
+            $service->save($student, null, PHP_INT_MAX);
+            self::fail('A transfer to a missing group must fail.');
+        } catch (\RuntimeException $exception) {
+            self::assertStringContainsString('членство', $exception->getMessage());
+        }
+        $student->refresh();
+        self::assertSame('Updated', $student->first_name);
+        self::assertSame((int)$groupB->id, (int)$student->activeMembership->group_id);
     }
 
     public function testStudentsCrudAndTransfer(): void
@@ -483,6 +519,82 @@ final class CrudScenariosTest extends TestCase
         self::assertTrue($deleted['success'], json_encode($deleted, JSON_UNESCAPED_UNICODE));
         self::assertNull(Users::findOne($studentId));
         self::assertFalse(StudentGroupMembership::find()->where(['student_id' => $studentId])->exists());
+    }
+
+    public function testNameOnlyStudentsAndGroupCrud(): void
+    {
+        $admin = $this->createAdmin('admin');
+        $service = new StaffApiService();
+
+        $missingName = $service->createStudent($admin, [
+            'first_name' => '   ', 'last_name' => 'Student',
+        ]);
+        self::assertFalse($missingName['success']);
+        self::assertArrayHasKey('first_name', $missingName['errors']);
+        $missingSurname = $service->createStudent($admin, ['first_name' => 'Student']);
+        self::assertFalse($missingSurname['success']);
+        self::assertArrayHasKey('last_name', $missingSurname['errors']);
+
+        $first = $service->createStudent($admin, [
+            'first_name' => 'Minimal', 'last_name' => 'StudentOne',
+        ]);
+        self::assertTrue($first['success'], json_encode($first, JSON_UNESCAPED_UNICODE));
+        $second = $service->createStudent($admin, [
+            'first_name' => 'Minimal', 'last_name' => 'StudentTwo',
+            'email' => '', 'birthdate' => '', 'contract' => '', 'status' => '',
+        ]);
+        self::assertTrue($second['success'], json_encode($second, JSON_UNESCAPED_UNICODE));
+
+        $firstId = (int)$first['student']['id'];
+        $secondId = (int)$second['student']['id'];
+        foreach ([$firstId, $secondId] as $studentId) {
+            $student = Users::findOne($studentId);
+            self::assertNull($student->email);
+            self::assertNull($student->email_normalized);
+            self::assertNull($student->birthdate);
+            self::assertSame('Нет', $student->contract);
+            self::assertSame('Неактивный', $student->status);
+        }
+
+        $created = $service->createGroup($admin, [
+            'day' => 'Пн', 'time' => '09:00', 'student_ids' => [$firstId],
+        ]);
+        self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
+        $groupId = (int)$created['group_id'];
+        self::assertSame($groupId, (int)Users::findOne($firstId)->activeMembership->group_id);
+
+        $updated = $service->updateGroup($admin, $groupId, [
+            'day' => 'Вт', 'time' => '10:00', 'student_ids' => [$firstId, $secondId],
+        ]);
+        self::assertTrue($updated['success'], json_encode($updated, JSON_UNESCAPED_UNICODE));
+        self::assertSame('Вт 10:00', Groups::findOne($groupId)->name);
+        self::assertSame($groupId, (int)Users::findOne($secondId)->activeMembership->group_id);
+        self::assertFalse($service->deleteGroup($admin, $groupId)['success']);
+
+        $withOptionalFields = $service->updateStudent($admin, $firstId, [
+            'email' => 'minimal_' . bin2hex(random_bytes(5)) . '@functional.test',
+            'birthdate' => '2014-04-15',
+        ]);
+        self::assertTrue($withOptionalFields['success']);
+
+        $changed = $service->updateStudent($admin, $firstId, [
+            'first_name' => 'Changed', 'last_name' => 'StudentOne',
+            'birthdate' => '', 'email' => '',
+        ]);
+        self::assertTrue($changed['success'], json_encode($changed, JSON_UNESCAPED_UNICODE));
+        $student = Users::findOne($firstId);
+        self::assertSame('Changed', $student->first_name);
+        self::assertNull($student->email);
+        self::assertNull($student->birthdate);
+        self::assertSame('Нет', $student->contract);
+        self::assertSame('Неактивный', $student->status);
+
+        foreach ([$firstId, $secondId] as $studentId) {
+            self::assertTrue($service->deleteStudent($admin, $studentId)['success']);
+            self::assertNull(Users::findOne($studentId));
+        }
+        self::assertTrue($service->deleteGroup($admin, $groupId)['success']);
+        self::assertNull(Groups::findOne($groupId));
     }
 
     public function testStaffCrudRoleGroupsResetAndDelete(): void

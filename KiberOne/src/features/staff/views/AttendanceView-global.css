@@ -1,0 +1,1088 @@
+.attendance__mobile {
+    display: none;
+}
+
+.full__screen .table__attendance__form {
+    height: 100%;
+}
+
+.table__attendance__form {
+    overflow: hidden;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.table__attendance__form > .table__grid,
+.table__attendance__form > .attendance__mobile {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.full__screen__attendance {
+    justify-content: center;
+}
+
+.mobile__group__dropdown .dropdown__open {
+    border-radius: var(--ui-radius) !important;
+    box-shadow: none !important;
+    overflow: hidden;
+}
+
+.attendance__mobile .dropdown__menu__iteam .f.g12.faic {
+    justify-content: space-between;
+}
+
+.attendance__mobile .record {
+    margin-left: auto;
+    flex-shrink: 0;
+    text-align: right;
+    color: var(--interactive-color);
+}
+
+.attendance-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-6);
+    justify-content: flex-end;
+    margin-left: 0;
+    margin-right: 0;
+    flex-shrink: 0;
+}
+
+.quick-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-size-16);
+    font-weight: bold;
+    cursor: pointer;
+    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    box-shadow: 0 0 0 2px var(--transparent) inset;
+    background-color: var(--transparent);
+}
+
+.quick-btn-present {
+    color: var(--status-success) !important;
+    box-shadow: 0 0 0 2px var(--status-success) inset !important;
+}
+
+.quick-btn-present.active {
+    background-color: var(--status-success) !important;
+    color: var(--white) !important;
+}
+
+.quick-btn-absent {
+    color: var(--status-danger) !important;
+    box-shadow: 0 0 0 2px var(--status-danger) inset !important;
+}
+
+.quick-btn-absent.active {
+    background-color: var(--status-danger) !important;
+    color: var(--white) !important;
+}
+
+.module-control-card {
+    background-color: var(--surface-primary);
+    border-radius: var(--ui-radius);
+    padding: var(--padding-12) var(--padding-24);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--gap-12);
+    box-shadow: 0 4px 12px var(--main-color-mutted-1);
+}
+
+.module-section {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--gap-12);
+    flex-grow: 1;
+}
+
+.section-label {
+    color: var(--interactive-color) !important;
+    font-weight: 600;
+    font-size: var(--font-size-16);
+    white-space: nowrap;
+}
+
+.module-dropdown-wrapper {
+    position: relative;
+    min-width: 250px;
+    max-width: 100%;
+}
+
+.module-dropdown-btn {
+    border-radius: var(--ui-radius);
+    padding: 0 var(--padding-12);
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--surface-primary);
+    color: var(--interactive-color);
+    font-size: var(--font-size-14);
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset;
+    cursor: pointer;
+    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    width: 100%;
+}
+
+.module-dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 var(--padding-12);
+    color: var(--interactive-color) !important;
+    font-size: var(--font-size-14);
+    background-color: var(--surface-raised);
+    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    border-radius: var(--ui-radius);
+    box-shadow: 0 0 0 1px var(--transparent) inset;
+}
+
+.module-dropdown-item.active {
+    background-color: var(--main-color-mutted-1);
+    color: var(--interactive-color) !important;
+    box-shadow: 0 0 0 2px var(--main-color-mutted-2) inset;
+}
+
+.module-dropdown-item.create-new {
+    color: var(--interactive-color) !important;
+    justify-content: center;
+}
+
+.lesson-count-badge {
+    font-size: var(--font-size-12);
+    background-color: var(--main-color-mutted-1);
+    color: var(--interactive-color) !important;
+    padding: var(--padding-6) var(--padding-6);
+    border-radius: var(--ui-radius);
+    font-weight: 600;
+}
+
+.new-module-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--gap-12);
+    flex-grow: 1;
+    width: 100%;
+}
+
+.form-actions {
+    display: flex;
+    gap: var(--gap-6);
+}
+
+.lesson-section {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-12);
+}
+
+.lesson-counter {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-6);
+}
+
+.absolute-module-control {
+    --floating-popover-bottom: 48px;
+    --floating-popover-z-index: 1050;
+    width: 450px;
+    max-width: calc(94vw / var(--ui-scale, 1));
+    --floating-popover-shadow: 0 -8px 32px var(--main-color-mutted-2);
+}
+
+.module-opener-floating {
+    position: relative;
+}
+
+.module-opener-btn {
+    transition:
+        background-color var(--motion-duration-moderate) var(--motion-ease-material),
+        box-shadow var(--motion-duration-moderate) var(--motion-ease-material),
+        color var(--motion-duration-moderate) var(--motion-ease-material),
+        opacity var(--motion-duration-moderate) var(--motion-ease-material),
+        transform var(--motion-duration-moderate) var(--motion-ease-material) !important;
+    border-radius: var(--ui-radius) !important;
+    background: var(--main-color) !important;
+    box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
+    color: var(--white) !important;
+}
+
+.module-opener-btn.active {
+    background: var(--red) !important;
+    color: var(--white) !important;
+    box-shadow: none !important;
+}
+
+.module-opener-btn.active svg {
+    color: var(--white) !important;
+}
+
+.attendance-loader {
+    min-height: 220px;
+    width: 100%;
+    order: 2;
+    color: var(--interactive-color);
+    font-size: var(--font-size-18);
+    font-weight: 600;
+}
+
+.attendance-selection-stage {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.attendance-top-selection {
+    order: 1;
+    position: relative;
+    z-index: 120;
+    width: 100%;
+    padding-bottom: var(--padding-12);
+}
+
+.attendance-top-selection__row {
+    width: 100%;
+}
+
+.attendance-top-dropdown {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.attendance-top-dropdown__button {
+    min-width: 0;
+    padding-inline: var(--padding-16);
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: stretch;
+    column-gap: var(--gap-12);
+    font-size: var(--font-size-14);
+    font-weight: 600;
+    overflow: hidden;
+    background-color: var(--surface-primary) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--ui-radius) !important;
+    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+}
+
+.attendance-top-dropdown__button.active {
+    background-color: var(--surface-hover) !important;
+    color: var(--text-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--interactive-color) !important;
+}
+
+.attendance-top-dropdown__button.disabled {
+    opacity: 0.58;
+    cursor: default;
+}
+
+.attendance-top-dropdown__button span {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attendance-top-dropdown__button > .chevron-icon,
+.attendance-top-dropdown__button > .f {
+    justify-self: end;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+}
+
+.attendance-top-dropdown .attendance-top-dropdown__menu {
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    border-radius: var(--ui-radius);
+    box-shadow:
+        var(--shadow-elevation-medium),
+        inset 0 0 0 1px var(--border-control);
+    margin-top: var(--padding-6);
+    padding: var(--padding-6);
+}
+
+.attendance-top-dropdown .attendance-top-dropdown__menu--calendar {
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+.attendance-top-dropdown__menu--calendar .attendance-floating-calendar-body {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+}
+
+.attendance-top-dropdown__scroll {
+    max-height: min(486px, calc(60dvh / var(--ui-scale, 1)));
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: var(--padding-6);
+}
+
+.attendance-top-dropdown__item {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--padding-6) var(--padding-12);
+    color: var(--text-primary) !important;
+    background: var(--transparent);
+    border-radius: var(--ui-radius);
+    box-shadow: none;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.attendance-top-dropdown__item.active {
+    background: var(--surface-selected);
+    color: var(--interactive-color) !important;
+}
+
+.attendance-top-dropdown__meta {
+    color: var(--text-secondary);
+}
+
+.attendance-top-dropdown__item span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attendance-top-dropdown__meta {
+    flex-shrink: 0;
+    font-size: var(--font-size-13);
+    white-space: nowrap;
+}
+
+.attendance-floating-select {
+    position: relative;
+    pointer-events: auto;
+}
+
+.attendance-floating-popover {
+    --floating-popover-bottom: 50px;
+    width: min(430px, calc(94vw / var(--ui-scale, 1)));
+    padding: var(--padding-6);
+    color: var(--text-primary);
+    --floating-popover-shadow: var(--shadow-elevation-medium), inset 0 0 0 1px var(--main-color-mutted-4);
+}
+
+.attendance-floating-popover--groups {
+    width: min(360px, calc(94vw / var(--ui-scale, 1)));
+}
+
+.attendance-floating-popover--calendar {
+    width: min(520px, calc(94vw / var(--ui-scale, 1)));
+}
+
+.attendance-floating-popover__head {
+    min-height: 32px;
+    padding: var(--padding-6) var(--padding-8);
+    color: var(--text-primary);
+    font-size: var(--font-size-13);
+    font-weight: 700;
+}
+
+.attendance-floating-group-list {
+    max-height: min(340px, calc(48dvh / var(--ui-scale, 1)));
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    padding-right: var(--padding-6);
+}
+
+.attendance-floating-group-option {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--padding-8) var(--padding-12);
+    border-radius: var(--ui-radius);
+    color: var(--text-primary);
+    background: var(--transparent);
+    box-shadow: none;
+    transition:
+        background-color var(--app-transition-speed) var(--motion-ease-standard),
+        color var(--app-transition-speed) var(--motion-ease-standard),
+        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
+}
+
+.attendance-floating-group-option.active {
+    color: var(--interactive-color);
+    background: var(--surface-selected);
+    box-shadow: none;
+}
+
+.attendance-floating-group-option span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.attendance-floating-group-option span:last-child {
+    flex-shrink: 0;
+    font-size: var(--font-size-13);
+    opacity: 0.86;
+    white-space: nowrap;
+}
+
+.attendance-floating-empty {
+    min-height: 90px;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.attendance-selected-date {
+    margin-bottom: var(--padding-6);
+    padding: var(--padding-6) var(--padding-8);
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+    font-weight: 600;
+}
+
+.attendance-floating-calendar-body {
+    max-height: min(430px, calc(58dvh / var(--ui-scale, 1)));
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: var(--padding-6);
+    color: var(--text-primary);
+    background: var(--surface-primary);
+    border-radius: var(--ui-radius);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel {
+    width: 100%;
+    color: var(--text-primary);
+    background: var(--transparent);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header {
+    color: var(--text-primary);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header .month-btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .year-btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .prev__btn,
+.attendance-floating-calendar-body .calendar-picker-panel > .header .next__btn {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.attendance-floating-calendar-body .calendar-picker-panel > .header svg path {
+    stroke: var(--interactive-color) !important;
+}
+
+.attendance-floating-calendar-body .month-cell,
+.attendance-floating-calendar-body .year-cell {
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.attendance-floating-calendar-body .month-cell.active,
+.attendance-floating-calendar-body .year-cell.active {
+    background: var(--interactive-color);
+    color: var(--text-on-accent);
+    box-shadow: none;
+}
+
+.attendance-floating-calendar-body .calendar-grid.days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: var(--gap-6);
+    justify-items: center;
+    width: 100%;
+}
+
+.attendance-floating-calendar-body .calendar-grid .day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    color: var(--text-primary);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day .day__cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    border-radius: var(--ui-radius);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day .day__cell::before {
+    box-shadow: 0 0 0 0 var(--interactive-color);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day.today .day__cell::before {
+    box-shadow: 0 0 0 2px var(--interactive-color);
+}
+
+.attendance-floating-calendar-body .calendar-grid .day.selected .day__cell {
+    background-color: var(--interactive-color);
+    color: var(--text-on-accent);
+}
+
+.attendance-floating-calendar-body .calendar-grid .weekday {
+    color: var(--text-secondary);
+}
+
+.floating-action-btn.active:not(.module-opener-btn) {
+    background: var(--red) !important;
+}
+
+.attendance__page {
+    --attendance-main-color: var(--interactive-color);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.attendance__page > .scrollbar,
+.attendance__page .max__height__scroll__container,
+.attendance__page .attendance__container,
+.attendance__page .table__attendance__form {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+.attendance-layout--table,
+.attendance-layout--table .max__height__scroll__container,
+.attendance-layout--table .attendance__container {
+    min-height: 0;
+    overflow: hidden;
+}
+
+:root[data-theme='dark'] .attendance__page {
+    --attendance-main-color: color-mix(in srgb, var(--main-color) 16%, var(--interactive-color));
+}
+
+.attendance__page .table__grid {
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    box-shadow: none !important;
+}
+
+.attendance__page .table__grid__row {
+    width: 100%;
+    min-width: var(--attendance-table-min-width, 100%);
+    --attendance-row-background: var(--surface-primary);
+}
+
+.attendance__page .table__grid .attendance-table-header {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2) {
+    position: sticky;
+    left: 52px;
+    z-index: 4;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(3) {
+    position: sticky;
+    left: 100px;
+    z-index: 3;
+}
+
+.attendance__page .attendance-table-header {
+    --attendance-row-background: var(--surface-primary);
+}
+
+.attendance__page .table__grid__row:not(.attendance-table-header):hover {
+    --attendance-row-background: color-mix(
+        in srgb,
+        var(--attendance-main-color) 4%,
+        var(--surface-primary)
+    );
+}
+
+.attendance__page .table__grid__row.row-selected,
+.attendance__page .table__grid__row.row-selected:hover {
+    --attendance-row-background: color-mix(
+        in srgb,
+        var(--attendance-main-color) 10%,
+        var(--surface-primary)
+    );
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell {
+    background-color: color-mix(in srgb, var(--attendance-main-color) var(--table-column-strength, 0%), var(--attendance-row-background)) !important;
+    color: var(--text-primary) !important;
+    box-shadow: -1px -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-last-child(1) {
+    box-shadow: 0 -1px 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page
+    .table__grid
+    .table__grid__row:nth-last-child(1):not(.attendance-table-header)
+    .table__grid__cell {
+    box-shadow: -1px 0 0 0 var(--border-color-card) inset !important;
+}
+
+.attendance__page
+    .table__grid
+    .table__grid__row:nth-last-child(1):not(.attendance-table-header)
+    .table__grid__cell:nth-last-child(1) {
+    box-shadow: none !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell.highlight,
+.attendance__page .attendance-table-header .table__grid__cell.highlight {
+    background-color: color-mix(
+        in srgb,
+        var(--attendance-main-color) 14%,
+        var(--surface-primary)
+    ) !important;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell:nth-child(2),
+.attendance__page .attendance-table-header .table__grid__cell:nth-child(2) {
+    justify-content: center !important;
+    text-align: center !important;
+    color: var(--attendance-main-color) !important;
+    font-weight: 600;
+}
+
+.attendance__page .table__grid .table__grid__row.attendance-table-header .table__grid__cell,
+.attendance__page
+    .table__grid
+    .table__grid__row.attendance-table-header
+    .table__grid__cell:nth-child(2) {
+    color: var(--text-secondary) !important;
+    font-weight: 700;
+}
+
+.attendance__page .table__grid .table__grid__row .table__grid__cell.non__active {
+    background-color: color-mix(
+        in srgb,
+        var(--status-danger-text) 10%,
+        var(--surface-primary)
+    ) !important;
+}
+
+.attendance__page .attendance-table-header {
+    font-weight: 700;
+}
+
+.attendance__page .input,
+.attendance__page .attendance-trainer-select .select-label,
+.attendance__page .dropdown-student-name,
+.attendance__page .dropdown__menu__iteam {
+    color: var(--text-primary);
+}
+
+.attendance__page .input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.attendance__page .attendance-audit-caption {
+    color: var(--attendance-main-color);
+}
+
+.attendance-value-cell,
+.attendance-trainer-cell,
+.attendance-typing-cell {
+    padding: 0;
+}
+
+.attendance-typing-cell {
+    flex-direction: column;
+}
+
+.attendance-value-cell .app-number-input,
+.attendance-typing-cell .app-number-input {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+}
+
+.attendance-value-cell .input,
+.attendance-typing-cell .input,
+.attendance-trainer-cell .attendance-trainer-select,
+.attendance-trainer-cell .attendance-trainer-select .select-header {
+    gap: var(--gap-6);
+    width: 100%;
+    height: 100%;
+    min-width: 100%;
+    min-height: 0;
+    border-radius: 0;
+    font-size: var(--font-size-14);
+}
+
+.attendance-value-cell .app-number-input,
+.attendance-typing-cell .app-number-input {
+    padding: var(--padding-5) var(--padding-8);
+}
+
+.attendance-value-cell .input,
+.attendance-typing-cell .input {
+    height: var(--control-height-medium) !important;
+    padding: 0 var(--padding-6) !important;
+    border-radius: var(--ui-radius) !important;
+    background-color: var(--surface-control) !important;
+    box-shadow: inset 0 0 0 1px var(--border-control) !important;
+    color: var(--text-primary) !important;
+    font-size: var(--font-size-14);
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+.attendance-value-cell .input::placeholder,
+.attendance-typing-cell .input::placeholder {
+    color: var(--text-secondary) !important;
+    font-size: var(--font-size-14);
+    opacity: 1;
+}
+
+.attendance-value-cell .input:focus,
+.attendance-typing-cell .input:focus {
+    box-shadow:
+        inset 0 0 0 1px var(--attendance-main-color),
+        0 0 0 3px var(--surface-selected) !important;
+    outline: none !important;
+}
+
+.attendance-trainer-cell .attendance-trainer-select .select-header {
+    color: var(--attendance-main-color);
+    box-shadow: none;
+}
+
+.attendance-trainer-cell .attendance-trainer-select .select-header.active {
+    box-shadow: inset 0 0 0 2px var(--attendance-main-color);
+}
+
+.attendance-trainer-cell .attendance-trainer-select .select-icon .icon {
+    color: var(--attendance-main-color) !important;
+}
+
+.attendance-typing-column {
+    line-height: 1.2;
+}
+
+.attendance-typing-cell .record {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 0 var(--padding-6);
+    color: var(--attendance-main-color);
+    font-size: var(--font-size-11);
+    text-overflow: ellipsis;
+}
+
+.attendance-selection-check {
+    color: var(--interactive-color);
+    font-size: var(--font-size-14);
+    line-height: 1;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.attendance-selection-cell .attendance-selection-check {
+    margin: 0 auto;
+}
+
+.attendance-selection-check--mobile {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobile__group__dropdown .dropdown__button > .f:last-child {
+    align-items: center;
+    gap: var(--gap-6);
+}
+
+.mobile__group__dropdown .dropdown__button > .f:last-child .chevron-icon,
+.mobile__group__dropdown .dropdown__button > .f:last-child > svg:last-child {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+}
+
+.attendance__mobile .mobile-field-label {
+    color: var(--interactive-color) !important;
+    font-size: var(--font-size-14);
+    font-weight: 600;
+}
+
+.attendance__page .table__grid__row .table__grid__cell:nth-child(2) {
+    left: 52px;
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.attendance__page .table__grid__row .table__grid__cell:nth-child(3) {
+    position: sticky;
+    left: 100px;
+    z-index: 3;
+}
+
+.scroll__dropdown {
+    overflow-y: auto;
+    border-radius: var(--ui-radius);
+}
+
+.width__auto {
+    width: auto;
+}
+
+.btn.selected {
+    background-color: var(--red);
+    gap: var(--gap-12);
+    position: relative;
+}
+
+.student-name-cell {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding-right: var(--padding-24) !important;
+    overflow: hidden;
+}
+
+.student-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-grow: 1;
+}
+
+@media (max-width: 1440px) {
+    .scrollbar {
+        border-radius: var(--ui-radius);
+    }
+}
+
+@media (max-width: 768px) {
+    .attendance-top-selection__row {
+        flex-direction: column;
+        gap: var(--gap-6);
+    }
+
+    .attendance-top-dropdown {
+        width: 100%;
+    }
+
+    .attendance-top-dropdown__item,
+    .attendance-floating-group-option {
+        align-items: center;
+        flex-direction: row;
+    }
+
+    .attendance-top-dropdown__meta,
+    .attendance-floating-group-option span:last-child {
+        white-space: nowrap;
+    }
+
+    .attendance-floating-popover {
+        right: -46px;
+        width: calc(94vw / var(--ui-scale, 1));
+        max-height: calc(75dvh / var(--ui-scale, 1));
+    }
+
+    .attendance-floating-popover--calendar .attendance-floating-calendar-body {
+        max-height: min(430px, calc(58dvh / var(--ui-scale, 1)));
+        overflow-y: auto;
+        padding-right: var(--padding-6);
+    }
+}
+
+.attendance__container {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+}
+
+.table__attendance {
+    height: 0 !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+}
+
+.attendance__mobile {
+    max-height: 100% !important;
+}
+
+@media (max-width: 1040px) {
+    .attendance__container.full__screen__attendance {
+        gap: 0;
+    }
+
+    .full__screen__attendance .table__attendance {
+        height: 100%;
+        min-height: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .full__screen .table__attendance__form {
+        padding: var(--padding-6);
+    }
+
+    .attendance__container.full__screen {
+        gap: 0;
+    }
+
+    .full__screen__attendance .height__on__time .attendance__mobile {
+        max-height: 100% !important;
+        min-height: 0;
+    }
+
+    .height__on__time .attendance__mobile {
+        max-height: 100% !important;
+        min-height: 0;
+    }
+
+    .attendance__mobile {
+        display: flex;
+        overflow: auto;
+        gap: 0 !important;
+        border-radius: var(--ui-radius);
+        max-height: 100%;
+        min-height: 0;
+    }
+
+    .table__grid {
+        display: none;
+    }
+
+    .attendance__mobile .dropdown__menu__iteam {
+        padding: var(--padding-6);
+        border-radius: 0;
+    }
+
+    .select-header span {
+        transition: color var(--app-transition-speed);
+        color: var(--main-color-mutted-7);
+    }
+
+    .dropdown__menu__iteam .select-component.active,
+    .dropdown__menu__iteam .select-component .select-header.active {
+        box-shadow: 0 0 0 2px var(--main-color) inset !important;
+    }
+
+    .dropdown__menu__iteam .select-dropdown {
+        max-height: 202px;
+        border-radius: var(--ui-radius);
+        padding: var(--padding-6);
+        gap: var(--gap-6);
+    }
+
+    .dropdown__menu__iteam .select-component {
+        background-color: var(--surface-primary);
+        border-radius: var(--ui-radius);
+        color: var(--interactive-color);
+        box-shadow: 0 0 0 2px var(--main-color) inset !important;
+    }
+
+    .dropdown__menu__iteam .input {
+        background-color: var(--surface-primary);
+        border-radius: var(--ui-radius);
+        color: var(--interactive-color);
+        box-shadow: 0 0 0 2px var(--main-color) inset;
+        font-size: var(--font-size-15);
+        padding: var(--padding-12);
+        transition: all var(--app-transition-speed);
+    }
+
+    .dropdown__menu__iteam .input:focus,
+    .dropdown__menu__iteam .input:hover {
+        border-radius: var(--ui-radius);
+        box-shadow: 0 0 0 2px var(--interactive-color) inset;
+    }
+
+    .dropdown__menu__iteam .input:focus::placeholder,
+    .dropdown__menu__iteam .input:hover::placeholder {
+        color: var(--interactive-color);
+    }
+
+    .dropdown__menu__iteam .input::placeholder {
+        color: var(--blue__white-mutted-7);
+        transition: all var(--app-transition-speed);
+    }
+
+    .absolute-module-control {
+        --floating-popover-left: 0;
+        --floating-popover-right: 0;
+        width: auto;
+        max-width: none;
+    }
+
+    .module-control-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: var(--padding-12) !important;
+    }
+
+    .module-section {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    .module-dropdown-wrapper {
+        min-width: 100% !important;
+    }
+
+    .new-module-form {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    .form-actions {
+        margin-top: var(--padding-4) !important;
+        justify-content: flex-end !important;
+    }
+
+    .lesson-section {
+        box-shadow: inset 0 1px 0 var(--main-color-mutted-1) !important;
+        padding-top: var(--padding-12) !important;
+        justify-content: space-between !important;
+    }
+}

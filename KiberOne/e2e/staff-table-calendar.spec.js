@@ -81,22 +81,22 @@ test.describe('Staff tables and calendar regressions', () => {
         await page.goto('/home')
         await page.waitForTimeout(1000)
 
-        const leftSide = page.locator('.left__side').first()
+        const calendarDialog = page.locator('.calendar-picker-modal').first()
         const openCalendarTrigger = page.locator('.time__zone, .settings__btn').first()
         for (let attempt = 0; attempt < 4; attempt++) {
-            if (await leftSide.isVisible().catch(() => false)) break
+            if (await calendarDialog.isVisible().catch(() => false)) break
             if (await openCalendarTrigger.isVisible().catch(() => false)) {
                 await openCalendarTrigger.click()
             }
             await page.waitForTimeout(500)
         }
-        await expect(leftSide).toBeVisible({ timeout: 5000 })
+        await expect(calendarDialog).toBeVisible({ timeout: 5000 })
 
-        const calendarNext = page.locator('.left__side .calendar-picker-panel .next__btn').first()
+        const calendarNext = page.locator('.calendar-picker-modal .calendar-picker-panel .next__btn').first()
         await expect(calendarNext).toBeVisible({ timeout: 20000 })
 
-        const calendarPrev = page.locator('.left__side .calendar-picker-panel .prev__btn').first()
-        const monthLabel = page.locator('.left__side .calendar-picker-panel .header-title').first()
+        const calendarPrev = page.locator('.calendar-picker-modal .calendar-picker-panel .prev__btn').first()
+        const monthLabel = page.locator('.calendar-picker-modal .calendar-picker-panel .header-title').first()
         const initialMonth = (await monthLabel.innerText()).trim()
 
         await calendarNext.click()

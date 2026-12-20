@@ -77,7 +77,7 @@ final class ProfileService
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
-    public function updateStaff(Admins $actor, int $id, array $data): array
+    public function updateStaff(Admins $actor, int $id, array $data, ?UploadedFile $avatar = null): array
     {
         if ((int)$actor->id !== $id) {
             return $this->fail('Доступ запрещён.', 403, 'forbidden');
@@ -90,6 +90,9 @@ final class ProfileService
 
         // Self-profile: only safe presentation fields, no role/email/settings
         $this->assignAllowed($admin, $data, ['first_name', 'last_name', 'birthdate']);
+        if ($avatar) {
+            return $this->storeAvatar($admin, $avatar, 'admin', static fn(string $path): string => '/' . ltrim($path, '/'));
+        }
 
         if ($admin->save()) {
             return ['success' => true, 'admin' => $admin, 'message' => 'Профиль обновлён.'];
@@ -102,7 +105,7 @@ final class ProfileService
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
-    public function updateStudent(Users $actor, array $data): array
+    public function updateStudent(Users $actor, array $data, ?UploadedFile $avatar = null): array
     {
         $student = Users::findOne((int)$actor->id);
         if (!$student instanceof Users) {
@@ -110,6 +113,9 @@ final class ProfileService
         }
 
         $this->assignAllowed($student, $data, ['first_name', 'last_name', 'birthdate']);
+        if ($avatar) {
+            return $this->storeAvatar($student, $avatar, 'student', static fn(string $path): string => '/' . ltrim($path, '/'));
+        }
 
         if ($student->save()) {
             return ['success' => true, 'student' => $student, 'message' => 'Профиль обновлён.'];
@@ -118,13 +124,25 @@ final class ProfileService
         return ['success' => false, 'errors' => $student->getErrors()];
     }
 
+    public function updateParent(Parents $parent, array $data, ?UploadedFile $avatar = null): array
+    {
+        $this->assignAllowed($parent, $data, ['first_name', 'last_name']);
+        if ($avatar) {
+            return $this->updateParentAvatar($parent, (int)$parent->id, $avatar);
+        }
+        if ($parent->save()) {
+            return ['success' => true, 'parent' => $this->formatParent($parent), 'message' => 'Профиль обновлён.'];
+        }
+        return ['success' => false, 'errors' => $parent->getErrors()];
+    }
+
     /**
      * Admin-only: edit another staff member's profile.
      *
      * @param array<string,mixed> $data
      * @return array<string,mixed>
      */
-    public function adminUpdateStaff(Admins $actor, int $id, array $data): array
+    public function adminUpdateStaff(Admins $actor, int $id, array $data, ?UploadedFile $avatar = null): array
     {
         if (!$actor->isAdmin()) {
             return $this->fail('Access denied.', 403, 'forbidden');
@@ -164,6 +182,9 @@ final class ProfileService
         }
 
         $this->assignAllowed($admin, $data, $allowed);
+        if ($avatar) {
+            return $this->storeAvatar($admin, $avatar, 'admin', static fn(string $path): string => '/' . ltrim($path, '/'));
+        }
 
         if ($admin->save()) {
             return ['success' => true, 'admin' => $admin, 'message' => 'Profile was updated.'];
@@ -259,7 +280,7 @@ final class ProfileService
 
         $query = Attendance::find()
             ->innerJoin('lessons', 'lessons.id = attendance.lesson_id')
-            ->with(['lesson', 'typingRecords.trainer'])
+            ->with(['lesson.groupModule', 'typingRecords.trainer'])
             ->where(['attendance.student_id' => (int)$student->id]);
 
         if ($requestedGroupId > 0) {
@@ -269,8 +290,7 @@ final class ProfileService
 
         $attendance = $query->orderBy(['lessons.starts_at' => SORT_DESC])->all();
         $records = array_map(static function (Attendance $row): array {
-            $record = \backend\serializers\StaffDomainSerializer::attendance($row);
-            $record['date'] = $row->lesson->starts_at;
+            $record = \backend\serializers\StaffDomainSerializer::attendanceWithLesson($row, $row->lesson);
             $typing = $row->typingRecords[0] ?? null;
             if ($typing !== null) {
                 $record['selected_trainer'] = $typing->trainer?->name;
@@ -374,7 +394,7 @@ final class ProfileService
     {
         foreach ($allowed as $field) {
             if (array_key_exists($field, $data)) {
-                $model->{$field} = $data[$field];
+                $model->{$field} = $field === 'birthdate' && $data[$field] === '' ? null : $data[$field];
             }
         }
     }

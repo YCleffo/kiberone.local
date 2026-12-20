@@ -74,23 +74,24 @@ if ($isInitialEmpty) {
 <div class="f fjcsb faic g12 fw-w header__controlls index-header">
     <?php if ($showSearch): ?>
         <div class="f g6 f-g-1 search-container">
-            <input type="text" id="searchInput" class="input f-g-1 h-44 index-search-input"
-                placeholder="Поиск..."
+            <input type="search" id="searchInput" class="input f-g-1 h-44 index-search-input"
+                placeholder="<?= Html::encode($searchPlaceholder ?? 'Поиск по списку') ?>"
+                aria-label="<?= Html::encode($searchPlaceholder ?? 'Поиск по списку') ?>"
                 value="<?= Html::encode(Yii::$app->request->get('search', '')) ?>">
-            <button id="searchBtn" class="btn btn__blue">Найти</button>
+            <button type="button" id="searchBtn" class="btn btn__blue btn__secondary">Найти</button>
         </div>
     <?php endif; ?>
 
     <div class="f g6 fw-w index-header__actions">
         <?php if ($showFilters): ?>
             <?= Html::button('Фильтры', [
-                'class' => 'btn btn__blue js-filter-toggle',
+                'class' => 'btn btn__blue btn__secondary js-filter-toggle',
             ]) ?>
         <?php endif; ?>
 
         <?php if (!empty($exportUrl)): ?>
             <?= Html::a('Экспорт CSV', $exportUrl, [
-                'class' => 'btn btn__blue',
+                'class' => 'btn btn__blue btn__secondary',
                 'target' => '_blank',
                 'rel' => 'noopener',
             ]) ?>
@@ -108,7 +109,7 @@ if ($isInitialEmpty) {
         </div>
 
         <?= Html::a('Сбросить', ['index'], [
-            'class' => 'btn btn__blue reset-button' . ($hasQueryState ? '' : ' is-hidden'),
+            'class' => 'btn btn__blue btn__secondary reset-button' . ($hasQueryState ? '' : ' is-hidden'),
         ]) ?>
 
         <?php if ($showPageSize): ?>
@@ -182,29 +183,21 @@ $this->registerJs("
         toggleDeleteButton();
     });
 
-    $('#deleteSelectedBtn').on('click', function () {
+    $('#deleteSelectedBtn').on('click', async function () {
         const selectedIds = $('input[name=\"selection[]\"]:checked').map(function () {
             return $(this).val();
         }).get();
 
         if (selectedIds.length === 0) return;
 
-        if (!confirm('Вы уверены, что хотите удалить выбранные записи?')) return;
+        if (!await window.KiberOneConfirm('Вы уверены, что хотите удалить выбранные записи?')) return;
 
-        $.ajax({
-            url: '" . Url::to(['delete-multiple']) . "',
-            method: 'POST',
-            data: {
-                selection: selectedIds,
-                '" . Yii::$app->request->csrfParam . "': '" . Yii::$app->request->getCsrfToken() . "'
-            },
-            success: function () {
-                location.reload();
-            },
-            error: function (xhr) {
-                alert('Ошибка удаления: ' + xhr.statusText);
-            }
+        const form = $('<form>', { method: 'POST', action: '" . Url::to(['delete-multiple']) . "' }).appendTo('body');
+        selectedIds.forEach(function (id) {
+            $('<input>', { type: 'hidden', name: 'selection[]', value: id }).appendTo(form);
         });
+        $('<input>', { type: 'hidden', name: '" . Yii::$app->request->csrfParam . "', value: '" . Yii::$app->request->getCsrfToken() . "' }).appendTo(form);
+        form[0].submit();
     });
 
     toggleDeleteButton();

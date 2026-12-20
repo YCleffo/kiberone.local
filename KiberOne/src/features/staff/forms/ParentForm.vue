@@ -5,7 +5,7 @@ import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
-import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
+import { ShowPasswordModal } from '@/features/auth/public/credentials.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
@@ -15,6 +15,8 @@ import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
+import { ProfileEditorCore } from '@/features/profile/public/profileView.js'
+import { withProfileAvatar } from '@/shared/lib/http/profilePayload.js'
 
 const props = defineProps({
     mode: {
@@ -58,6 +60,7 @@ const email = ref(effectiveParent.value?.email || '')
 const phone = ref(effectiveParent.value?.phone || '')
 const status = ref(effectiveParent.value?.status || 'pending')
 const password = ref('')
+const avatarFile = ref(null)
 
 const getChildId = (child) => Number(child?.student_id ?? child?.id ?? 0)
 
@@ -74,6 +77,7 @@ const snapshotForm = () => ({
     phone: phone.value,
     status: status.value,
     password: password.value,
+    avatar: avatarFile.value ? avatarFile.value.name : null,
     students: [...selectedStudentIds.value].map(Number).sort((a, b) => a - b)
 })
 
@@ -130,8 +134,8 @@ const handleSave = async () => {
     }
 
     const result = isEditMode.value
-        ? await parentsStore.updateParent(effectiveParent.value.id, payload)
-        : await parentsStore.createParent(payload)
+        ? await parentsStore.updateParent(effectiveParent.value.id, withProfileAvatar(payload, avatarFile.value))
+        : await parentsStore.createParent(withProfileAvatar(payload, avatarFile.value))
 
     if (!result?.success) {
         errorModalStore.openErrorModal(
@@ -223,6 +227,7 @@ onMounted(async () => {
         class="parent-form f fdc g12 w-100 blue-white-text"
         @submit="saveParent"
     >
+        <ProfileEditorCore v-model:avatar="avatarFile" selected-field="avatar" :initial-value="effectiveParent?.avatar || ''" embedded :guard-modal-close="false" />
         <div class="f g12 falis w-100 mobile__vertical__gap">
             <AppInput
                 id="parent-first-name"

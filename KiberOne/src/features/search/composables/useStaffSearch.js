@@ -2,27 +2,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 
-const searchCache = new Map()
-const MAX_CACHE_ENTRIES = 50
-
-const readCache = (key, ttl) => {
-    const entry = searchCache.get(key)
-    if (!entry) return null
-    if (Date.now() - entry.createdAt > ttl) {
-        searchCache.delete(key)
-        return null
-    }
-    return entry.data
-}
-
-const writeCache = (key, data) => {
-    if (searchCache.size >= MAX_CACHE_ENTRIES) {
-        const oldestKey = searchCache.keys().next().value
-        searchCache.delete(oldestKey)
-    }
-    searchCache.set(key, { data, createdAt: Date.now() })
-}
-
 const unwrapPayload = (response) => {
     const body = response?.data
     if (!body?.success) return null
@@ -30,27 +9,23 @@ const unwrapPayload = (response) => {
     if (Array.isArray(payload)) {
         return {
             results: payload,
-            hasMore: false,
-            totalCount: payload.length
+            hasMore: false
         }
     }
     const results = Array.isArray(payload?.results) ? payload.results : []
     return {
         results,
-        hasMore: Boolean(payload?.hasMore) || Number(payload?.totalCount || 0) > results.length,
-        totalCount: Number(payload?.totalCount ?? results.length)
+        hasMore: Boolean(payload?.hasMore) || Number(payload?.totalCount || 0) > results.length
     }
 }
 
 export function useStaffSearch(options = {}) {
     const full = options.full === true
     const debounceMs = options.debounceMs ?? 250
-    const cacheTtlMs = options.cacheTtlMs ?? 30000
 
     const query = ref(options.initialQuery || '')
     const results = ref([])
     const hasMore = ref(false)
-    const totalCount = ref(0)
     const isLoading = ref(false)
     const errorMessage = ref('')
 
@@ -72,7 +47,6 @@ export function useStaffSearch(options = {}) {
     const clearResults = () => {
         results.value = []
         hasMore.value = false
-        totalCount.value = 0
     }
 
     const abortRequest = () => {
@@ -82,7 +56,7 @@ export function useStaffSearch(options = {}) {
         }
     }
 
-    const performSearch = async (rawQuery = query.value, { force = false } = {}) => {
+    const performSearch = async (rawQuery = query.value) => {
         const searchText = String(rawQuery || '').trim()
         if (searchText.length < 2) {
             abortRequest()
@@ -91,21 +65,6 @@ export function useStaffSearch(options = {}) {
             errorMessage.value = ''
             isLoading.value = false
             return
-        }
-
-        const cacheKey = `${full ? 'full' : 'quick'}:${searchText}`
-        if (!force) {
-            const cached = readCache(cacheKey, cacheTtlMs)
-            if (cached) {
-                abortRequest()
-                requestId += 1
-                results.value = cached.results
-                hasMore.value = cached.hasMore
-                totalCount.value = cached.totalCount
-                errorMessage.value = ''
-                isLoading.value = false
-                return
-            }
         }
 
         abortRequest()
@@ -131,8 +90,6 @@ export function useStaffSearch(options = {}) {
             }
             results.value = data.results
             hasMore.value = data.hasMore
-            totalCount.value = data.totalCount
-            writeCache(cacheKey, data)
         } catch (error) {
             if (
                 disposed ||
@@ -155,11 +112,16 @@ export function useStaffSearch(options = {}) {
 
     const scheduleSearch = (value) => {
         clearTimeout(debounceTimer)
+        abortRequest()
+        requestId += 1
+        clearResults()
+        errorMessage.value = ''
         const searchText = String(value || '').trim()
         if (searchText.length < 2) {
             performSearch(searchText)
             return
         }
+        isLoading.value = true
         debounceTimer = setTimeout(() => {
             performSearch(searchText)
         }, debounceMs)
@@ -170,7 +132,7 @@ export function useStaffSearch(options = {}) {
         if (value !== undefined && value !== query.value) {
             query.value = value
         }
-        return performSearch(value, { force: true })
+        return performSearch(value)
     }
 
     const reset = () => {
@@ -183,16 +145,12 @@ export function useStaffSearch(options = {}) {
         isLoading.value = false
     }
 
-    let stopQueryWatch = null
-    if (options.reactive !== false) {
-        stopQueryWatch = watch(query, (value) => scheduleSearch(value))
-    }
+    watch(query, scheduleSearch)
 
     onBeforeUnmount(() => {
         disposed = true
         clearTimeout(debounceTimer)
         abortRequest()
-        if (stopQueryWatch) stopQueryWatch()
     })
 
     return {
@@ -200,10 +158,8 @@ export function useStaffSearch(options = {}) {
         results,
         groupedResults,
         hasMore,
-        totalCount,
         isLoading,
         errorMessage,
-        performSearch,
         searchNow,
         reset
     }

@@ -1,5 +1,5 @@
 <script setup>
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'

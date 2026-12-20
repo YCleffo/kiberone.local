@@ -46,4 +46,15 @@ describe('toastStore', () => {
         expect(store.currentToast.count).toBe(2)
         expect(store.currentToast.message).toBe('Нет соединения (2)')
     })
+
+    it('shows a new grouped notification received while the previous one is closing', () => {
+        const store = useToastStore()
+        store.addToast({ groupKey: 'settings', message: 'Настройки сохранены' })
+        store.closeCurrent()
+        store.addToast({ groupKey: 'settings', message: 'Настройки сохранены' })
+        vi.advanceTimersByTime(300)
+        expect(store.isShowing).toBe(true)
+        expect(store.currentToast.groupKey).toBe('settings')
+        expect(store.currentToast.count).toBe(1)
+    })
 })

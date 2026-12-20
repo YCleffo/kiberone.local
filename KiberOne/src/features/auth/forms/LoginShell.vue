@@ -1,9 +1,9 @@
 <script setup>
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
+import { useParentStore } from '@/features/parent/public/parent.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'

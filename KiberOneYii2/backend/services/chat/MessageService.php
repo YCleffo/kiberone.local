@@ -2,6 +2,8 @@
 
 namespace backend\services\chat;
 
+use backend\components\Pagination;
+use backend\components\LockedQuery;
 use app\models\MediaAsset;
 use app\models\Message;
 use app\models\MessageStatus;
@@ -249,7 +251,7 @@ final class MessageService
     /**
      * @return array<string,mixed>
      */
-    public function listMessages(int $chatId, int $actor_chat_user_id, int $offset = 0, int $limit = 20): array
+    public function listMessages(int $chatId, int $actor_chat_user_id, int $offset = 0, int $limit = Pagination::CHAT_DEFAULT): array
     {
         if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
             return $this->fail('Доступ запрещён.', 403);
@@ -272,7 +274,7 @@ final class MessageService
     /**
      * @return array<string,mixed>
      */
-    public function messagesBefore(int $chatId, int $beforeId, int $actor_chat_user_id, int $limit = 20): array
+    public function messagesBefore(int $chatId, int $beforeId, int $actor_chat_user_id, int $limit = Pagination::CHAT_DEFAULT): array
     {
         if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
             return $this->fail('Доступ запрещён.', 403);
@@ -295,7 +297,7 @@ final class MessageService
     /**
      * @return array<string,mixed>
      */
-    public function messagesAfter(int $chatId, int $afterId, int $actor_chat_user_id, int $limit = 20): array
+    public function messagesAfter(int $chatId, int $afterId, int $actor_chat_user_id, int $limit = Pagination::CHAT_DEFAULT): array
     {
         if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
             return $this->fail('Доступ запрещён.', 403);
@@ -318,13 +320,13 @@ final class MessageService
     /**
      * @return array<string,mixed>
      */
-    public function messageContext(int $chatId, int $messageId, int $actor_chat_user_id, int $limit = 60): array
+    public function messageContext(int $chatId, int $messageId, int $actor_chat_user_id, int $limit = Pagination::CHAT_CONTEXT_DEFAULT): array
     {
         if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
             return $this->fail('Доступ запрещён.', 403);
         }
 
-        $limit = min(120, max(10, $limit));
+        $limit = Pagination::clamp($limit, Pagination::CHAT_CONTEXT_MAX, Pagination::CHAT_CONTEXT_MIN);
         $target = Message::find()
             ->where(['id' => $messageId, 'chat_id' => $chatId])
             ->with(['messageStatuses', 'messageAttachments.mediaAsset'])
@@ -379,41 +381,48 @@ final class MessageService
             return $this->fail('Некорректный формат message_ids');
         }
 
-        $validMessageIds = array_map('intval', Message::find()
-            ->select('id')
-            ->where(['chat_id' => $chatId, 'id' => $messageIds])
-            ->column());
-        if ($validMessageIds === []) {
-            return $this->fail('Сообщения не найдены', 404);
-        }
-
-        $reader = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
-
-        foreach ($validMessageIds as $messageId) {
-            $status = MessageStatus::find()
-                ->where(['message_id' => $messageId])
-                ->andWhere([
-                    'or',
-                    [
-                        'reader_type' => $reader['type'],
-                        'reader_principal_id' => $reader['id'],
-                    ],
-                    ['user_id' => $actor_chat_user_id],
-                ])
-                ->one();
-            if (!$status instanceof MessageStatus) {
-                $status = new MessageStatus();
-                $status->message_id = $messageId;
-                $status->user_id = $actor_chat_user_id;
+        $db = Yii::$app->db;
+        return $db->transaction(function () use ($db, $chatId, $messageIds, $actor_chat_user_id): array {
+            // Lock messages in ID order so concurrent read batches cannot insert duplicate receipts.
+            $validMessages = LockedQuery::all(Message::find()->select('id')
+                ->where(['chat_id' => $chatId, 'id' => $messageIds])
+                ->orderBy(['id' => SORT_ASC]), $db);
+            $validMessageIds = array_map('intval', array_column($validMessages, 'id'));
+            if ($validMessageIds === []) {
+                return $this->fail('Сообщения не найдены', 404);
             }
-            $status->reader_type = $reader['type'];
-            $status->reader_principal_id = $reader['id'];
-            $status->is_read = 1;
-            $status->read_at = date('Y-m-d H:i:s');
-            $status->save(false);
-        }
 
-        return ['success' => true, 'message_ids' => $validMessageIds];
+            $reader = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
+            $attributes = [
+                'reader_type' => $reader['type'],
+                'reader_principal_id' => $reader['id'],
+                'is_read' => 1,
+                'read_at' => date('Y-m-d H:i:s'),
+            ];
+            $receipts = LockedQuery::all(MessageStatus::find()
+                ->select(['id', 'message_id'])
+                ->where(['message_id' => $validMessageIds])
+                ->andWhere(['or', [
+                    'reader_type' => $reader['type'],
+                    'reader_principal_id' => $reader['id'],
+                ], ['user_id' => $actor_chat_user_id]])
+                ->orderBy(['id' => SORT_ASC]), $db);
+
+            if ($receipts !== []) {
+                MessageStatus::updateAll($attributes, ['id' => array_column($receipts, 'id')]);
+            }
+            $missingIds = array_diff($validMessageIds, array_column($receipts, 'message_id'));
+            if ($missingIds !== []) {
+                $rows = array_map(static fn($id) => array_merge([$id, $actor_chat_user_id], array_values($attributes)), $missingIds);
+                $db->createCommand()->batchInsert(
+                    MessageStatus::tableName(),
+                    array_merge(['message_id', 'user_id'], array_keys($attributes)),
+                    $rows
+                )->execute();
+            }
+
+            return ['success' => true, 'message_ids' => $validMessageIds];
+        });
     }
 
     /**
@@ -580,7 +589,7 @@ final class MessageService
 
     private function normalizeLimit(int $limit): int
     {
-        return min(200, max(1, $limit));
+        return Pagination::clamp($limit);
     }
 
     /**

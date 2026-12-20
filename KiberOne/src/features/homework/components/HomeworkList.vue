@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import HomeworkCard from './HomeworkCard.vue'
 
 defineProps({
@@ -9,6 +9,10 @@ defineProps({
     emptyText: {
         type: String,
         default: 'Домашних заданий пока нет'
+    },
+    emptyDescription: {
+        type: String,
+        default: 'Новые задания появятся здесь после выдачи преподавателем.'
     },
     emptyClass: {
         type: [String, Array, Object],
@@ -41,7 +45,7 @@ defineProps({
     <div v-else class="homework-list__empty">
         <div :class="['homework-list__empty-inner', emptyClass]">
             <slot name="empty">
-                <AppEmptyState icon="files" :title="emptyText" />
+                <AppEmptyState icon="files" :title="emptyText" :description="emptyDescription" />
             </slot>
         </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { toValidDate, SCHOOL_TIME_ZONE } from '@/shared/lib/dateHelpers.js'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
@@ -42,6 +43,7 @@ const intervalId = ref(null)
 
 const getCurrentTime = () => {
     return new Date().toLocaleTimeString('ru-RU', {
+        timeZone: SCHOOL_TIME_ZONE,
         hour: '2-digit',
         minute: '2-digit'
     })
@@ -49,29 +51,15 @@ const getCurrentTime = () => {
 
 const getTodayDateFormatted = () => {
     return new Date().toLocaleDateString('ru-RU', {
+        timeZone: SCHOOL_TIME_ZONE,
         weekday: 'long',
         day: 'numeric',
         month: 'long'
     })
 }
 
-const {
-    currentDate,
-    localizedDaysOfWeek,
-    localizedMonths,
-    currentMonthName,
-    currentYear,
-    dates,
-    isToday,
-    viewMode,
-    years,
-    yearsRangeTitle,
-    selectMonth,
-    selectYear,
-    prevBtnAction,
-    nextBtnAction,
-    goToToday
-} = useCalendarGrid()
+const calendar = useCalendarGrid()
+const { currentDate } = calendar
 
 const selectedDateLabel = computed(() => {
     if (!selectedDate.value) return ''
@@ -82,10 +70,6 @@ const selectedDateLabel = computed(() => {
         year: 'numeric'
     })
 })
-
-const selectToday = () => {
-    goToToday()
-}
 
 const selectDate = (dateObj) => {
     selectedDate.value = dateObj.date
@@ -114,21 +98,7 @@ const isSelected = (dateObj) => {
     )
 }
 
-const parseDateValue = (value) => {
-    if (props.dateOnly) {
-        const datePart = String(value).slice(0, 10)
-        const [year, month, day] = datePart.split('-').map(Number)
-        if (!year || !month || !day) return null
-        const parsed = new Date(year, month - 1, day)
-        return Number.isNaN(parsed.getTime()) ? null : parsed
-    }
-    let normalized = String(value).replace(' ', 'T')
-    if (normalized.length > 16) {
-        normalized = normalized.substring(0, 16)
-    }
-    const parsed = new Date(normalized)
-    return Number.isNaN(parsed.getTime()) ? null : parsed
-}
+const parseDateValue = (value) => toValidDate(String(value).slice(0, 10))
 
 const emitValue = () => {
     if (selectedDate.value) {
@@ -260,35 +230,15 @@ onBeforeUnmount(() => {
 
         <div class="f fdc g24">
             <CalendarPickerPanel
+                :calendar="calendar"
                 v-if="dateOnly || step === 'date'"
-                :current-date="currentDate"
-                :view-mode="viewMode"
-                :current-month-name="currentMonthName"
-                :current-year="currentYear"
-                :years-range-title="yearsRangeTitle"
-                :localized-months="localizedMonths"
-                :localized-days-of-week="localizedDaysOfWeek"
-                :dates="dates"
-                :years="years"
                 :is-selected="isSelected"
-                :is-today="isToday"
-                @update:view-mode="viewMode = $event"
                 @select-date="selectDate"
-                @select-today="selectToday"
-                @select-month="selectMonth"
-                @select-year="selectYear"
-                @previous="prevBtnAction"
-                @next="nextBtnAction"
             />
 
             <div v-else class="date-picker-time-step f fdc g12">
                 <div class="f faic fjcsb g12">
-                    <AppButton
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        @click="step = 'date'"
-                    >
+                    <AppButton type="button" variant="secondary" size="sm" @click="step = 'date'">
                         Назад
                     </AppButton>
                     <span class="date-picker-time-step__date">{{ selectedDateLabel }}</span>

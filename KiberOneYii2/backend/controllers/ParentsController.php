@@ -194,6 +194,7 @@ class ParentsController extends AdminCrudController
         $model->setScenario(Parents::SCENARIO_CREATE);
 
         if ($this->request->isPost && $this->loadParentForm($model) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Родитель добавлен.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -217,6 +218,7 @@ class ParentsController extends AdminCrudController
         $model = $this->requireCrudModel($this->findModel($id), Parents::class);
 
         if ($this->request->isPost && $this->loadParentForm($model) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Данные родителя сохранены.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -321,13 +323,17 @@ class ParentsController extends AdminCrudController
 
         if (($result['success'] ?? false) === true) {
             $message = (string)($result['message'] ?? 'Временный пароль создан.');
-            if (!empty($result['tempPassword'])) {
-                $message .= ' Пароль: ' . $result['tempPassword'];
-            }
             if (($result['emailed'] ?? false) !== true) {
                 $message .= ' Передайте его родителю вручную.';
             }
-            Yii::$app->session->setFlash('success', $message);
+            if (!empty($result['tempPassword'])) {
+                Yii::$app->session->setFlash('temp_password', [
+                    'login' => (string)$parent->email,
+                    'password' => (string)$result['tempPassword'],
+                    'message' => $message,
+                ]);
+            }
+            Yii::$app->session->setFlash('success', 'Временный пароль создан.');
         } else {
             Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
         }

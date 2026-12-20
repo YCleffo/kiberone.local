@@ -4,8 +4,7 @@ import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 defineProps({
     id: { type: String, required: true },
     currentTime: { type: Number, default: 0 },
-    duration: { type: Number, default: 0 },
-    progress: { type: Number, default: 0 }
+    duration: { type: Number, default: 0 }
 })
 
 defineEmits(['seek', 'interaction-start', 'interaction-end'])

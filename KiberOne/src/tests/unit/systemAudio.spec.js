@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
     areSystemSoundsEnabled,
     migrateNotificationSoundDefaults
-} from '@/features/settings/lib/systemAudio.js'
+} from '@/shared/lib/systemAudio.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 

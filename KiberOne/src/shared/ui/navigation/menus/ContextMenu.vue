@@ -43,7 +43,11 @@ onBeforeUnmount(() => {
             }"
             class="content__menu__body f fdc"
             role="menu"
+            :aria-label="menuStore.menuTitle || undefined"
         >
+            <div v-if="menuStore.menuTitle" class="content__menu__title" :title="menuStore.menuTitle">
+                {{ menuStore.menuTitle }}
+            </div>
             <span
                 v-for="(item, index) in menuStore.menuItems"
                 :key="index"
@@ -54,7 +58,7 @@ onBeforeUnmount(() => {
                 @keydown.space.prevent="handleItemClick(item)"
                 class="content__menu__item f faic pointer w-100"
                 :class="{
-                    all__border: menuStore.menuItems.length === 1,
+                    all__border: menuStore.menuItems.length === 1 && !menuStore.menuTitle,
                     'content__menu__item--danger': item.danger,
                     'is-disabled': item.disabled
                 }"

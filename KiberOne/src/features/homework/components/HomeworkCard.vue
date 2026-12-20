@@ -1,4 +1,6 @@
-﻿<script setup>
+<script setup>
+import { HOMEWORK_STATUS, getStatusVariant, getStatusText, hasHomeworkFeedback } from '@/shared/lib/homeworkStatus.js'
+import { formatSchoolDateTime as formatDeadline } from '@/shared/lib/dateHelpers.js'
 import { computed } from 'vue'
 import HomeworkAttachments from '@/features/homework/components/HomeworkAttachments.vue'
 
@@ -61,35 +63,8 @@ const props = defineProps({
     }
 })
 
-const formatDeadline = (dateStr) => {
-    if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    })
-}
-
-const getStatusVariant = (status) => {
-    if (!status) return 'secondary'
-    if (status === 'pending') return 'warning'
-    if (status === 'accepted') return 'success'
-    if (status === 'rejected') return 'danger'
-    return 'secondary'
-}
-
-const getStatusText = (status) => {
-    if (!status) return 'Не сдано'
-    if (status === 'pending') return 'На проверке'
-    if (status === 'accepted') return 'Принято'
-    if (status === 'rejected') return 'На доработку'
-    return 'Неизвестно'
-}
-
 const submissionStatus = computed(() => props.homework.submission?.status || '')
-const hasTutorFeedback = computed(() => ['accepted', 'rejected'].includes(submissionStatus.value))
+const hasTutorFeedback = computed(() => hasHomeworkFeedback(submissionStatus.value))
 const hasSubmissionAttachments = computed(
     () =>
         (Array.isArray(props.homework.submission?.attachments) &&
@@ -105,7 +80,7 @@ const tutorName = computed(
 )
 const descriptionText = computed(() => String(props.homework.description || '').trim())
 const feedbackModifier = computed(() =>
-    submissionStatus.value === 'rejected'
+    submissionStatus.value === HOMEWORK_STATUS.REVISION_REQUIRED
         ? 'homework-card__feedback--rejected'
         : 'homework-card__feedback--accepted'
 )

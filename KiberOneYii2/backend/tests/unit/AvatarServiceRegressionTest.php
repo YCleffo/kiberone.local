@@ -14,8 +14,10 @@ final class AvatarServiceRegressionTest extends TestCase
         $this->assertStringContainsString('AvatarService', $adminsController);
         $this->assertStringContainsString('handleUpload', $adminsController);
 
-        $this->assertStringContainsString('AvatarService', $usersController);
-        $this->assertStringContainsString('handleUpload', $usersController);
+        $this->assertStringContainsString('StudentAdminService', $usersController);
+        $studentAdminService = $this->repoFile('backend/services/admin/StudentAdminService.php');
+        $this->assertStringContainsString('AvatarService', $studentAdminService);
+        $this->assertStringContainsString('handleUpload', $studentAdminService);
     }
 
     public function testProfileServiceUsesAvatarService(): void

@@ -39,7 +39,7 @@ final class NotificationSoundDefaultTest extends TestCase
 
     public function testFrontendDefaultsAndOneTimeLocalStorageMigrationKeepSoundOff(): void
     {
-        $modalStore = $this->projectFile('KiberOne/src/app/stores/interface/modalStore.js');
+        $modalStore = $this->projectFile('KiberOne/src/app/stores/interface/uiPreferencesStore.js');
         self::assertMatchesRegularExpression('/isNotificationSoundEnabled:\s*false/', $modalStore);
         self::assertMatchesRegularExpression('/isHapticAudioEnabled:\s*false/', $modalStore);
         self::assertStringContainsString('if (!this.isNotificationSoundEnabled) return', $modalStore);
@@ -50,7 +50,7 @@ final class NotificationSoundDefaultTest extends TestCase
             $modalStore
         );
 
-        $systemAudio = $this->projectFile('KiberOne/src/features/settings/lib/systemAudio.js');
+        $systemAudio = $this->projectFile('KiberOne/src/shared/lib/systemAudio.js');
         self::assertStringContainsString('notificationSoundDefaultsVersion', $systemAudio);
         self::assertStringContainsString("'isHapticAudioEnabled'", $systemAudio);
         self::assertStringContainsString('export const migrateNotificationSoundDefaults', $systemAudio);
@@ -59,7 +59,7 @@ final class NotificationSoundDefaultTest extends TestCase
 
     public function testChatSoundRequiresNotificationSoundEnabled(): void
     {
-        $messagesStore = $this->projectFile('KiberOne/src/features/chat/stores/modules/messagesStore.js');
+        $messagesStore = $this->projectFile('KiberOne/src/features/chat/stores/modules/chatListLoader.js');
         self::assertStringContainsString('modalStore.isNotificationSoundEnabled === true', $messagesStore);
         self::assertStringContainsString('modalStore.playNotificationSound()', $messagesStore);
 

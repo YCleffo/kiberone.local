@@ -86,6 +86,17 @@ describe('useStudentFormPayload', () => {
         expect(payload.birthdate).toBe('2015-08-20')
     })
 
+    it('sends null for an omitted birthday instead of an invalid SQL date', () => {
+        const payload = buildStudentPayload({
+            birthdate: ref(''),
+            selectedDate: ref(null)
+        })
+
+        expect(payload.birthdate).toBeNull()
+        expect(payload.contract).toBe('Нет')
+        expect(payload.status).toBe('Неактивный')
+    })
+
     it('useStudentFormOptions returns reactive optionsGroup for groupsStore', () => {
         const groupsStore = reactive({
             groups: [{ id: 10, name: 'Web Dev' }]

@@ -225,7 +225,6 @@ const pasteRange = (event) => {
                 class="attendance-selection-check"
                 :disabled="filteredStudents.length === 0"
                 aria-label="Выбрать всех учеников"
-                stroke-color="var(--attendance-main-color)"
                 @update:model-value="emit('toggle-all-selection')"
             />
         </template>
@@ -236,7 +235,6 @@ const pasteRange = (event) => {
                 :id="`attendance-student-${row.id}`"
                 class="attendance-selection-check"
                 :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
-                stroke-color="var(--attendance-main-color)"
                 @update:model-value="emit('toggle-student-selection', row)"
                 @click.stop
             />
@@ -249,7 +247,8 @@ const pasteRange = (event) => {
         </template>
 
         <template #cell-name="{ row, index }">
-            <span class="student-name-text pointer" @click="openStudentProfile(row, $event)">
+            <span class="student-name-text pointer f faic g6" @click="openStudentProfile(row, $event)">
+                <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" :size="26" aria-hidden="true" />
                 {{ row.first_name + ' ' + row.last_name }}
             </span>
             <span

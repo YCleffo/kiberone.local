@@ -4,6 +4,7 @@ namespace backend\controllers\api\v1\staff;
 
 use backend\services\staff\StaffParentsService;
 use Yii;
+use yii\web\UploadedFile;
 
 class ParentsController extends BaseStaffApiController
 {
@@ -35,7 +36,7 @@ class ParentsController extends BaseStaffApiController
     public function actionCreate(): array
     {
         $body = $this->requestBody();
-        return $this->serviceResult((new StaffParentsService())->createParent($this->getActor(), $body), 201);
+        return $this->serviceResult((new StaffParentsService())->createParent($this->getActor(), $body, UploadedFile::getInstanceByName('avatar')), 201);
     }
 
     public function actionUpdate(?int $id = null): array
@@ -46,7 +47,7 @@ class ParentsController extends BaseStaffApiController
             return $this->fail('validation_error', 'Требуется ID родителя.', 422);
         }
 
-        return $this->serviceResult((new StaffParentsService())->updateParent($this->getActor(), $parentId, $body));
+        return $this->serviceResult((new StaffParentsService())->updateParent($this->getActor(), $parentId, $body, UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionDelete(?int $id = null): array

@@ -1,0 +1,160 @@
+import api from '@/shared/lib/http/axios.js'
+import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import apiConfig from '@/apiConfig'
+import { handleApiError } from '@/features/chat/lib/chatErrors.js'
+import { normalizeMessage } from '@/features/chat/lib/messagePayload.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore.js'
+import { getChatIdentityUserId, setChatIdentityUserId } from './chatIdentityState.js'
+
+export function useChatListLoader({ currentChat, chats, lastMessages, chatListRequest }) {
+    const sortChats = () => {
+        chats.value.sort((a, b) => {
+            const dateA = new Date(a.last_message?.created_at || 0)
+            const dateB = new Date(b.last_message?.created_at || 0)
+            return dateB - dateA
+        })
+    }
+    const tryShowNativeNotification = ({ title, body, chatId, silent = false }) => {
+        if (typeof window === 'undefined' || typeof Notification === 'undefined') return
+        if (Notification.permission !== 'granted') return
+
+        const notification = new Notification(title, {
+            body,
+            icon: '/favicon.svg',
+            badge: '/favicon.svg',
+            tag: `chat-${chatId || 'message'}`,
+            silent: Boolean(silent),
+            requireInteraction: true
+        })
+
+        notification.onclick = () => {
+            try {
+                window.focus()
+            } catch (e) {
+                void e
+            }
+        }
+    }
+    const notifyIncomingChat = (chat, lastMessage, myId) => {
+        if (!chat?.id || !lastMessage) return
+        if (String(chat.id) === String(currentChat.value?.id)) return
+
+        const senderId = Number(lastMessage.user_id || lastMessage.sender_id || 0)
+        if (senderId > 0 && myId > 0 && senderId === Number(myId)) return
+
+        try {
+            const chatNotificationSettings = useChatNotificationSettingsStore()
+            if (!chatNotificationSettings.shouldShowNotification(chat.id)) return
+
+            const normalized = normalizeMessage(lastMessage)
+            const previewText = normalized.text || ''
+            const preview = previewText.length > 60 ? `${previewText.slice(0, 60)}...` : previewText
+            const chatName = chat.name || chat.title || 'Новое сообщение'
+            const toastStore = useToastStore()
+            const modalStore = useModalStore()
+            const shouldPlaySound =
+                chatNotificationSettings.shouldPlaySound(chat.id) &&
+                modalStore.isNotificationSoundEnabled === true
+
+            toastStore.addToast({
+                groupKey: `chat:${chat.id}`,
+                message: `${chatName}: ${preview || 'Вложение'}`,
+                formatMessage: (count) => {
+                    const extra = Math.max(0, count - 1)
+                    const suffix = extra > 0 ? ` (+${extra})` : ''
+                    return `${chatName}: ${preview || 'Вложение'}${suffix}`
+                },
+                duration: 2500
+            })
+
+            if (shouldPlaySound) {
+                modalStore.playNotificationSound()
+            }
+
+            tryShowNativeNotification({
+                title: chatName,
+                body: preview || 'Вложение',
+                chatId: chat.id,
+                silent: true
+            })
+        } catch (e) {
+            void e
+        }
+    }
+    const fetchChats = async (options = {}) => {
+        const { useChatConnectivityStore } = await import('./connectivityStore')
+        const connectivityStore = useChatConnectivityStore()
+        const userId = connectivityStore.currentUser
+        return chatListRequest.run(
+            userId,
+            (signal, isBackground) => loadChats(connectivityStore, userId, signal, isBackground),
+            options
+        )
+    }
+    const loadChats = async (connectivityStore, userId, signal, isBackground) => {
+        const latestAtStart = { ...lastMessages.value }
+        const previousChats = new Map(chats.value.map((chat) => [String(chat.id), chat]))
+
+        try {
+            const response = await api.get(apiConfig.getChats, {
+                params: { with_latest: 1 },
+                signal,
+                suppressErrorModal: isBackground(),
+                ...(isBackground() ? { timeout: 10000 } : {})
+            })
+            if (signal?.aborted || connectivityStore.currentUser !== userId) return false
+            const payload = unwrapApiData(response.data)
+            const rawChats = Array.isArray(payload)
+                ? payload
+                : Array.isArray(payload?.chats)
+                  ? payload.chats
+                  : null
+            if (!rawChats) return false
+            const meIdFromResponse = Array.isArray(payload) ? payload[0]?.me_id : payload?.me_id
+            if (meIdFromResponse) {
+                connectivityStore.applyChatIdentityUserId(meIdFromResponse)
+                setChatIdentityUserId(meIdFromResponse)
+            }
+            const myId = meIdFromResponse || getChatIdentityUserId()
+            if (isBackground()) {
+                rawChats.forEach((chat) => {
+                    const previous = previousChats.get(String(chat.id))
+                    if (!previous || !chat.last_message) return
+                    const previousLastId = previous.last_message?.id
+                    const nextLastId = chat.last_message?.id
+                    const hasNewLastMessage =
+                        nextLastId != null && String(previousLastId ?? '') !== String(nextLastId)
+                    const hasMoreUnread =
+                        Number(chat.unread_count || 0) > Number(previous.unread_count || 0)
+                    if (hasNewLastMessage && hasMoreUnread) {
+                        notifyIncomingChat(chat, chat.last_message, myId)
+                    }
+                })
+            }
+            chats.value = rawChats.map((chat) => {
+                if (
+                    Object.hasOwn(chat, 'last_message') &&
+                    lastMessages.value[chat.id] === latestAtStart[chat.id]
+                ) {
+                    lastMessages.value[chat.id] = chat.last_message
+                        ? normalizeMessage(chat.last_message)
+                        : null
+                }
+                return { ...chat, unread_count: Number(chat.unread_count || 0) }
+            })
+            return true
+        } catch (error) {
+            if (!isBackground() && !signal.aborted) {
+                handleApiError(error, 'Загрузка списка чатов')
+            }
+            return false
+        }
+    }
+
+    return {
+        sortChats,
+        fetchChats
+    }
+}

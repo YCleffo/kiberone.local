@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { useAuthStore } from '@/app/stores/authStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import apiConfig from '@/apiConfig'
 import { createStorageMock, setupTestPinia } from '@/tests/helpers'
@@ -48,6 +49,7 @@ describe('chatStore tests', () => {
             configurable: true
         })
         setupTestPinia()
+        useAuthStore().setSession({ account: { id: 1, actor_type: 'staff' }, validated: true })
         vi.clearAllMocks()
         currentSelectedChild = { id: 2 }
     })
@@ -91,6 +93,260 @@ describe('chatStore tests', () => {
         expect(api.get.mock.calls[0][0]).toBe(apiConfig.getChats)
         expect(store.chats).toHaveLength(1)
         expect(store.chatAuthUserId).toBe(100001)
+    })
+
+    it('deduplicates initial chat list loads and keeps a foreground request alive after polling aborts', async () => {
+        const store = useChatStore()
+        const controller = new AbortController()
+        let finish
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+        const background = store.fetchChats({ signal: controller.signal, background: true })
+        const foreground = store.fetchChats()
+        await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+        controller.abort()
+        expect(await background).toBe(false)
+        expect(api.get.mock.calls[0][1].signal.aborted).toBe(false)
+        finish({ data: { success: true, data: { chats: [{ id: 9 }] } } })
+        expect(await foreground).toBe(true)
+        expect(store.chats.map((chat) => chat.id)).toEqual([9])
+        expect(await store.fetchChats({ background: true })).toBe(true)
+        expect(api.get).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores a stale chat list after a forced refresh', async () => {
+        const store = useChatStore()
+        let finishOld
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve }))
+        const old = store.fetchChats()
+        await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+        api.get.mockResolvedValueOnce({ data: { success: true, data: { chats: [{ id: 3 }] } } })
+        expect(await store.fetchChats({ force: true })).toBe(true)
+        finishOld({ data: { success: true, data: { chats: [{ id: 2 }] } } })
+        expect(await old).toBe(false)
+        expect(store.chats.map((chat) => chat.id)).toEqual([3])
+    })
+
+    it('clears only the confirmed chat, including when another chat is selected', async () => {
+        const store = useChatStore()
+        store.currentChat = { id: 2 }
+        store.messages = [{ id: 20, text: 'Keep me' }]
+        store.chats = [{ id: 1, unread_count: 2, last_message: { id: 10 } }, { id: 2 }]
+        store.lastMessages = { 1: { id: 10 }, 2: { id: 20 } }
+        api.post.mockResolvedValueOnce({ data: { success: true } })
+        expect(await store.clearChatHistory(1)).toEqual({ success: true })
+        expect(api.post).toHaveBeenCalledWith(apiConfig.clearChatHistory, { chat_id: 1 })
+        expect(store.messages.map((message) => message.id)).toEqual([20])
+        expect(store.lastMessages[1]).toBeNull()
+        expect(store.chats.find((chat) => chat.id === 1).unread_count).toBe(0)
+        api.post.mockResolvedValueOnce({ data: { success: false, message: 'Forbidden' } })
+        expect((await store.clearChatHistory(2)).success).toBe(false)
+        expect(store.messages).toHaveLength(1)
+        api.post.mockResolvedValueOnce({ data: { success: true } })
+        expect((await store.clearChatHistory(2)).success).toBe(true)
+        expect(store.messages).toEqual([])
+        expect(store.currentChat.id).toBe(2)
+        expect(store.hasMoreMessages).toBe(false)
+    })
+
+    it('keeps both directions pageable when the cached history is trimmed', async () => {
+        const store = useChatStore()
+        const messages = (start, end) => Array.from({ length: end - start + 1 }, (_, index) => ({
+            id: start + index, chat_id: 5, user_id: 2, text: 'History'
+        }))
+        const reply = (items) => ({ data: { success: true, data: { messages: items } } })
+        api.get.mockResolvedValueOnce(reply(messages(501, 600)))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        store.messages = messages(101, 600)
+        store.hasMoreNewMessages = false
+        api.get.mockResolvedValueOnce(reply(messages(1, 100)))
+        expect(await store.loadMessages({ direction: 'older' })).toBe(100)
+        expect(store.messages.map(({ id }) => id)).toEqual(messages(1, 500).map(({ id }) => id))
+        expect(store.hasMoreNewMessages).toBe(true)
+
+        store.hasMoreMessages = false
+        api.get.mockResolvedValueOnce(reply(messages(501, 600)))
+        expect(await store.loadMessages({ direction: 'newer' })).toBe(100)
+        expect(store.messages.map(({ id }) => id)).toEqual(messages(101, 600).map(({ id }) => id))
+        expect(store.hasMoreMessages).toBe(true)
+    })
+
+    it('keeps a trimmed historical window contiguous while polling new messages and restores parked local sends', async () => {
+        const store = useChatStore()
+        const entries = (start, end) => Array.from({ length: end - start + 1 }, (_, index) => ({
+            id: start + index, chat_id: 5, user_id: 2, text: 'History'
+        }))
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        const ids = () => store.messages.map(({ id }) => id)
+        store.chats = [{ id: 5 }]
+        api.get.mockResolvedValueOnce(reply(entries(501, 600)))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        expect(store.hasMoreNewMessages).toBe(false)
+        store.messages = [...entries(101, 600), { id: 'temp_local', chat_id: 5, _pending: true }]
+        api.get.mockResolvedValueOnce(reply(entries(1, 100)))
+        await store.loadMessages({ direction: 'older' })
+        expect(ids()).toEqual(entries(1, 500).map(({ id }) => id))
+        expect(store.findPendingMessage('temp_local')._pending).toBe(true)
+
+        const { signal } = new AbortController()
+        api.get.mockResolvedValueOnce(reply(entries(601, 601)))
+        await store.pollCurrentChat(signal)
+        expect(ids()).toEqual(entries(1, 500).map(({ id }) => id))
+        expect(store.lastMessages[5].id).toBe(601)
+        api.get.mockResolvedValueOnce(reply(entries(502, 601)))
+        await store.pollCurrentChat(signal, true)
+        expect(ids()).toEqual(entries(1, 500).map(({ id }) => id))
+
+        api.get.mockResolvedValueOnce(reply(entries(501, 600)))
+        await store.loadMessages({ direction: 'newer' })
+        expect(api.get.mock.lastCall[0]).toContain('after_id=500')
+        expect(ids()).toEqual(entries(101, 600).map(({ id }) => id))
+        api.get.mockResolvedValueOnce(reply(entries(601, 601)))
+        await store.loadMessages({ direction: 'newer' })
+        expect(ids()).toEqual([...entries(102, 601).map(({ id }) => id), 'temp_local'])
+        expect(store.hasMoreNewMessages).toBe(false)
+        api.get.mockResolvedValueOnce(reply(entries(602, 602)))
+        await store.pollCurrentChat(signal)
+        expect(api.get.mock.lastCall[1].params.after_id).toBe(601)
+        expect(ids().slice(-3)).toEqual([601, 602, 'temp_local'])
+    })
+
+    it('replaces disjoint context and ignores an in-flight poll instead of creating a gap', async () => {
+        const store = useChatStore()
+        const entries = (start, end) => Array.from({ length: end - start + 1 }, (_, index) => ({
+            id: start + index, chat_id: 5, user_id: 2, text: 'History'
+        }))
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        api.get.mockResolvedValueOnce(reply(entries(701, 800)))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        store.messages.push({ id: 'temp_local', chat_id: 5, _pending: true })
+
+        let finishPoll
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishPoll = resolve }))
+        const poll = store.pollCurrentChat(new AbortController().signal)
+        api.get.mockResolvedValueOnce(reply(entries(1, 59)))
+        expect(await store.loadMessageContext(30)).toHaveLength(59)
+        expect(store.messages.map(({ id }) => id)).toEqual(entries(1, 59).map(({ id }) => id))
+        expect(store.hasMoreNewMessages).toBe(true)
+        finishPoll(reply(entries(801, 801)))
+        await poll
+        expect(store.messages.at(-1).id).toBe(59)
+
+        api.get.mockResolvedValueOnce(reply(entries(702, 801)))
+        expect(await store.loadLatestMessages()).toBe(true)
+        expect(store.messages.map(({ id }) => id)).toEqual([...entries(702, 801).map(({ id }) => id), 'temp_local'])
+        expect(store.hasMoreNewMessages).toBe(false)
+        expect(store.isLoadingMessages).toBe(false)
+    })
+
+    it('uses the persisted tail for pagination and rejects outdated context jumps', async () => {
+        const store = useChatStore()
+        const entry = (id) => ({ id, chat_id: 5, text: 'History' })
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        api.get.mockResolvedValueOnce(reply([entry(100)]))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        let finishFirst
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve }))
+        const first = store.loadMessageContext(10)
+        const context = Array.from({ length: 59 }, (_, i) => entry(i + 201))
+        api.get.mockResolvedValueOnce(reply(context))
+        await store.loadMessageContext(230)
+        finishFirst(reply([entry(10)]))
+        expect(await first).toEqual([])
+        expect(store.messages[0].id).toBe(201)
+        store.messages.push({ id: 'temp_local', chat_id: 5, _pending: true })
+        api.get.mockResolvedValueOnce(reply([entry(260)]))
+        await store.loadMessages({ direction: 'newer' })
+        expect(api.get.mock.lastCall[0]).toContain('after_id=259')
+        expect(store.messages.at(-2).id).toBe(260)
+        expect(store.messages.at(-1).id).toBe('temp_local')
+    })
+
+    it('cancels a pending context jump when the user requests the latest page', async () => {
+        const store = useChatStore()
+        const reply = (id) => ({ data: { success: true, data: { messages: [{ id, chat_id: 5 }] } } })
+        api.get.mockResolvedValueOnce(reply(100))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        let finishContext
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishContext = resolve }))
+        const context = store.loadMessageContext(10)
+        api.get.mockResolvedValueOnce(reply(101))
+        expect(await store.loadLatestMessages()).toBe(true)
+        finishContext(reply(10))
+        expect(await context).toEqual([])
+        expect(store.messages.map(({ id }) => id)).toEqual([101])
+        expect(store.isLoadingMessages).toBe(false)
+    })
+
+    it('preserves selected messages across a context jump and restores their selection on return', async () => {
+        const store = useChatStore()
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        const record = (id) => ({ id, chat_id: 5, text: 'History' })
+        api.get.mockResolvedValueOnce(reply([record(99), record(100)]))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        store.setDynamicRangeSelection(99, 100)
+        expect(store.getSelectedMessages.map(({ id }) => id)).toEqual([99, 100])
+
+        api.get.mockResolvedValueOnce(reply(Array.from({ length: 59 }, (_, i) => record(i + 1))))
+        await store.loadMessageContext(30)
+        expect(store.getSelectedMessages.map(({ id }) => id)).toEqual([99, 100])
+        expect(store.messages.some((message) => message.isSelected)).toBe(false)
+        api.get.mockResolvedValueOnce(reply([record(99), record(100)]))
+        await store.loadLatestMessages()
+        expect(store.messages.every((message) => message.isSelected)).toBe(true)
+        store.resetSelection()
+        expect(store.getSelectedMessages).toEqual([])
+    })
+
+    it('does not insert a newly sent message into a detached historical window', async () => {
+        const store = useChatStore()
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        api.get.mockResolvedValueOnce(reply([{ id: 500, chat_id: 5, text: 'Latest' }]))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        store.messages.push({ id: 'temp_send', chat_id: 5, _pending: true })
+        const context = Array.from({ length: 59 }, (_, i) => ({ id: i + 1, chat_id: 5, text: 'History' }))
+        api.get.mockResolvedValueOnce(reply(context))
+        await store.loadMessageContext(30)
+        api.post.mockResolvedValueOnce({ data: { success: true, data: {
+            message: { id: 501, chat_id: 5, text: 'Sent', created_at: '2026-12-19T10:00:00+05:00' }
+        } } })
+        expect((await store.sendMessageToApiAndEmit(5, 'Sent', 'none', { optimisticId: 'temp_send' })).success).toBe(true)
+        expect(store.messages.at(-1).id).toBe(59)
+        expect(store.findPendingMessage('temp_send')).toBeUndefined()
+        expect(store.lastMessages[5].id).toBe(501)
+        api.get.mockResolvedValueOnce(reply([{ id: 500, chat_id: 5 }, { id: 501, chat_id: 5 }]))
+        await store.loadLatestMessages()
+        expect(store.messages.map(({ id }) => id)).toEqual([500, 501])
+    })
+
+    it('does not trim the current history when forwarding a message to another chat', async () => {
+        const store = useChatStore()
+        api.get.mockResolvedValueOnce({ data: { success: true, data: { messages: [] } } })
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        store.messages = Array.from({ length: 600 }, (_, index) => ({
+            id: index + 1, chat_id: 5, text: 'History'
+        }))
+        api.post.mockResolvedValueOnce({ data: { success: true, data: {
+            message: { id: 700, chat_id: 6, created_at: '2026-12-19T10:00:00+05:00' }
+        } } })
+        expect((await store.forwardMessageToChat(6, store.messages[0])).success).toBe(true)
+        expect(store.messages).toHaveLength(600)
+        expect(store.messages[0].id).toBe(1)
+        expect(store.lastMessages[6].id).toBe(700)
+    })
+
+    it('discards a context response after leaving and reopening the same chat', async () => {
+        const store = useChatStore()
+        const reply = (messages) => ({ data: { success: true, data: { messages } } })
+        api.get.mockResolvedValue(reply([]))
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        let finish
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+        const context = store.loadMessageContext(10)
+        await store.setCurrentChat({ id: 6, type: 'group' })
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        finish(reply([{ id: 10, chat_id: 5, user_id: 2, text: 'Stale' }]))
+        expect(await context).toEqual([])
+        expect(store.messages).toEqual([])
     })
 
     it('polls an empty chat from zero and does not skip messages behind a local send', async () => {

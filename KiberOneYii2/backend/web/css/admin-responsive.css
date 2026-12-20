@@ -4,25 +4,6 @@
   max-width: 100%;
 }
 
-.nav__links {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
-}
-
-.nav__links::-webkit-scrollbar {
-  width: 6px;
-}
-
-.nav__links::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.55);
-  border: none;
-  border-radius: 30px;
-}
-
-.nav__links::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 @media all and (max-width: 1240px) {
   .moibile__menu {
     position: relative;
@@ -59,7 +40,7 @@
   }
 
   .mobile__body .nav__link .menu-label {
-    text-transform: uppercase;
+    text-transform: none;
   }
 
   .mobile__body .nav__link.has-badge {

@@ -1,15 +1,16 @@
 <script setup>
+import { uploadChatIcon } from '@/features/chat/services/chatApi.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { openDirectChat } from '@/features/chat/lib/openDirectChat.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
 
@@ -59,9 +60,7 @@ const snapshotForm = () => ({
     hasIcon: Boolean(iconFile.value)
 })
 
-const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
-    customIsDirty: () => !!chatName.value || selectedStudents.value.length > 0 || !!iconFile.value
-})
+const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
 
 const canGoDetails = computed(() => selectedStudents.value.length >= 1)
 
@@ -126,52 +125,8 @@ const setStudentSelection = (studentId, checked) => {
 
 const selectDirectCompanion = async (student) => {
     if (!student?.id) return
-
-    const studentFullName = `${student.first_name || ''} ${student.last_name || ''}`.trim()
-
-    // 1. Check if a dialog with this companion already exists in chatStore.chats
-    const existingChat = (chatStore.chats || []).find(
-        (c) =>
-            c.type === 'dialog' &&
-            (Number(c.companion_id) === Number(student.id) ||
-                (c.name && c.name.trim().toLowerCase() === studentFullName.toLowerCase()))
-    )
-
-    const currentRouteChatId = router?.currentRoute?.value?.params?.chatId
-
-    if (existingChat) {
-        closeForm({ skipHistory: true })
-        await chatStore.setCurrentChat(existingChat)
-        if (currentRouteChatId !== String(existingChat.id)) {
-            await router.push({ name: 'chat', params: { chatId: String(existingChat.id) } })
-        }
-        return
-    }
-
-    // 2. Draft chat: virtual, not stored in DB, not in chats list, zero history until message sent
-    const draftChat = {
-        id: `draft_${student.id}`,
-        is_draft: true,
-        type: 'dialog',
-        name: studentFullName,
-        icon: student.avatar || null,
-        unread_count: 0,
-        companion_id: student.id,
-        companion: {
-            id: student.id,
-            first_name: student.first_name || '',
-            last_name: student.last_name || '',
-            avatar: student.avatar || null,
-            email: student.email || null,
-            chat_role: student.chat_role || null
-        }
-    }
-
     closeForm({ skipHistory: true })
-    await chatStore.setCurrentChat(draftChat)
-    if (currentRouteChatId !== draftChat.id) {
-        await router.push({ name: 'chat', params: { chatId: draftChat.id } })
-    }
+    await openDirectChat(chatStore, router, student)
 }
 
 const openIconPicker = () => {
@@ -222,7 +177,7 @@ const uploadIconIfNeeded = async () => {
         const formData = new FormData()
         formData.append('file', iconFile.value)
 
-        const response = await api.post(apiConfig.uploadChatIcon, formData, {
+        const response = await uploadChatIcon(formData, {
             headers: { 'Content-Type': 'multipart/form-data' }
         })
 
@@ -297,6 +252,7 @@ const { isLoading: isSubmitting, execute: executeSubmitChat } = useAsyncAction(
 
         resetDirty()
         closeForm({ skipHistory: true })
+        useToastStore().addToast({ message: 'Беседа создана' })
         if (result.chatId) {
             await router.push({ name: 'chat', params: { chatId: String(result.chatId) } })
         }
@@ -408,9 +364,6 @@ onBeforeUnmount(() => {
                             <AppCheckbox
                                 :id="'student-' + student.id"
                                 :model-value="isSelected(student.id)"
-                                :stroke-color="
-                                    isSelected(student.id) ? 'var(--white)' : 'var(--main-color)'
-                                "
                                 @update:model-value="setStudentSelection(student.id, $event)"
                             />
                         </div>

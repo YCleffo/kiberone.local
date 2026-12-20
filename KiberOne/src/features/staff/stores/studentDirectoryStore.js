@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/shared/lib/http/axios.js'
-import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
+import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { createDeduplicatedLoader } from '../lib/deduplicateRequest.js'
 
@@ -12,6 +12,12 @@ const extractStudentsArray = (response) => {
     if (data && Array.isArray(data.data)) return data.data
     return []
 }
+
+const studentMutationError = (error, fallback) => ({
+    success: false,
+    errors: error?.response?.data?.error?.fields,
+    message: getApiErrorMessage(error, fallback)
+})
 
 const buildStudentGroupPayload = (student, groupId) => {
     const resolvedGroupId =
@@ -42,21 +48,6 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         return extractStudentsArray(response)
     })
 
-    const loadGroup = async (groupId, selectedDate) => {
-        students.value = []
-        try {
-            const response = await api.get(apiConfig.users, {
-                params: {
-                    group_id: groupId,
-                    date: selectedDate
-                }
-            })
-            students.value = extractStudentsArray(response)
-        } catch (error) {
-            void error
-        }
-    }
-
     const setCurrentStudent = (student) => {
         currentStudent.value = student
     }
@@ -75,29 +66,14 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         return counts
     })
 
-    const group_id_student_counts = computed(() => {
-        const counts = {}
-        students.value.forEach((student) => {
-            const gid = getStudentGroupId(student)
-            if (gid) {
-                if (!counts[gid]) {
-                    counts[gid] = 0
-                }
-                counts[gid]++
-            }
-        })
-        return counts
-    })
-
     const addStudent = async (student) => {
         try {
-            const response = await api.post(apiConfig.addStudent, student)
+            const response = await api.post(apiConfig.addStudent, student, { suppressErrorModal: true })
             const result = response.data
-            await loadStudents(true)
+            if (result.success) await loadStudents(true).catch(() => {})
             return result
         } catch (error) {
-            void error
-            return null
+            return studentMutationError(error, 'Не удалось добавить ученика.')
         }
     }
 
@@ -107,18 +83,21 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         try {
             const response = await api.post(
                 `${apiConfig.updateStudent}?id=${userId}`,
-                updatedStudent
+                updatedStudent,
+                { suppressErrorModal: true }
             )
             const result = response.data
 
             if (result.success && reload) {
-                await loadStudents(true)
+                await loadStudents(true).catch(() => {})
+                if (Number(currentStudent.value?.id) === Number(userId)) {
+                    currentStudent.value = students.value.find(item => Number(item.id) === Number(userId)) || currentStudent.value
+                }
             }
 
             return result
         } catch (error) {
-            void error
-            return null
+            return studentMutationError(error, 'Не удалось обновить ученика.')
         }
     }
 
@@ -186,14 +165,15 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         const { reload = true } = options
 
         try {
-            const response = await api.delete(`${apiConfig.delStudent}?id=${studentId}`)
+            const response = await api.delete(`${apiConfig.delStudent}?id=${studentId}`, {
+                suppressErrorModal: true
+            })
             if (response.data.success && reload) {
-                await loadStudents(true)
+                await loadStudents(true).catch(() => {})
             }
             return response.data
         } catch (error) {
-            void error
-            return { success: false, message: 'Ошибка сети или сервера.' }
+            return studentMutationError(error, 'Не удалось удалить ученика.')
         }
     }
 
@@ -233,9 +213,7 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         currentStudent,
         groupAllStudentCounts,
         groupStudentCounts,
-        group_id_student_counts,
         loadStudents,
-        loadGroup,
         setCurrentStudent,
         addStudent,
         updateStudent,

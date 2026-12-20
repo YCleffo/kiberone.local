@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import AppButton from '../../shared/ui/actions/AppButton.vue'
 
 const mountButton = (props = {}, slots = {}) =>
@@ -42,5 +43,23 @@ describe('AppButton', () => {
 
         expect(wrapper.classes()).toContain('btn--icon-only')
         expect(wrapper.find('.stub-icon').exists()).toBe(true)
+    })
+
+    it('keeps router links navigable with an actual href', async () => {
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{ path: '/mafia', component: { template: '<div />' } }]
+        })
+        await router.push('/mafia')
+        const wrapper = mount(AppButton, {
+            props: { to: '/mafia' },
+            slots: { default: 'Мафия' },
+            global: { plugins: [router], directives: { vibrate: {} } }
+        })
+
+        expect(wrapper.get('a').attributes('href')).toBe('/mafia')
+        await wrapper.setProps({ disabled: true })
+        expect(wrapper.get('a').attributes('aria-disabled')).toBe('true')
+        expect(wrapper.get('a').attributes('tabindex')).toBe('-1')
     })
 })

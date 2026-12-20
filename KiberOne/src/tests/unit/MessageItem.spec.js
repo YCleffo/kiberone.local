@@ -11,7 +11,7 @@ vi.mock('@/features/chat/stores/chatStore.js', () => ({
 }))
 
 vi.mock('@/shared/lib/composables/useWindowSize.js', () => ({
-    useWindowSize: () => ({ width: ref(1280) })
+    useWindowSize: () => ({ width: ref(1280), height: ref(820) })
 }))
 
 vi.mock('@/features/chat/components/MessageMediaTile.vue', () => ({
@@ -45,6 +45,21 @@ describe('MessageItem.vue', () => {
         })
 
         expect(wrapper.text()).toContain('Hello world')
+    })
+
+    it('updates memoized delivery, selection, text and media layout', async () => {
+        const message = ref({ id: 44, direction: 'to', text: 'Before', _pending: true, attachments: [] })
+        const wrapper = mount(MessageItem, { props: { message: message.value } })
+        expect(wrapper.find('.message__item__content__check').classes()).toContain('pending')
+        message.value._pending = false
+        message.value.read = true
+        message.value.isSelected = true
+        message.value.text = 'After'
+        await wrapper.vm.$nextTick()
+        expect(wrapper.text()).toContain('After')
+        expect(wrapper.classes()).toContain('selected')
+        expect(wrapper.find('.message__item__content__check').classes()).toContain('read')
+        wrapper.unmount()
     })
 
     it('renders quotes and forwarded labels', () => {

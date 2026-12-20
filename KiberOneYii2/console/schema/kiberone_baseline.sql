@@ -380,6 +380,22 @@ CREATE TABLE `lessons` (
   CONSTRAINT `fk_lessons_tutor` FOREIGN KEY (`tutor_id`) REFERENCES `admins` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC;
 
+CREATE TABLE `mafia_games` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `group_id` int NOT NULL,
+  `host_id` int NOT NULL,
+  `game_key` char(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `revision` int unsigned NOT NULL DEFAULT '1',
+  `state_json` json NOT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_mafia_games_group` (`group_id`),
+  KEY `idx_mafia_games_host` (`host_id`),
+  CONSTRAINT `fk_mafia_games_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_mafia_games_host` FOREIGN KEY (`host_id`) REFERENCES `admins` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+
 CREATE TABLE `media_asset` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `owner_type` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,

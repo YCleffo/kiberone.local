@@ -2,6 +2,7 @@
 
 namespace backend\services\chat;
 
+use backend\components\ApiDateTime;
 use app\models\Admins;
 use app\models\Chat;
 use app\models\ChatParticipant;
@@ -660,7 +661,7 @@ final class ChatService
             'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($user['avatar'] ?? null, 150),
             'group_id' => $group_id !== null ? (int)$group_id : null,
             'email' => $user['email'] ?? null,
-            'last_visit' => $user['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
             'is_online' => 0,
             'chat_role' => empty($group_id) ? 'teacher' : 'student',
         ];
@@ -690,7 +691,7 @@ final class ChatService
             'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($admin['avatar'] ?? null, 150),
             'group_id' => null,
             'email' => $admin['email'] ?? null,
-            'last_visit' => $admin['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
             'is_online' => (int)($admin['online'] ?? 0),
             'chat_role' => 'teacher',
         ];

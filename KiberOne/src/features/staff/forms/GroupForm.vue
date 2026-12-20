@@ -30,7 +30,8 @@ const initialData = computed(
     () => props.group || modalStore.currentModalData?.group || modalStore.params?.group
 )
 
-const groupTime = ref(initialData.value?.time || '12:00')
+const normalizeTime = (time) => String(time || '12:00').split(':').slice(0, 2).map((part) => part.padStart(2, '0')).join(':')
+const groupTime = ref(normalizeTime(initialData.value?.time))
 const editingGroupId = ref(initialData.value?.id || null)
 
 const localizedDaysOfWeek = computed(() => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])
@@ -82,18 +83,11 @@ const filteredStudents = computed(() => {
 
 const snapshotForm = () => ({
     day: selectedDay.value || '',
-    time: groupTime.value || '12:00',
+    time: normalizeTime(groupTime.value),
     students: selectedStudents.value.map((s) => s.id).sort((a, b) => a - b)
 })
 
-const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
-    customIsDirty: (current, initial) => {
-        if (!editingGroupId.value) {
-            return !!selectedDay.value || selectedStudents.value.length > 0
-        }
-        return JSON.stringify(current) !== initial
-    }
-})
+const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
 useFormSafety(isDirty)
 
 const { isLoading: isSubmitting, execute: executeSubmitGroup } = useAsyncAction(
@@ -168,8 +162,6 @@ const loadRoster = async () => {
         props.group || modalStore.currentModalData?.group || modalStore.params?.group
     if (initialGroup) {
         editingGroupId.value = initialGroup.id
-        groupTime.value = initialGroup.time || '12:00'
-        selectedDay.value = initialGroup.day || null
 
         if (studentDirectoryStore.students && studentDirectoryStore.students.length > 0) {
             selectedStudents.value = studentDirectoryStore.students.filter(
@@ -177,7 +169,11 @@ const loadRoster = async () => {
                     Number(s.current_membership?.group_id ?? s.group_id) === Number(initialGroup.id)
             )
         }
-        resetDirty()
+        resetDirty({
+            day: initialGroup.day || '',
+            time: normalizeTime(initialGroup.time),
+            students: selectedStudents.value.map((s) => s.id).sort((a, b) => a - b)
+        })
     }
     rosterReady.value = true
 }

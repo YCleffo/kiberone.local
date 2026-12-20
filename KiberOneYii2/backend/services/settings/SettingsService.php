@@ -57,7 +57,7 @@ final class SettingsService
             ->one();
 
         if ($settings instanceof AccountSettings) {
-            return $this->sanitize($settings->getPayload());
+            return PreferenceCleanup::clean($this->sanitize($settings->getPayload()), $scope);
         }
 
         return [];
@@ -81,7 +81,7 @@ final class SettingsService
         ?int $updatedById = null
     ): array {
         $actorId = (int)$actor->id;
-        $payload = $this->normalizePayload($payload);
+        $payload = PreferenceCleanup::clean($this->normalizePayload($payload), $scope);
         if ($scope === self::SCOPE_PRIVACY) {
             $payload = (new PrivacySettingsService($this))->normalize($payload);
         }
@@ -127,7 +127,7 @@ final class SettingsService
     ): void {
         $this->assertScope($scope);
         $this->assertTableExists();
-        $payload = $this->sanitize($payload);
+        $payload = PreferenceCleanup::clean($this->sanitize($payload), $scope);
         $now = (new DateTimeImmutable())->format('Y-m-d H:i:s.u');
 
         $settings = AccountSettings::find()
@@ -189,15 +189,16 @@ final class SettingsService
         return $this->sanitize($payload);
     }
 
-    private function sanitize(array $payload): array
+    private function sanitize(array $payload, bool $allowList = false): array
     {
         $clean = [];
+        $isList = $allowList && array_is_list($payload);
         foreach ($payload as $key => $value) {
-            if (!is_string($key) || in_array($key, self::TRANSIENT_KEYS, true)) {
+            if (!$isList && (!is_string($key) || in_array($key, self::TRANSIENT_KEYS, true))) {
                 continue;
             }
             if (is_array($value)) {
-                $clean[$key] = $this->sanitize($value);
+                $clean[$key] = $this->sanitize($value, true);
                 continue;
             }
             if (is_scalar($value) || $value === null) {
@@ -205,7 +206,7 @@ final class SettingsService
             }
         }
 
-        return $clean;
+        return $isList ? array_values($clean) : $clean;
     }
 
     private function changedKeys(array $previous, array $next): array

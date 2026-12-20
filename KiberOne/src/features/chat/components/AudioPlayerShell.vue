@@ -1,5 +1,5 @@
 <script setup>
-import { formatMediaTime } from '@/features/media/lib/mediaHelpers.js'
+import { formatMediaTime } from '@/shared/media/mediaHelpers.js'
 
 defineOptions({ inheritAttrs: false })
 

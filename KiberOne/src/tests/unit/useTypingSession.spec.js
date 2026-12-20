@@ -83,6 +83,36 @@ describe('useTypingSession removeHistoryItem', () => {
         wrapper.unmount()
     })
 
+    it('clears remote and local history only after a successful response', async () => {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify([{ id: 'server-15', serverId: 15, wpm: 60 }]))
+        const { session, wrapper } = createSession()
+        api.delete.mockResolvedValueOnce({ data: { success: false } })
+        expect(await session.clearHistory()).toBe(false)
+        expect(session.history.value).toHaveLength(1)
+        expect(localStorage.getItem(HISTORY_KEY)).not.toBeNull()
+        api.delete.mockResolvedValueOnce({ data: { success: true, data: { deleted: 1 } } })
+        expect(await session.clearHistory()).toBe(true)
+        expect(api.delete).toHaveBeenLastCalledWith(apiConfig.studentTypingResults)
+        expect(session.history.value).toEqual([])
+        expect(localStorage.getItem(HISTORY_KEY)).toBeNull()
+        wrapper.unmount()
+    })
+
+    it('does not restore cleared history from a late history response', async () => {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify([{ id: 'server-15', serverId: 15, wpm: 60 }]))
+        let finishHistory
+        api.get.mockImplementationOnce(() => new Promise((resolve) => { finishHistory = resolve }))
+        api.delete.mockResolvedValueOnce({ data: { success: true, data: { deleted: 1 } } })
+        const { session, wrapper } = createSession()
+        const loading = session.loadRemoteHistory()
+        expect(await session.clearHistory()).toBe(true)
+        finishHistory({ data: { success: true, data: { records: [{ id: 15, wpm: 60 }] } } })
+        await loading
+        expect(session.history.value).toEqual([])
+        expect(localStorage.getItem(HISTORY_KEY)).toBeNull()
+        wrapper.unmount()
+    })
+
     it('keeps history when server deletion fails', async () => {
         localStorage.setItem(
             HISTORY_KEY,

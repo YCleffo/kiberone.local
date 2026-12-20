@@ -1,27 +1,32 @@
 <script setup>
+import { useStudentCredentials } from '../composables/useStudentCredentials.js'
+import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
+
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
-import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
+import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
+import { useAttendanceStore } from '@/features/staff/public/attendance.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
-import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
-import { isAdminRole } from '@/features/auth/lib/roleLabels.js'
-import { isPlaceholderEmail } from '@/shared/lib/email.js'
+import { ProfileIdentityCard } from '@/features/profile/public/profileView.js'
+import StudentForm from '../forms/StudentForm.vue'
 
 const studentDirectoryStore = useStudentDirectoryStore()
 const attendanceStore = useAttendanceStore()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
-
 const currentStudent = computed(() => studentDirectoryStore.currentStudent)
+const editStudent = () => {
+    if (!currentStudent.value?.id) return
+    modalStore.openModal('Редактирование ученика', StudentForm, { mode: 'edit', student: currentStudent.value })
+}
+const formattedBirthdate = computed(() => {
+    const date = toSchoolCalendarDate(currentStudent.value?.birthdate)
+    return date?.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) || ''
+})
 const currentStudentName = computed(() => {
     const student = currentStudent.value
     return (
@@ -29,128 +34,12 @@ const currentStudentName = computed(() => {
         `ID: ${student?.id || ''}`
     )
 })
-const currentStudentIsPlaceholder = computed(() => isPlaceholderEmail(currentStudent.value?.email))
-const canIssueTemporaryPassword = computed(
-    () => authStore.account?.actor_type === 'staff' && isAdminRole(authStore.account?.role)
-)
-const canGenerateLoginLink = computed(
-    () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
-)
-const isIssuingPassword = ref(false)
-const isGeneratingLoginLink = ref(false)
-
-const generateLoginLink = async () => {
-    const student = currentStudent.value
-    if (!student?.id || !canGenerateLoginLink.value || isGeneratingLoginLink.value) return
-    isGeneratingLoginLink.value = true
-    try {
-        const response = await api.post(
-            apiConfig.studentLoginLink,
-            { student_id: student.id },
-            { suppressErrorModal: true }
-        )
-        const responseData = response.data || {}
-        const payload =
-            responseData.data && typeof responseData.data === 'object'
-                ? responseData.data
-                : responseData
-        if (responseData.success && payload.url) {
-            modalStore.openModal('Ссылка для входа', LoginLinkModal, {
-                studentName: currentStudentName.value,
-                url: payload.url,
-                expiresAt: payload.expires_at || ''
-            })
-            return
-        }
-        errorModalStore.openErrorModal(
-            responseData?.error?.message ||
-                responseData?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    } catch (error) {
-        errorModalStore.openErrorModal(
-            error?._normalizedMessage ||
-                error?.response?.data?.error?.message ||
-                error?.response?.data?.message ||
-                'Не удалось создать ссылку для входа.'
-        )
-    } finally {
-        isGeneratingLoginLink.value = false
-    }
-}
-
-const executeIssueTemporaryPassword = async () => {
-    const student = currentStudent.value
-    if (!student?.id) return
-    try {
-        const response = await api.post(apiConfig.resetAccountPassword, {
-            id: student.id,
-            actor_type: 'student'
-        })
-        const responseData = response.data || {}
-        const payload =
-            responseData.data && typeof responseData.data === 'object'
-                ? responseData.data
-                : responseData
-        if (responseData.success) {
-            const tempPassword = payload.tempPassword || responseData.tempPassword
-            if (!tempPassword) {
-                errorModalStore.openErrorModal('Не удалось сбросить пароль.')
-                return
-            }
-            const login =
-                payload.login ||
-                payload.email ||
-                responseData.login ||
-                responseData.email ||
-                student.email ||
-                ''
-            const placeholderEmail = Boolean(
-                payload.placeholderEmail ??
-                responseData.placeholderEmail ??
-                isPlaceholderEmail(login)
-            )
-            modalStore.openModal('Временный пароль', TempPasswordModal, {
-                studentName: currentStudentName.value,
-                login,
-                tempPassword,
-                emailed: Boolean(payload.emailed ?? responseData.emailed),
-                mustChangePassword: Boolean(
-                    payload.mustChangePassword ?? responseData.mustChangePassword ?? true
-                ),
-                placeholderEmail,
-                message: payload.message || responseData.message || ''
-            })
-            return
-        }
-        errorModalStore.openErrorModal(
-            responseData?.error?.message || responseData?.message || 'Не удалось сбросить пароль.'
-        )
-    } catch (error) {
-        errorModalStore.openErrorModal(
-            error?._normalizedMessage ||
-                error?.response?.data?.error?.message ||
-                error?.response?.data?.message ||
-                'Ошибка при сбросе пароля.'
-        )
-    }
-}
-
-const issueTemporaryPassword = async () => {
-    if (!currentStudent.value?.id || isIssuingPassword.value) return
-    await confirmAction({
-        message: `Выдать временный пароль ученику ${currentStudentName.value}? Все текущие сессии будут завершены, при входе ученик должен будет сменить временный пароль.`,
-        action: async () => {
-            if (isIssuingPassword.value) return
-            isIssuingPassword.value = true
-            try {
-                await executeIssueTemporaryPassword()
-            } finally {
-                isIssuingPassword.value = false
-            }
-        }
-    })
-}
+const {
+    currentStudentIsPlaceholder, canIssueTemporaryPassword, canGenerateLoginLink,
+    isIssuingPassword, isGeneratingLoginLink, generateLoginLink, issueTemporaryPassword
+} = useStudentCredentials({
+    authStore, modalStore, errorModalStore, currentStudent, currentStudentName
+})
 
 const searchQuery = ref('')
 const attendanceSortColumn = ref('date')
@@ -243,8 +132,8 @@ const getTypingRowsForAttendance = (attendance) => {
 }
 
 const formatDate = (dateStr) => {
-    if (!dateStr) return '---'
-    const date = new Date(dateStr)
+    const date = toSchoolCalendarDate(dateStr)
+    if (!date) return '---'
     return date.toLocaleDateString('ru-RU', {
         weekday: 'short',
         year: 'numeric',
@@ -306,8 +195,8 @@ const filteredAttendance = computed(() => {
             let valA, valB
             switch (attendanceSortColumn.value) {
                 case 'date':
-                    valA = new Date(a.date)
-                    valB = new Date(b.date)
+                    valA = toValidDate(a.date)
+                    valB = toValidDate(b.date)
                     break
                 case 'present':
                     valA = a.present ? 1 : 0
@@ -386,8 +275,6 @@ watch(gridColumnsView, (newVal) => {
     document.documentElement.style.setProperty('--grid-columns', newVal)
 })
 
-
-
 const activeTab = ref('history')
 const studentTabs = [
     { value: 'history', label: 'История посещений' },
@@ -420,12 +307,12 @@ const chartData = computed(() => {
     return studentTypingRows.value
         .filter((att) => isSameTrainer(att.selected_trainer, selectedChartTrainer.value))
         .map((att) => ({
-            date: new Date(att.date),
+            date: toValidDate(att.date),
             dateStr: att.date,
             speed: parseMetricValue(att.typing_speed),
             accuracy: parseMetricValue(att.typing_accuracy)
         }))
-        .filter((item) => item.speed !== null && !Number.isNaN(item.date.getTime()))
+        .filter((item) => item.speed !== null && item.date !== null)
         .sort((a, b) => a.date - b.date)
 })
 
@@ -503,8 +390,8 @@ const xLabels = computed(() => {
 })
 
 const formatDateShort = (dateStr) => {
-    if (!dateStr) return ''
-    const date = new Date(dateStr)
+    const date = toSchoolCalendarDate(dateStr)
+    if (!date) return ''
     return date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' })
 }
 
@@ -560,16 +447,22 @@ onMounted(async () => {
 
 <template>
     <div class="student-profile-container f fdc">
-        <div class="student-profile-info f faic fjcsb g12 fwrap">
-            <div class="f fdc g6">
-                <span class="student-profile-email">
-                    {{ currentStudent?.email || 'Эл. почта не указана' }}
-                </span>
+        <ProfileIdentityCard
+            :first-name="currentStudent?.first_name"
+            :last-name="currentStudent?.last_name"
+            :avatar="currentStudent?.avatar || ''"
+            :email="currentStudent?.email || ''"
+            :birthdate="formattedBirthdate"
+            show-birthdate
+            :can-edit="Boolean(currentStudent?.id)"
+            @edit="editStudent"
+        >
+            <template #meta>
                 <AppBadge v-if="currentStudentIsPlaceholder" variant="warning" size="sm">
                     Email-заглушка
                 </AppBadge>
-            </div>
-            <div class="student-profile-actions f faic g8 fwrap">
+            </template>
+            <template #actions>
                 <AppButton
                     v-if="canGenerateLoginLink && currentStudent?.id"
                     variant="primary"
@@ -590,8 +483,8 @@ onMounted(async () => {
                 >
                     Выдать временный пароль
                 </AppButton>
-            </div>
-        </div>
+            </template>
+        </ProfileIdentityCard>
 
         <AppTabs v-model="activeTab" :items="studentTabs" class="student-tabs f g24" />
 
@@ -820,218 +713,4 @@ onMounted(async () => {
         </div>
     </div>
 </template>
-<style scoped>
-.student-profile-container {
-    width: 100%;
-    flex: 1 1 auto;
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-    --student-chart-line: var(--main-color);
-    --student-chart-grid: var(--blue__white-mutted-2);
-    --student-chart-axis: var(--blue__white-mutted-7);
-    --student-chart-text: var(--blue__white-mutted-7);
-    --student-chart-surface: var(--black-mutted-1);
-    --student-chart-hover: var(--white-mutted-1);
-    --student-chart-active: var(--white-mutted-3);
-    --student-chart-accent-soft: var(--main-color-mutted-1);
-    --student-chart-accent-shadow: var(--main-color-mutted-3);
-    --student-chart-muted-text: var(--white-mutted-5);
-}
-
-.student-profile-info {
-    width: 100%;
-    flex-shrink: 0;
-    padding: var(--padding-12);
-    margin-bottom: var(--gap-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.student-profile-actions {
-    justify-content: flex-end;
-}
-
-.student-profile-email {
-    color: var(--text-primary);
-    font-size: var(--font-size-14);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.student-tabs {
-    flex-shrink: 0;
-    margin-bottom: var(--padding-24);
-    padding-bottom: var(--padding-12);
-}
-
-.charts-tab,
-.records-tab {
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: 0;
-    overflow: auto;
-    background: var(--surface-primary);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-24);
-    text-align: left;
-}
-
-.chart-controls {
-    margin-bottom: var(--padding-20);
-    width: 100%;
-}
-
-.control-label {
-    font-size: var(--font-size-13);
-    color: var(--interactive-color);
-    font-weight: 500;
-}
-
-:deep(.chart-select-menu) {
-    min-width: 180px;
-}
-
-:deep(.chart-select-menu .dropdown__menu__iteam__white) {
-    background-color: var(--transparent);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    text-align: left;
-    font-size: var(--font-size-14);
-    cursor: pointer;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-:deep(.chart-select-menu .dropdown__menu__iteam__white.active) {
-    background-color: var(--student-chart-active);
-    font-weight: 600;
-}
-
-.chart-wrapper {
-    width: 100%;
-    background: var(--student-chart-surface);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-24);
-    min-height: 340px;
-}
-
-.svg-container {
-    position: relative;
-    width: 100%;
-}
-
-.progress-svg {
-    width: 100%;
-    overflow: visible;
-}
-
-.chart-dot {
-    cursor: pointer;
-    transition:
-        r var(--app-transition-speed) var(--motion-ease-standard),
-        fill-opacity var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.chart-dot:hover {
-    r: 8;
-}
-
-.chart-tooltip {
-    position: absolute;
-    background: var(--main-color);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    font-size: var(--font-size-12);
-    pointer-events: none;
-    z-index: 100;
-    transform: translateX(-50%);
-    transition:
-        left var(--app-transition-speed) var(--motion-ease-standard),
-        top var(--app-transition-speed) var(--motion-ease-standard);
-    box-shadow: 0 0 0 1px var(--student-chart-active) inset;
-}
-
-.tooltip-date {
-    font-weight: bold;
-    margin-bottom: var(--padding-4);
-    padding-bottom: var(--padding-6);
-}
-
-.tooltip-val.speed {
-    color: var(--white);
-}
-
-.tooltip-val.acc {
-    color: var(--white);
-}
-
-.no-data-msg {
-    color: var(--interactive-color);
-    font-size: var(--font-size-16);
-    font-weight: 500;
-}
-
-.records-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    width: 100%;
-}
-
-.record-card {
-    background: var(--student-chart-surface);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-12);
-    box-shadow: 0 0 0 1px var(--student-chart-accent-soft) inset;
-}
-
-.record-card.all-time-card {
-    box-shadow: 0 0 0 2px var(--student-chart-accent-shadow) inset;
-    background: var(--student-chart-accent-soft);
-}
-
-.card-title {
-    font-size: var(--font-size-15);
-    font-weight: 700;
-    color: var(--interactive-color);
-    margin: 0;
-    padding-bottom: var(--padding-6);
-}
-
-.metric-row {
-    font-size: var(--font-size-13);
-}
-
-.metric-label {
-    color: var(--student-chart-muted-text);
-}
-
-.metric-value {
-    font-weight: 600;
-    color: var(--interactive-color);
-}
-
-.metric-value.highlighted {
-    color: var(--student-chart-line);
-}
-
-.view-history-table {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: var(--gap-12);
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-}
-.view-history-table :deep(.app-data-table) {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
-}
-</style>
+<style scoped src="./ViewStudent-scoped.css"></style>

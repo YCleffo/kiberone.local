@@ -1,4 +1,5 @@
 <script setup>
+import { HOMEWORK_STATUS, getStatusVariant, getStatusText, isAwaitingReview } from '@/shared/lib/homeworkStatus.js'
 import { ref, onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -52,19 +53,6 @@ const deleteSub = async (sub) => {
     })
 }
 
-const getStatusVariant = (status) => {
-    if (status === 'pending') return 'warning'
-    if (status === 'accepted') return 'success'
-    if (status === 'rejected') return 'danger'
-    return 'secondary'
-}
-
-const getStatusText = (status) => {
-    if (status === 'pending') return 'На проверке'
-    if (status === 'accepted') return 'Принято'
-    if (status === 'rejected') return 'Отклонено'
-    return status
-}
 </script>
 
 <template>
@@ -111,7 +99,7 @@ const getStatusText = (status) => {
                         />
                     </div>
 
-                    <div v-if="sub.status === 'pending'" class="f fdc g12 w-100">
+                    <div v-if="isAwaitingReview(sub.status)" class="f fdc g12 w-100">
                         <AppTextarea
                             :id="`submission-comment-${sub.id}`"
                             v-model="gradeComments[sub.id]"
@@ -126,14 +114,14 @@ const getStatusText = (status) => {
                             <AppButton
                                 variant="primary"
                                 class="w-100 h-44"
-                                @click="gradeSub(sub.id, 'accepted')"
+                                @click="gradeSub(sub.id, HOMEWORK_STATUS.ACCEPTED)"
                             >
                                 Принять
                             </AppButton>
                             <AppButton
                                 variant="danger"
                                 class="w-100 h-44"
-                                @click="gradeSub(sub.id, 'rejected')"
+                                @click="gradeSub(sub.id, HOMEWORK_STATUS.REVISION_REQUIRED)"
                             >
                                 На доработку
                             </AppButton>

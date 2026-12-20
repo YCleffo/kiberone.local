@@ -1,151 +1,73 @@
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const MARKER_SIZE_RATIO = 0.64
-const HOVER_PREVIEW_DELAY_MS = 80
 
-export function useNavigationShadow() {
+export function useNavigationShadow(container, vertical = false) {
     const route = useRoute()
-    const moveX = ref(null)
-    const moveY = ref(null)
+    const offset = ref('0px')
+    const size = ref('0px')
     const isVisible = ref(false)
     const isPreview = ref(false)
     const isPressed = ref(false)
-    const shadowWidth = ref('80px')
-    const shadowWidthMobile = ref('60px')
-    let hoverTimer = null
+    const snapPosition = ref(true)
 
-    const clearHoverTimer = () => {
-        if (!hoverTimer) return
-        clearTimeout(hoverTimer)
-        hoverTimer = null
-    }
-
-    const getMarkerBox = (length) => {
-        const size = length * MARKER_SIZE_RATIO
-        return {
-            size,
-            offset: (length - size) / 2
+    const showShadow = (target) => {
+        const length = vertical ? target?.offsetHeight : target?.offsetWidth
+        if (!length) {
+            isVisible.value = false
+            return
         }
-    }
 
-    const setDesktopShadow = (target) => {
-        if (!target) return
-        const { size, offset } = getMarkerBox(target.offsetWidth)
-
-        moveX.value = `${target.offsetLeft + offset}px`
-        shadowWidth.value = `${size}px`
+        const markerSize = length * MARKER_SIZE_RATIO
+        const start = vertical ? target.offsetTop : target.offsetLeft
+        snapPosition.value = !isVisible.value
+        offset.value = `${start + (length - markerSize) / 2}px`
+        size.value = `${markerSize}px`
         isVisible.value = true
     }
 
-    const setMobileShadow = (target) => {
-        if (!target) return
-        const { size, offset } = getMarkerBox(target.offsetHeight)
-
-        moveY.value = `${target.offsetTop + offset}px`
-        shadowWidthMobile.value = `${size}px`
-        isVisible.value = true
-    }
-
-    const resetShadow = async () => {
-        clearHoverTimer()
-        isPreview.value = false
+    const resetShadow = () => {
         isPressed.value = false
-        await nextTick()
-        const isMobile = window.innerWidth <= 1240
-        const selector = isMobile ? '.nav__link__a__mob' : '.nav__link__a__pc'
-        const links = document.querySelectorAll(selector)
-
-        let found = false
-        links.forEach((tooltip) => {
-            const link = tooltip.querySelector('a')
-            if (!link) return
-            if (link.classList.contains('router-link-active')) {
-                if (isMobile) {
-                    setMobileShadow(tooltip)
-                } else {
-                    setDesktopShadow(tooltip)
-                }
-                found = true
-            }
-        })
-        isVisible.value = found
-    }
-
-    const schedulePreview = (event, update) => {
-        const target = event?.currentTarget
-        if (!target) return
-        clearHoverTimer()
-        hoverTimer = setTimeout(() => {
-            hoverTimer = null
-            isPreview.value = true
-            update(target)
-        }, HOVER_PREVIEW_DELAY_MS)
+        const activeLink = container.value?.querySelector('.router-link-active')
+        if (activeLink) isPreview.value = false
+        showShadow(activeLink?.closest('.nav__link'))
     }
 
     const updateShadow = (event) => {
-        schedulePreview(event, setDesktopShadow)
-    }
-
-    const updateShadowMobile = (event) => {
-        schedulePreview(event, setMobileShadow)
+        isPreview.value = true
+        showShadow(event.currentTarget)
     }
 
     const clickShadow = (event) => {
-        clearHoverTimer()
-        isPreview.value = true
         isPressed.value = true
-        setDesktopShadow(event.currentTarget)
+        updateShadow(event)
     }
 
     const clickShadowUp = (event) => {
         isPressed.value = false
-        setDesktopShadow(event.currentTarget)
+        updateShadow(event)
     }
-
-    const clickShadowMobile = (event) => {
-        clearHoverTimer()
-        isPreview.value = true
-        isPressed.value = true
-        setMobileShadow(event.currentTarget)
-    }
-
-    const clickShadowUpMobile = (event) => {
-        isPressed.value = false
-        setMobileShadow(event.currentTarget)
-    }
-
-    const handleResize = () => resetShadow()
 
     onMounted(() => {
         resetShadow()
-        window.addEventListener('resize', handleResize)
+        window.addEventListener('resize', resetShadow)
     })
 
-    onBeforeUnmount(() => {
-        clearHoverTimer()
-        window.removeEventListener('resize', handleResize)
-    })
+    onBeforeUnmount(() => window.removeEventListener('resize', resetShadow))
 
-    watch(
-        () => route.path,
-        () => resetShadow()
-    )
+    watch([() => route.path, container], resetShadow, { flush: 'post' })
 
     return {
-        moveX,
-        moveY,
+        offset,
+        size,
         isVisible,
         isPreview,
         isPressed,
-        shadowWidth,
-        shadowWidthMobile,
+        snapPosition,
         resetShadow,
         updateShadow,
-        updateShadowMobile,
         clickShadow,
-        clickShadowUp,
-        clickShadowMobile,
-        clickShadowUpMobile
+        clickShadowUp
     }
 }

@@ -171,6 +171,8 @@ final class CrudScenariosParentsChatTest extends TestCase
         $badStudent = $service->linkStudent($admin, $parentId, ['student_id' => 999999999]);
         self::assertFalse($badStudent['success']);
 
+        self::assertSame(50, $service->listParents($admin, [])['pagination']['limit']);
+        self::assertSame(200, $service->listParents($admin, ['pageSize' => 999])['pagination']['limit']);
         $listed = $service->listParents($admin, ['search' => 'Anna', 'status' => 'active', 'page' => 1, 'limit' => 10]);
         self::assertTrue($listed['success']);
         self::assertContains($parentId, array_column($listed['parents'], 'id'));
@@ -443,6 +445,21 @@ final class CrudScenariosParentsChatTest extends TestCase
         ], (int)$student1->id);
         self::assertTrue($sentStudent['success'], json_encode($sentStudent, JSON_UNESCAPED_UNICODE));
         $studentMessageId = (int)$sentStudent['message']['id'];
+
+        for ($i = 0; $i < 25; $i++) {
+            $message = new Message([
+                'chat_id' => $chatId,
+                'sender_id' => (int)$student1->id,
+                'encrypted_text' => 'Pagination fixture ' . $i,
+                'type' => 'text',
+                'media_url' => 'none',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            self::assertTrue($message->save(false));
+        }
+        self::assertCount(27, $messageService->listMessages($chatId, $adminChatId)['messages']);
+        self::assertCount(26, $messageService->messagesAfter($chatId, $adminMessageId, $adminChatId)['messages']);
+        self::assertCount(1, $messageService->listMessages($chatId, $adminChatId, 0, 0)['messages']);
 
         $edited = $messageService->updateMessage([
             'message_id' => $studentMessageId,

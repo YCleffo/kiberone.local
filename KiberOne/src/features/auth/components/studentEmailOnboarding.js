@@ -1,4 +1,4 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 

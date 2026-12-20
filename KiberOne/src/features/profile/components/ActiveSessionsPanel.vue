@@ -1,8 +1,8 @@
 <script setup>
+import { revokeAuthSession, requestRevokeOtherSessions, fetchAuthSessions } from '@/app/services/accountApi.js'
+import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { computed, onMounted, ref } from 'vue'
-import api from '@/shared/lib/http/axios.js'
 import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
-import apiConfig from '@/apiConfig'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
@@ -35,7 +35,7 @@ const loadSessions = async () => {
     loadError.value = ''
 
     try {
-        const response = await api.get(apiConfig.authSessionsV1)
+        const response = await fetchAuthSessions()
         const payload = unwrapApiData(response)
         sessions.value = Array.isArray(payload.sessions) ? payload.sessions : []
         const authStore = useAuthStore()
@@ -96,7 +96,7 @@ const revokeSession = async (session) => {
 
     busySessionId.value = session.id
     try {
-        await api.delete(`${apiConfig.authSessionsV1}/${session.id}`)
+        await revokeAuthSession(session.id)
         sessions.value = sessions.value.filter((item) => item.id !== session.id)
         const authStore = useAuthStore()
         authStore.activeSessionsCount = sessions.value.length
@@ -128,7 +128,7 @@ const revokeOtherSessions = async () => {
 
     isRevokingOthers.value = true
     try {
-        const response = await api.post(apiConfig.authRevokeOtherSessionsV1, {})
+        const response = await requestRevokeOtherSessions({})
         const payload = unwrapApiData(response)
         toastStore.addToast({ message: `Завершено сессий: ${payload.revoked || 0}` })
         await loadSessions()
@@ -163,34 +163,37 @@ onMounted(loadSessions)
         class="active-sessions-panel f fdc g12"
         :class="{ 'active-sessions-panel--modal': isModalMode }"
     >
-        <div
-            class="active-sessions-header f faic fjcsb g12"
+        <AppSectionHeader
+            class="active-sessions-header"
             :class="{ 'active-sessions-header--modal': isModalMode }"
+            title="Активные устройства"
+            title-tag="h4"
+            size="lg"
+            subtitle="Устройства с доступом к аккаунту"
         >
-            <div class="active-sessions-heading f fdc g4">
-                <h4>Активные устройства</h4>
-                <span>Устройства с доступом к аккаунту</span>
-            </div>
-            <div class="active-sessions-actions f faic g6">
-                <AppButton
-                    class="session-icon-btn f faic fjcc pointer"
-                    :disabled="isLoading"
-                    title="Обновить"
-                    @click="loadSessions"
-                >
-                    <AppIcon name="refresh" color="currentColor" />
-                </AppButton>
-                <AppButton
-                    variant="danger"
-                    icon="logout"
-                    icon-position="right"
-                    :disabled="!hasOtherSessions || isRevokingOthers"
-                    @click="confirmRevokeOtherSessions"
-                >
-                    {{ isRevokingOthers ? 'Завершаем...' : 'Завершить остальные' }}
-                </AppButton>
-            </div>
-        </div>
+            <template #actions>
+                <div class="active-sessions-actions f faic g6">
+                    <AppButton
+                        class="session-icon-btn f faic fjcc pointer"
+                        :disabled="isLoading"
+                        title="Обновить"
+                        @click="loadSessions"
+                    >
+                        <AppIcon name="refresh" color="currentColor" />
+                    </AppButton>
+                    <AppButton
+                        v-if="hasOtherSessions"
+                        variant="danger"
+                        icon="logout"
+                        icon-position="right"
+                        :disabled="isRevokingOthers"
+                        @click="confirmRevokeOtherSessions"
+                    >
+                        {{ isRevokingOthers ? 'Завершаем...' : 'Завершить остальные' }}
+                    </AppButton>
+                </div>
+            </template>
+        </AppSectionHeader>
 
         <AppLoading v-if="isLoading && !hasSessions" text="Загрузка..." class="sessions-empty" />
 
@@ -288,17 +291,6 @@ onMounted(loadSessions)
 .active-sessions-header {
     padding-bottom: var(--padding-12);
     box-shadow: inset 0 -1px 0 var(--main-color-mutted-2);
-}
-
-.active-sessions-heading h4 {
-    color: var(--interactive-color);
-    font-size: var(--font-size-20);
-    font-weight: 700;
-}
-
-.active-sessions-heading span {
-    color: var(--blue__white-mutted-7);
-    font-size: var(--font-size-11);
 }
 
 .active-sessions-actions {

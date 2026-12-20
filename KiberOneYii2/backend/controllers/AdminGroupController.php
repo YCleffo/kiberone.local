@@ -149,6 +149,7 @@ class AdminGroupController extends AdminCrudController
         if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post())) {
             $this->assertCanManageAdminGroup($model);
             if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Связь сотрудника с группой обновлена.');
                 return $this->redirectToCrudView($model);
             }
         }
@@ -170,7 +171,11 @@ class AdminGroupController extends AdminCrudController
     {
         $model = $this->findCompositeModel($admin_id, $group_id);
         $this->assertCanManageAdminGroup($model);
-        $model->delete();
+        if ($model->delete() > 0) {
+            Yii::$app->session->setFlash('success', 'Связь сотрудника с группой удалена.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Не удалось удалить связь.');
+        }
 
         return $this->redirect(['index']);
     }
@@ -179,15 +184,21 @@ class AdminGroupController extends AdminCrudController
     {
         $ids = Yii::$app->request->post('selection', []);
         if (!empty($ids)) {
+            $deleted = 0;
             $transaction = Yii::$app->db->beginTransaction();
             try {
                 foreach ((array) $ids as $id) {
                     foreach (AdminGroup::findAll(['admin_id' => $id]) as $model) {
                         $this->assertCanManageAdminGroup($model);
-                        $model->delete();
+                        if ($model->delete() > 0) {
+                            $deleted++;
+                        }
                     }
                 }
                 $transaction->commit();
+                if ($deleted > 0) {
+                    Yii::$app->session->setFlash('success', 'Удалено связей: ' . $deleted . '.');
+                }
             } catch (\Throwable $exception) {
                 $transaction->rollBack();
                 throw $exception;

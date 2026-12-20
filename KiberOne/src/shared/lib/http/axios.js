@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { API_BASE_URL } from '@/apiConfig'
+import { readTrustedSessionToken } from './sessionToken.js'
 import {
     isTimeoutError,
     isNetworkError,
@@ -20,39 +21,15 @@ const api = axios.create({
 
 let isHandlingAuthFailure = false
 
-const getTrustedRequestToken = () => {
-    try {
-        const payload = JSON.parse(sessionStorage.getItem('kiberone:auth:session') || 'null')
-        if (
-            payload &&
-            typeof payload.token === 'string' &&
-            payload.token &&
-            Number(payload.expiresAt) > Date.now()
-        ) {
-            return payload.token
-        }
-    } catch {
-        return null
-    }
-    return null
-}
+let httpHandlers = {}
 
-const getPresentationParentContext = () => {
-    try {
-        const account = JSON.parse(localStorage.getItem('loggedInParent') || 'null')
-        if (!account || account.actor_type !== 'parent') return null
-        const childId = localStorage.getItem('selectedChildId')
-        return childId ? String(childId) : null
-    } catch {
-        return null
-    }
+export function configureHttpClient(handlers) {
+    httpHandlers = { ...handlers }
 }
 
 const openHttpErrorModal = (message) => {
-    import('@/app/stores/interface/errorModalStore.js')
-        .then(({ useErrorModalStore }) => {
-            useErrorModalStore().openErrorModal(message)
-        })
+    Promise.resolve()
+        .then(() => httpHandlers.onError?.(message))
         .catch(() => {})
 }
 
@@ -64,11 +41,8 @@ const clearTrustedAuthSession = (reason) => {
     if (isHandlingAuthFailure) return
 
     isHandlingAuthFailure = true
-    import('@/app/stores/authStore.js')
-        .then(({ useAuthStore }) => {
-            const authStore = useAuthStore()
-            return authStore.logout({ silent: true, callServer: false, reason })
-        })
+    Promise.resolve()
+        .then(() => httpHandlers.onAuthFailure?.({ silent: true, callServer: false, reason }))
         .catch(() => {})
         .finally(() => {
             setTimeout(() => {
@@ -80,11 +54,11 @@ const clearTrustedAuthSession = (reason) => {
 // Request interceptor: attach bearer token and explicit student context payload/query.
 api.interceptors.request.use(
     (config) => {
-        const token = getTrustedRequestToken()
+        const token = readTrustedSessionToken()
         if (token) {
             config.headers.Authorization = `Bearer ${token}`
         }
-        const selectedChildId = getPresentationParentContext()
+        const selectedChildId = httpHandlers.getStudentContext?.()
         if (selectedChildId && shouldAttachStudentContext(config)) {
             const method = String(config.method || 'get').toLowerCase()
             if (method === 'get' || method === 'delete') {
@@ -162,12 +136,8 @@ api.interceptors.response.use(
 
                 if (status === 403 && errorCode === 'must_change_password') {
                     openHttpErrorModal(serverMessage || 'Сначала смените временный пароль')
-                    import('@/app/router')
-                        .then(({ default: router }) => {
-                            if (router.currentRoute.value.name !== 'force-password-change') {
-                                router.push({ name: 'force-password-change' })
-                            }
-                        })
+                    Promise.resolve()
+                        .then(() => httpHandlers.onPasswordChange?.())
                         .catch(() => {})
                     return Promise.reject(error)
                 }

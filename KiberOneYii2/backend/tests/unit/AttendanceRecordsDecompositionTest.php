@@ -18,6 +18,7 @@ use app\models\StudentGroupMembership;
 use app\models\Trainers;
 use app\models\TypingRecords;
 use backend\services\attendance\AttendanceRecordsService;
+use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 
 final class AttendanceRecordsDecompositionTest extends TestCase
@@ -443,6 +444,41 @@ final class AttendanceRecordsDecompositionTest extends TestCase
         $this->assertSame('9', (string)$record['typed_word']);
         $this->assertArrayNotHasKey('45', $result['data']);
         $this->assertArrayNotHasKey('30', $result['data']);
+    }
+
+    public function testStudentDiaryAttendanceIncludesLessonDateAndTypingMetrics(): void
+    {
+        $student = $this->createStudent('StudentDiary');
+        $group = $this->createGroup('StudentDiaryGroup');
+        $lesson = $this->createLesson($group, '2026-06-23 14:00:00');
+        $trainer = $this->createTrainer('DiaryTrainer-' . uniqid());
+
+        $attendance = new Attendance([
+            'lesson_id' => $lesson->id,
+            'student_id' => $student->id,
+            'status' => Attendance::STATUS_PRESENT,
+            'cyberon' => 12,
+        ]);
+        $this->assertTrue($attendance->save(false));
+
+        $typing = new TypingRecords([
+            'attendance_id' => $attendance->id,
+            'trainer_id' => $trainer->id,
+            'typing_speed' => '32',
+            'typing_accuracy' => '95%',
+        ]);
+        $this->assertTrue($typing->save(false));
+
+        $result = (new ProfileService())->studentAttendance($student, []);
+        $this->assertTrue($result['success']);
+        $this->assertCount(1, $result['data']);
+        $row = $result['data'][0];
+        $this->assertSame('2026-06-23', substr($row['date'], 0, 10));
+        $this->assertSame((int)$group->id, $row['group_id']);
+        $this->assertSame(12, $row['cyberon']);
+        $this->assertSame($trainer->name, $row['selected_trainer']);
+        $this->assertSame('32', $row['typing_speed']);
+        $this->assertSame('95%', $row['typing_accuracy']);
     }
 
     public function testStaticStructureVerification(): void

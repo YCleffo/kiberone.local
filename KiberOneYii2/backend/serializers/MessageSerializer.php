@@ -2,6 +2,7 @@
 
 namespace backend\serializers;
 
+use backend\components\ApiDateTime;
 use app\models\Message;
 
 final class MessageSerializer
@@ -24,7 +25,7 @@ final class MessageSerializer
             'chat_id' => (int)$message->chat_id,
             'user_id' => (int)$message->sender_id,
             'sender_id' => (int)$message->sender_id,
-            'created_at' => $message->created_at,
+            'created_at' => ApiDateTime::iso($message->created_at),
             'encrypted_text' => $message->encrypted_text,
             'text' => $text,
             'type' => $message->type,

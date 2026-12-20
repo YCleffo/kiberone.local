@@ -26,7 +26,7 @@ class ProfileController extends BaseApiController
             return $this->fail('forbidden', 'Требуется аккаунт ученика.', 403);
         }
 
-        return $this->serviceResult((new ProfileService())->updateStudent($context->actor, Yii::$app->request->post()));
+        return $this->serviceResult((new ProfileService())->updateStudent($context->actor, Yii::$app->request->post(), UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionAvatar(): array

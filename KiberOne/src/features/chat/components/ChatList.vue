@@ -2,19 +2,20 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ChatItem from '@/features/chat/components/ChatItem.vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { useMessageActions } from '@/features/chat/composables/useMessageActions.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import ChatForm from '@/features/chat/forms/ChatForm.vue'
 import ChatNotificationSettings from '@/features/chat/components/ChatNotificationSettings.vue'
 import { useRouter } from 'vue-router'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
+import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
 import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const chatStore = useChatStore()
+const { confirmClearChatHistory, confirmDeleteChat } = useMessageActions()
+const participantsStore = useChatParticipantsStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
@@ -38,30 +39,6 @@ const toggleAddChat = () => {
 function selectChat(chat) {
     if (!chat?.id) return
     return router.push({ name: 'chat', params: { chatId: String(chat.id) } })
-}
-
-async function confirmClearChatHistory(chat) {
-    if (!chat?.id) return
-
-    await confirmAction({
-        message: `Вы уверены, что хотите очистить историю чата "${chat?.name || 'чат'}"? Это действие необратимо.`,
-        action: async () => {
-            await selectChat(chat)
-            await chatStore.setCurrentChat(chat)
-            await chatStore.clearChatHistory()
-        }
-    })
-}
-
-async function confirmDeleteChat(chat) {
-    if (!chat?.id) return
-
-    await confirmAction({
-        message: `Вы уверены, что хотите удалить чат "${chat?.name || 'чат'}"? Это действие необратимо, вместе с историей сообщений.`,
-        action: async () => {
-            await chatStore.deleteChat(chat.id)
-        }
-    })
 }
 
 function openChatForm(isGroup) {
@@ -150,7 +127,9 @@ const handleChatContextMenu = async (event, chat) => {
         },
         {
             label: 'Очистить историю',
-            action: () => confirmClearChatHistory(chat)
+            action: async () => {
+                if (await confirmClearChatHistory(chat)) await selectChat(chat)
+            }
         },
         {
             label: 'Удалить чат',
@@ -161,10 +140,7 @@ const handleChatContextMenu = async (event, chat) => {
     // Добавить опцию открытия профиля для диалогов
     if (chat?.type === 'dialog') {
         try {
-            const response = await api.get(apiConfig.companion, {
-                params: { id: chat.id, userId: chatStore.chatAuthUserId || chatStore.currentUser }
-            })
-            const companionUserId = response.data?.id
+            const companionUserId = await participantsStore.fetchChatParticipants(chat.id)
             if (companionUserId) {
                 menuItems.unshift({
                     label: 'Открыть профиль',
@@ -256,6 +232,12 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <AppEmptyState v-else icon="chat" title="Чатов пока нет" class="chat-empty u__s h-100" />
+        <AppEmptyState
+            v-else
+            icon="chat"
+            title="Чатов пока нет"
+            description="Создайте беседу или начните личный диалог с участником."
+            class="chat-empty u__s h-100"
+        />
     </div>
 </template>

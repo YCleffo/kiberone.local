@@ -1,29 +1,27 @@
 <script setup>
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import CustomCursor from '@/shared/ui/system/CustomCursor.vue'
-import AppShellBase from '@/shared/layout/AppShellBase.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppShellBase from '@/app/app-shell/AppShellBase.vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useAuthStore } from '@/app/stores/authStore.js'
 import AppProgressLoader from '@/shared/ui/feedback/status/AppProgressLoader.vue'
 import { useRoute } from 'vue-router'
 import SchoolConsoleBanner from '@/shared/ui/system/SchoolConsoleBanner.vue'
 import AppIconSprite from '@/shared/ui/system/AppIconSprite.vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
 import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
-import AppFloatingActions from '@/shared/layout/AppFloatingActions.vue'
-import GlobalChatAudioPlayer from '@/features/chat/components/GlobalChatAudioPlayer.vue'
-import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
+import AppFloatingActions from '@/app/app-shell/AppFloatingActions.vue'
+import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
-import AppPreviewModalHost from '@/app/app-shell/AppPreviewModalHost.vue'
 import AppGlobalModalsHost from '@/app/app-shell/AppGlobalModalsHost.vue'
 import ThemeBackgroundLayer from '@/app/app-shell/ThemeBackgroundLayer.vue'
 import { useAppLoader } from '@/app/app-shell/useAppLoader.js'
 import { useThemeBackground } from '@/app/app-shell/useThemeBackground.js'
 import { useChatSessionSync } from '@/app/app-shell/useChatSessionSync.js'
 import { useAppGlobalListeners } from '@/app/app-shell/useAppGlobalListeners.js'
+
+const GlobalChatAudioPlayer = defineAsyncComponent(() => import('@/features/chat/components/GlobalChatAudioPlayer.vue'))
 
 const route = useRoute()
 const hiddenPages = [
@@ -56,71 +54,17 @@ const { isCustomCursorAllowed } = useAppGlobalListeners()
 useChatSessionSync()
 const { isThemeBackgroundMounted, isBackgroundVisible } = useThemeBackground()
 
-const userStore = useUserStore()
-const parentStore = useParentStore()
+const authStore = useAuthStore()
 const modalStore = useModalStore()
-const errorModalStore = useErrorModalStore()
-const confirmApi = useConfirm()
 
-const isStudent = computed(() => isStudentAccount(userStore.user))
-const isAuthenticated = computed(() => userStore.isAuthenticated || parentStore.isAuthenticated)
+const isStudent = computed(() => isStudentAccount(authStore.account))
+const isAuthenticated = computed(() => authStore.hasValidatedSession && Boolean(authStore.account))
 const appRole = computed(() => {
-    if (parentStore.isAuthenticated) return 'parent'
+    if (authStore.account?.actor_type === 'parent') return 'parent'
     if (isStudent.value) return 'student'
     return 'tutor'
 })
 
-const previewHostRef = ref(null)
-
-const isModalVisible = computed(() => modalStore.isModalVisible)
-const isErrorModalVisible = computed(() => errorModalStore.isErrorModalVisible)
-
-const anyModalVisible = computed(
-    () =>
-        isModalVisible.value ||
-        isErrorModalVisible.value ||
-        confirmApi.state.isOpen ||
-        modalStore.isPreviewVisible
-)
-
-const handleKeyDown = (event) => {
-    if (event.key !== 'Escape') return
-
-    if (confirmApi.state.isOpen) {
-        confirmApi.handleCancel()
-        return
-    }
-
-    if (isErrorModalVisible.value) {
-        errorModalStore.closeErrorModal()
-        return
-    }
-
-    if (modalStore.isPreviewVisible) {
-        event.preventDefault()
-        event.stopPropagation()
-        event.stopImmediatePropagation?.()
-        previewHostRef.value?.closePreviewDirectly()
-        return
-    }
-
-    if (isModalVisible.value) {
-        // Let the open select handle Escape before dismissing its containing modal.
-        if (
-            event.target instanceof Element &&
-            event.target.closest('.app-select-trigger[aria-expanded="true"], .app-select-dropdown')
-        ) return
-        modalStore.closeModal()
-    }
-}
-
-onMounted(() => {
-    document.addEventListener('keydown', handleKeyDown, true)
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('keydown', handleKeyDown, true)
-})
 </script>
 
 <template>
@@ -146,10 +90,11 @@ onBeforeUnmount(() => {
     <div
         v-if="!loading && !isScreenTooSmall"
         id="app__cont"
+        :inert="hasBlockingDialog ? '' : undefined"
         :class="{
             'fade-in': fadeIn,
             loaded: isLoaded,
-            'modal-open': anyModalVisible,
+            'modal-open': hasBlockingDialog,
             'theme-background-active': isThemeBackgroundMounted
         }"
     >
@@ -157,10 +102,10 @@ onBeforeUnmount(() => {
         <GlobalChatAudioPlayer v-if="!isOnLoginPage" />
         <AppFloatingActions v-if="isAuthenticated && !isOnLoginPage" :loading="loading" />
         <ThemeBackgroundLayer :mounted="isThemeBackgroundMounted" :visible="isBackgroundVisible" />
-        <AppGlobalModalsHost />
         <AppShellBase :role="appRole" />
     </div>
-    <AppPreviewModalHost ref="previewHostRef" />
+    
+    <AppGlobalModalsHost />
     <GlobalToast />
     <ContextMenu />
 </template>
@@ -226,6 +171,10 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
+#app-dialog-host {
+    display: contents;
+}
+
 body.keyboard-open {
     height: var(--app-height, calc(100vh / var(--ui-scale, 1))) !important;
     min-height: 0 !important;

@@ -1,0 +1,242 @@
+.admin-page {
+    color: var(--interactive-color);
+    height: 100%;
+    min-height: 0;
+}
+
+.admin-top {
+    flex-shrink: 0;
+    width: 100%;
+    align-items: flex-start;
+}
+
+.admin-top__left {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-summary {
+    min-width: 0;
+}
+
+.admin-quick-link-btn {
+    --icon-button-size: var(--control-height-medium);
+    flex-shrink: 0;
+}
+
+.admin-role-tabs {
+    flex: 0 1 auto;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.admin-stats-line {
+    flex-shrink: 0;
+    padding: 0 var(--padding-4);
+    color: var(--text-secondary);
+    font-size: var(--font-size-12);
+    line-height: 1.4;
+}
+
+.admin-stats-line__item {
+    white-space: nowrap;
+}
+
+.admin-stats-line__item strong {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.admin-create-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.admin-summary__item {
+    height: 30px;
+    padding: 0 var(--padding-12);
+    border-radius: var(--ui-radius);
+    background: var(--surface-control);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    white-space: nowrap;
+}
+
+.admin-summary__label {
+    font-size: var(--font-size-12);
+    color: var(--interactive-color);
+}
+
+.admin-summary__value {
+    font-size: var(--font-size-13);
+    font-weight: 700;
+    color: var(--interactive-color);
+}
+
+.admin-quick-links {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+}
+
+.admin-mobile-card {
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: inset 0 -1px 0 var(--divider-color);
+}
+
+.admin-mobile-card:last-child {
+    box-shadow: none;
+}
+
+.admin-search {
+    flex: 1 1 280px;
+}
+
+.admin-filters {
+    flex: 0 1 auto;
+}
+
+.admin-filters .admin-filter-btn {
+    padding: 0 var(--padding-12);
+}
+
+.admin-filter-btn strong {
+    min-width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ui-radius);
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+    font-size: var(--font-size-12);
+}
+
+.admin-filter-btn.is-active strong {
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+}
+
+.admin-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-table {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    max-height: 100%;
+    color: var(--interactive-color);
+}
+
+.admin-table :deep(.app-data-table__row) {
+    min-width: 1056px;
+    color: var(--interactive-color);
+}
+
+.admin-table :deep(.app-data-table__row--head) {
+    color: var(--interactive-color);
+}
+
+.admin-table :deep(.app-data-table__row:not(.app-data-table__row--head)) {
+    height: 72px;
+    min-height: 72px;
+    max-height: 72px;
+    background: var(--surface-primary);
+}
+
+.admin-table :deep(.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell) {
+    overflow: hidden;
+}
+
+.admin-activity {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.admin-staff-main {
+    min-width: 0;
+    align-items: flex-start;
+}
+
+.admin-profile-link {
+    all: unset;
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--interactive-color);
+    font-size: var(--font-size-15);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+
+.admin-profile-link:focus-visible {
+    text-decoration: underline;
+}
+
+.admin-staff-id {
+    font-size: var(--font-size-12);
+    color: var(--interactive-color);
+}
+
+.admin-email {
+    color: var(--interactive-color);
+}
+
+.admin-muted {
+    color: var(--interactive-color);
+    font-size: var(--font-size-13);
+}
+
+.admin-actions {
+    width: 100%;
+}
+
+.admin-mobile-actions .admin-mobile-icon-btn {
+    --icon-button-size: 36px;
+}
+
+.admin-mobile-actions {
+    width: 100%;
+}
+
+.admin-mobile-list {
+    display: none;
+    gap: 0;
+}
+
+.admin-mobile-card {
+    padding: var(--padding-12);
+}
+
+.admin-label {
+    font-size: var(--font-size-12);
+    font-weight: 600;
+    color: var(--interactive-color);
+}
+
+@media (max-width: 1040px) {
+    .admin-table-wrap {
+        display: none;
+    }
+
+    .admin-mobile-list {
+        display: flex;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding-bottom: var(--padding-24);
+    }
+}

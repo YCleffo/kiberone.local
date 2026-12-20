@@ -1,5 +1,5 @@
 <script setup>
-import '@/features/staff/styles/attendance.css'
+import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 import '@/features/staff/styles/staff-layout.css'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
@@ -37,7 +37,6 @@ const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
 const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
     useFloatingActionsTarget()
-const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 
 const mergedAttendance = computed(() => {
     if (!attendanceStore.attendance || !Array.isArray(attendanceStore.attendance)) {
@@ -94,8 +93,8 @@ const filteredAndSortedData = computed(() => {
                     valB = getGroupName(b.groupId)
                     break
                 case 'date':
-                    valA = new Date(a.lessonDate)
-                    valB = new Date(b.lessonDate)
+                    valA = toValidDate(a.lessonDate)
+                    valB = toValidDate(b.lessonDate)
                     break
             }
 
@@ -159,8 +158,8 @@ const getGroupName = (groupId) => {
 }
 
 const formattedDate = (birthdate) => {
-    if (birthdate) {
-        const date = new Date(birthdate)
+    const date = toSchoolCalendarDate(birthdate)
+    if (date) {
         return date.toLocaleDateString('ru-RU', {
             year: 'numeric',
             month: 'long',
@@ -171,9 +170,6 @@ const formattedDate = (birthdate) => {
 }
 
 modalStore.loadStateFromLocalStorage()
-
-const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
-const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 
 const restorativeColumns = [
     { key: 'restorative', label: '', width: '52px', align: 'center' },
@@ -261,7 +257,9 @@ const setAllRestorativeYes = async () => {
     const target = hasYes ? '0' : '1'
     const label = hasYes ? 'снять восстановительное у всех строк' : 'проставить всем "Да"'
     await confirmAction({
+        title: 'Изменить восстановительные занятия?',
         variant: 'primary',
+        confirmText: hasYes ? 'Снять отметки' : 'Проставить отметки',
         message: `Точно ${label}?`,
         action: () => {
             for (const key in attendanceValues.value) {
@@ -314,177 +312,159 @@ onMounted(async () => {
 })
 </script>
 <template>
-    <StaffDirectoryShell class="group attendance__page h-100">
-        <div class="scrollbar h-100">
-            <div class="max__height__scroll__container h-100 f fdc g24">
-                <div class="f fdc g24 h-100 m__g__6 m_t_6 attendance__container">
-                    <div
-                        class="table__attendance f fdc g24 m__g__6 h-100"
-                        :class="[
-                            { width__auto: isMenuOpenRight },
-                            { width__auto: isMenuOpenLeft },
-                            { height__on__time: isHeadersControls },
-                            { full__screen: modalStore.isFullScreen === true }
-                        ]"
-                    >
-                        <AppLoading
-                            v-if="isRestorativeLoading"
-                            text="Загрузка восстановительных"
-                            class="attendance-loader fdc"
-                        />
-                        <StaffDirectoryToolbar
-                            v-else-if="mergedAttendance.length > 0"
-                            v-model="searchQuery"
-                            input-id="restorative-search"
-                            aria-label="Поиск восстановительных занятий"
-                            placeholder="Поиск по фамилии, имени или группе"
-                            class="mobile__vertical__gap__540"
-                        />
-                        <AppForm
-                            v-if="!isRestorativeLoading && mergedAttendance.length > 0"
-                            @submit="confirmSubmitRestorative"
-                            class="f fdc g24 table__attendance__form"
+    <StaffDirectoryShell class="group restorative-page h-100">
+        <AppLoading
+            v-if="isRestorativeLoading"
+            text="Загрузка восстановительных"
+            class="restorative-loading fdc"
+        />
+        <StaffDirectoryToolbar
+            v-else-if="mergedAttendance.length > 0"
+            v-model="searchQuery"
+            input-id="restorative-search"
+            aria-label="Поиск восстановительных занятий"
+            placeholder="Поиск по фамилии, имени или группе"
+            class="mobile__vertical__gap__540"
+        />
+        <AppForm
+            v-if="!isRestorativeLoading && mergedAttendance.length > 0"
+            @submit="confirmSubmitRestorative"
+            class="restorative-form f fdc"
+        >
+            <AppDataTable
+                class="restorative-table"
+                :columns="restorativeColumns"
+                :rows="paginatedData"
+                :columns-template="restorativeColumnsTemplate"
+                row-key="id"
+                @header-click="sortByColumn($event.sortable ? $event.key : null)"
+            >
+                <template #header="{ column }">
+                    <AppCheckbox
+                        v-if="column.key === 'restorative'"
+                        id="restorative-select-all"
+                        class="restorative-checkbox if-center"
+                        :model-value="isAllRestorativeSelected"
+                        :disabled="paginatedData.length === 0"
+                        aria-label="Отметить все восстановительные занятия"
+                        @update:model-value="toggleAllRestorative"
+                        @click.stop
+                    />
+                    <template v-else>
+                        <span>{{ column.label }}</span>
+                        <span
+                            v-if="sortColumn === column.key"
+                            class="app-data-table__sort-mark"
                         >
-                            <AppDataTable
-                                class="restorative-table"
-                                :columns="restorativeColumns"
-                                :rows="paginatedData"
-                                :columns-template="restorativeColumnsTemplate"
-                                row-key="id"
-                                @header-click="sortByColumn($event.sortable ? $event.key : null)"
-                            >
-                                <template #header="{ column }">
-                                    <AppCheckbox
-                                        v-if="column.key === 'restorative'"
-                                        id="restorative-select-all"
-                                        class="restorative-checkbox if-center"
-                                        :model-value="isAllRestorativeSelected"
-                                        :disabled="paginatedData.length === 0"
-                                        aria-label="Отметить все восстановительные занятия"
-                                        @update:model-value="toggleAllRestorative"
-                                        @click.stop
-                                    />
-                                    <template v-else>
-                                        <span>{{ column.label }}</span>
-                                        <span
-                                            v-if="sortColumn === column.key"
-                                            class="app-data-table__sort-mark"
-                                        >
-                                            {{ sortDirection === 'asc' ? '▲' : '▼' }}
-                                        </span>
-                                    </template>
-                                </template>
-                                <template #cell-index="{ index }">
-                                    {{
-                                        isPaginationEnabled
-                                            ? (currentPage - 1) * itemsPerPage + index + 1
-                                            : index + 1
-                                    }}
-                                </template>
-                                <template #cell-name="{ row }">
-                                    <span
-                                        :class="{
-                                            'is-muted':
-                                                row.studentStatus === 'Неактивный' ||
-                                                !row.studentStatus
-                                        }"
-                                    >
-                                        {{ row.first_name + ' ' + row.last_name }}
-                                    </span>
-                                </template>
-                                <template #cell-group="{ row }">{{
-                                    getGroupName(row.groupId)
-                                }}</template>
-                                <template #cell-date="{ row }">{{
-                                    formattedDate(row.lessonDate)
-                                }}</template>
-                                <template #cell-restorative="{ row }">
-                                    <div class="f g12 w-100 checkbox__check fjcc">
-                                        <AppCheckbox
-                                            v-if="
-                                                attendanceValues[
-                                                    row.student_id + '_' + row.lesson_id
-                                                ]
-                                            "
-                                            :id="`restorative-desktop-${row.student_id}-${row.lesson_id}`"
-                                            class="restorative-checkbox if-center"
-                                            :model-value="
-                                                attendanceValues[
-                                                    row.student_id + '_' + row.lesson_id
-                                                ].restorative === '1'
-                                            "
-                                            aria-label="Отметить восстановительное занятие"
-                                            stroke-color="var(--interactive-color)"
-                                            @update:model-value="
-                                                (value) =>
-                                                    (attendanceValues[
-                                                        row.student_id + '_' + row.lesson_id
-                                                    ].restorative = value ? '1' : '0')
-                                            "
-                                        />
-                                    </div>
-                                </template>
-                            </AppDataTable>
-                            <StaffDirectoryMobileList
-                                class="attendance__mobile scrollbar"
-                                ref="mobileCont"
-                            >
-                                <AppMobileListItem
-                                    v-for="student in paginatedData"
-                                    :key="student.id"
-                                    :title="`${student.first_name} ${student.last_name}`"
-                                    :is-open="openStudentId === student.id"
-                                    @toggle="toggleDropdownStudent(student.id, $event)"
-                                >
-                                    <template #header-actions>
-                                        <AppCheckbox
-                                            v-if="
-                                                attendanceValues[
-                                                    student.student_id + '_' + student.lesson_id
-                                                ]
-                                            "
-                                            :id="`restorative-mobile-${student.student_id}-${student.lesson_id}`"
-                                            class="restorative-checkbox if-center attendance-selection-check attendance-selection-check--mobile"
-                                            :model-value="
-                                                attendanceValues[
-                                                    student.student_id + '_' + student.lesson_id
-                                                ].restorative === '1'
-                                            "
-                                            aria-label="Отметить восстановительное занятие"
-                                            stroke-color="var(--interactive-color)"
-                                            @update:model-value="
-                                                (value) =>
-                                                    (attendanceValues[
-                                                        student.student_id + '_' + student.lesson_id
-                                                    ].restorative = value ? '1' : '0')
-                                            "
-                                            @click.stop
-                                        />
-                                    </template>
-                                    <div class="f fdc g12 w-100">
-                                        <div class="f fdc g6 w-100">
-                                            <span class="mobile-field-label">Группа</span>
-                                            <span>{{ getGroupName(student.groupId) }}</span>
-                                        </div>
-                                        <div class="f fdc g6 w-100">
-                                            <span class="mobile-field-label">Дата</span>
-                                            <strong>{{ formattedDate(student.lessonDate) }}</strong>
-                                        </div>
-                                    </div>
-                                </AppMobileListItem>
-                            </StaffDirectoryMobileList>
-
-                        </AppForm>
-                        <AppEmptyState
-                            v-else-if="!isRestorativeLoading"
-                            icon="calendar"
-                            title="Восстановительных занятий нет!"
-                            class="empty__message h-100 w-100 u__s"
+                            {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                        </span>
+                    </template>
+                </template>
+                <template #cell-index="{ index }">
+                    {{
+                        isPaginationEnabled
+                            ? (currentPage - 1) * itemsPerPage + index + 1
+                            : index + 1
+                    }}
+                </template>
+                <template #cell-name="{ row }">
+                    <span
+                        :class="{
+                            'is-muted':
+                                row.studentStatus === 'Неактивный' ||
+                                !row.studentStatus
+                        }"
+                    >
+                        {{ row.first_name + ' ' + row.last_name }}
+                    </span>
+                </template>
+                <template #cell-group="{ row }">{{
+                    getGroupName(row.groupId)
+                }}</template>
+                <template #cell-date="{ row }">{{
+                    formattedDate(row.lessonDate)
+                }}</template>
+                <template #cell-restorative="{ row }">
+                    <div class="f g12 w-100 checkbox__check fjcc">
+                        <AppCheckbox
+                            v-if="
+                                attendanceValues[
+                                    row.student_id + '_' + row.lesson_id
+                                ]
+                            "
+                            :id="`restorative-desktop-${row.student_id}-${row.lesson_id}`"
+                            class="restorative-checkbox if-center"
+                            :model-value="
+                                attendanceValues[
+                                    row.student_id + '_' + row.lesson_id
+                                ].restorative === '1'
+                            "
+                            aria-label="Отметить восстановительное занятие"
+                            @update:model-value="
+                                (value) =>
+                                    (attendanceValues[
+                                        row.student_id + '_' + row.lesson_id
+                                    ].restorative = value ? '1' : '0')
+                            "
                         />
                     </div>
-                </div>
-            </div>
-        </div>
+                </template>
+            </AppDataTable>
+            <StaffDirectoryMobileList
+                class="restorative-mobile-list"
+                ref="mobileCont"
+            >
+                <AppMobileListItem
+                    v-for="student in paginatedData"
+                    :key="student.id"
+                    :title="`${student.first_name} ${student.last_name}`"
+                    :is-open="openStudentId === student.id"
+                    @toggle="toggleDropdownStudent(student.id, $event)"
+                >
+                    <template #header-actions>
+                        <AppCheckbox
+                            v-if="
+                                attendanceValues[
+                                    student.student_id + '_' + student.lesson_id
+                                ]
+                            "
+                            :id="`restorative-mobile-${student.student_id}-${student.lesson_id}`"
+                            class="restorative-checkbox restorative-checkbox--mobile if-center"
+                            :model-value="
+                                attendanceValues[
+                                    student.student_id + '_' + student.lesson_id
+                                ].restorative === '1'
+                            "
+                            aria-label="Отметить восстановительное занятие"
+                            @update:model-value="
+                                (value) =>
+                                    (attendanceValues[
+                                        student.student_id + '_' + student.lesson_id
+                                    ].restorative = value ? '1' : '0')
+                            "
+                            @click.stop
+                        />
+                    </template>
+                    <div class="f fdc g12 w-100">
+                        <div class="f fdc g6 w-100">
+                            <span class="mobile-field-label">Группа</span>
+                            <span>{{ getGroupName(student.groupId) }}</span>
+                        </div>
+                        <div class="f fdc g6 w-100">
+                            <span class="mobile-field-label">Дата</span>
+                            <strong>{{ formattedDate(student.lessonDate) }}</strong>
+                        </div>
+                    </div>
+                </AppMobileListItem>
+            </StaffDirectoryMobileList>
+
+        </AppForm>
+        <AppEmptyState
+            v-else-if="!isRestorativeLoading"
+            icon="calendar"
+            title="Восстановительных занятий нет!"
+            class="empty__message h-100 w-100 u__s"
+        />
 
         <teleport
             v-if="isFloatingActionsReady && !isRestorativeLoading && mergedAttendance.length > 0"
@@ -529,15 +509,29 @@ onMounted(async () => {
     </StaffDirectoryShell>
 </template>
 <style scoped>
-.table__attendance {
+.restorative-page {
     height: 100%;
     min-height: 0;
     min-width: 0;
     width: 100%;
+    overflow: hidden;
+    color: var(--text-primary);
 }
-.restorative-table {
-    min-height: 240px;
-    max-height: 100%;
+
+.restorative-form,
+.restorative-loading {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.restorative-table,
+.restorative-mobile-list {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overscroll-behavior: contain;
 }
 .restorative-table .is-muted {
     color: var(--text-secondary);
@@ -546,8 +540,10 @@ onMounted(async () => {
     width: 100%;
     justify-content: center;
 }
-.group {
-    color: var(--text-primary);
+.restorative-checkbox--mobile {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
 }
 
 @media (max-width: 1040px) {
@@ -555,7 +551,7 @@ onMounted(async () => {
         display: none !important;
     }
 
-    .attendance__mobile .mobile-field-label {
+    .restorative-mobile-list .mobile-field-label {
         color: var(--interactive-color) !important;
         font-size: var(--font-size-13);
         font-weight: 600;

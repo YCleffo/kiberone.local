@@ -403,7 +403,6 @@ const resetReverb = () => {
                 <AppCheckbox
                     id="global-eq-reverb-enabled"
                     :model-value="playerStore.reverbEnabled"
-                    stroke-color="var(--main-color)"
                     @update:model-value="playerStore.setReverbEnabled($event)"
                 />
                 <span>Включить реверберацию</span>

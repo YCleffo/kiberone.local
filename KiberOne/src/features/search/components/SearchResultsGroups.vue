@@ -6,7 +6,7 @@ import {
     getSearchResultTypeColor,
     useSearchNavigation
 } from '@/shared/lib/composables/useSearchNavigation.js'
-import { getSearchResultIcon, getSearchResultLabel } from '@/app/search/searchResultMeta.js'
+import { getSearchResultIcon, getSearchResultLabel } from '@/shared/lib/searchResultMeta.js'
 
 defineProps({
     groupedResults: {
@@ -15,20 +15,8 @@ defineProps({
     }
 })
 
-const emit = defineEmits(['select', 'quick-action'])
-
 const router = useRouter()
-const { selectResult, quickAction } = useSearchNavigation({ router })
-
-const handleSelect = (item) => {
-    selectResult(item)
-    emit('select', item)
-}
-
-const handleQuickAction = (item, action) => {
-    quickAction(item, action)
-    emit('quick-action', { item, action })
-}
+const { selectResult, openChat } = useSearchNavigation({ router })
 </script>
 
 <template>
@@ -55,10 +43,8 @@ const handleQuickAction = (item, action) => {
                     :key="`${item.type}-${item.id}`"
                     :item="item"
                     variant="view"
-                    @select="handleSelect"
-                    @quick-action="
-                        ({ item: targetItem, action }) => handleQuickAction(targetItem, action)
-                    "
+                    @select="selectResult"
+                    @chat="openChat"
                 />
             </div>
         </div>

@@ -21,7 +21,7 @@ class ProfileController extends BaseStaffApiController
     {
         // Enforce update only for self via auth context
         $actorId = (int)$this->staffContext->actor->id;
-        return $this->serviceResult((new ProfileService())->updateStaff($this->staffContext->actor, $actorId, Yii::$app->request->post()));
+        return $this->serviceResult((new ProfileService())->updateStaff($this->staffContext->actor, $actorId, Yii::$app->request->post(), UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionAvatar(): array

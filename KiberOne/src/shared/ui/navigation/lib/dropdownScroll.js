@@ -14,12 +14,13 @@ export function scrollDropdownIntoView(
     dropdownHeight = DEFAULT_MOBILE_DROPDOWN_HEIGHT,
     offset = 6
 ) {
-    if (!dropdownElement || !container) return
+    const scrollElement = container?.$el || container
+    if (!dropdownElement || !scrollElement?.getBoundingClientRect) return
 
     setTimeout(() => {
         const dropdownRect = dropdownElement.getBoundingClientRect()
-        const containerRect = container.getBoundingClientRect()
-        const viewportHeight = container.clientHeight || containerRect.height
+        const containerRect = scrollElement.getBoundingClientRect()
+        const viewportHeight = scrollElement.clientHeight || containerRect.height
         const elementTop = dropdownRect.top - containerRect.top
         const elementBottom = elementTop + dropdownHeight
 
@@ -34,11 +35,11 @@ export function scrollDropdownIntoView(
 
         if (Math.abs(delta) < 1) return
 
-        const maxScrollTop = Math.max(0, container.scrollHeight - viewportHeight)
-        const targetTop = Math.min(maxScrollTop, Math.max(0, container.scrollTop + delta))
-        if (Math.abs(targetTop - container.scrollTop) < 1) return
+        const maxScrollTop = Math.max(0, scrollElement.scrollHeight - viewportHeight)
+        const targetTop = Math.min(maxScrollTop, Math.max(0, scrollElement.scrollTop + delta))
+        if (Math.abs(targetTop - scrollElement.scrollTop) < 1) return
 
-        container.scrollTo({
+        scrollElement.scrollTo({
             top: targetTop,
             behavior: 'smooth'
         })

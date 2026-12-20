@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getRoleLabel, isStudentAccount, roleMapToDb } from '@/features/auth/lib/roleLabels.js'
+import { getRoleLabel, isStudentAccount, roleMapToDb } from '@/shared/lib/roleLabels.js'
 import { ATTENDANCE_STATUS, isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 
 describe('canonical role and attendance contracts', () => {

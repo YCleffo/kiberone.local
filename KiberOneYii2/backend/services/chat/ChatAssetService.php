@@ -2,6 +2,7 @@
 
 namespace backend\services\chat;
 
+use backend\components\ApiDateTime;
 use app\models\MediaAsset;
 use app\models\Message;
 use app\models\MessageAttachment;
@@ -54,7 +55,7 @@ final class ChatAssetService
             'results' => array_map(static fn($row) => [
                 'message_id' => (int)$row['message_id'],
                 'chat_id' => (int)$row['chat_id'],
-                'created_at' => $row['created_at'],
+                'created_at' => ApiDateTime::iso($row['created_at']),
                 'media_id' => (int)$row['media_id'],
                 'original_name' => (string)$row['original_name'],
                 'mime' => $row['mime'],

@@ -4,8 +4,6 @@ namespace backend\services\chat;
 
 use app\models\Chat;
 use app\models\ChatParticipant;
-use Yii;
-use yii\db\Connection;
 
 final class ChatParticipantService
 {
@@ -285,40 +283,6 @@ final class ChatParticipantService
         ]);
     }
 
-    /**
-     * Legacy migration helpers are now read-only; they exist for console reports only.
-     *
-     * @return array<string,int>
-     */
-    public function reconcile(): array
-    {
-        return [
-            'legacy_rows' => $this->tableCount('chat_user'),
-            'canonical_rows' => (int)ChatParticipant::find()->count(),
-            'legacy_missing_canonical' => 0,
-            'canonical_missing_legacy' => 0,
-            'canonical_parent_rows' => (int)ChatParticipant::find()
-                ->where(['participant_type' => ChatParticipant::TYPE_PARENT])
-                ->count(),
-            'legacy_staff_offset_rows' => 0,
-        ];
-    }
-
-    /**
-     * @return array<string,int|bool>
-     */
-    public function backfillFromLegacy(int $limit = 500, bool $dryRun = true): array
-    {
-        unset($limit, $dryRun);
-
-        return [
-            'dry_run' => true,
-            'scanned' => 0,
-            'inserted' => 0,
-            'skipped' => 0,
-        ];
-    }
-
     private function normalizeRole(string $role): string
     {
         if ($role === ChatParticipant::ROLE_OWNER) {
@@ -332,17 +296,4 @@ final class ChatParticipantService
         return ChatParticipant::ROLE_MEMBER;
     }
 
-    private function tableCount(string $table): int
-    {
-        if ($this->db()->getTableSchema($table, true) === null) {
-            return 0;
-        }
-
-        return (int)(new \yii\db\Query())->from($table)->count();
-    }
-
-    private function db(): Connection
-    {
-        return Yii::$app->db;
-    }
 }

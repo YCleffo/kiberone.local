@@ -60,7 +60,7 @@ final class m261214_210000_remove_device_display_settings extends Migration
     {
         echo "Removed device display settings cannot be restored automatically.\n";
 
-        return true;
+        return false;
     }
 
     private function decodePayload($raw)

@@ -43,7 +43,7 @@ export const useToastStore = defineStore('toastStore', () => {
         }
 
         if (toast?.groupKey) {
-            if (currentToast.value?.groupKey === toast.groupKey) {
+            if (isShowing.value && currentToast.value?.groupKey === toast.groupKey) {
                 currentToast.value = mergeGroupedToast(currentToast.value, toast)
                 touch()
                 return true

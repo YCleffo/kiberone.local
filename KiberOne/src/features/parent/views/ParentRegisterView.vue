@@ -1,8 +1,8 @@
 <script setup>
+import { registerParent, findParentChild, fetchParentCaptcha } from '@/features/parent/services/registrationApi.js'
 import { onMounted, ref, watch } from 'vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
@@ -13,7 +13,7 @@ const errorModalStore = useErrorModalStore()
 
 const linkOptions = [
     { value: 'code', label: 'По коду' },
-    { value: 'search', label: 'Найти по ФИО' },
+    { value: 'search', label: 'Найти по имени или фамилии' },
     { value: 'skip', label: 'Пропустить' }
 ]
 
@@ -65,7 +65,7 @@ const fetchCaptcha = async () => {
     isCaptchaLoading.value = true
     captchaError.value = ''
     try {
-        const { data } = await api.get(apiConfig.parentCaptcha, {
+        const { data } = await fetchParentCaptcha({
             suppressErrorModal: true
         })
         const payload = data?.data || data
@@ -115,7 +115,8 @@ const withCaptcha = (payload) => ({
 onMounted(fetchCaptcha)
 
 const handleSearchChild = async () => {
-    if (searchQuery.value.length < 3) {
+    const query = searchQuery.value.trim()
+    if (query.length < 3) {
         errorModalStore.openErrorModal('Введите минимум 3 символа для поиска')
         return
     }
@@ -125,10 +126,7 @@ const handleSearchChild = async () => {
 
     isSearching.value = true
     try {
-        const { data } = await api.post(
-            apiConfig.parentFindChild,
-            withCaptcha({ query: searchQuery.value })
-        )
+        const { data } = await findParentChild(withCaptcha({ query }))
         const payload = data?.data || data
         if (data.success) {
             searchResults.value = payload.results || payload.data || []
@@ -186,7 +184,7 @@ const handleRegister = async () => {
             form.value.inviteCode = ''
         }
 
-        const { data } = await api.post(apiConfig.parentRegister, withCaptcha(form.value))
+        const { data } = await registerParent(withCaptcha(form.value))
         const payload = data?.data || data
 
         if (data.success) {
@@ -197,6 +195,7 @@ const handleRegister = async () => {
                 searchQuery: searchQuery.value
             })
             isPendingScreen.value = true
+            useToastStore().addToast({ message: 'Заявка на регистрацию отправлена' })
         } else {
             errorModalStore.openErrorModal(
                 payload.message || data.error?.message || 'Ошибка регистрации'
@@ -328,7 +327,7 @@ const handleRegister = async () => {
                         v-model="form.inviteCode"
                         name="parent_invite_code"
                         type="text"
-                        placeholder="Введите код (например, KIB-1234)"
+                        placeholder="Код приглашения"
                         autocomplete="off"
                         aria-label="Код привязки ребёнка"
                         class="parent-field"
@@ -343,7 +342,7 @@ const handleRegister = async () => {
                             v-model="searchQuery"
                             name="parent_child_search"
                             type="search"
-                            placeholder="ФИО ребёнка (минимум 3 буквы)"
+                            placeholder="Имя или фамилия ребёнка (от 3 символов)"
                             autocomplete="off"
                             aria-label="Поиск ребёнка"
                             class="parent-field w-100"

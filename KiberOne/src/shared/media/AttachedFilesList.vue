@@ -1,6 +1,7 @@
 <script setup>
 import { formatFileSize } from '@/shared/media/fileHelpers.js'
-import { useFileItems } from '@/shared/media/useFileItems.js'
+import { computed } from 'vue'
+import { normalizeFileItem } from '@/shared/media/useFileItems.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
@@ -12,9 +13,14 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits(['remove', 'retry'])
+const emit = defineEmits(['remove', 'retry', 'edit-image'])
 
-const { fileItems } = useFileItems(() => props.attachments)
+const fileItems = computed(() =>
+    props.attachments.filter(Boolean).map((source, index) => ({
+        ...normalizeFileItem(source, index),
+        source
+    }))
+)
 
 const getPreviewUrl = (file) => file.preview || file.url || ''
 const getExtensionLabel = (file) => (file.extension || 'file').slice(0, 4).toUpperCase()
@@ -66,7 +72,7 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
                 class="attached-file__btn attached-file__btn--retry"
                 aria-label="Повторить"
                 title="Повторить"
-                @click.stop="emit('retry', file.id)"
+                @click.stop="emit('retry', file.source.id ?? file.id)"
             >
                 <AppIcon name="refresh" :size="14" />
             </AppButton>
@@ -79,9 +85,27 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
                 class="attached-file__btn attached-file__btn--remove"
                 aria-label="Удалить"
                 title="Удалить"
-                @click.stop="emit('remove', file.id)"
+                @click.stop="emit('remove', file.source.id ?? file.id)"
             >
                 <AppIcon name="trash" :size="14" />
+            </AppButton>
+            <AppButton
+                v-if="
+                    file.isImage &&
+                    file.source.preview &&
+                    file.status !== 'uploading' &&
+                    !file.source.mediaId
+                "
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon-only
+                class="attached-file__btn attached-file__btn--edit"
+                aria-label="Редактировать изображение"
+                title="Редактировать изображение"
+                @click.stop="emit('edit-image', file.source)"
+            >
+                <AppIcon name="edit" :size="14" />
             </AppButton>
         </div>
     </div>
@@ -173,6 +197,10 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
 
 .attached-file__btn--retry {
     top: 32px;
+}
+.attached-file__btn--edit {
+    left: 4px;
+    right: auto;
 }
 
 .attached-file.has-error {

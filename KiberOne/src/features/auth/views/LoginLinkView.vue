@@ -1,8 +1,8 @@
 <script setup>
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'

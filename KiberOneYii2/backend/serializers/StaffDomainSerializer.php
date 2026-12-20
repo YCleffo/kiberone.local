@@ -2,6 +2,7 @@
 
 namespace backend\serializers;
 
+use backend\components\ApiDateTime;
 use backend\components\auth\Role;
 
 use app\models\Admins;
@@ -356,8 +357,8 @@ final class StaffDomainSerializer
             'group_name' => $group ? $group->name : null,
             'module_name' => $module ? $module->name : null,
             'lesson_number' => (int)$lesson->lesson_number,
-            'starts_at' => $lesson->starts_at,
-            'ends_at' => $lesson->ends_at,
+            'starts_at' => ApiDateTime::iso($lesson->starts_at),
+            'ends_at' => ApiDateTime::iso($lesson->ends_at),
             'status' => $lesson->status,
             'tutor_id' => $lesson->tutor_id ? (int)$lesson->tutor_id : null,
             'tutor_name' => $tutor ? trim($tutor->first_name . ' ' . $tutor->last_name) : null,
@@ -466,7 +467,7 @@ final class StaffDomainSerializer
     {
         $present = in_array($record->status, [Attendance::STATUS_PRESENT, Attendance::STATUS_LATE], true);
         return self::attendance($record) + [
-            'date' => str_replace(' ', 'T', (string)$lesson->starts_at),
+            'date' => ApiDateTime::iso($lesson->starts_at),
             'group_id' => $lesson->groupId,
             'present' => (int)$present,
             'absent' => (int)!$present,

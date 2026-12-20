@@ -251,20 +251,35 @@ defineExpose({
     padding-inline: var(--padding-16);
     color: var(--text-primary);
     background-color: var(--surface-control);
-    box-shadow: inset 0 0 0 1px var(--border-control);
+    --app-input-border: var(--border-control);
     border-radius: var(--ui-radius);
     overflow: hidden;
     transition: box-shadow var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
+.app-input-field::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--app-input-border);
+    pointer-events: none;
+    transition: box-shadow var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.app-input-field:has(.input:is(:autofill, :-webkit-autofill)) {
+    background-color: var(--autofill-surface);
+}
+
 .app-input-field:focus-within {
-    box-shadow:
-        inset 0 0 0 1px var(--focus-ring-color),
-        0 0 0 3px var(--surface-selected);
+    --app-input-border: var(--focus-ring-color);
+    box-shadow: 0 0 0 3px var(--surface-selected);
 }
 
 .has-error .app-input-field {
-    box-shadow: inset 0 0 0 1px var(--status-danger-text);
+    --app-input-border: var(--status-danger-text);
+    box-shadow: none;
 }
 
 .app-input-label {
@@ -368,6 +383,8 @@ defineExpose({
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .app-input-field,
+    .app-input-field::after,
     .app-input-floating-placeholder,
     .input,
     .input::placeholder {

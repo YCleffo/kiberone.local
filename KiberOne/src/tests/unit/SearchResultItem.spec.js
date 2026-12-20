@@ -17,13 +17,15 @@ describe('useSearchNavigation', () => {
         selectResult({ type: 'student', id: 10, student_id: 10 })
         expect(router.push).toHaveBeenCalledWith({ name: 'students', query: { studentId: 10 } })
 
-        // Parent (uses parent id as studentId fallback or parent's id)
+        // Parent directory and the linked student for a scoped tutor result
         selectResult({ type: 'parent', id: 42 })
-        expect(router.push).toHaveBeenCalledWith({ name: 'students', query: { studentId: 42 } })
+        expect(router.push).toHaveBeenCalledWith({ name: 'administration-parents', query: { parentId: 42 } })
+        selectResult({ type: 'parent', id: 42, student_id: 10 })
+        expect(router.push).toHaveBeenCalledWith({ name: 'students', query: { studentId: 10 } })
 
         // Group
         selectResult({ type: 'group', id: 5 })
-        expect(router.push).toHaveBeenCalledWith({ name: 'group', query: { id: 5 } })
+        expect(router.push).toHaveBeenCalledWith({ name: 'group', query: { group: 5 } })
 
         // Homework
         selectResult({ type: 'homework', id: 8 })
@@ -39,30 +41,23 @@ describe('useSearchNavigation', () => {
 
         // Module
         selectResult({ type: 'module', id: 3 })
-        expect(router.push).toHaveBeenCalledWith({ name: 'module', query: { id: 3 } })
+        expect(router.push).toHaveBeenCalledWith({ name: 'module', query: { tab: 'catalog', catalogId: 3 } })
 
-        expect(onSelect).toHaveBeenCalledTimes(7)
+        expect(onSelect).toHaveBeenCalledTimes(8)
     })
 
-    it('quickAction handles chat and call', () => {
+    it('opens a dialog only for an available chat user', () => {
         const router = createRouterMock()
         const onSelect = vi.fn()
-        const { quickAction } = useSearchNavigation({ router, onSelect })
+        const { openChat } = useSearchNavigation({ router, onSelect })
 
-        // Chat
-        quickAction({ type: 'student', id: 15, student_id: 15 }, 'chat')
-        expect(router.push).toHaveBeenCalledWith({ name: 'chat-profile', params: { userId: 15 } })
-        expect(onSelect).toHaveBeenCalled()
-
-        // Call
-        const originalLocation = window.location
-        delete window.location
-        window.location = { href: '' }
-
-        quickAction({ type: 'parent', phone: '+79991234567' }, 'call')
-        expect(window.location.href).toBe('tel:+79991234567')
-
-        window.location = originalLocation
+        openChat({ type: 'student', id: 15, chat_user_id: 15 })
+        expect(router.push).toHaveBeenCalledWith({ name: 'chat', query: { to: 15 } })
+        openChat({ type: 'admin', id: 15, chat_user_id: 1000000015 })
+        expect(router.push).toHaveBeenCalledWith({ name: 'chat', query: { to: 1000000015 } })
+        openChat({ type: 'parent', id: 15 })
+        expect(router.push).toHaveBeenCalledTimes(2)
+        expect(onSelect).toHaveBeenCalledTimes(2)
     })
 
     it('getSearchResultTypeColor returns expected colors', () => {
@@ -75,6 +70,7 @@ describe('useSearchNavigation', () => {
 describe('SearchResultItem.vue', () => {
     const studentItem = {
         id: 1,
+        chat_user_id: 1,
         type: 'student',
         title: 'Иван Иванов',
         subtitle: 'Группа Junior-1',
@@ -153,10 +149,21 @@ describe('SearchResultItem.vue', () => {
         expect(wrapper.find('[aria-label="Позвонить"]').exists()).toBe(false)
 
         await actionBtns[0].trigger('click')
-        expect(wrapper.emitted('quick-action')).toBeTruthy()
-        expect(wrapper.emitted('quick-action')[0]).toEqual([{ item: studentItem, action: 'chat' }])
+        expect(wrapper.emitted('chat')).toBeTruthy()
+        expect(wrapper.emitted('chat')[0]).toEqual([studentItem])
 
         // Select should NOT have been triggered because of @click.stop
         expect(wrapper.emitted('select')).toBeFalsy()
+    })
+
+    it('does not render a chat button for a parent without a chat identity', () => {
+        const wrapper = mount(SearchResultItem, {
+            props: {
+                item: { type: 'parent', id: 10, title: 'Родитель', phone: '+79991112233' },
+                variant: 'spotlight'
+            },
+            global: { stubs: ['AppIcon'] }
+        })
+        expect(wrapper.find('.quick-action-btn').exists()).toBe(false)
     })
 })

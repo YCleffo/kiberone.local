@@ -1,4 +1,5 @@
 <script setup>
+import { formatSchoolDateTimeForPicker, formatSchoolDateTimeForRequest } from '@/shared/lib/dateHelpers.js'
 import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
@@ -57,13 +58,8 @@ const trainerOptions = computed(() =>
         .filter((option) => option.value)
 )
 
-const formatForPicker = (value) => {
-    if (!value) return ''
-    return String(value).replace(' ', 'T').slice(0, 16)
-}
-
-const startsAt = ref(props.mode === 'edit' ? formatForPicker(props.lesson?.starts_at) : '')
-const endsAt = ref(props.mode === 'edit' ? formatForPicker(props.lesson?.ends_at) : '')
+const startsAt = ref(props.mode === 'edit' ? formatSchoolDateTimeForPicker(props.lesson?.starts_at) : '')
+const endsAt = ref(props.mode === 'edit' ? formatSchoolDateTimeForPicker(props.lesson?.ends_at) : '')
 const status = ref(props.lesson?.status || 'scheduled')
 
 const statusOptions = [
@@ -74,18 +70,9 @@ const statusOptions = [
 
 const groupModuleId = computed(() => props.groupModuleId || props.lesson?.group_module_id || null)
 
-const toBackendDate = (value) => {
-    if (!value) return null
-    const normalized = String(value).replace('T', ' ')
-    return normalized.length === 16 ? `${normalized}:00` : normalized
-}
-
 onMounted(() => {
     if (props.mode === 'create' && !startsAt.value) {
-        const now = new Date()
-        now.setMinutes(0, 0, 0)
-        const pad = (n) => String(n).padStart(2, '0')
-        startsAt.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+        startsAt.value = formatSchoolDateTimeForPicker(new Date()).slice(0, 13) + ':00'
     }
     if (props.mode === 'edit') {
         attendanceStore.loadTrainers?.().catch(() => {})
@@ -130,8 +117,8 @@ const reschedule = async () => {
             isRescheduling.value = true
             try {
                 const payload = {
-                    starts_at: toBackendDate(startsAt.value),
-                    ends_at: endsAt.value ? toBackendDate(endsAt.value) : null
+                    starts_at: formatSchoolDateTimeForRequest(startsAt.value),
+                    ends_at: endsAt.value ? formatSchoolDateTimeForRequest(endsAt.value) : null
                 }
                 if (tutorId.value) payload.tutor_id = Number(tutorId.value)
                 const result = await lessonsStore.rescheduleLesson(
@@ -203,8 +190,8 @@ const submit = async () => {
     isSaving.value = true
     try {
         const payload = {
-            starts_at: toBackendDate(startsAt.value),
-            ends_at: endsAt.value ? toBackendDate(endsAt.value) : null,
+            starts_at: formatSchoolDateTimeForRequest(startsAt.value),
+            ends_at: endsAt.value ? formatSchoolDateTimeForRequest(endsAt.value) : null,
             status: status.value
         }
         const result =

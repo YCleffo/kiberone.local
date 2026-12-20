@@ -1,30 +1,23 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
+import { computed, onMounted, ref } from 'vue'
+import { useAuthStore } from '@/app/stores/authStore.js'
+import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { ProfileAccountForm, ProfileIdentityCard } from '@/features/profile/public/profileView.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
-import ActiveSessionsPanel from '@/features/profile/components/ActiveSessionsPanel.vue'
+import { ActiveSessionsPanel } from '@/features/profile/public/sessions.js'
 
 const children = ref([])
 const isLoading = ref(true)
 const loadError = ref('')
 const parentStore = useParentStore()
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const parent = computed(() => authStore.account || {})
+const editProfile = () => modalStore.openModal('Редактирование профиля', ProfileAccountForm, { modalClass: 'profile-modal' })
 
 onMounted(async () => {
     try {
-        const res = await api.get(apiConfig.parentChildData)
-        const payload = res.data?.data || res.data
-        if (res.data.success) {
-            children.value = payload.children || []
-            parentStore.children = children.value
-            // If selectedChild is not set, set it to the first child by default
-            if (!parentStore.selectedChild && children.value.length > 0) {
-                parentStore.setSelectedChild(children.value[0])
-            }
-        } else {
-            loadError.value =
-                payload.message || res.data.error?.message || 'Не удалось загрузить детей'
-        }
+        children.value = await parentStore.fetchChildren()
     } catch {
         loadError.value = 'Ошибка загрузки данных родителя'
     } finally {
@@ -52,6 +45,14 @@ onMounted(async () => {
                     </div>
                 </div>
 
+                <ProfileIdentityCard
+                    :first-name="parent.first_name"
+                    :last-name="parent.last_name"
+                    :avatar="parent.avatar || ''"
+                    :email="parent.email || ''"
+                    class="parent-account-card"
+                    @edit="editProfile"
+                />
                 <ActiveSessionsPanel class="parent-sessions-panel" />
 
                 <AppLoading
@@ -170,6 +171,8 @@ onMounted(async () => {
 <style src="../styles/parent.css"></style>
 
 <style scoped>
+.parent-account-card { margin-bottom: var(--padding-12); }
+
 .parent-page-head {
     margin-bottom: var(--padding-24);
 }

@@ -8,6 +8,7 @@ import {
     isVideoFileItem
 } from '@/shared/media/useFileItems.js'
 import { formatFileSize, getFileIconName } from '@/shared/media/fileHelpers.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const isPreviewFileNode = (node) => Boolean(node && node.type === 'file')
 
@@ -44,7 +45,10 @@ export const buildPreviewFileNode = (file, options = {}) => {
 
 const downloadFileByUrl = (url, name = 'file') => {
     const normalizedUrl = normalizeFileUrl(url)
-    if (!normalizedUrl) return false
+    if (!normalizedUrl) {
+        useToastStore().addToast({ message: 'Не удалось открыть файл для скачивания' })
+        return false
+    }
 
     const link = document.createElement('a')
     link.href = normalizedUrl
@@ -54,6 +58,7 @@ const downloadFileByUrl = (url, name = 'file') => {
     document.body.appendChild(link)
     link.click()
     link.remove()
+    useToastStore().addToast({ message: 'Загрузка файла началась', groupKey: 'file-download' })
     return true
 }
 

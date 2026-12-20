@@ -22,6 +22,7 @@ import ModuleLessonsPanel from '@/features/staff/components/ModuleLessonsPanel.v
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useGroupSelection } from '@/features/staff/composables/useGroupSelection.js'
+import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 
 const modalStore = useModalStore()
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
@@ -61,8 +62,7 @@ const currentGroupModules = computed(() => {
 })
 
 const getStudentCountByGroup = (group_id) => {
-    if (!studentDirectoryStore.group_id_student_counts) return 0
-    return studentDirectoryStore.group_id_student_counts[group_id] || 0
+    return studentDirectoryStore.groupStudentCounts[group_id] || 0
 }
 
 const moduleTabs = computed(() => [
@@ -168,7 +168,8 @@ const handleDeleteLesson = async (gm, lesson) => {
             }
             errorModalStore.openErrorModal(result?.message || 'Не удалось удалить занятие.')
             return false
-        }
+        },
+        successMessage: 'Занятие удалено'
     })
 }
 
@@ -186,7 +187,8 @@ const handleCancelLesson = async (gm, lesson) => {
             }
             errorModalStore.openErrorModal(result?.message || 'Не удалось отменить занятие.')
             return false
-        }
+        },
+        successMessage: 'Занятие отменено'
     })
 }
 
@@ -210,6 +212,8 @@ const openEditCatalogModuleModal = (module) => {
     modulesStore.setCurrentModule(module)
     modalStore.openModal(`${module.name} | Редактирование`, ModuleForm, { mode: 'edit', module })
 }
+
+useSearchTarget('catalogId', () => modulesStore.modules, openEditCatalogModuleModal)
 
 const handleActivateGroupModule = async (gm) => {
     try {

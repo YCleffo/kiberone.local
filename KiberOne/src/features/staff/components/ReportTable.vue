@@ -81,7 +81,7 @@ const getRowKey = (row, index) => {
 </script>
 
 <template>
-    <div class="report-table-wrap scrollbar scrollbar--dark">
+    <div class="report-table-wrap scrollbar">
         <AppDataTable
             class="report-table"
             :columns="tableColumns"

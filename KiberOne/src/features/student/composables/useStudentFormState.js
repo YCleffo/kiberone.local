@@ -1,43 +1,27 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onScopeDispose } from 'vue'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
+import { DEFAULT_STUDENT_CONTRACT, DEFAULT_STUDENT_STATUS } from './useStudentFormPayload.js'
 
 export function useStudentFormState(initialStudent = null, isEditMode = false) {
     const first_name = ref('')
     const last_name = ref('')
-    const group_id = ref('')
+    const group_id = ref(0)
     const birthdate = ref('')
-    const contract = ref('')
+    const contract = ref(DEFAULT_STUDENT_CONTRACT)
     const full_name_of_parents = ref('')
     const phone_number = ref('')
-    const status = ref('')
+    const status = ref(DEFAULT_STUDENT_STATUS)
     const email = ref('')
     const password = ref('')
 
     // Calendar logic
     const selectedDate = ref(null)
-    const {
-        currentDate,
-        localizedDaysOfWeek,
-        localizedMonths,
-        currentMonthName,
-        currentYear,
-        dates,
-        isToday,
-        viewMode,
-        years,
-        yearsRangeTitle,
-        selectMonth,
-        selectYear,
-        prevBtnAction,
-        nextBtnAction,
-        goToToday
-    } = useCalendarGrid()
+    const initialDate = new Date()
+    initialDate.setFullYear(initialDate.getFullYear() - 10)
+    const calendar = useCalendarGrid(initialDate)
+    const { currentDate, viewMode } = calendar
     viewMode.value = 'years'
-
-    const toggleViewMode = (mode) => {
-        viewMode.value = mode
-    }
 
     const getFormattedDate = (date) => {
         if (!date) return ''
@@ -63,10 +47,13 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
     const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
 
     const openDropdownId = ref(null)
+    let closeCalendarTimer = null
+    onScopeDispose(() => clearTimeout(closeCalendarTimer))
 
     const handleDateSelect = () => {
         if (viewMode.value === 'days' && selectedDate.value) {
-            setTimeout(() => {
+            clearTimeout(closeCalendarTimer)
+            closeCalendarTimer = setTimeout(() => {
                 openDropdownId.value = null
                 viewMode.value = 'years'
             }, 300)
@@ -77,10 +64,12 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
     const isCalendarOpen = computed(() => openDropdownId.value === calendarId)
 
     const toggleCalendar = () => {
+        clearTimeout(closeCalendarTimer)
         openDropdownId.value = isCalendarOpen.value ? null : calendarId
     }
 
     const setOpenDropdown = (id) => {
+        clearTimeout(closeCalendarTimer)
         openDropdownId.value = id
     }
 
@@ -92,12 +81,21 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
                 first_name.value = newStudent?.first_name || ''
                 last_name.value = newStudent?.last_name || ''
                 group_id.value =
-                    newStudent?.current_membership?.group_id || newStudent?.group_id || ''
+                    newStudent?.current_membership?.group_id || newStudent?.group_id || 0
                 birthdate.value = newStudent?.birthdate || ''
-                contract.value = newStudent?.contract || ''
+                const parts = birthdate.value.split('-').map(Number)
+                if (parts.length === 3 && parts.every(Number.isFinite)) {
+                    currentDate.value = new Date(parts[0], parts[1] - 1, parts[2])
+                    calendar.years.value = Array.from({ length: 12 }, (_, i) => parts[0] - 5 + i)
+                }
+                contract.value = ['да', 'yes'].includes(String(newStudent?.contract || '').toLowerCase())
+                    ? 'Да'
+                    : DEFAULT_STUDENT_CONTRACT
                 full_name_of_parents.value = newStudent?.full_name_of_parents || ''
                 phone_number.value = newStudent?.phone_number || ''
-                status.value = newStudent?.status || ''
+                status.value = ['активный', 'active'].includes(String(newStudent?.status || '').toLowerCase())
+                    ? 'Активный'
+                    : DEFAULT_STUDENT_STATUS
                 email.value = newStudent?.email || ''
                 password.value = ''
 
@@ -133,11 +131,6 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         return formattedSelectedDate.value || formattedBirthdate.value || 'Выберите день рождения'
     })
 
-    const selectToday = () => {
-        goToToday()
-        viewMode.value = 'days'
-    }
-
     const selectDate = (dateObj) => {
         selectedDate.value = dateObj.date
         currentDate.value = new Date(dateObj.date)
@@ -145,12 +138,19 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         handleDateSelect()
     }
 
-    const isSelected = (dateObj) => {
-        return selectedDate.value && dateObj.date.getTime() === selectedDate.value.getTime()
+    const clearDate = () => {
+        selectedDate.value = null
+        birthdate.value = ''
     }
 
+    const isSelected = (dateObj) => {
+        return birthdate.value || selectedDate.value
+            ? getFormattedDate(dateObj.date) === (selectedDate.value ? getFormattedDate(selectedDate.value) : birthdate.value)
+            : false
+    }
 
     return {
+        calendar,
         first_name,
         last_name,
         group_id,
@@ -162,31 +162,16 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         email,
         password,
         selectedDate,
-        currentDate,
-        localizedDaysOfWeek,
-        localizedMonths,
-        viewMode,
-        currentMonthName,
-        currentYear,
-        years,
         isDirty,
         resetDirty,
         openDropdownId,
         isCalendarOpen,
         displayDate,
-        dates,
-        toggleViewMode,
         getFormattedDate,
         toggleCalendar,
         setOpenDropdown,
         selectDate,
-        selectToday,
-        selectMonth,
-        selectYear,
-        prevBtnAction,
-        nextBtnAction,
-        yearsRangeTitle,
-        isSelected,
-        isToday
+        clearDate,
+        isSelected
     }
 }

@@ -1,4 +1,5 @@
 <script setup>
+import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -19,22 +20,24 @@ const documents = [
 
 <template>
     <div class="legal-page f fdc g12">
-        <header class="legal-page__header f fdc g12">
-            <p>Редакция от 9 сентября 2026 года</p>
-            <nav
-                class="legal-page__nav f g6 scrollbar scrollbar--hidden"
-                aria-label="Юридические документы"
-            >
-                <RouterLink
-                    v-for="item in documents"
-                    :key="item.key"
-                    :to="item.route"
-                    :class="{ active: documentKey === item.key }"
+        <AppSectionHeader class="legal-page__header" stacked>
+            <template #heading><p>Редакция от 9 сентября 2026 года</p></template>
+            <template #actions>
+                <nav
+                    class="legal-page__nav f g6 scrollbar scrollbar--hidden"
+                    aria-label="Юридические документы"
                 >
-                    {{ item.label }}
-                </RouterLink>
-            </nav>
-        </header>
+                    <RouterLink
+                        v-for="item in documents"
+                        :key="item.key"
+                        :to="item.route"
+                        :class="{ active: documentKey === item.key }"
+                    >
+                        {{ item.label }}
+                    </RouterLink>
+                </nav>
+            </template>
+        </AppSectionHeader>
 
         <div class="legal-page__content f fdc g24 scrollbar">
             <article v-if="documentKey === 'privacy'" class="legal-document f fdc g24">

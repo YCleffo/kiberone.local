@@ -1,0 +1,89 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ThemeCanvasBackground from '@/shared/ui/background/ThemeCanvasBackground.vue'
+
+afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+})
+
+describe('theme canvas frame lifecycle', () => {
+    it('draws once in reduced motion, pauses when hidden and coalesces resize/pointer bursts', () => {
+        setActivePinia(createPinia())
+        let hidden = false
+        let motionHandler
+        const media = {
+            matches: true,
+            addEventListener: vi.fn((name, callback) => { motionHandler = callback }),
+            removeEventListener: vi.fn()
+        }
+        vi.stubGlobal('matchMedia', vi.fn(() => media))
+        vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+        vi.stubGlobal('ResizeObserver', class {
+            observe() {}
+            disconnect() {}
+        })
+        const gl = {
+            createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(),
+            getShaderParameter: vi.fn(() => true), getShaderInfoLog: vi.fn(), deleteShader: vi.fn(),
+            createProgram: vi.fn(() => ({})), attachShader: vi.fn(), linkProgram: vi.fn(),
+            getProgramParameter: vi.fn(() => true), getProgramInfoLog: vi.fn(), deleteProgram: vi.fn(),
+            useProgram: vi.fn(), clearColor: vi.fn(), getAttribLocation: vi.fn(() => 0),
+            createBuffer: vi.fn(() => ({})), bindBuffer: vi.fn(), bufferData: vi.fn(),
+            enableVertexAttribArray: vi.fn(), vertexAttribPointer: vi.fn(),
+            getUniformLocation: vi.fn(() => ({})), uniform3fv: vi.fn(),
+            uniform4fv: vi.fn(), uniform2f: vi.fn(), uniform1f: vi.fn(), uniform1i: vi.fn(),
+            uniform3f: vi.fn(), viewport: vi.fn(), clear: vi.fn(), drawArrays: vi.fn(),
+            deleteBuffer: vi.fn(), getExtension: vi.fn(() => null)
+        }
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl)
+        let id = 0
+        let time = 0
+        const callbacks = new Map()
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+            callbacks.set(++id, callback)
+            return id
+        })
+        vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((frame) => callbacks.delete(frame))
+        const runFrame = () => {
+            const [frame, callback] = callbacks.entries().next().value
+            callbacks.delete(frame)
+            callback(time += 16)
+        }
+        const wrapper = mount(ThemeCanvasBackground)
+        try {
+            expect(callbacks.size).toBe(1)
+            runFrame()
+            expect(gl.drawArrays).toHaveBeenCalledTimes(1)
+            expect(callbacks.size).toBe(0)
+            for (let i = 0; i < 10; i++) window.dispatchEvent(new Event('resize'))
+            expect(callbacks.size).toBe(1)
+            runFrame()
+            expect(gl.drawArrays).toHaveBeenCalledTimes(2)
+            expect(callbacks.size).toBe(0)
+
+            media.matches = false
+            motionHandler()
+            expect(callbacks.size).toBe(1)
+            for (let i = 0; i < 10; i++) {
+                window.dispatchEvent(new MouseEvent('mousemove', { clientX: i, clientY: i }))
+            }
+            expect(callbacks.size).toBe(1)
+            runFrame()
+            expect(callbacks.size).toBe(1)
+            hidden = true
+            document.dispatchEvent(new Event('visibilitychange'))
+            expect(callbacks.size).toBe(0)
+            window.dispatchEvent(new Event('resize'))
+            expect(callbacks.size).toBe(0)
+            hidden = false
+            document.dispatchEvent(new Event('visibilitychange'))
+            expect(callbacks.size).toBe(1)
+        } finally {
+            wrapper.unmount()
+        }
+        expect(callbacks.size).toBe(0)
+        expect(gl.deleteProgram).toHaveBeenCalledOnce()
+    })
+})

@@ -224,6 +224,7 @@ class AdminsController extends AdminCrudController
                     $temporaryPassword,
                     'Сотрудник создан. Передайте временный пароль вручную — при первом входе потребуется его сменить.'
                 );
+                Yii::$app->session->setFlash('success', 'Сотрудник добавлен.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         } else {
@@ -259,6 +260,7 @@ class AdminsController extends AdminCrudController
 
             if ($this->saveWithAvatar($model)) {
                 $this->syncGroups($model);
+                Yii::$app->session->setFlash('success', 'Данные сотрудника сохранены.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }
@@ -348,7 +350,11 @@ class AdminsController extends AdminCrudController
 
         $this->assertCanDeleteAdmin($model);
         $this->deleteAvatarFile($model);
-        $model->delete();
+        if ($model->delete() > 0) {
+            Yii::$app->session->setFlash('success', 'Сотрудник удалён.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Не удалось удалить сотрудника.');
+        }
 
         return $this->redirect(['index']);
     }
@@ -357,6 +363,7 @@ class AdminsController extends AdminCrudController
     {
         $ids = Yii::$app->request->post('selection', []);
         if (!empty($ids)) {
+            $deleted = 0;
             $transaction = Yii::$app->db->beginTransaction();
             try {
                 foreach ((array)$ids as $id) {
@@ -364,10 +371,15 @@ class AdminsController extends AdminCrudController
                     if ($model) {
                         $this->assertCanDeleteAdmin($model, (array)$ids);
                         $this->deleteAvatarFile($model);
-                        $model->delete();
+                        if ($model->delete() > 0) {
+                            $deleted++;
+                        }
                     }
                 }
                 $transaction->commit();
+                if ($deleted > 0) {
+                    Yii::$app->session->setFlash('success', 'Удалено сотрудников: ' . $deleted . '.');
+                }
             } catch (\Throwable $exception) {
                 $transaction->rollBack();
                 throw $exception;
@@ -545,6 +557,8 @@ class AdminsController extends AdminCrudController
 
     private function registerFancybox(): void
     {
+        $this->view->registerCssFile('@web/assets/fancybox/fancybox.css', ['depends' => [\backend\assets\AppAsset::class]]);
+        $this->view->registerJsFile('@web/assets/fancybox/fancybox.umd.js', ['depends' => [\backend\assets\AppAsset::class]]);
         $this->view->registerJs("
             Fancybox.bind('[data-fancybox]', {
                 animated: true,

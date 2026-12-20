@@ -1,12 +1,12 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const BACKGROUND_FADE_MS = 800
 
 export function useThemeBackground() {
-    const modalStore = useModalStore()
+    const preferences = useUiPreferencesStore()
 
-    const isThemeBackgroundMounted = ref(modalStore.isBackVideo === true)
+    const isThemeBackgroundMounted = ref(preferences.isBackVideo === true)
     const isBackgroundVisible = ref(false)
     let themeBackgroundUnmountTimer = null
 
@@ -15,7 +15,7 @@ export function useThemeBackground() {
     }
 
     watch(
-        () => modalStore.isBackVideo,
+        () => preferences.isBackVideo,
         (enabled) => {
             if (themeBackgroundUnmountTimer) {
                 clearTimeout(themeBackgroundUnmountTimer)

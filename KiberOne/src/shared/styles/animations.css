@@ -155,6 +155,38 @@
     transform: scale(0.96);
 }
 
+.k-modal-enter-active {
+    transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.k-modal-enter-from {
+    opacity: 0;
+}
+
+.k-modal-enter-active > .app-modal-panel {
+    transition: scale var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.k-modal-enter-from > .app-modal-panel {
+    scale: 0.96;
+}
+
+.k-modal-leave-active {
+    animation: k-modal-dismiss var(--motion-duration-moderate) var(--motion-ease-out) both;
+}
+
+.k-modal-leave-active > .app-modal-panel {
+    animation: k-modal-panel-dismiss var(--motion-duration-moderate) var(--motion-ease-out) both;
+}
+
+@keyframes k-modal-dismiss {
+    to { opacity: 0; }
+}
+
+@keyframes k-modal-panel-dismiss {
+    to { scale: 0.96; }
+}
+
 .k-rise-enter-active {
     transition:
         opacity var(--motion-duration-standard) var(--motion-ease-standard),
@@ -188,7 +220,7 @@
 .k-toast-enter-from,
 .k-toast-leave-to {
     opacity: 0;
-    transform: translate(-50%, 40px) scale(0.9);
+    transform: translate(-50%, 12px);
 }
 
 

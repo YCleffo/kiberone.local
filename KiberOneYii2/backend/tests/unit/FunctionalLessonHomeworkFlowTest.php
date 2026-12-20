@@ -161,7 +161,7 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
             'lesson_id' => (int)$lesson->id,
             'title' => 'Homework ' . $token,
             'description' => 'Solve task ' . $token,
-            'deadline_at' => '2026-10-08T10:00:00',
+            'deadline_at' => '2026-10-08T05:00:00Z',
         ], []);
         self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
         $homeworkId = (int)($created['homework']['id'] ?? 0);

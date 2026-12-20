@@ -1,0 +1,43 @@
+<?php
+
+namespace backend\controllers\api\v1;
+
+use backend\services\mafia\MafiaService;
+use Yii;
+
+final class MafiaController extends BaseApiController
+{
+    public function verbs(): array
+    {
+        return array_merge(parent::verbs(), [
+            'index' => ['GET', 'OPTIONS'],
+            'action' => ['POST', 'OPTIONS'],
+        ]);
+    }
+
+    public function actionIndex(): array
+    {
+        $context = $this->authContext();
+        if ($context === null) {
+            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+        }
+        $group = filter_var(Yii::$app->request->get('group_id', 0), FILTER_VALIDATE_INT);
+        if ($group === false || $group < 0) {
+            return $this->fail('validation_error', 'Некорректная группа.', 400);
+        }
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        return $this->success((new MafiaService())->state(
+            $context, $group, Yii::$app->request->get('list_only') === '1'
+        ));
+    }
+
+    public function actionAction(): array
+    {
+        $context = $this->authContext();
+        if ($context === null) {
+            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+        }
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        return $this->success((new MafiaService())->action($context, $this->requestBody()));
+    }
+}

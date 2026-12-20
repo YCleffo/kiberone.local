@@ -8,10 +8,6 @@ defineProps({
     showPicker: {
         type: Boolean,
         required: true
-    },
-    isMobileTrue: {
-        type: Boolean,
-        default: false
     }
 })
 

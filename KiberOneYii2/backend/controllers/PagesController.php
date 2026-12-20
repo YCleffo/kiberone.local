@@ -8,6 +8,7 @@ use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
 use backend\services\dashboard\AdminDashboardService;
 use backend\services\settings\SettingsService;
+use backend\services\settings\AdminPanelPreferences;
 use InvalidArgumentException;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
@@ -65,18 +66,6 @@ class PagesController extends AdminWebController
             return $this->redirect(['/pages/login']);
         }
 
-        // Default settings structure
-        $defaultSettings = [
-            'theme' => 'light',
-            'sidebarCollapsed' => false,
-            'hideLogo' => false,
-            'hideProfile' => false,
-            'enableAnimations' => true,
-            'tableDensity' => 'default',
-            'layoutContainer' => 'fluid',
-            'defaultLanding' => 'index',
-        ];
-
         $settingsService = new SettingsService();
         $currentSettings = $settingsService->load(
             PrincipalResolver::ACTOR_STAFF,
@@ -84,22 +73,12 @@ class PagesController extends AdminWebController
             SettingsService::SCOPE_ADMIN_PANEL
         );
 
-        $settings = array_merge($defaultSettings, $currentSettings);
+        $settings = AdminPanelPreferences::resolve($currentSettings);
 
         if (Yii::$app->request->isPost) {
             $post = Yii::$app->request->post('Settings', []);
 
-            // Validate and sanitize inputs
-            $newSettings = [
-                'theme' => isset($post['theme']) && in_array($post['theme'], ['light', 'dark', 'darkPurple']) ? $post['theme'] : $settings['theme'],
-                'sidebarCollapsed' => isset($post['sidebarCollapsed']) && $post['sidebarCollapsed'] === '1',
-                'hideLogo' => isset($post['hideLogo']) && $post['hideLogo'] === '1',
-                'hideProfile' => isset($post['hideProfile']) && $post['hideProfile'] === '1',
-                'enableAnimations' => isset($post['enableAnimations']) && $post['enableAnimations'] === '1',
-                'tableDensity' => isset($post['tableDensity']) && in_array($post['tableDensity'], ['compact', 'default']) ? $post['tableDensity'] : $settings['tableDensity'],
-                'layoutContainer' => isset($post['layoutContainer']) && in_array($post['layoutContainer'], ['fixed', 'fluid']) ? $post['layoutContainer'] : $settings['layoutContainer'],
-                'defaultLanding' => isset($post['defaultLanding']) && in_array($post['defaultLanding'], ['index', 'groups', 'users', 'modules']) ? $post['defaultLanding'] : $settings['defaultLanding'],
-            ];
+            $newSettings = AdminPanelPreferences::resolve(is_array($post) ? $post : [], $settings);
 
             try {
                 $settingsService->saveCanonical(
@@ -146,16 +125,7 @@ class PagesController extends AdminWebController
             $postData = Yii::$app->request->post();
         }
 
-        // Update properties safely
-        foreach ($postData as $key => $value) {
-            if ($value === 'true' || $value === true) {
-                $rawSettings[$key] = true;
-            } elseif ($value === 'false' || $value === false) {
-                $rawSettings[$key] = false;
-            } else {
-                $rawSettings[$key] = $value;
-            }
-        }
+        $rawSettings = AdminPanelPreferences::resolve($postData, AdminPanelPreferences::resolve($rawSettings));
 
         try {
             $result = $settingsService->saveCanonical(

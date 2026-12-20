@@ -32,7 +32,6 @@ if ($backendSessionCookieDomain !== '') {
 $config = [
     'language' => 'ru-RU',
     'sourceLanguage' => 'en-US',
-    'timeZone' => 'Asia/Yekaterinburg',
     'layout' => 'home',
     'defaultRoute' => 'pages/index',
     'id' => 'app-backend',
@@ -183,6 +182,7 @@ $config = [
                 'POST api/v1/parents/register' => 'api/v1/parent/registration/register',
                 'POST api/v1/parents/find-child' => 'api/v1/parent/registration/find-child',
                 'GET api/v1/parents/me' => 'api/v1/parent/profile/index',
+                'POST api/v1/parents/me/update' => 'api/v1/parent/profile/update',
                 'POST api/v1/parents/me/avatar' => 'api/v1/parent/profile/avatar',
                 'POST api/v1/parents/me/password' => 'api/v1/parent/profile/password',
                 'POST api/v1/parents/me/email-confirmation' => 'api/v1/auth/request-email-change',
@@ -197,6 +197,12 @@ $config = [
 
                 'GET api/v1/notifications' => 'api/v1/notifications/index',
                 'POST api/v1/notifications/read' => 'api/v1/notifications/read',
+                'GET api/v1/mafia' => 'api/v1/mafia/index',
+                'POST api/v1/mafia/action' => 'api/v1/mafia/action',
+                'GET api/v1/cps-results' => 'api/v1/cps-results/index',
+                'POST api/v1/cps-results' => 'api/v1/cps-results/save',
+                'DELETE api/v1/cps-results/<id:\d+>' => 'api/v1/cps-results/delete',
+                'DELETE api/v1/cps-results' => 'api/v1/cps-results/clear',
 
                 'POST api/v1/students/me/update' => 'api/v1/student/profile/update',
                 'POST api/v1/students/me/attendance' => 'api/v1/student/profile/attendance',

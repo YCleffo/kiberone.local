@@ -3,8 +3,6 @@ import { ref, computed } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import {
     getChatIdentityUserId as getSharedChatIdentityUserId,
     setChatIdentityUserId,
@@ -13,19 +11,15 @@ import {
 
 export const useChatConnectivityStore = defineStore('chatConnectivityStore', () => {
     const authStore = useAuthStore()
-    const userStore = useUserStore()
-    const parentStore = useParentStore()
 
     const chatAuthUserId = ref(null)
     const isOnline = ref(false)
     const isSessionInitialized = ref(false)
 
     const currentUser = computed(() => {
-        if (authStore.account?.actor_type === 'parent')
-            return authStore.selectedChildId || parentStore.selectedChild?.id || null
-        if (authStore.account?.id) return authStore.account.id
-        if (userStore.user) return userStore.user.id
-        return null
+        if (!authStore.hasValidatedSession) return null
+        if (authStore.account?.actor_type === 'parent') return authStore.selectedChildId
+        return authStore.account?.id || null
     })
 
     const getChatIdentityUserId = () => {

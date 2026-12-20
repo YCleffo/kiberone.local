@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { getAdaptivePointerColor } from '@/shared/lib/utils/adaptivePointerColor.js'
+import { getAdaptivePointerColorFromElement } from '@/shared/lib/utils/adaptivePointerColor.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 const cursor = ref(null)
 const cursor_2 = ref(null)
@@ -67,18 +67,12 @@ const getInitialY = () =>
     typeof window !== 'undefined' && typeof window.lastMouseY === 'number'
         ? window.lastMouseY
         : window.innerHeight / 2
-const position = ref({ x: getInitialX(), y: getInitialY() })
-const positionTwo = ref({ x: getInitialX(), y: getInitialY() })
 const targetPosition = ref({ x: getInitialX(), y: getInitialY() })
 let animationFrame = null
 let isAnimating = false
-let lastFrameTime = 0
-let colorSampleTimer = 0
-let currentAdaptiveColor = 'var(--main-color)'
 let lastAppliedAdaptiveColor = null
-const COLOR_SAMPLE_INTERVAL = 80
-const CURSOR_RING_DECAY = 12
-const CURSOR_DOT_DECAY = 24
+let colorTarget = null
+let sampledColorTarget = null
 const isElement = (target) => target instanceof Element
 const closest = (target, selector) => {
     if (!isElement(target)) return null
@@ -204,24 +198,22 @@ const handleMouseMove = (event) => {
         event.clientY > h - margin
     const clampedX = Math.max(0, Math.min(event.clientX, w))
     const clampedY = Math.max(0, Math.min(event.clientY, h))
-    if (!hasMoved.value) {
-        position.value = { x: clampedX, y: clampedY }
-        positionTwo.value = { x: clampedX, y: clampedY }
-        targetPosition.value = { x: clampedX, y: clampedY }
-        hasMoved.value = true
-    } else {
-        targetPosition.value = { x: clampedX, y: clampedY }
-    }
+    targetPosition.value = { x: clampedX, y: clampedY }
+    colorTarget = event.target
+    hasMoved.value = true
     window.lastMouseX = clampedX
     window.lastMouseY = clampedY
-    updateHoverState(event.target)
-    if (hintVisible.value || getHintTarget(event.target)) {
+    const hintTarget = getHintTarget(event.target)
+    if (hintTarget !== activeHintTarget.value || (hintTarget && readHint(hintTarget) !== hintText.value)) {
         refreshHintForTarget(event.target)
     }
+    if (animationFrame === null) animationFrame = requestAnimationFrame(renderCursors)
 }
 const handleMouseOver = (event) => {
     isOutOfBounds.value = false
     updateHoverState(event.target)
+    colorTarget = event.target
+    if (animationFrame === null && isAnimating) animationFrame = requestAnimationFrame(renderCursors)
     void showHintForTarget(event.target)
 }
 const handleMouseOut = (event) => {
@@ -266,6 +258,8 @@ const refreshHoverAtPointer = () => {
     const target = document.elementFromPoint(x, y)
     if (!target) return
     updateHoverState(target)
+    colorTarget = target
+    updateCursorColor()
     if (hintVisible.value || getHintTarget(target)) {
         refreshHintForTarget(target)
     } else if (activeHintTarget.value) {
@@ -277,13 +271,16 @@ const schedulePointerRefresh = () => {
     pointerRefreshRaf = requestAnimationFrame(refreshHoverAtPointer)
 }
 let scrollFrameRaf = null
-const handleScrollOrResize = () => {
+const handleScrollOrResize = (event) => {
     if (scrollFrameRaf !== null) return
     scrollFrameRaf = requestAnimationFrame(() => {
         scrollFrameRaf = null
         checkPointerSupport()
         if (hintVisible.value) {
             positionHint()
+        }
+        if (event.type === 'resize' && isAnimating && animationFrame === null) {
+            animationFrame = requestAnimationFrame(renderCursors)
         }
         schedulePointerRefresh()
     })
@@ -334,36 +331,26 @@ const checkPointerSupport = () => {
 const enableAnimation = () => {
     if (isAnimating) return
     isAnimating = true
-    lastFrameTime = 0
     document.addEventListener('mousemove', handleMouseMove, { passive: true })
     animationFrame = requestAnimationFrame(renderCursors)
 }
-const renderCursors = (timestamp) => {
+const renderCursors = () => {
+    animationFrame = null
     if (!isAnimating) return
-    if (!lastFrameTime) lastFrameTime = timestamp
-    const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.1)
-    lastFrameTime = timestamp
-    const ringFactor = 1 - Math.exp(-CURSOR_RING_DECAY * dt)
-    const dotFactor = 1 - Math.exp(-CURSOR_DOT_DECAY * dt)
-    position.value.x += (targetPosition.value.x - position.value.x) * ringFactor
-    position.value.y += (targetPosition.value.y - position.value.y) * ringFactor
-    positionTwo.value.x += (targetPosition.value.x - positionTwo.value.x) * dotFactor
-    positionTwo.value.y += (targetPosition.value.y - positionTwo.value.y) * dotFactor
-    colorSampleTimer += dt * 1000
-    if (colorSampleTimer >= COLOR_SAMPLE_INTERVAL) {
-        colorSampleTimer = 0
-        currentAdaptiveColor = getAdaptivePointerColor(
-            Math.round(positionTwo.value.x),
-            Math.round(positionTwo.value.y)
-        )
-    }
     const zoom = getUiScale()
+    const transform = `translate3d(${targetPosition.value.x / zoom}px, ${targetPosition.value.y / zoom}px, 0) translate(-50%, -50%)`
     if (cursor.value) {
-        cursor.value.style.transform = `translate3d(${position.value.x / zoom}px, ${position.value.y / zoom}px, 0) translate(-50%, -50%)`
+        cursor.value.style.transform = transform
     }
     if (cursor_2.value) {
-        cursor_2.value.style.transform = `translate3d(${positionTwo.value.x / zoom}px, ${positionTwo.value.y / zoom}px, 0) translate(-50%, -50%)`
+        cursor_2.value.style.transform = transform
     }
+    updateCursorColor()
+}
+const updateCursorColor = () => {
+    if (colorTarget === sampledColorTarget) return
+    sampledColorTarget = colorTarget
+    const currentAdaptiveColor = getAdaptivePointerColorFromElement(colorTarget)
     if (currentAdaptiveColor !== lastAppliedAdaptiveColor) {
         if (cursor.value) {
             cursor.value.style.boxShadow = `0 0 0 2px ${currentAdaptiveColor}, 0 2px 8px var(--black-solid-mutted-25)`
@@ -373,14 +360,12 @@ const renderCursors = (timestamp) => {
         }
         lastAppliedAdaptiveColor = currentAdaptiveColor
     }
-    animationFrame = requestAnimationFrame(renderCursors)
 }
 const disableAnimation = () => {
     if (!isAnimating) return
     isAnimating = false
-    lastFrameTime = 0
-    colorSampleTimer = 0
-    currentAdaptiveColor = 'var(--main-color)'
+    colorTarget = null
+    sampledColorTarget = null
     lastAppliedAdaptiveColor = null
     document.removeEventListener('mousemove', handleMouseMove)
     if (animationFrame !== null) {
@@ -476,6 +461,7 @@ onUnmounted(() => {
 </template>
 <style scoped>
 .custom-cursor {
+    --cursor-move-duration: var(--motion-duration-fast);
     position: fixed;
     top: 0;
     left: 0;
@@ -488,6 +474,7 @@ onUnmounted(() => {
     border-radius: 100%;
     pointer-events: none;
     transition:
+        transform var(--cursor-move-duration) var(--motion-ease-out),
         box-shadow var(--app-transition-speed) var(--motion-ease-standard),
         width var(--motion-duration-standard) var(--motion-ease-standard),
         height var(--motion-duration-standard) var(--motion-ease-standard),
@@ -504,6 +491,7 @@ onUnmounted(() => {
 
 .custom-cursor.custom-cursor-secondary,
 .custom-cursor-secondary {
+    --cursor-move-duration: var(--motion-duration-instant);
     width: 4px;
     height: 4px;
     background-color: var(--interactive-color);

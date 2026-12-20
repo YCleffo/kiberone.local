@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import SettingsRow from '@/features/settings/components/SettingsRow.vue'
+import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 import { usePrivacySettingsStore } from '@/features/privacy/stores/privacySettingsStore.js'
 
 const privacyStore = usePrivacySettingsStore()

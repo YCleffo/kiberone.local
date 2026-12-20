@@ -70,7 +70,25 @@ const handleRemoveHistoryItem = async (item) => {
                 return false
             }
             return true
-        }
+        },
+        successMessage: 'Результат тренировки удалён'
+    })
+}
+
+const handleClearHistory = async () => {
+    await confirmAction({
+        title: 'Очистить историю тренировок?',
+        message: 'Все результаты тренировок будут удалены без возможности восстановления.',
+        variant: 'danger',
+        confirmText: 'Очистить историю',
+        action: async () => {
+            if (!(await clearHistory())) {
+                errorModalStore.openErrorModal('Не удалось очистить историю тренировок. Попробуйте ещё раз.')
+                return false
+            }
+            return true
+        },
+        successMessage: 'История тренировок очищена.'
     })
 }
 
@@ -308,14 +326,19 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="typing-trainer">
-        <AppTabs
-            :model-value="activeTab"
-            :items="trainerTabs"
-            variant="pills"
-            aria-label="Разделы тренажёра печати"
-            class="typing-tabs"
-            @update:model-value="setTab"
-        />
+        <div class="f faic fjcsb g12 fw">
+            <AppTabs
+                :model-value="activeTab"
+                :items="trainerTabs"
+                variant="pills"
+                aria-label="Разделы тренажёра печати"
+                class="typing-tabs"
+                @update:model-value="setTab"
+            />
+            <AppButton to="/cps" variant="outline" size="sm" icon="cursor-on" :icon-size="20">
+                Тест скорости кликов
+            </AppButton>
+        </div>
 
         <template v-if="activeTab === 'typing'">
             <section class="typing-trainer__toolbar">
@@ -504,13 +527,14 @@ onBeforeUnmount(() => {
                             isZen
                                 ? 'Пишите свободно. Когда закончите — нажмите «Завершить».'
                                 : config.submode === 'time'
-                                  ? 'Время начнёт идти после первого нажатия клавиши. Esc / кнопка сброса — новый текст.'
+                                  ? 'Время начнёт идти после первого нажатия клавиши.'
                                   : config.submode === 'keys'
                                     ? 'Режим обучения клавишам: смотри на подсвеченную клавишу, для заглавных используй Shift и следи за Caps Lock.'
                                     : isCodeMode
                                       ? 'Режим написания кода: клавиатура показывает английскую раскладку, уровень меняет сложность сниппета.'
                                       : 'Ввод завершится автоматически, когда текст будет набран полностью.'
                         }}
+                        Нажмите вне текста или Esc, чтобы выйти из фокуса.
                     </p>
                     <AppButton
                         v-if="isZen || submittedLocally"
@@ -630,9 +654,9 @@ onBeforeUnmount(() => {
                             v-if="history.length"
                             type="button"
                             class="typing-trainer__secondary-btn"
-                            @click="clearHistory"
+                            @click="handleClearHistory"
                         >
-                            Очистить
+                            Очистить историю
                         </AppButton>
                         <AppButton
                             type="button"
@@ -733,423 +757,4 @@ onBeforeUnmount(() => {
     </div>
 </template>
 
-<style scoped>
-.typing-trainer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-16);
-    width: 100%;
-    max-width: none;
-    min-height: 100%;
-    margin: 0;
-    padding: var(--padding-14) var(--padding-16) var(--padding-24);
-    color: var(--text-primary);
-}
-
-.typing-tabs {
-    align-self: flex-start;
-    background: var(--surface-primary);
-}
-
-.typing-records {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-16);
-    padding: var(--padding-18) var(--padding-20);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.typing-records__head h2 {
-    margin-top: var(--padding-2);
-    font-size: var(--font-size-20);
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.typing-records__cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--gap-12);
-}
-
-.typing-records__card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-4);
-    padding: var(--padding-14) var(--padding-16);
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-}
-
-.typing-records__card-label {
-    font-size: var(--font-size-12);
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.typing-records__card strong {
-    font-size: var(--font-size-24);
-    font-weight: 700;
-    color: var(--interactive-color);
-}
-
-.typing-records__empty {
-    padding: var(--padding-28) var(--padding-16);
-    text-align: center;
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-    color: var(--text-secondary);
-    font-size: var(--font-size-14);
-}
-
-.typing-trainer__restart,
-.typing-trainer__secondary-btn,
-.typing-trainer__primary-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-8);
-    height: 40px;
-    padding: 0 var(--padding-18);
-    border: none;
-    border-radius: var(--ui-radius);
-    font-weight: 600;
-    font-size: var(--font-size-14);
-    cursor: pointer;
-    transition:
-        background-color var(--motion-duration-fast) var(--motion-ease-standard),
-        color var(--motion-duration-fast) var(--motion-ease-standard),
-        transform var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.typing-trainer__restart,
-.typing-trainer__secondary-btn {
-    background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-input);
-}
-
-.typing-trainer__restart--toolbar {
-    margin-left: auto;
-    height: 38px;
-    padding: 0 var(--padding-14);
-}
-
-.typing-trainer__icon-toggle {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 36px;
-    border: none;
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--border-color-input);
-    cursor: pointer;
-    transition:
-        background-color var(--motion-duration-fast) var(--motion-ease-standard),
-        box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
-        opacity var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.typing-trainer__icon-toggle.is-active {
-    background: var(--surface-selected);
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
-}
-
-.typing-trainer__icon-toggle.is-off {
-    opacity: 0.72;
-}
-
-.typing-trainer__icon-toggle.is-off::after {
-    content: '';
-    position: absolute;
-    width: 22px;
-    height: 2px;
-    border-radius: var(--ui-radius);
-    background: currentColor;
-    transform: rotate(-45deg);
-}
-
-.typing-trainer__primary-btn {
-    background: var(--accent-color);
-    color: var(--text-on-accent);
-}
-
-.typing-trainer__primary-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-.typing-trainer__toolbar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-10);
-    padding: var(--padding-12) var(--padding-14);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.typing-trainer__segmented {
-    flex-wrap: wrap;
-    padding: var(--padding-3);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-}
-
-.typing-trainer__divider {
-    width: 1px;
-    height: 22px;
-    margin: 0 var(--padding-4);
-    background: var(--divider-color);
-}
-
-.typing-trainer__custom {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--gap-10);
-    flex-wrap: wrap;
-}
-
-.typing-trainer__custom-input {
-    flex: 1 1 280px;
-    min-height: 76px;
-    padding: var(--padding-10) var(--padding-12);
-    border-radius: var(--ui-radius);
-    box-shadow: inset 0 0 0 1px var(--border-color-input);
-    background: var(--surface-control);
-    color: var(--text-primary);
-    resize: vertical;
-    font-size: var(--font-size-14);
-    line-height: 1.5;
-}
-
-.typing-trainer__stage-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
-}
-
-.typing-trainer__stage-actions {
-    flex-wrap: wrap;
-}
-
-.typing-trainer__hint {
-    color: var(--text-muted);
-    font-size: var(--font-size-13);
-    line-height: 1.4;
-}
-
-.typing-result {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-16);
-    padding: var(--padding-18) var(--padding-20);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.typing-result__eyebrow {
-    font-size: var(--font-size-11);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-}
-
-.typing-result__head h2 {
-    margin-top: var(--padding-2);
-    font-size: var(--font-size-18);
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.typing-result__actions {
-    flex-wrap: wrap;
-}
-
-.typing-result__grid {
-    display: grid;
-    grid-template-columns: minmax(140px, 1.2fr) repeat(4, minmax(0, 1fr));
-    gap: var(--gap-12);
-    align-items: stretch;
-}
-
-.typing-result__main {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: var(--padding-16) var(--padding-18);
-    border-radius: var(--ui-radius);
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-}
-
-.typing-result__big {
-    font-size: 46px;
-    line-height: 1;
-    font-weight: 800;
-}
-
-.typing-result__unit {
-    margin-top: var(--padding-4);
-    font-size: var(--font-size-13);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.typing-result__stat {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--gap-4);
-    padding: var(--padding-12) var(--padding-14);
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-}
-
-.typing-result__stat-label {
-    font-size: var(--font-size-12);
-    color: var(--text-muted);
-}
-
-.typing-result__stat strong {
-    font-size: var(--font-size-19);
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.typing-result__record {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--gap-8) var(--gap-12);
-    padding: var(--padding-12) var(--padding-16);
-    border-radius: var(--ui-radius);
-    background: var(--surface-selected);
-    color: var(--interactive-color);
-}
-
-.typing-result__record-title {
-    font-size: var(--font-size-14);
-    font-weight: 800;
-}
-
-.typing-result__record-stats {
-    font-size: var(--font-size-13);
-    font-weight: 600;
-}
-
-.typing-result__chart {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-8);
-    padding: var(--padding-12) var(--padding-10) var(--padding-8);
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-}
-
-.typing-result__chart svg {
-    width: 100%;
-    height: auto;
-    overflow: visible;
-}
-
-.typing-chart__axis {
-    stroke: var(--divider-color);
-    stroke-width: 1;
-}
-
-.typing-chart__wpm {
-    stroke: var(--interactive-color);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.typing-chart__raw {
-    stroke: var(--text-muted);
-    stroke-width: 2;
-    stroke-dasharray: 5 5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.typing-result__legend {
-    justify-content: flex-end;
-    font-size: var(--font-size-12);
-    color: var(--text-secondary);
-}
-
-.typing-legend {
-    display: inline-block;
-    width: 16px;
-    height: 3px;
-    margin-right: var(--padding-5);
-    border-radius: var(--ui-radius);
-    vertical-align: middle;
-}
-
-.typing-legend--wpm {
-    background: var(--interactive-color);
-}
-
-.typing-legend--raw {
-    background: var(--text-muted);
-}
-
-.typing-history__chart {
-    padding: var(--padding-8) var(--padding-10);
-}
-
-.typing-history__table-wrap {
-    overflow-x: auto;
-}
-
-.typing-history__table-wrap :deep(.app-data-table__cell) {
-    white-space: nowrap;
-}
-
-.typing-history__table-wrap :deep(strong) {
-    color: var(--interactive-color);
-    font-weight: 700;
-}
-
-.typing-history__delete {
-    --icon-button-size: 32px;
-}
-
-@media (max-width: 1040px) {
-    .typing-trainer {
-        padding: var(--padding-16);
-    }
-
-    .typing-records__cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .typing-result__grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .typing-result__main {
-        grid-column: 1 / -1;
-        flex-direction: row;
-        align-items: baseline;
-        gap: var(--gap-8);
-    }
-}
-
-@media (max-width: 768px) {
-    .typing-trainer {
-        padding: var(--padding-12) var(--padding-10) var(--padding-24);
-    }
-}
-</style>
+<style scoped src="./TypingTrainerView-scoped.css"></style>

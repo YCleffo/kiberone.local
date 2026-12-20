@@ -1,39 +1,43 @@
 <script setup>
+import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarGrid from '@/shared/ui/date-picker/CalendarGrid.vue'
 import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
 
-defineProps({
-    currentDate: { type: Date, required: true },
-    viewMode: { type: String, default: 'days' },
-    currentMonthName: { type: String, default: '' },
-    currentYear: { type: Number, required: true },
-    yearsRangeTitle: { type: String, default: '' },
-    localizedMonths: { type: Array, required: true },
-    localizedDaysOfWeek: { type: Array, required: true },
-    dates: { type: Array, required: true },
-    years: { type: Array, required: true },
+const props = defineProps({
+    calendar: { type: Object, default: null },
     isSelected: { type: Function, required: true },
-    isToday: { type: Function, required: true },
     showToday: { type: Boolean, default: true },
     dayClass: { type: Function, default: () => ({}) },
     dayStyle: { type: Function, default: () => ({}) },
     dayTooltip: { type: Boolean, default: false }
 })
 
+const {
+    currentDate,
+    viewMode,
+    currentMonthName,
+    currentYear,
+    yearsRangeTitle,
+    localizedMonths,
+    localizedDaysOfWeek,
+    dates,
+    years,
+    isToday,
+    selectMonth,
+    selectYear,
+    prevBtnAction,
+    nextBtnAction,
+    goToToday
+} = props.calendar || useCalendarGrid()
+
 defineEmits([
-    'update:viewMode',
     'select-date',
-    'select-month',
-    'select-year',
-    'previous',
-    'next',
     'day-mouseenter',
     'day-mouseleave',
     'day-mousemove',
     'month-mouseenter',
     'month-mouseleave',
-    'month-mousemove',
-    'select-today'
+    'month-mousemove'
 ])
 </script>
 
@@ -42,133 +46,137 @@ defineEmits([
         <div class="header f faic fjcsb">
             <div class="header-bar">
                 <div class="header-title f faic g6">
-                <template v-if="viewMode === 'days'">
-                    <AppTooltip text="Выбрать месяц" size="sm">
-                        <AppButton
-                            class="month-btn pointer"
-                            data-btn-anim-skip="true"
-                            @click="$emit('update:viewMode', 'months')"
-                        >
-                            {{ currentMonthName }}
-                        </AppButton>
-                    </AppTooltip>
-                    <AppTooltip text="Выбрать год" size="sm">
+                    <template v-if="viewMode === 'days'">
+                        <AppTooltip text="Выбрать месяц" size="sm">
+                            <AppButton
+                                class="month-btn pointer"
+                                data-btn-anim-skip="true"
+                                @click="viewMode = 'months'"
+                            >
+                                {{ currentMonthName }}
+                            </AppButton>
+                        </AppTooltip>
+                        <AppTooltip text="Выбрать год" size="sm">
+                            <AppButton
+                                class="year-btn pointer"
+                                data-btn-anim-skip="true"
+                                @click="viewMode = 'years'"
+                            >
+                                {{ currentYear }}
+                            </AppButton>
+                        </AppTooltip>
+                    </template>
+                    <AppTooltip v-else-if="viewMode === 'months'" text="Выбрать год" size="sm">
                         <AppButton
                             class="year-btn pointer"
                             data-btn-anim-skip="true"
-                            @click="$emit('update:viewMode', 'years')"
+                            @click="viewMode = 'years'"
                         >
                             {{ currentYear }}
                         </AppButton>
                     </AppTooltip>
-                </template>
-                <AppTooltip v-else-if="viewMode === 'months'" text="Выбрать год" size="sm">
-                    <AppButton
-                        class="year-btn pointer"
-                        data-btn-anim-skip="true"
-                        @click="$emit('update:viewMode', 'years')"
-                    >
-                        {{ currentYear }}
-                    </AppButton>
-                </AppTooltip>
-                <span v-else class="decade-title">{{ yearsRangeTitle }}</span>
-            </div>
-            <div class="f faic g12">
-                <slot name="actions" />
-                <Transition name="header-btn">
-                    <AppButton
-                        v-if="showToday"
-                        class="month-btn today-btn pointer"
-                        @click="$emit('select-today')"
-                    >
-                        Сегодня
-                    </AppButton>
-                </Transition>
-                <AppTooltip
-                    :text="
-                        viewMode === 'days'
-                            ? 'Предыдущий месяц'
-                            : viewMode === 'months'
-                              ? 'Предыдущий год'
-                              : 'Предыдущий период'
-                    "
-                    size="sm"
-                >
-                    <AppButton
-                        class="prev__btn pointer"
-                        data-btn-anim-skip="true"
-                        :aria-label="viewMode === 'days' ? 'Предыдущий месяц' : 'Предыдущий период'"
-                        @click="$emit('previous')"
-                    >
-                        <svg
-                            width="24"
-                            height="25"
-                            viewBox="0 0 24 25"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
+                    <span v-else class="decade-title">{{ yearsRangeTitle }}</span>
+                </div>
+                <div class="f faic g12">
+                    <slot name="actions" />
+                    <Transition name="header-btn">
+                        <AppButton
+                            v-if="showToday"
+                            class="month-btn today-btn pointer"
+                            @click="goToToday()"
                         >
-                            <path
-                                d="M11.19 8.44L8.56999 11.06C7.79999 11.83 7.79999 13.09 8.56999 13.86L15.09 20.38"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-miterlimit="10"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                            <path
-                                d="M15.09 4.54001L14.05 5.58001"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-miterlimit="10"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-                    </AppButton>
-                </AppTooltip>
-                <AppTooltip
-                    :text="
-                        viewMode === 'days'
-                            ? 'Следующий месяц'
-                            : viewMode === 'months'
-                              ? 'Следующий год'
-                              : 'Следующий период'
-                    "
-                    size="sm"
-                >
-                    <AppButton
-                        class="next__btn pointer"
-                        data-btn-anim-skip="true"
-                        :aria-label="viewMode === 'days' ? 'Следующий месяц' : 'Следующий период'"
-                        @click="$emit('next')"
+                            Сегодня
+                        </AppButton>
+                    </Transition>
+                    <AppTooltip
+                        :text="
+                            viewMode === 'days'
+                                ? 'Предыдущий месяц'
+                                : viewMode === 'months'
+                                  ? 'Предыдущий год'
+                                  : 'Предыдущий период'
+                        "
+                        size="sm"
                     >
-                        <svg
-                            width="24"
-                            height="25"
-                            viewBox="0 0 24 25"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
+                        <AppButton
+                            class="prev__btn pointer"
+                            data-btn-anim-skip="true"
+                            :aria-label="
+                                viewMode === 'days' ? 'Предыдущий месяц' : 'Предыдущий период'
+                            "
+                            @click="prevBtnAction()"
                         >
-                            <path
-                                d="M12.9 8.44L15.52 11.06C16.29 11.83 16.29 13.09 15.52 13.86L9 20.37"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-miterlimit="10"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                            <path
-                                d="M9 4.54001L10.04 5.58001"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-miterlimit="10"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
-                        </svg>
-                    </AppButton>
-                </AppTooltip>
-            </div>
+                            <svg
+                                width="24"
+                                height="25"
+                                viewBox="0 0 24 25"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    d="M11.19 8.44L8.56999 11.06C7.79999 11.83 7.79999 13.09 8.56999 13.86L15.09 20.38"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-miterlimit="10"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                                <path
+                                    d="M15.09 4.54001L14.05 5.58001"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-miterlimit="10"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </AppButton>
+                    </AppTooltip>
+                    <AppTooltip
+                        :text="
+                            viewMode === 'days'
+                                ? 'Следующий месяц'
+                                : viewMode === 'months'
+                                  ? 'Следующий год'
+                                  : 'Следующий период'
+                        "
+                        size="sm"
+                    >
+                        <AppButton
+                            class="next__btn pointer"
+                            data-btn-anim-skip="true"
+                            :aria-label="
+                                viewMode === 'days' ? 'Следующий месяц' : 'Следующий период'
+                            "
+                            @click="nextBtnAction()"
+                        >
+                            <svg
+                                width="24"
+                                height="25"
+                                viewBox="0 0 24 25"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    d="M12.9 8.44L15.52 11.06C16.29 11.83 16.29 13.09 15.52 13.86L9 20.37"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-miterlimit="10"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                                <path
+                                    d="M9 4.54001L10.04 5.58001"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-miterlimit="10"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
+                        </AppButton>
+                    </AppTooltip>
+                </div>
             </div>
         </div>
 
@@ -200,7 +208,7 @@ defineEmits([
                             new Date().getMonth() === index &&
                             new Date().getFullYear() === currentDate.getFullYear()
                     }"
-                    @click="$emit('select-month', index)"
+                    @click="selectMonth(index)"
                     @mouseenter="$emit('month-mouseenter', index, $event)"
                     @mouseleave="$emit('month-mouseleave', index, $event)"
                     @mousemove="$emit('month-mousemove', index, $event)"
@@ -219,7 +227,7 @@ defineEmits([
                         active: currentDate.getFullYear() === year,
                         current: new Date().getFullYear() === year
                     }"
-                    @click="$emit('select-year', year)"
+                    @click="selectYear(year)"
                 >
                     {{ year }}
                 </AppButton>
@@ -346,7 +354,6 @@ defineEmits([
 .datepicker .header-title span {
     transition: opacity var(--motion-duration-standard);
 }
-
 
 .date-picker-dropdown .combo-picker-content {
     background: var(--surface-raised);
@@ -535,7 +542,6 @@ defineEmits([
         var(--shadow-elevation-medium),
         inset 0 0 0 1px var(--main-color-mutted-4);
 }
-
 
 .date-picker-dropdown .calendar-grid .day,
 .date-picker-dropdown .calendar-grid .weekday {

@@ -1,14 +1,17 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount, roleMapToDb } from '@/shared/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import router from '@/app/router'
 
-const LEGACY_AUTH_LOCAL_STORAGE_KEYS = ['authToken', 'token', 'parentToken']
-
-const AUTH_SESSION_TOKEN_KEY = 'kiberone:auth:session'
-const AUTH_SESSION_TOKEN_TTL_MS = 12 * 60 * 60 * 1000
+import {
+    LEGACY_AUTH_LOCAL_STORAGE_KEYS,
+    AUTH_SESSION_TOKEN_KEY,
+    removeLegacyBearerStorage,
+    readTrustedSessionToken,
+    writeTrustedSessionToken,
+    clearTrustedSessionToken
+} from '@/shared/lib/http/sessionToken.js'
 
 const AUTH_LOCAL_STORAGE_KEYS = [
     ...LEGACY_AUTH_LOCAL_STORAGE_KEYS,
@@ -52,6 +55,14 @@ const normalizeAccountForPresentation = (accountData = null) => {
         normalized.role = '\u0423\u0447\u0435\u043d\u0438\u043a'
     }
 
+    if (
+        normalized.actor_type === 'staff' &&
+        (normalized.isSuperAdmin === true || roleMapToDb(normalized.role) === 'superadmin')
+    ) {
+        normalized.role = 'superadmin'
+        normalized.isSuperAdmin = true
+    }
+    normalized.admin_groups = normalized.admin_groups || []
     if (normalized.actor_type === 'parent') {
         normalized.role = 'parent'
     }
@@ -91,50 +102,6 @@ const writePresentationState = (accountData, childrenData, childId) => {
 const removeStorageKeys = (storage, keys) => {
     if (!storage) return
     keys.forEach((key) => storage.removeItem(key))
-}
-
-const removeLegacyBearerStorage = () => {
-    removeStorageKeys(localStorage, LEGACY_AUTH_LOCAL_STORAGE_KEYS)
-}
-
-const readTrustedSessionToken = () => {
-    const value = sessionStorage.getItem(AUTH_SESSION_TOKEN_KEY)
-    if (!value) return null
-
-    try {
-        const payload = JSON.parse(value)
-        if (
-            !payload ||
-            typeof payload.token !== 'string' ||
-            !payload.token ||
-            Number(payload.expiresAt) <= Date.now()
-        ) {
-            sessionStorage.removeItem(AUTH_SESSION_TOKEN_KEY)
-            return null
-        }
-
-        return payload.token
-    } catch {
-        sessionStorage.removeItem(AUTH_SESSION_TOKEN_KEY)
-        return null
-    }
-}
-
-const writeTrustedSessionToken = (tokenData) => {
-    removeLegacyBearerStorage()
-    sessionStorage.setItem(
-        AUTH_SESSION_TOKEN_KEY,
-        JSON.stringify({
-            token: tokenData,
-            savedAt: Date.now(),
-            expiresAt: Date.now() + AUTH_SESSION_TOKEN_TTL_MS
-        })
-    )
-}
-
-const clearTrustedSessionToken = () => {
-    sessionStorage.removeItem(AUTH_SESSION_TOKEN_KEY)
-    removeLegacyBearerStorage()
 }
 
 const removeStoragePrefixes = (storage, prefixes) => {
@@ -187,6 +154,7 @@ export const useAuthStore = defineStore('auth', () => {
     const mustChangePassword = computed(() => account.value?.mustChangePassword === true)
     let validationPromise = null
     let logoutPromise = null
+    let sessionRevision = 0
 
     const setSession = ({
         account: accountData = null,
@@ -195,10 +163,18 @@ export const useAuthStore = defineStore('auth', () => {
         selectedChildId: childId = null,
         validated = false
     } = {}) => {
-        account.value = accountData
+        sessionRevision++
+        account.value = normalizeAccountForPresentation(accountData)
         token.value = tokenData
-        children.value = Array.isArray(childrenData) ? childrenData : []
-        selectedChildId.value = childId
+        children.value =
+            account.value?.actor_type === 'parent' && Array.isArray(childrenData)
+                ? childrenData
+                : []
+        selectedChildId.value =
+            account.value?.actor_type === 'parent' ? selectChildId(children.value, childId) : null
+        hasValidatedSession.value = validated
+        if (validated && account.value)
+            writePresentationState(account.value, children.value, selectedChildId.value)
 
         if (tokenData) {
             writeTrustedSessionToken(tokenData)
@@ -215,6 +191,7 @@ export const useAuthStore = defineStore('auth', () => {
     const patchAccount = (patch) => {
         if (!account.value || !patch || typeof patch !== 'object') return false
         account.value = { ...account.value, ...patch }
+        writePresentationState(account.value, children.value, selectedChildId.value)
         return true
     }
 
@@ -233,6 +210,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const clearSession = () => {
+        sessionRevision++
         account.value = null
         token.value = null
         children.value = []
@@ -244,23 +222,29 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const setSelectedChildId = (childId = null) => {
-        selectedChildId.value = childId || null
+        selectedChildId.value =
+            childId && children.value.some((child) => String(child.id) === String(childId))
+                ? childId
+                : null
 
-        if (childId) {
-            localStorage.setItem('selectedChildId', childId)
+        if (selectedChildId.value) {
+            localStorage.setItem('selectedChildId', selectedChildId.value)
         } else {
             localStorage.removeItem('selectedChildId')
         }
     }
 
-    const getToken = () => {
-        if (token.value) return token.value
+    const setChildren = (childrenData) => {
+        if (account.value?.actor_type !== 'parent') return
+        children.value = Array.isArray(childrenData) ? childrenData : []
+        selectedChildId.value = selectChildId(children.value, selectedChildId.value)
+        account.value = { ...account.value, children: children.value }
+        writePresentationState(account.value, children.value, selectedChildId.value)
+    }
 
-        const restoredToken = readTrustedSessionToken()
-        if (restoredToken) {
-            token.value = restoredToken
-        }
-        return restoredToken
+    const getToken = () => {
+        token.value = readTrustedSessionToken()
+        return token.value
     }
 
     const getTokenForRequest = () => getToken()
@@ -279,7 +263,9 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const validateStoredSession = async ({ force = false } = {}) => {
-        if (!hasValidatedSession.value || force) {
+        if (logoutPromise) return false
+        if (validationPromise) return validationPromise
+        if (!hasValidatedSession.value) {
             restoreSession()
         } else if (!token.value) {
             token.value = readTrustedSessionToken()
@@ -297,16 +283,14 @@ export const useAuthStore = defineStore('auth', () => {
             return Boolean(account.value)
         }
 
-        if (validationPromise) {
-            return validationPromise
-        }
-
         isValidatingSession.value = true
         sessionValidationError.value = null
 
+        const revision = sessionRevision
         validationPromise = (async () => {
             try {
                 const response = await api.get(apiConfig.authMeV1, { skipUnauthorizedLogout: true })
+                if (revision !== sessionRevision) return false
                 const data = response.data?.data || {}
                 const normalizedAccount = normalizeAccountForPresentation(data.account)
 
@@ -319,7 +303,6 @@ export const useAuthStore = defineStore('auth', () => {
                     : children.value
                 const childId = selectChildId(childrenData, selectedChildId.value)
 
-                writePresentationState(normalizedAccount, childrenData, childId)
                 setSession({
                     account: normalizedAccount,
                     token: data.token || currentToken,
@@ -329,8 +312,9 @@ export const useAuthStore = defineStore('auth', () => {
                 })
                 await syncDependentStores()
 
-                return true
+                return Boolean(account.value && hasValidatedSession.value)
             } catch (error) {
+                if (revision !== sessionRevision) return false
                 if (error?.response?.status === 401 || error?.response?.status === 403) {
                     const reason = error.response.status === 403 ? 'forbidden' : 'unauthorized'
                     await logout({ silent: true, callServer: false, reason })
@@ -428,8 +412,8 @@ export const useAuthStore = defineStore('auth', () => {
         } catch (error) {
             void error
         } finally {
-            await resetAccountScopedStores()
             clearSession()
+            await resetAccountScopedStores()
 
             try {
                 const { useModalStore } = await import('@/app/stores/interface/modalStore.js')
@@ -439,6 +423,7 @@ export const useAuthStore = defineStore('auth', () => {
             }
 
             try {
+                const { default: router } = await import('@/app/router')
                 await router.replace({ name: 'login' })
             } catch (error) {
                 void error
@@ -460,6 +445,7 @@ export const useAuthStore = defineStore('auth', () => {
             return logoutPromise
         }
 
+        sessionRevision++
         logoutPromise = performLogout(options).finally(() => {
             logoutPromise = null
         })
@@ -488,6 +474,7 @@ export const useAuthStore = defineStore('auth', () => {
         validateStoredSession,
         clearSession,
         setSelectedChildId,
+        setChildren,
         getToken,
         getTokenForRequest,
         logout

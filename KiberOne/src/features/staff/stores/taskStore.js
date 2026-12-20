@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 
 export const useTaskStore = defineStore('taskStore', () => {
@@ -13,13 +13,6 @@ export const useTaskStore = defineStore('taskStore', () => {
     const loadError = ref(null)
     const userStore = useUserStore()
     const errorModalStore = useErrorModalStore()
-
-    // Active filters for the calendar view (reactive state, not recreated on each call)
-    const activeFilters = ref({
-        'Дни рождения': true,
-        Задачи: true,
-        Заметки: true
-    })
 
     // AbortController tracking for request sequencing
     let loadTasksController = null
@@ -156,32 +149,8 @@ export const useTaskStore = defineStore('taskStore', () => {
         }
     }
 
-    const fetchBirthdayTasks = async (startDate = null, endDate = null) => {
-        if (startDate && endDate) {
-            const start = new Date(startDate)
-            const end = new Date(endDate)
-            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return
-            const months = []
-            const cursor = new Date(start.getFullYear(), start.getMonth(), 1)
-            const last = new Date(end.getFullYear(), end.getMonth(), 1)
-            while (cursor <= last) {
-                months.push({ year: cursor.getFullYear(), month: cursor.getMonth() })
-                cursor.setMonth(cursor.getMonth() + 1)
-            }
-            await ensureBirthdayMonths(months)
-            return
-        }
-
-        const now = new Date()
-        await ensureBirthdayMonths([{ year: now.getFullYear(), month: now.getMonth() }])
-    }
-
     const setSelectedDate = (date) => {
         selectedDate.value = date
-    }
-
-    const setFilter = (filterName, value) => {
-        activeFilters.value[filterName] = value
     }
 
     const loadTasks = async (force = false) => {
@@ -255,20 +224,20 @@ export const useTaskStore = defineStore('taskStore', () => {
         return currentTask.value
     }
 
-    const loadCurrentTask = (taskId) => {
-        const task = tasks.value.find((t) => t.id === taskId)
-        currentTask.value = task || null
-    }
-
     const removeTask = async (taskId) => {
         const previousTasks = [...tasks.value]
         try {
-            await api.delete(`${apiConfig.delTask}?id=${taskId}`)
+            const { data } = await api.delete(`${apiConfig.delTask}?id=${taskId}`)
+            if (!data?.success && data?.status !== 'success') {
+                errorModalStore.openErrorModal(data?.message || 'Ошибка удаления задачи')
+                return false
+            }
             await loadTasks(true)
-        } catch (error) {
+            return true
+        } catch {
             tasks.value = previousTasks
             errorModalStore.openErrorModal('Ошибка удаления задачи')
-            throw error
+            return false
         }
     }
 
@@ -318,15 +287,6 @@ export const useTaskStore = defineStore('taskStore', () => {
         }
     }
 
-    const filteredTasks = computed(() => {
-        return tasks.value.filter((task) => {
-            if (activeFilters.value['Дни рождения'] && task.direction === 'happy') return true
-            if (activeFilters.value['Задачи'] && task.direction === 'task') return true
-            if (activeFilters.value['Заметки'] && task.direction === 'note') return true
-            return false
-        })
-    })
-
     const resetLocalState = () => {
         if (loadTasksController) {
             loadTasksController.abort()
@@ -340,31 +300,21 @@ export const useTaskStore = defineStore('taskStore', () => {
         selectedDate.value = null
         isLoading.value = false
         loadError.value = null
-        activeFilters.value = {
-            'Дни рождения': true,
-            Задачи: true,
-            Заметки: true
-        }
     }
 
     return {
         tasks,
         isLoading,
         loadError,
-        activeFilters,
         loadTasks,
         addTask,
         updateTask,
         setCurrentTask,
         currentTask,
-        loadCurrentTask,
         selectedDate,
         removeTask,
-        fetchBirthdayTasks,
         ensureBirthdayMonths,
         setSelectedDate,
-        filteredTasks,
-        setFilter,
         resetLocalState
     }
 })

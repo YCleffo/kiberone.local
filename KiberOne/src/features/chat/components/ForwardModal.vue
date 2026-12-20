@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
@@ -28,12 +30,19 @@ async function forwardTo(chat) {
     if (!msg.value || isForwarding.value) return
 
     isForwarding.value = true
-    const result = await chatStore.forwardMessageToChat(chat.id, msg.value)
-    isForwarding.value = false
-
-    if (result?.success) {
-        chatStore.clearForwardMessage()
-        modalStore.closeModal()
+    try {
+        const result = await chatStore.forwardMessageToChat(chat.id, msg.value)
+        if (result?.success) {
+            chatStore.clearForwardMessage()
+            modalStore.closeModal()
+            useToastStore().addToast({ message: 'Сообщение переслано' })
+        } else {
+            useErrorModalStore().openErrorModal(result?.message || 'Не удалось переслать сообщение')
+        }
+    } catch (error) {
+        useErrorModalStore().openErrorModal(error?.message || 'Не удалось переслать сообщение')
+    } finally {
+        isForwarding.value = false
     }
 }
 </script>

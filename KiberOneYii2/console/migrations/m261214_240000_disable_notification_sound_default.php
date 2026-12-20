@@ -41,6 +41,7 @@ final class m261214_240000_disable_notification_sound_default extends Migration
 
     public function down(): bool
     {
-        return true;
+        echo "Previous notification and haptic sound settings cannot be restored automatically.\n";
+        return false;
     }
 }

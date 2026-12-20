@@ -38,7 +38,7 @@ const resolveAdaptiveColor = (color) => {
     const luminance = getLuminance(color.r, color.g, color.b)
     return luminance < DARK_LUMINANCE_THRESHOLD ? LIGHT_COLOR : MAIN_COLOR
 }
-const getAdaptivePointerColorFromElement = (element) => {
+export const getAdaptivePointerColorFromElement = (element) => {
     if (!(element instanceof Element)) {
         return MAIN_COLOR
     }

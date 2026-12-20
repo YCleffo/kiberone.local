@@ -2,6 +2,7 @@
 
 namespace backend\services\homework;
 
+use backend\components\ApiDateTime;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\GroupModule;
@@ -170,8 +171,11 @@ final class HomeworkService
             $homework->description = $description === '' ? $homework->title : $description;
         }
         if (array_key_exists('deadline_at', $data)) {
-            $deadline = trim((string)$data['deadline_at']);
-            $homework->deadline_at = ($deadline === '' || $deadline === 'null') ? null : str_replace('T', ' ', $deadline);
+            try {
+                $homework->deadline_at = ApiDateTime::storage($data['deadline_at']);
+            } catch (\InvalidArgumentException $exception) {
+                return ['success' => false, 'message' => $exception->getMessage(), 'status' => 422, 'code' => 'validation_error'];
+            }
         }
 
         $ownerType = $actor instanceof Admins ? PrincipalResolver::ACTOR_STAFF : PrincipalResolver::ACTOR_STAFF;
@@ -397,11 +401,10 @@ final class HomeworkService
         }
         $homework->description = $description;
 
-        $deadline = trim((string)($data['deadline_at'] ?? ''));
-        if ($deadline === '' || $deadline === 'null') {
-            $homework->deadline_at = null;
-        } else {
-            $homework->deadline_at = str_replace('T', ' ', $deadline);
+        try {
+            $homework->deadline_at = ApiDateTime::storage($data['deadline_at'] ?? null);
+        } catch (\InvalidArgumentException $exception) {
+            return ['success' => false, 'message' => $exception->getMessage(), 'status' => 422, 'code' => 'validation_error'];
         }
 
         try {
@@ -675,7 +678,7 @@ final class HomeworkService
             'lesson_id' => (int) $homework->lesson_id,
             'title' => $homework->title,
             'description' => $homework->description,
-            'deadline_at' => $homework->deadline_at,
+            'deadline_at' => ApiDateTime::iso($homework->deadline_at),
             'attached_file' => $this->firstAttachmentUrl($homework->mediaAttachments),
             'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
             'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
@@ -706,7 +709,7 @@ final class HomeworkService
             'homework_assignment_id' => $assignment ? (int)$assignment->id : null,
             'title' => $homework->title,
             'description' => $homework->description,
-            'deadline_at' => $homework->deadline_at,
+            'deadline_at' => ApiDateTime::iso($homework->deadline_at),
             'attached_file' => $this->firstAttachmentUrl($homework->mediaAttachments),
             'attachments' => $this->serializeMediaAttachments($homework->mediaAttachments),
             'group' => $group ? ['id' => (int)$group->id, 'name' => $group->name] : null,
@@ -725,8 +728,8 @@ final class HomeworkService
                 'status' => $submission->status,
                 'content' => $submission->content,
                 'tutor_comment' => $submission->tutor_comment,
-                'submitted_at' => $submission->submitted_at,
-                'checked_at' => $submission->checked_at,
+                'submitted_at' => ApiDateTime::iso($submission->submitted_at),
+                'checked_at' => ApiDateTime::iso($submission->checked_at),
                 'attached_file' => $this->firstAttachmentUrl($submission->mediaAttachments),
                 'attachments' => $this->serializeMediaAttachments($submission->mediaAttachments),
             ] : null,
@@ -743,8 +746,8 @@ final class HomeworkService
         return [
             'id' => (int)$lesson->id,
             'lesson_number' => (int)$lesson->lesson_number,
-            'starts_at' => $lesson->starts_at,
-            'ends_at' => $lesson->ends_at,
+            'starts_at' => ApiDateTime::iso($lesson->starts_at),
+            'ends_at' => ApiDateTime::iso($lesson->ends_at),
             'status' => $lesson->status,
             'group_module_id' => (int)$lesson->group_module_id,
         ];
@@ -763,8 +766,8 @@ final class HomeworkService
             'student_id' => $student ? (int)$student->id : null,
             'content' => $submission->content,
             'status' => $submission->status,
-            'submitted_at' => $submission->submitted_at,
-            'checked_at' => $submission->checked_at,
+            'submitted_at' => ApiDateTime::iso($submission->submitted_at),
+            'checked_at' => ApiDateTime::iso($submission->checked_at),
             'tutor_comment' => $submission->tutor_comment,
             'attached_file' => $this->firstAttachmentUrl($submission->mediaAttachments),
             'attachments' => $this->serializeMediaAttachments($submission->mediaAttachments),

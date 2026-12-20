@@ -1,9 +1,8 @@
 <script setup>
+import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 import { computed, onMounted, watch } from 'vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useParentStore } from '@/features/parent/public/parent.js'
 import { useProgressStore } from '@/features/progress/stores/progressStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { formatProgressDate } from '@/features/progress/lib/progressHelpers.js'
@@ -128,13 +127,7 @@ const ensureParentChildren = async () => {
     if (!isParent.value) return
     if (Array.isArray(parentStore.children) && parentStore.children.length > 0) return
     try {
-        const response = await api.get(apiConfig.parentChildData, { suppressErrorModal: true })
-        const payload = response.data?.data || response.data || {}
-        const children = Array.isArray(payload.children) ? payload.children : []
-        parentStore.children = children
-        if (!parentStore.selectedChild && children.length > 0) {
-            parentStore.setSelectedChild(children[0])
-        }
+        await parentStore.fetchChildren({ suppressErrorModal: true })
     } catch {
         // Ошибка загрузки детей будет отражена состоянием пустого списка.
     }
@@ -169,35 +162,39 @@ onMounted(async () => {
 <template>
     <div class="progress-page f fdc g24 h-100" :class="{ full__screen: modalStore.isFullScreen }">
         <div class="scrollbar h-100 f fdc g24 progress-scroll">
-            <header class="progress-header f fdc g12">
-                <div class="f fdc g6">
-                    <h2 class="progress-title">{{ profileTitle }}</h2>
-                    <p class="progress-subtitle">{{ profileSubtitle }}</p>
-                </div>
-
-                <div
-                    v-if="isParent && parentStore.children.length > 0"
-                    class="progress-child-selector f faic g6 fw-w"
-                    role="group"
-                    aria-label="Выбор ребёнка"
-                >
-                    <span class="progress-child-label">Ребёнок:</span>
-                    <AppButton
-                        v-for="child in parentStore.children"
-                        :key="child.id"
-                        :variant="
-                            parentStore.selectedChild?.id === child.id ? 'primary' : 'outline'
-                        "
-                        class="h-36 px-12 f-s-13"
-                        @click="selectChild(child)"
+            <AppSectionHeader
+                class="progress-header"
+                :title="profileTitle"
+                :subtitle="profileSubtitle"
+                title-tag="h2"
+                size="xl"
+                stacked
+            >
+                <template #actions>
+                    <div
+                        v-if="isParent && parentStore.children.length > 0"
+                        class="progress-child-selector f faic g6 fw-w"
+                        role="group"
+                        aria-label="Выбор ребёнка"
                     >
-                        {{
-                            `${child.first_name || ''} ${child.last_name || ''}`.trim() ||
-                            `Ученик ${child.id}`
-                        }}
-                    </AppButton>
-                </div>
-            </header>
+                        <span class="progress-child-label">Ребёнок:</span>
+                        <AppButton
+                            v-for="child in parentStore.children"
+                            :key="child.id"
+                            :variant="
+                                parentStore.selectedChild?.id === child.id ? 'primary' : 'outline'
+                            "
+                            class="h-36 px-12 f-s-13"
+                            @click="selectChild(child)"
+                        >
+                            {{
+                                `${child.first_name || ''} ${child.last_name || ''}`.trim() ||
+                                `Ученик ${child.id}`
+                            }}
+                        </AppButton>
+                    </div>
+                </template>
+            </AppSectionHeader>
 
             <AppLoading
                 v-if="progressStore.isLoading && !profile"
@@ -492,19 +489,6 @@ onMounted(async () => {
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--divider-color);
-}
-
-.progress-title {
-    margin: 0;
-    font-size: var(--font-size-24, var(--font-size-24));
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.progress-subtitle {
-    margin: 0;
-    font-size: var(--font-size-14);
-    color: var(--text-secondary);
 }
 
 .progress-child-label {

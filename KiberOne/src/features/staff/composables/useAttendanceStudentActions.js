@@ -4,9 +4,9 @@ import apiConfig from '@/apiConfig'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import ViewStudent from '@/features/student/components/ViewStudent.vue'
-import StudentForm from '@/features/student/forms/StudentForm.vue'
+import { ViewStudent, StudentForm } from '@/features/student/public/studentEditor.js'
 import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
 
 export function useAttendanceStudentActions() {
@@ -61,6 +61,7 @@ export function useAttendanceStudentActions() {
                     url: payload.url,
                     expiresAt: payload.expires_at || ''
                 })
+                useToastStore().addToast({ message: 'Ссылка для входа создана' })
                 return
             }
             errorModalStore.openErrorModal(

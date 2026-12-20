@@ -7,6 +7,7 @@ const FOCUSABLE_SELECTOR = [
     'input:not([disabled]):not([type="hidden"])',
     'select:not([disabled])',
     'textarea:not([disabled])',
+    'summary',
     'iframe',
     'object',
     'embed',
@@ -22,7 +23,9 @@ const getFocusableElements = (container) => {
         if (element.getAttribute('tabindex') === '-1') return false
         if (element.getAttribute('aria-hidden') === 'true') return false
         if (element.hidden) return false
-        if (element.closest?.('[hidden], [aria-hidden="true"]')) return false
+        if (element.closest?.('[hidden], [aria-hidden="true"], [inert]')) return false
+        const closedDetails = element.closest?.('details:not([open])')
+        if (closedDetails && !closedDetails.querySelector(':scope > summary')?.contains(element)) return false
         return true
     })
 }

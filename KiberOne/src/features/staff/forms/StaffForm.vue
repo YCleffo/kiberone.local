@@ -1,22 +1,23 @@
 <script setup>
+import { resetStaffPassword, updateStaffGroups, updateStaff, createStaff } from '@/features/staff/services/staffApi.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { ref, computed, onMounted } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import ShowPasswordModal from '@/features/auth/components/ShowPasswordModal.vue'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { ShowPasswordModal } from '@/features/auth/public/credentials.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
-import { roleMapToDb } from '@/features/auth/lib/roleLabels.js'
+import { roleMapToDb } from '@/shared/lib/roleLabels.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import { ProfileEditorCore } from '@/features/profile/public/profileView.js'
+import { withProfileAvatar } from '@/shared/lib/http/profilePayload.js'
 
 const props = defineProps({
     mode: {
@@ -46,6 +47,8 @@ const first_name = ref(props.user?.first_name || '')
 const last_name = ref(props.user?.last_name || '')
 const email = ref(props.user?.email || '')
 const password = ref('')
+const birthdate = ref(String(props.user?.birthdate || '').slice(0, 10))
+const avatarFile = ref(null)
 
 const currentUser = computed(() => userStore.user || userStore.getUser?.())
 const isTargetSuperAdmin = computed(
@@ -126,6 +129,8 @@ const snapshotForm = () => ({
     last_name: last_name.value,
     email: email.value,
     password: password.value,
+    birthdate: birthdate.value,
+    avatar: avatarFile.value ? avatarFile.value.name : null,
     role: canEditRole.value ? role.value : originalRole,
     groups: [...selectedGroups.value].map(Number).sort((a, b) => a - b)
 })
@@ -157,6 +162,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
                 last_name: trimmedLastName,
                 email: trimmedEmail,
                 role: role.value,
+                birthdate: birthdate.value || null,
                 group_ids: [...selectedGroups.value].map(Number),
                 groups: [...selectedGroups.value].map(Number)
             }
@@ -164,7 +170,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
                 createPayload.password = password.value
             }
 
-            const createRes = await api.post(apiConfig.createStaff, createPayload)
+            const createRes = await createStaff(withProfileAvatar(createPayload, avatarFile.value))
             const responseData = createRes?.data || {}
             const responsePayload =
                 responseData.data && typeof responseData.data === 'object'
@@ -199,14 +205,14 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
             id: props.user?.id,
             first_name: first_name.value,
             last_name: last_name.value,
-            birthdate: props.user?.birthdate
+            birthdate: birthdate.value || null
         }
 
         if (canEditRole.value) {
             detailsPayload.role = role.value
         }
 
-        const updateRes = await api.post(apiConfig.updateStaff, detailsPayload)
+        const updateRes = await updateStaff(withProfileAvatar(detailsPayload, avatarFile.value))
         if (!updateRes.data.success) {
             const msg = updateRes.data?.message || 'Ошибка обновления профиля'
             errorModalStore.openErrorModal(msg)
@@ -225,7 +231,7 @@ const { isLoading: isSubmitting, execute: executeSaveChanges } = useAsyncAction(
                 id: props.user?.id,
                 groups: selectedGroups.value
             }
-            const groupsRes = await api.post(apiConfig.updateUserGroups, groupsPayload)
+            const groupsRes = await updateStaffGroups(groupsPayload)
             if (!groupsRes.data.success) {
                 const msg = groupsRes.data?.message || 'Ошибка обновления групп'
                 errorModalStore.openErrorModal(msg)
@@ -264,7 +270,7 @@ const executePasswordReset = async () => {
     if (isResettingPassword.value) return
     isResettingPassword.value = true
     try {
-        const response = await api.post(apiConfig.resetStaffPassword, { id: props.user?.id })
+        const response = await resetStaffPassword({ id: props.user?.id })
         if (response.data?.success) {
             const tempPassword = response.data.tempPassword
             toastStore.addToast({ message: 'Пароль сброшен' })
@@ -289,6 +295,9 @@ const confirmResetPassword = async () => {
         props.user?.email ||
         `ID: ${props.user?.id}`
     await confirmAction({
+        title: 'Сбросить пароль сотрудника?',
+        variant: 'warning',
+        confirmText: 'Сбросить пароль',
         message: `Вы действительно хотите сбросить пароль для сотрудника ${fullName}? Все его текущие авторизованные сессии будут немедленно принудительно завершены.`,
         action: async () => {
             await executePasswordReset()
@@ -313,6 +322,7 @@ onMounted(async () => {
         @submit="saveChanges"
         class="f fdc g24 form__container change-staff-form blue-white-text"
     >
+        <ProfileEditorCore v-model:avatar="avatarFile" selected-field="avatar" :initial-value="user?.avatar || ''" embedded :guard-modal-close="false" />
         <div class="form f g12 falis w-100 mobile__vertical__gap">
             <AppInput
                 id="csf-first_name"
@@ -333,6 +343,7 @@ onMounted(async () => {
                 aria-label="Фамилия сотрудника"
             />
         </div>
+        <AppInput id="csf-birthdate" v-model="birthdate" name="staff_birthdate" label="Дата рождения" type="date" autocomplete="bday" />
 
         <template v-if="isCreateMode">
             <AppInput

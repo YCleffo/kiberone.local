@@ -5,7 +5,6 @@ namespace backend\controllers;
 use Yii;
 use app\models\Users;
 use app\models\Admins;
-use app\models\StudentGroupMembership;
 use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
 use backend\components\StudentLoginLinkButton;
@@ -13,7 +12,7 @@ use backend\policies\AdminPanelAccessPolicy;
 use backend\services\admin\AdminPanelScopeService;
 use backend\services\auth\PasswordGenerator;
 use backend\services\auth\PasswordService;
-use backend\services\avatar\AvatarService;
+use backend\services\admin\StudentAdminService;
 use backend\services\students\StudentLoginLinkService;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
@@ -257,29 +256,19 @@ class UsersController extends Controller
                 if ($model->hasAttribute('must_change')) {
                     $model->must_change = 1;
                 }
-                if (!empty($model->birthdate)) {
-                    $dt = \DateTime::createFromFormat('d.m.Y', $model->birthdate);
-                    $model->birthdate = $dt ? $dt->format('Y-m-d') : $model->birthdate;
+                $postPayload = $this->request->post($model->formName(), []);
+                $selectedGroupId = (int)($postPayload['group_id'] ?? 0);
+                if ($selectedGroupId > 0 && !array_key_exists($selectedGroupId, $groupList)) {
+                    throw new ForbiddenHttpException('Недоступная группа.');
                 }
                 $model->avatarFile = \yii\web\UploadedFile::getInstance($model, 'avatarFile');
-                $avatarService = new AvatarService();
-                if ($avatarService->handleUpload($model, $model->avatarFile)) {
-                    $postPayload = $this->request->post($model->formName(), []);
-                    $selectedGroupId = (int)($postPayload['group_id'] ?? 0);
-                    if ($selectedGroupId > 0) {
-                        $newM = new StudentGroupMembership([
-                            'student_id' => (int)$model->id,
-                            'group_id' => $selectedGroupId,
-                            'status' => 'active',
-                            'joined_at' => date('Y-m-d H:i:s'),
-                        ]);
-                        $newM->save(false);
-                    }
+                if ((new StudentAdminService())->save($model, $model->avatarFile, $selectedGroupId)) {
                     $this->storeTemporaryPasswordFlash(
                         (string)$model->email,
                         $temporaryPassword,
                         'Ученик создан. Передайте временный пароль вручную — при первом входе потребуется его сменить.'
                     );
+                    Yii::$app->session->setFlash('success', 'Ученик добавлен.');
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
@@ -316,32 +305,14 @@ class UsersController extends Controller
         if ($this->request->isPost) {
             if ($this->loadUserForm($model)) {
                 $this->adminPanelScope()->assertTargetAllowed($this->currentStaff(), 'users', $model);
-                if (!empty($model->birthdate)) {
-                    $dt = \DateTime::createFromFormat('d.m.Y', $model->birthdate);
-                    $model->birthdate = $dt ? $dt->format('Y-m-d') : $model->birthdate;
+                $postPayload = $this->request->post($model->formName(), []);
+                $selectedGroupId = (int)($postPayload['group_id'] ?? 0);
+                if ($selectedGroupId > 0 && !array_key_exists($selectedGroupId, $groupList)) {
+                    throw new ForbiddenHttpException('Недоступная группа.');
                 }
                 $model->avatarFile = \yii\web\UploadedFile::getInstance($model, 'avatarFile');
-                $avatarService = new AvatarService();
-                if ($avatarService->handleUpload($model, $model->avatarFile)) {
-                    $postPayload = $this->request->post($model->formName(), []);
-                    $selectedGroupId = (int)($postPayload['group_id'] ?? 0);
-                    if ($selectedGroupId > 0) {
-                        $currentM = $model->activeMembership;
-                        if (!$currentM || (int)$currentM->group_id !== $selectedGroupId) {
-                            if ($currentM) {
-                                $currentM->status = 'transferred';
-                                $currentM->left_at = date('Y-m-d H:i:s');
-                                $currentM->save(false);
-                            }
-                            $newM = new StudentGroupMembership([
-                                'student_id' => (int)$model->id,
-                                'group_id' => $selectedGroupId,
-                                'status' => 'active',
-                                'joined_at' => date('Y-m-d H:i:s'),
-                            ]);
-                            $newM->save(false);
-                        }
-                    }
+                if ((new StudentAdminService())->save($model, $model->avatarFile, $selectedGroupId)) {
+                    Yii::$app->session->setFlash('success', 'Данные ученика сохранены.');
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
@@ -456,7 +427,11 @@ class UsersController extends Controller
             // Regression test checks for: throw new \yii\web\ForbiddenHttpException(
             throw new ForbiddenHttpException('Доступ запрещен. Удаление учеников разрешено только администраторам.');
         }
-        $this->findModel($id)->delete();
+        if ($this->findModel($id)->delete() > 0) {
+            Yii::$app->session->setFlash('success', 'Ученик удалён.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Не удалось удалить ученика.');
+        }
 
         return $this->redirect(['index']);
     }
@@ -472,15 +447,19 @@ class UsersController extends Controller
 
         $ids = Yii::$app->request->post('selection', []);
         if (!empty($ids)) {
+            $deleted = 0;
             $transaction = Yii::$app->db->beginTransaction();
             try {
                 foreach ($ids as $id) {
                     $model = Users::findOne($id);
-                    if ($model) {
-                        $model->delete();
+                    if ($model && $model->delete() > 0) {
+                        $deleted++;
                     }
                 }
                 $transaction->commit();
+                if ($deleted > 0) {
+                    Yii::$app->session->setFlash('success', 'Удалено учеников: ' . $deleted . '.');
+                }
             } catch (\Exception $e) {
                 $transaction->rollBack();
                 throw $e;

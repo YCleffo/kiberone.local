@@ -1,7 +1,5 @@
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { isAdminRole, isStudentAccount } from './roleLabels'
+import { isAdminRole, isStudentAccount } from '@/shared/lib/roleLabels.js'
 
 const LEGAL_ROUTE_NAMES = [
     'privacy-policy',
@@ -11,16 +9,11 @@ const LEGAL_ROUTE_NAMES = [
     'notifications-consent'
 ]
 
-export const authGuard = async (to) => {
-    const authStore = useAuthStore()
-    const userStore = useUserStore()
-    const parentStore = useParentStore()
+export const createAuthGuard = (getAuthStore) => async (to) => {
+    const authStore = getAuthStore()
     const isSessionValid = await authStore.validateStoredSession()
 
-    userStore.syncFromAuthSession()
-    parentStore.syncFromAuthSession()
-
-    if (!isSessionValid || (!userStore.isAuthenticated && !parentStore.isAuthenticated)) {
+    if (!isSessionValid || !authStore.account) {
         return { name: 'login' }
     }
 
@@ -32,7 +25,7 @@ export const authGuard = async (to) => {
         return true
     }
 
-    if (parentStore.isAuthenticated) {
+    if (authStore.account.actor_type === 'parent') {
         if (
             ![
                 'parent-home',
@@ -47,10 +40,10 @@ export const authGuard = async (to) => {
         return true
     }
 
-    const role = userStore.user?.role
+    const role = authStore.account.role
 
     if (
-        isStudentAccount(userStore.user) &&
+        isStudentAccount(authStore.account) &&
         ![
             'student-home',
             'cyberon',
@@ -58,6 +51,9 @@ export const authGuard = async (to) => {
             'lk-student',
             'homework-student',
             'typing',
+            'cps',
+            'quiz',
+            'mafia',
             'progress',
             'notifications',
             'settings',
@@ -75,4 +71,14 @@ export const authGuard = async (to) => {
     }
 
     return true
+}
+
+export const authGuard = createAuthGuard(useAuthStore)
+
+export async function resolveAuthenticatedLogin(authStore) {
+    const valid = await authStore.validateStoredSession()
+    if (!valid || !authStore.account) return undefined
+    if (authStore.mustChangePassword) return { name: 'force-password-change' }
+    if (authStore.account.actor_type === 'parent') return { name: 'parent-home' }
+    return { name: isStudentAccount(authStore.account) ? 'student-home' : 'home' }
 }

@@ -368,19 +368,41 @@ final class BulkXlsxTest extends TestCase
         $this->assertStringContainsString('ZIP', $notZip['message']);
 
         $missingHeadersXlsx = (new XlsxService())->build(
-            ['first_name', 'last_name'],
-            [['Иван', 'Петров']]
+            ['first_name'],
+            [['Иван']]
         );
         $missing = $service->importStudents($admin, ['dry_run' => true], $missingHeadersXlsx);
         $this->assertFalse($missing['success']);
         $this->assertSame(422, $missing['status']);
-        $this->assertSame(['email'], $missing['errors']['headers']);
+        $this->assertSame(['last_name'], $missing['errors']['headers']);
 
         $missingGroupHeadersXlsx = (new XlsxService())->build(['name'], [['Группа']]);
         $missingGroup = $service->importGroups($admin, ['dry_run' => true], $missingGroupHeadersXlsx);
         $this->assertFalse($missingGroup['success']);
         $this->assertSame(422, $missingGroup['status']);
         $this->assertSame(['day', 'time'], $missingGroup['errors']['headers']);
+    }
+
+    public function testBulkImportAcceptsTwoStudentsWithoutEmail(): void
+    {
+        $admin = $this->createAdmin('admin');
+        $service = new BulkStudentService();
+        $xlsx = (new XlsxService())->build(
+            ['first_name', 'last_name'],
+            [['Minimal', 'BulkOne'], ['Minimal', 'BulkTwo']]
+        );
+
+        $result = $service->importStudents($admin, [], $xlsx, 'students.xlsx');
+        self::assertTrue($result['success'], json_encode($result, JSON_UNESCAPED_UNICODE));
+        self::assertSame(2, $result['summary']['created']);
+        foreach (['BulkOne', 'BulkTwo'] as $name) {
+            $student = Users::findOne(['first_name' => 'Minimal', 'last_name' => $name]);
+            self::assertNotNull($student);
+            self::assertNull($student->email);
+            self::assertNull($student->email_normalized);
+            self::assertSame(Users::DEFAULT_CONTRACT, $student->contract);
+            self::assertSame(Users::DEFAULT_STATUS, $student->status);
+        }
     }
 
     public function testBulkControllerReturnsXlsxAndCsvDownloadHeadersAndRejectsUnsupportedFormat(): void

@@ -1,3 +1,4 @@
+import { formatSchoolDateTime } from '@/shared/lib/dateHelpers.js'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
 const toFiniteNumber = (value) => {
     if (value === null || value === undefined || value === '') return null
@@ -379,18 +380,4 @@ export const normalizeProgressPayload = (payload) => {
     }
 }
 
-export const formatProgressDate = (value) => {
-    if (!value) return '—'
-    const numeric = Number(value)
-    const date = Number.isFinite(numeric)
-        ? new Date(numeric > 1000000000000 ? numeric : numeric * 1000)
-        : new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return String(value)
-    return new Intl.DateTimeFormat('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).format(date)
-}
+export const formatProgressDate = (value) => formatSchoolDateTime(value)

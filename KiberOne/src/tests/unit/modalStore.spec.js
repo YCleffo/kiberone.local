@@ -87,17 +87,6 @@ describe('modalStore', () => {
         expect(store.calendarViewMode).toBe('calendar')
     })
 
-    it('toggles isDatepickerOpen using toggleDatepicker and manages history', () => {
-        const store = useModalStore()
-        expect(store.isDatepickerOpen).toBe(false)
-
-        store.toggleDatepicker()
-        expect(store.isDatepickerOpen).toBe(true)
-
-        store.toggleDatepicker()
-        expect(store.isDatepickerOpen).toBe(false)
-    })
-
     it('applies global border radius independently', () => {
         const store = useModalStore()
         store.syncWithDatabase = vi.fn().mockResolvedValue()
@@ -133,10 +122,16 @@ describe('modalStore', () => {
         const root = document.documentElement
         localStorage.removeItem('uiRadius')
         localStorage.setItem('uiShapeScale', JSON.stringify(150))
+        localStorage.setItem('timeColumn', 'true')
+        localStorage.setItem('bgVisRadius', '80')
 
         store.loadStateFromLocalStorage()
         expect(store.uiRadius).toBe(18)
         expect(root.style.getPropertyValue('--ui-radius')).toBe('18px')
+        expect(localStorage.getItem('uiRadius')).toBe('18')
+        expect(localStorage.getItem('uiShapeScale')).toBeNull()
+        expect(localStorage.getItem('timeColumn')).toBeNull()
+        expect(localStorage.getItem('bgVisRadius')).toBeNull()
 
         store.loadSettingsFromObject({ uiShapeScale: 50 })
         expect(store.uiRadius).toBe(6)

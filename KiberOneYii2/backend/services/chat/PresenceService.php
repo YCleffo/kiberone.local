@@ -2,6 +2,7 @@
 
 namespace backend\services\chat;
 
+use backend\components\ApiDateTime;
 use app\models\Admins;
 use app\models\Users;
 use backend\services\settings\PrivacySettingsService;
@@ -59,7 +60,7 @@ final class PresenceService
 
         return [
             'success' => true,
-            'last_visit' => $profile['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($profile['last_visit'] ?? null),
             'is_online' => (bool)($profile['is_online'] ?? 0),
         ];
     }
@@ -130,7 +131,7 @@ final class PresenceService
             return $admin ? [
                 'id' => $chat_user_id,
                 'group_id' => null,
-                'last_visit' => $admin['last_visit'] ?? null,
+                'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
                 'is_online' => (int)($admin['online'] ?? 0),
             ] : null;
         }
@@ -153,7 +154,7 @@ final class PresenceService
         return [
             'id' => (int)$user['id'],
             'group_id' => $user['group_id'] ?? null,
-            'last_visit' => $user['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
             'is_online' => 0,
         ];
     }

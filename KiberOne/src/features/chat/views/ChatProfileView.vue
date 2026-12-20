@@ -1,8 +1,7 @@
 <script setup>
+import { fetchChatUserProfile } from '@/features/chat/services/chatApi.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import ChatIdentityHeader from '@/features/chat/components/ChatIdentityHeader.vue'
 
 const route = useRoute()
@@ -91,7 +90,7 @@ async function loadProfile() {
     errorMessage.value = ''
 
     try {
-        const response = await api.get(apiConfig.chatUserProfile(userId.value))
+        const response = await fetchChatUserProfile(userId.value)
         const nextProfile = normalizeProfilePayload(response.data)
         if (!nextProfile || !nextProfile.id) {
             throw new Error('Профиль не найден')

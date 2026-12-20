@@ -4,10 +4,13 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { createMessageVisibility } from '@/features/chat/lib/messageVisibility.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
 import ForwardModal from './ForwardModal.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import MessageItem from './MessageItem.vue'
+import MessageRows from './MessageRows.vue'
+import { buildMessageRows, messageRowKey } from '../lib/virtualMessageLayout.js'
+import { useVirtualMessageWindow } from '../composables/useVirtualMessageWindow.js'
 import { getMessageFileItems } from '@/shared/media/useFileItems.js'
 import { downloadFileItem } from '@/shared/media/filePreviewHelpers.js'
 import { copyToClipboard } from '@/shared/lib/clipboard.js'
@@ -33,11 +36,11 @@ const { deleteMessageWithConfirm } = useMessageActions()
 
 const showScrollToBottomBtn = ref(false)
 const isScrollingUp = ref(false)
-const currentFloatingDate = ref('')
 let scrollUpTimer = null
 let lastScrollTop = 0
 
 const chatBodyRef = ref(null)
+const virtualContentRef = ref(null)
 
 const isMouseDown = ref(false)
 let startSelectionId = null
@@ -58,6 +61,8 @@ let selectionUpdateInterval = null
 const pendingReadIds = new Set()
 const readingIds = new Set()
 let readTimeout = null
+let readRetryTimeout = null
+let readRetries = 0
 
 const SELECTION_UPDATE_INTERVAL_MS = 100
 const SCROLL_INTERVAL_MS = 60
@@ -65,12 +70,21 @@ const MAX_SCROLL_SPEED = 4
 const EDGE_THRESHOLD = 40
 
 const keepScrollPinnedToBottom = ref(true)
-const isAutoScrollingToBottom = ref(false)
-let scrollToBottomRaf = null
-let scrollToBottomStopAt = 0
-let scrollToBottomTimers = []
+const messageRows = computed(() => buildMessageRows(chatStore.messages))
+const chatId = computed(() => chatStore.currentChat?.id)
+const virtualWindow = useVirtualMessageWindow({
+    rows: messageRows,
+    rootRef: chatBodyRef,
+    contentRef: virtualContentRef,
+    chatId,
+    shouldPin: () => keepScrollPinnedToBottom.value
+})
+const { range, visibleRows, visibleDate: currentFloatingDate, measureDirective } = virtualWindow
+const highlightedMessageId = ref(null)
+let highlightTimer = null
+let jumpGeneration = 0
 let scrollRaf = null
-let observer = null
+let userScrolled = false
 
 const getMessageAttachments = getMessageFileItems
 
@@ -156,56 +170,6 @@ const handleWrapperContextMenu = (event) => {
 
     menuStore.showMenu(event, items, message)
 }
-
-function formatDay(dateStr) {
-    if (!dateStr) return ''
-
-    const date = new Date(String(dateStr).replace(' ', 'T'))
-    if (isNaN(date.getTime())) return ''
-
-    const today = new Date()
-    const yesterday = new Date()
-    yesterday.setDate(today.getDate() - 1)
-
-    const isToday = date.toDateString() === today.toDateString()
-    const isYesterday = date.toDateString() === yesterday.toDateString()
-
-    if (isToday) return 'сегодня'
-    if (isYesterday) return 'вчера'
-
-    const options = {
-        day: '2-digit',
-        month: 'long'
-    }
-
-    if (date.getFullYear() !== today.getFullYear()) {
-        options.year = 'numeric'
-    }
-
-    return date.toLocaleDateString('ru-RU', options)
-}
-
-const messagesByDay = computed(() => {
-    const map = new Map()
-
-    chatStore.messages.forEach((msg) => {
-        const rawDate = msg.date || msg.created_at
-        if (!rawDate) return
-        const dateObj = new Date(String(rawDate).replace(' ', 'T'))
-        if (isNaN(dateObj.getTime())) return
-
-        const dayStr = dateObj.toDateString()
-        if (!map.has(dayStr)) {
-            map.set(dayStr, {
-                formatted: formatDay(rawDate),
-                messages: []
-            })
-        }
-        map.get(dayStr).messages.push(msg)
-    })
-
-    return Array.from(map.values())
-})
 
 function handleTouchStart(messageId) {
     longPressTimer = setTimeout(() => {
@@ -429,46 +393,11 @@ function handleScrollDirection() {
         scrollUpTimer = window.setTimeout(() => {
             isScrollingUp.value = false
         }, 1500)
-        findCurrentFloatingDate()
     } else if (st > lastScrollTop + 2) {
         isScrollingUp.value = false
         clearTimeout(scrollUpTimer)
     }
     lastScrollTop = Math.max(0, st)
-}
-
-function findCurrentFloatingDate() {
-    const container = chatBodyRef.value
-    if (!container) return
-
-    const groups = container.querySelectorAll('.day-group')
-    if (groups.length === 0) return
-
-    const containerTop = container.getBoundingClientRect().top
-    let activeDate = ''
-
-    for (let i = 0; i < groups.length; i++) {
-        const rect = groups[i].getBoundingClientRect()
-        if (rect.top <= containerTop + 100 && rect.bottom > containerTop) {
-            const separator = groups[i].querySelector('.day-separator p')
-            if (separator) activeDate = separator.innerText
-            break
-        }
-    }
-
-    if (!activeDate) {
-        for (let i = 0; i < groups.length; i++) {
-            if (groups[i].getBoundingClientRect().bottom > containerTop) {
-                const separator = groups[i].querySelector('.day-separator p')
-                if (separator) activeDate = separator.innerText
-                break
-            }
-        }
-    }
-
-    if (activeDate && activeDate !== currentFloatingDate.value) {
-        currentFloatingDate.value = activeDate
-    }
 }
 
 function getChatBottomGap() {
@@ -481,59 +410,6 @@ function isChatNearBottom(threshold = 220) {
     const el = chatBodyRef.value
     if (!el) return true
     return getChatBottomGap() <= threshold
-}
-
-function setChatScrollToBottom() {
-    const el = chatBodyRef.value
-    if (!el) return
-    el.scrollTop = el.scrollHeight
-    showScrollToBottomBtn.value = false
-}
-
-function stopScrollToBottomLoop() {
-    if (scrollToBottomRaf) {
-        cancelAnimationFrame(scrollToBottomRaf)
-        scrollToBottomRaf = null
-    }
-
-    scrollToBottomTimers.forEach((timer) => clearTimeout(timer))
-    scrollToBottomTimers = []
-    scrollToBottomStopAt = 0
-    isAutoScrollingToBottom.value = false
-}
-
-function startScrollToBottomLoop(duration = 1200) {
-    if (!chatBodyRef.value) return
-
-    keepScrollPinnedToBottom.value = true
-    isAutoScrollingToBottom.value = true
-    scrollToBottomStopAt = Math.max(scrollToBottomStopAt, performance.now() + duration)
-
-    const run = () => {
-        setChatScrollToBottom()
-
-        if (performance.now() < scrollToBottomStopAt) {
-            scrollToBottomRaf = requestAnimationFrame(run)
-            return
-        }
-
-        scrollToBottomRaf = null
-        isAutoScrollingToBottom.value = false
-        keepScrollPinnedToBottom.value = isChatNearBottom()
-    }
-
-    if (!scrollToBottomRaf) {
-        scrollToBottomRaf = requestAnimationFrame(run)
-    }
-
-    scrollToBottomTimers.forEach((timer) => clearTimeout(timer))
-    scrollToBottomTimers = [80, 180, 360, 720, 1200, 1800].map((delay) =>
-        window.setTimeout(() => {
-            if (keepScrollPinnedToBottom.value || isAutoScrollingToBottom.value) {
-                setChatScrollToBottom()
-            }
-        }, delay)
-    )
 }
 
 // Гвард позиции при смене высоты плеера: когда глобальный аудиоплеер
@@ -600,77 +476,47 @@ watch(
 )
 
 const handleChatScroll = () => {
-    handleScrollDirection()
+    const programmatic = virtualWindow.syncScroll()
+    if (!programmatic) {
+        handleScrollDirection()
+        keepScrollPinnedToBottom.value = getChatBottomGap() <= 220
+        userScrolled = true
+    }
 
     if (scrollRaf) return
     scrollRaf = requestAnimationFrame(async () => {
         scrollRaf = null
+        const genuineScroll = userScrolled
+        userScrolled = false
         const el = chatBodyRef.value
-        if (!el || chatStore.isLoadingMessages) return
+        if (!el) return
 
-        const topGap = el.scrollTop
         const bottomGap = getChatBottomGap()
-        const canScroll = el.scrollHeight > el.clientHeight + 20
         showScrollToBottomBtn.value = bottomGap > 200
+        if (chatStore.isLoadingMessages || el.scrollHeight <= el.clientHeight + 20) return
 
-        if (!isAutoScrollingToBottom.value) {
-            keepScrollPinnedToBottom.value = bottomGap <= 220
+        if (genuineScroll && el.scrollTop < 150) {
+            keepScrollPinnedToBottom.value = false
+            await chatStore.loadMessages({ direction: 'older' })
+        } else if (bottomGap < 150 && (genuineScroll || keepScrollPinnedToBottom.value)) {
+            await chatStore.loadMessages({ direction: 'newer' })
         }
-
-        const nearTop = canScroll && topGap < 150
-        const nearBottom = canScroll && bottomGap < 150
-
-        if (nearTop && !isAutoScrollingToBottom.value) await loadOlderWithStick()
-        if (nearBottom) await chatStore.loadMessages({ direction: 'newer' })
     })
 }
 
-const loadOlderWithStick = async () => {
-    const el = chatBodyRef.value
-    if (!el) return
-    const prevHeight = el.scrollHeight
-    const prevTop = el.scrollTop
-    const added = await chatStore.loadMessages({ direction: 'older' })
-    if (!added) return
-    await nextTick()
-    el.scrollTop = el.scrollHeight - prevHeight + prevTop
-}
-
-const observeMessageVisibility = () => {
-    observer?.disconnect()
-    const chatBody = chatBodyRef.value
-    const chatId = chatStore.currentChat?.id
-    if (!chatBody || !chatId || document.hidden || typeof IntersectionObserver === 'undefined')
-        return
-
-    observer = new IntersectionObserver(
-        (entries) => {
-            if (chatStore.currentChat?.id !== chatId || document.hidden) return
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    const messageId = parseInt(entry.target.dataset.messageId)
-                    const message = chatStore.messages.find((msg) => msg.id === messageId)
-
-                    if (
-                        message?.direction === 'from' &&
-                        !(message.read_by_me ?? message.read) &&
-                        !readingIds.has(messageId)
-                    ) {
-                        pendingReadIds.add(messageId)
-                        scheduleMarkAsRead()
-                    }
-                }
-            })
-        },
-        {
-            root: chatBody,
-            rootMargin: '0px',
-            threshold: 0.1
+const messagesById = computed(() => new Map(chatStore.messages.map((message) => [Number(message.id), message])))
+const { refresh: observeMessageVisibility, disconnect: disconnectVisibility, directive: vMessageVisibility } =
+    createMessageVisibility({
+        getRoot: () => chatBodyRef.value,
+        getChatId: () => chatStore.currentChat?.id,
+        onVisible: (messageId) => {
+            const message = messagesById.value.get(messageId)
+            if (message?.direction === 'from' && !(message.read_by_me ?? message.read) && !readingIds.has(messageId)) {
+                pendingReadIds.add(messageId)
+                scheduleMarkAsRead()
+            }
         }
-    )
-
-    chatBody.querySelectorAll('[data-message-id]').forEach((message) => observer.observe(message))
-}
+    })
 
 const scheduleMarkAsRead = () => {
     if (readTimeout) return
@@ -683,49 +529,74 @@ const scheduleMarkAsRead = () => {
         if (!ids.length || chatStore.currentChat?.id !== chatId || document.hidden) return
 
         ids.forEach((id) => readingIds.add(id))
+        let confirmed
         try {
-            await chatStore.markMessagesAsRead(chatId, ids)
+            confirmed = await chatStore.markMessagesAsRead(chatId, ids)
         } finally {
             ids.forEach((id) => readingIds.delete(id))
+        }
+        if (chatStore.currentChat?.id !== chatId) return
+        if (confirmed.length === ids.length) {
+            readRetries = 0
+        } else if (readRetries < 3 && !readRetryTimeout && !document.hidden && navigator.onLine !== false) {
+            readRetryTimeout = setTimeout(() => {
+                readRetryTimeout = null
+                readRetries++
+                observeMessageVisibility()
+            }, 2000 * (readRetries + 1))
         }
     }, 500)
 }
 
 const clearPendingReads = () => {
     clearTimeout(readTimeout)
-    readTimeout = null
+    clearTimeout(readRetryTimeout)
+    readTimeout = readRetryTimeout = null
+    readRetries = 0
     pendingReadIds.clear()
 }
 
-const scrollToBottom = (duration = 1200) => {
-    nextTick(() => {
-        startScrollToBottomLoop(duration)
-    })
+const scrollToBottom = async () => {
+    keepScrollPinnedToBottom.value = true
+    showScrollToBottomBtn.value = false
+    await nextTick()
+    return virtualWindow.scrollToEnd()
+}
+
+async function jumpToLatest() {
+    const generation = ++jumpGeneration
+    const targetChat = chatId.value
+    if (!await chatStore.loadLatestMessages()) return
+    if (generation !== jumpGeneration || targetChat !== chatId.value) return
+    await scrollToBottom()
 }
 
 async function scrollToMessage(messageId, { loadIfMissing = false } = {}) {
     if (!messageId) return
+    const generation = ++jumpGeneration
+    const targetChat = chatId.value
+    const key = messageRowKey(messageId)
+    keepScrollPinnedToBottom.value = false
 
-    await nextTick()
-    let target = Array.from(document.querySelectorAll('[data-message-id]')).find(
-        (el) => String(el.dataset.messageId) === String(messageId)
-    )
-
-    if (!target && loadIfMissing) {
+    if (!virtualWindow.layout.value.indexes.has(key) && loadIfMissing) {
         await chatStore.loadMessageContext(messageId)
         await nextTick()
-        target = Array.from(document.querySelectorAll('[data-message-id]')).find(
-            (el) => String(el.dataset.messageId) === String(messageId)
-        )
     }
+    if (generation !== jumpGeneration || targetChat !== chatId.value) return
 
-    if (!target) return
+    const target = await virtualWindow.scrollToRow(key)
+    if (!target || generation !== jumpGeneration || targetChat !== chatId.value) return
 
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    target.classList.add('message__item__content--highlight')
-    window.setTimeout(() => {
-        target.classList.remove('message__item__content--highlight')
+    clearTimeout(highlightTimer)
+    highlightedMessageId.value = String(messageId)
+    highlightTimer = window.setTimeout(() => {
+        highlightedMessageId.value = null
     }, 1400)
+}
+
+function handleMediaLoaded() {
+    virtualWindow.measureMountedRows()
+    if (keepScrollPinnedToBottom.value) void virtualWindow.scrollToEnd()
 }
 
 onMounted(() => {
@@ -737,13 +608,12 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-    if (observer) {
-        observer.disconnect()
-    }
+    disconnectVisibility()
     stopPlayerLayoutGuard()
 })
 
 onBeforeUnmount(() => {
+    jumpGeneration++
     clearPendingReads()
     document.removeEventListener('visibilitychange', observeMessageVisibility)
     window.removeEventListener('online', observeMessageVisibility)
@@ -761,20 +631,29 @@ onBeforeUnmount(() => {
         cancelAnimationFrame(scrollRaf)
         scrollRaf = null
     }
-    stopScrollToBottomLoop()
+    clearTimeout(highlightTimer)
+    clearTimeout(longPressTimer)
     window.removeEventListener('mouseup', handleMouseUp)
     window.removeEventListener('mousemove', handleMouseMove)
 })
 
-watch(() => chatStore.currentChat?.id, clearPendingReads, { flush: 'sync' })
-watch(() => chatStore.messages.map((message) => message.id), observeMessageVisibility, {
-    flush: 'post'
-})
+watch(chatId, () => {
+    clearPendingReads()
+    keepScrollPinnedToBottom.value = true
+    jumpGeneration++
+    clearTimeout(highlightTimer)
+    highlightedMessageId.value = null
+    showScrollToBottomBtn.value = false
+    lastScrollTop = 0
+    isScrollingUp.value = false
+}, { flush: 'sync' })
+watch(() => chatStore.currentChat?.id, observeMessageVisibility, { flush: 'post' })
 
 // Expose public methods to the parent
 defineExpose({
     scrollToBottom,
     scrollToMessage,
+    pauseBottomPin: () => { keepScrollPinnedToBottom.value = false },
     keepScrollPinnedToBottom,
     isChatNearBottom
 })
@@ -793,13 +672,15 @@ defineExpose({
         @touchcancel="handleTouchEnd"
     >
         <transition name="k-fade">
-            <div
+            <button
+                type="button"
+                aria-label="К последним сообщениям"
                 class="message__to__bottom pointer f faic fjcc"
-                @click="scrollToBottom"
-                v-if="showScrollToBottomBtn"
+                @click="jumpToLatest"
+                v-if="showScrollToBottomBtn || chatStore.hasMoreNewMessages"
             >
                 <AppIcon name="arrow-down" />
-            </div>
+            </button>
         </transition>
         <transition name="k-fade">
             <div v-if="chatStore.isLoadingMessages" class="f fjcc faic u__s load__message u__s">
@@ -811,7 +692,7 @@ defineExpose({
             title="Сообщений пока нет"
             class="h-100 u__s chat-messages-empty"
         />
-        <div v-else>
+        <div v-else ref="virtualContentRef" class="message-virtual-content">
             <div class="day-separator-sticky-wrapper">
                 <div
                     class="day-separator-sticky f fjcc u__s"
@@ -822,27 +703,32 @@ defineExpose({
                     <p v-if="currentFloatingDate">{{ currentFloatingDate }}</p>
                 </div>
             </div>
-            <div
-                v-for="dayGroup in messagesByDay"
-                :key="dayGroup.formatted"
-                class="day-group f fdc g6"
-            >
-                <div class="day-separator f fjcc u__s">
-                    <p>{{ dayGroup.formatted }}</p>
-                </div>
-                <MessageItem
-                    v-for="message in dayGroup.messages"
-                    :key="message.id"
-                    :message="message"
-                    :is-search-result-message="searchResultIds.has(message.id)"
-                    :is-active-search-message="activeSearchResultId === message.id"
-                    @mousedown="handleMouseDown($event, message.id)"
-                    @touchstart="handleTouchStart(message.id)"
-                    @media-loaded="scrollToBottom(900)"
-                    @reply-to-message="emit('reply-to-message', $event)"
-                    @scroll-to-message="scrollToMessage($event)"
-                />
-            </div>
+            <MessageRows
+                :rows="visibleRows"
+                :range="range"
+                :highlighted-message-id="highlightedMessageId"
+                :measure-directive="measureDirective"
+                :search-result-ids="searchResultIds"
+                :active-search-result-id="activeSearchResultId"
+                :visibility-directive="vMessageVisibility"
+                @message-mousedown="handleMouseDown"
+                @message-touchstart="handleTouchStart"
+                @media-loaded="handleMediaLoaded"
+                @reply-to-message="emit('reply-to-message', $event)"
+                @scroll-to-message="scrollToMessage($event, { loadIfMissing: true })"
+            />
         </div>
     </div>
 </template>
+
+<style scoped>
+.chat__body {
+    overflow-anchor: none;
+}
+
+.message-virtual-content {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+</style>

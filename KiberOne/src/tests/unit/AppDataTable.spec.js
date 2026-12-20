@@ -29,7 +29,7 @@ describe('AppDataTable', () => {
         expect(wrapper.emitted('header-click')[0][0].key).toBe('name')
     })
 
-    it('shows empty state and applies crosshair classes on hover without reactive rerender', async () => {
+    it('shows empty state and emits the row context menu event', async () => {
         const wrapper = mount(AppDataTable, {
             props: { columns, rows: [], emptyTitle: 'Пусто' }
         })
@@ -45,22 +45,8 @@ describe('AppDataTable', () => {
             }
         })
         const row = filled.find('.app-data-table__row:not(.app-data-table__row--head)')
-        const cells = filled.findAll(
-            '.app-data-table__row:not(.app-data-table__row--head) .app-data-table__cell'
-        )
-        cells[0].element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-        await filled.vm.$nextTick()
-        expect(cells[0].classes()).toContain('is-crosshair')
-        expect(row.classes()).toContain('is-row-hover')
-        expect(filled.attributes('data-hover-col')).toBe('0')
-
         await row.trigger('contextmenu')
         expect(filled.emitted('row-contextmenu')?.[0]?.[0]).toMatchObject({ id: 1 })
-
-        await filled.trigger('mouseleave')
-        expect(cells[0].classes()).not.toContain('is-crosshair')
-        expect(row.classes()).not.toContain('is-row-hover')
-        expect(filled.attributes('data-hover-col')).toBeUndefined()
     })
 
     it('uses themed scrolling and keeps column min widths from collapsing', () => {

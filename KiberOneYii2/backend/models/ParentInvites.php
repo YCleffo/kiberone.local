@@ -69,17 +69,6 @@ class ParentInvites extends \yii\db\ActiveRecord
         ];
     }
 
-    /**
-     * Генерирует уникальный код приглашения (6 символов)
-     */
-    public static function generateCode(): string
-    {
-        do {
-            $code = 'KIB-' . strtoupper(substr(base_convert(bin2hex(random_bytes(3)), 16, 36), 0, 4));
-        } while (static::findOne(['code' => $code]));
-        return $code;
-    }
-
     public static function generateCanonicalCode(): string
     {
         do {

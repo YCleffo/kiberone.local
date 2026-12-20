@@ -1,21 +1,56 @@
 <script setup>
+import { fetchTypingResults } from '@/features/student/services/studentApi.js'
 import { isAbsentStatus } from '@/shared/lib/attendanceStatus.js'
 import { computed, onMounted, ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import api from '@/shared/lib/http/axios.js'
+import { useAuthStore } from '@/app/stores/authStore.js'
+import { useAttendanceStore } from '@/features/staff/public/attendance.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
-import apiConfig from '@/apiConfig'
-import { toValidDate } from '@/shared/lib/dateHelpers.js'
-import { buildWpmChartGeometry } from '@/features/typing/typingEngine.js'
+import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
+import { buildWpmChartGeometry } from '@/features/typing/public/chart.js'
 
 const modalStore = useModalStore()
+const authStore = useAuthStore()
 const attendanceStore = useAttendanceStore()
 const typingSummary = ref(null)
+const guideOpen = ref(true)
+const guideKey = computed(() => `kiberone.student.diary-guide.v1.${authStore.account?.id}`)
+
+const guideSteps = [
+    {
+        icon: 'calendar',
+        title: 'Дневник',
+        description: 'Смотри, когда ты был на занятиях, и сколько киберонов заработал.'
+    },
+    {
+        icon: 'keyboard',
+        title: 'Тренажёр',
+        description: 'Тренируйся печатать и следи за своими рекордами.'
+    },
+    {
+        icon: 'chat',
+        title: 'Чат',
+        description: 'Открывай чат, чтобы общаться с ребятами и преподавателем.'
+    },
+    {
+        icon: 'menu-dots',
+        title: 'Меню',
+        description: 'Нажми на свой профиль или кнопку меню на телефоне. Там задания, игры, кибероны и настройки.'
+    }
+]
+
+const completeGuide = () => {
+    guideOpen.value = false
+    try {
+        localStorage.setItem(guideKey.value, 'seen')
+    } catch {
+        // The guide can still be closed when storage is unavailable.
+    }
+}
 
 const loadTypingSummary = async () => {
     try {
-        const response = await api.get(apiConfig.studentTypingResults, {
+        const response = await fetchTypingResults({
             params: { limit: 40 }
         })
         const payload = unwrapApiData(response)
@@ -42,7 +77,7 @@ const loadTypingSummary = async () => {
 
 const entries = computed(() =>
     attendanceStore.attendance.flatMap((item) => {
-        const date = toValidDate(item.date)
+        const date = toSchoolCalendarDate(item.date)
         if (!date) return []
         return [{ ...item, date, absent: isAbsentStatus(item.status) }]
     })
@@ -65,7 +100,22 @@ const monthShortNames = [
 
 const getDay = (date) => date.getDate()
 const getMonth = (date) => monthShortNames[date.getMonth()]
+const typingMetrics = (entry) => [
+    { label: 'Тренажёр', value: entry.selected_trainer },
+    { label: 'Время печати', value: entry.typing_time },
+    { label: 'Символы', value: entry.typing_typed },
+    { label: 'Слова', value: entry.typed_word },
+    { label: 'Скорость', value: entry.typing_speed },
+    { label: 'Точность', value: entry.typing_accuracy }
+]
+const metricValue = (value) => value === null || value === undefined || value === '' ? '—' : value
+
 onMounted(() => {
+    try {
+        guideOpen.value = localStorage.getItem(guideKey.value) !== 'seen'
+    } catch {
+        guideOpen.value = true
+    }
     void attendanceStore.loadStudentAttendance()
     void loadTypingSummary()
 })
@@ -73,38 +123,53 @@ onMounted(() => {
 
 <template>
     <main class="main f" :class="[{ full__screen: modalStore.isFullScreen === true }]">
-        <div class="scrollbar f fdc g24 user__calendar w-100">
-            <div class="f faic g12 fw-w student-home-actions">
-                <AppButton to="/progress" variant="primary" class="h-44 px-24">
-                    Успеваемость
+        <div class="student-diary scrollbar w-100">
+            <header class="student-diary__header f faic fjcsb g12">
+                <h1>Мой дневник</h1>
+                <AppButton
+                    v-if="!guideOpen"
+                    variant="outline"
+                    size="sm"
+                    @click="guideOpen = true"
+                >
+                    Как пользоваться
                 </AppButton>
-                <AppButton to="/notifications" variant="outline" class="h-44 px-24">
-                    Уведомления
-                </AppButton>
-                <AppButton to="/typing" variant="outline" class="h-44 px-24">
-                    Тренажёр печати
-                </AppButton>
-            </div>
+            </header>
+
+            <section v-if="guideOpen" class="student-guide" aria-labelledby="student-guide-title">
+                <div class="student-guide__header f faic fjcsb g12">
+                    <h2 id="student-guide-title">Что где находится?</h2>
+                    <AppButton variant="ghost" icon="check" size="sm" @click="completeGuide">
+                        Понятно
+                    </AppButton>
+                </div>
+                <div class="student-guide__steps">
+                    <div v-for="step in guideSteps" :key="step.title" class="student-guide__step">
+                        <div class="student-guide__icon"><AppIcon :name="step.icon" size="24" /></div>
+                        <div>
+                            <h3>{{ step.title }}</h3>
+                            <p>{{ step.description }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <section v-if="typingSummary" class="student-typing-card f fdc g12">
                 <div class="f faic fjcsb g12 fw-w">
                     <div>
                         <h3>Рекорды печати</h3>
                         <p>
-                            Сегодня: {{ typingSummary.todayCount }} сессий · лучший
-                            {{ Math.round(typingSummary.todayBestWpm) }} WPM
+                            Тренировок сегодня: {{ typingSummary.todayCount }} · лучший результат
+                            {{ Math.round(typingSummary.todayBestWpm) }} слов/мин
                         </p>
                     </div>
                     <div class="f faic g12 fw-w">
                         <span class="app-chip app-chip--solid">
-                            Лучший WPM: {{ Math.round(typingSummary.bestWpm) }}
+                            Рекорд: {{ Math.round(typingSummary.bestWpm) }} слов/мин
                         </span>
                         <span class="app-chip app-chip--solid">
                             Точность: {{ Math.round(typingSummary.bestAccuracy) }}%
                         </span>
-                        <AppButton to="/typing" variant="primary" class="h-40 px-16">
-                            Продолжить
-                        </AppButton>
                     </div>
                 </div>
                 <svg
@@ -125,54 +190,42 @@ onMounted(() => {
                 </svg>
             </section>
 
+            <h2 class="student-diary__section-title">Мои занятия</h2>
             <AppEmptyState
                 v-if="entries.length === 0"
                 icon="calendar"
                 title="Нет записей в дневнике!"
-                class="empty__message w-100 h-100 u__s"
+                class="empty__message w-100 u__s"
             />
 
             <div
                 v-for="entry in entries"
                 :key="entry.id"
-                class="user__calendar__day__row w-100 f faic f-sh"
-                :class="{ none: entry.absent }"
+                class="student-lesson"
+                :class="{ 'student-lesson--absent': entry.absent }"
             >
-                <div class="user__calendar__day f fdc faic fjcc f-sh">
-                    <div>{{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}</div>
-                    <div>{{ getDay(entry.date) }}</div>
-                    <div>{{ getMonth(entry.date) }}</div>
+                <div class="student-lesson__date">
+                    <span>{{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}</span>
+                    <strong>{{ getDay(entry.date) }}</strong>
+                    <span>{{ getMonth(entry.date) }}</span>
                 </div>
-                <div
-                    class="user__calendar__day__data scrollbar"
-                    :class="{ 'scrollbar--danger': entry.absent }"
-                >
-                    <div class="f g24 faic">
-                        <div class="user__calendar__day__data__item">
-                            Кибероны: {{ entry.cyberon ?? 0 }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Восстановительное: {{ entry.restorative ? 'да' : 'нет' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Тренажёр: {{ entry.selected_trainer || 'не выбран' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Время печати: {{ entry.typing_time ?? 'не печатал' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Напечатано символов: {{ entry.typing_typed ?? 'не печатал' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Напечатано слов: {{ entry.typed_word ?? 'не печатал' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Скорость печати: {{ entry.typing_speed ?? 'не печатал' }}
-                        </div>
-                        <div class="user__calendar__day__data__item">
-                            Аккуратность: {{ entry.typing_accuracy ?? 'не печатал' }}
-                        </div>
+                <div class="student-lesson__body">
+                    <div class="f faic fjcsb g12 fw-w">
+                        <span class="student-lesson__status">
+                            {{ entry.absent ? 'Пропуск занятия' : 'Занятие' }}
+                            <span v-if="entry.restorative"> · Восстановительное</span>
+                        </span>
+                        <span class="student-lesson__reward f faic g6">
+                            <AppIcon name="cyberon" size="20" />
+                            Кибероны {{ entry.cyberon ?? 0 }}
+                        </span>
                     </div>
+                    <dl class="student-lesson__metrics">
+                        <div v-for="metric in typingMetrics(entry)" :key="metric.label">
+                            <dt>{{ metric.label }}</dt>
+                            <dd>{{ metricValue(metric.value) }}</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
         </div>
@@ -184,41 +237,74 @@ onMounted(() => {
     color: var(--interactive-color);
 }
 
-.user__calendar__day__row.none {
-    background-color: var(--red);
+.student-diary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-16);
+    min-height: 0;
+    min-width: 0;
+    padding: var(--padding-4);
 }
 
-.user__calendar__day__row {
-    background-color: var(--interactive-color);
-    color: var(--white);
+.student-diary > * {
+    flex-shrink: 0;
+}
+
+.student-diary__header {
+    flex-wrap: wrap;
+}
+
+.student-diary__header h1 {
+    font-size: var(--font-size-28);
+    font-weight: 700;
+}
+
+.student-diary__section-title,
+.student-guide h2 {
+    font-size: var(--font-size-18);
+    font-weight: 700;
+}
+
+.student-guide {
+    padding: var(--padding-16);
     border-radius: var(--ui-radius);
-    height: 130px;
+    background: var(--surface-control);
+    display: grid;
+    gap: var(--gap-12);
 }
 
-.user__calendar__day div:nth-child(2) {
-    font-size: var(--font-size-40);
+.student-guide__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--gap-12);
 }
 
-.user__calendar__day {
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    line-height: 1.1;
-    width: 160px;
-    box-shadow: 1px 0 0 0 var(--white);
-    font-size: var(--font-size-20);
+.student-guide__step {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap-10);
 }
 
-.user__calendar__day__data {
-    width: 100%;
-    margin: var(--padding-12) var(--padding-24);
-    overflow: auto;
+.student-guide__icon {
+    flex: 0 0 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
     border-radius: var(--ui-radius);
+    background: var(--surface-selected);
 }
 
-.student-home-actions {
-    width: 100%;
+.student-guide__step h3 {
+    font-size: var(--font-size-15);
+    font-weight: 600;
+    margin-bottom: var(--padding-4);
+}
+
+.student-guide__step p {
+    font-size: var(--font-size-13);
+    line-height: 1.4;
+    color: var(--text-secondary);
 }
 
 .student-typing-card {
@@ -247,20 +333,89 @@ onMounted(() => {
     color: var(--interactive-color);
 }
 
-.user__calendar__day__data__item {
-    white-space: nowrap;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    background-color: var(--surface-raised);
-    color: var(--interactive-color);
+.student-lesson {
+    display: flex;
+    gap: var(--gap-12);
+    background: var(--surface-control);
     border-radius: var(--ui-radius);
-    height: 80px;
-    padding: var(--padding-12) var(--padding-24);
-    font-size: var(--font-size-17);
+    padding: var(--padding-12);
+}
+
+.student-lesson__date {
+    flex: 0 0 88px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-direction: column;
+    gap: var(--gap-4);
+    border-radius: var(--ui-radius);
+    background: var(--accent-color);
+    color: var(--text-on-accent);
+    font-size: var(--font-size-13);
+    padding: var(--padding-8);
+}
+
+.student-lesson--absent .student-lesson__date {
+    background: var(--status-danger-fill);
+    color: var(--white);
+}
+
+.student-lesson__date strong {
+    font-size: var(--font-size-30);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.student-lesson__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-10);
+}
+
+.student-lesson__status,
+.student-lesson__reward {
+    font-weight: 600;
+    font-size: var(--font-size-14);
+}
+
+.student-lesson--absent .student-lesson__status {
+    color: var(--status-danger-text);
+}
+
+.student-lesson__metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+    gap: var(--gap-6);
+}
+
+.student-lesson__metrics > div {
+    min-width: 0;
+    padding: var(--padding-8);
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+}
+
+.student-lesson__metrics dt {
+    color: var(--text-secondary);
+    font-size: var(--font-size-11);
+}
+
+.student-lesson__metrics dd {
+    font-size: var(--font-size-14);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    .student-lesson__date {
+        flex-basis: 58px;
+    }
+
+    .student-lesson {
+        padding: var(--padding-8);
+        gap: var(--gap-8);
+    }
 }
 </style>

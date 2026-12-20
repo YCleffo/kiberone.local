@@ -1,4 +1,5 @@
 <script setup>
+import { MAX_PAGE_SIZE } from '@/shared/lib/pagination.js'
 import '@/features/staff/styles/staff-layout.css'
 import { computed, onMounted, ref } from 'vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
@@ -18,6 +19,7 @@ import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingAc
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 import {
     useContextMenuStore,
     normalizeContextMenuEvent,
@@ -172,14 +174,14 @@ const formatDateTime = (value) => {
 }
 
 const reloadParents = async ({ silent = false } = {}) => {
-    const result = await parentsStore.loadParents({ limit: 200 })
+    const result = await parentsStore.loadParents({ limit: MAX_PAGE_SIZE })
     if (!result?.success && !silent) {
         errorModalStore.openErrorModal(result?.message || 'Не удалось загрузить родителей.')
     }
 }
 
 const reloadInvites = async ({ silent = false } = {}) => {
-    const result = await parentsStore.loadParentInvites({ limit: 200 })
+    const result = await parentsStore.loadParentInvites({ limit: MAX_PAGE_SIZE })
     if (!result?.success && !silent) {
         errorModalStore.openErrorModal(result?.message || 'Не удалось загрузить приглашения.')
     }
@@ -187,8 +189,8 @@ const reloadInvites = async ({ silent = false } = {}) => {
 
 const reloadAll = async ({ silent = false } = {}) => {
     const [parentsResult, invitesResult] = await Promise.all([
-        parentsStore.loadParents({ limit: 200 }),
-        parentsStore.loadParentInvites({ limit: 200 })
+        parentsStore.loadParents({ limit: MAX_PAGE_SIZE }),
+        parentsStore.loadParentInvites({ limit: MAX_PAGE_SIZE })
     ])
     if (silent) return
     if (!parentsResult?.success) {
@@ -240,6 +242,11 @@ const openEditModal = (parent) => {
         }
     })
 }
+
+useSearchTarget('parentId', () => parents.value, (parent) => {
+    activeTab.value = 'parents'
+    openEditModal(parent)
+})
 
 const changeParentStatus = async (parent, status) => {
     const result = await parentsStore.updateParentStatus(parent.id, status)
@@ -362,7 +369,8 @@ const openParentActionsMenu = (parent, event) => {
     menuStore.showMenu(
         normalizeContextMenuEvent(event),
         getParentActions(parent),
-        parent
+        parent,
+        getParentName(parent)
     )
 }
 
@@ -471,7 +479,10 @@ onMounted(async () => {
                 @row-contextmenu="openParentActionsMenu"
             >
                 <template #cell-full_name="{ row }">
-                    <span class="parents-cell-strong">{{ getParentName(row) }}</span>
+                    <span class="parents-cell-strong f faic g8">
+                        <AppAvatar :src="row.avatar || ''" :name="getParentName(row)" :size="30" aria-hidden="true" />
+                        {{ getParentName(row) }}
+                    </span>
                 </template>
                 <template #cell-email="{ row }">
                     <span>{{ row.email || '—' }}</span>
@@ -528,7 +539,10 @@ onMounted(async () => {
                         class="parents-mobile-card f fdc g12"
                     >
                         <div class="f faic fjcsb g12 fw-w">
-                            <strong>{{ getParentName(parent) }}</strong>
+                            <strong class="f faic g8">
+                                <AppAvatar :src="parent.avatar || ''" :name="getParentName(parent)" :size="32" aria-hidden="true" />
+                                {{ getParentName(parent) }}
+                            </strong>
                             <AppBadge :variant="statusVariants[parent.status] || 'default'">
                                 {{ statusLabels[parent.status] || parent.status || '—' }}
                             </AppBadge>
@@ -777,107 +791,4 @@ onMounted(async () => {
     </StaffDirectoryShell>
 </template>
 
-<style scoped>
-.parents-page {
-    min-height: 0;
-}
-
-.parents-tabs-row {
-    flex-shrink: 0;
-}
-
-.parents-add-btn {
-    white-space: nowrap;
-}
-
-.parents-toolbar {
-    flex-shrink: 0;
-}
-
-.parents-floating-filter {
-    width: 200px;
-    max-width: 44vw;
-    pointer-events: auto;
-}
-
-.parents-floating-filter :deep(.app-select-trigger) {
-    min-height: var(--control-height-medium);
-    height: var(--control-height-medium);
-    padding: 0 var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-primary);
-    color: var(--text-primary);
-    font-size: var(--font-size-14);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.parents-floating-filter :deep(.app-select-value),
-.parents-floating-filter :deep(.app-select-placeholder) {
-    font-size: var(--font-size-14);
-}
-
-.parents-invites-toolbar {
-    flex-shrink: 0;
-    padding: var(--padding-10) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-primary);
-    box-shadow: var(--shadow-outline-surface);
-}
-
-.parents-section-title {
-    color: var(--interactive-color);
-    font-size: var(--font-size-14);
-    font-weight: 700;
-}
-
-.parents-section-subtitle {
-    color: var(--blue__white-mutted-7);
-    font-size: var(--font-size-12);
-}
-
-.parents-cell-strong {
-    font-weight: 600;
-}
-
-.parents-table {
-    min-height: 240px;
-    max-height: 100%;
-}
-
-.parents-table :deep(.app-data-table__cell) {
-    color: var(--interactive-color);
-}
-
-.parents-mobile-card {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-primary);
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-    color: var(--interactive-color);
-}
-
-.parents-mobile-card:last-child {
-    box-shadow: none;
-}
-
-.parents-mobile-state {
-    padding: var(--padding-12);
-    color: var(--text-muted);
-}
-
-.parents-actions {
-    flex-wrap: wrap;
-}
-
-@media (max-width: 1040px) {
-    .parents-table {
-        display: none !important;
-    }
-
-    .parents-filter {
-        min-width: 0;
-        max-width: none;
-        width: 100%;
-    }
-}
-</style>
+<style scoped src="./ParentsView-scoped.css"></style>

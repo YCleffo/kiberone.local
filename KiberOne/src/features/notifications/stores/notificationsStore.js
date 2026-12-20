@@ -1,4 +1,4 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
@@ -126,6 +126,9 @@ export const useNotificationsStore = defineStore('notifications', () => {
                     unreadCount.value = 0
                 } else {
                     unreadCount.value = Math.max(0, unreadCount.value - 1)
+                }
+                if (!payloadId) {
+                    useToastStore().addToast({ message: 'Все уведомления прочитаны' })
                 }
             }
         } catch (error) {

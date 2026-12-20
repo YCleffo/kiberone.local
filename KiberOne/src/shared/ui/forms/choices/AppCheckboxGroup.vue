@@ -57,10 +57,6 @@ const props = defineProps({
         type: Boolean,
         default: false
     },
-    strokeColor: {
-        type: String,
-        default: ''
-    },
     itemClass: {
         type: [String, Array, Object],
         default: ''
@@ -169,10 +165,6 @@ const toggleSelectAll = () => {
     emit('select-all', { isAllSelected: !isAllSelected.value, selected: newSelected })
 }
 
-const resolveStrokeColor = (item, index) => {
-    if (props.strokeColor) return props.strokeColor
-    return isItemSelected(item, index) ? 'var(--white)' : 'var(--main-color)'
-}
 </script>
 
 <template>
@@ -206,7 +198,6 @@ const resolveStrokeColor = (item, index) => {
                 <AppCheckbox
                     :id="`select-all-${id || generatedId}`"
                     :model-value="isAllSelected"
-                    :stroke-color="isAllSelected ? 'var(--white)' : 'var(--main-color)'"
                     :disabled="disabled"
                     @update:model-value="toggleSelectAll"
                 />
@@ -239,7 +230,6 @@ const resolveStrokeColor = (item, index) => {
                     <AppCheckbox
                         :id="`chk-${getItemValue(item, index)}`"
                         :model-value="isItemSelected(item, index)"
-                        :stroke-color="resolveStrokeColor(item, index)"
                         :disabled="isItemDisabled(item)"
                         @update:model-value="toggleItem(item, index)"
                     />
@@ -269,7 +259,6 @@ const resolveStrokeColor = (item, index) => {
                     <AppCheckbox
                         :id="`chk-${getItemValue(item, index)}`"
                         :model-value="isItemSelected(item, index)"
-                        :stroke-color="resolveStrokeColor(item, index)"
                         :disabled="isItemDisabled(item)"
                         @update:model-value="toggleItem(item, index)"
                     />

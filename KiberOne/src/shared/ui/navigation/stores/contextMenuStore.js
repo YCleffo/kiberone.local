@@ -33,6 +33,7 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
     const position = ref({ x: 0, y: 0 })
     const menuItems = ref([])
     const selectedItem = ref(null)
+    const menuTitle = ref('')
     const menuWidth = ref(180)
     const activeWidth = ref(180)
 
@@ -40,11 +41,12 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         menuWidth.value = width
     }
 
-    const showMenu = (event, items, item) => {
+    const showMenu = (event, items, item, title = '') => {
         if (!event || !Array.isArray(items)) return
         event.preventDefault?.()
         const visibleItems = items.filter((menuItem) => menuItem && !menuItem.hidden)
         if (visibleItems.length === 0) return
+        menuTitle.value = String(title || '').trim()
 
         const longestLabel = visibleItems.reduce(
             (max, menuItem) => Math.max(max, String(menuItem.label || '').length),
@@ -52,9 +54,10 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         )
         const hasIcon = visibleItems.some((menuItem) => Boolean(menuItem.icon))
         const contentWidth = Math.ceil(longestLabel * 7.5) + (hasIcon ? 60 : 36)
-        const width = Math.min(320, Math.max(menuWidth.value, contentWidth))
+        const titleWidth = Math.ceil(menuTitle.value.length * 7.5) + 32
+        const width = Math.min(320, Math.max(menuWidth.value, contentWidth, titleWidth))
         activeWidth.value = width
-        const menuHeight = visibleItems.length * 40
+        const menuHeight = (visibleItems.length + Number(Boolean(menuTitle.value))) * 40
         const zoom = getUiScale()
         const windowWidth = (typeof window !== 'undefined' ? window.innerWidth : 1024) / zoom
         const windowHeight = (typeof window !== 'undefined' ? window.innerHeight : 768) / zoom
@@ -86,6 +89,7 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         position,
         menuItems,
         selectedItem,
+        menuTitle,
         showMenu,
         menuWidth,
         activeWidth,

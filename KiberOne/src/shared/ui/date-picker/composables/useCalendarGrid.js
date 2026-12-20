@@ -1,5 +1,45 @@
 import { ref, computed } from 'vue'
 
+export function buildMonthGrid(monthDate) {
+    const datesArray = []
+    const year = monthDate.getFullYear()
+    const month = monthDate.getMonth()
+    const startOfMonth = new Date(year, month, 1)
+    const endOfMonth = new Date(year, month + 1, 0)
+    const firstDayOfMonth = (startOfMonth.getDay() + 6) % 7
+    const lastDayOfMonth = (endOfMonth.getDay() + 6) % 7
+    const prevMonth = new Date(year, month, 0)
+    const prevMonthDaysCount = prevMonth.getDate()
+
+    for (let i = 0; i < firstDayOfMonth; i++) {
+        const day = prevMonthDaysCount - firstDayOfMonth + i + 1
+        datesArray.push({
+            date: new Date(year, month - 1, day),
+            isPrevMonth: true,
+            isNextMonth: false
+        })
+    }
+
+    for (let day = 1; day <= endOfMonth.getDate(); day++) {
+        datesArray.push({
+            date: new Date(year, month, day),
+            isPrevMonth: false,
+            isNextMonth: false
+        })
+    }
+
+    const nextMonthDaysToAdd = 6 - lastDayOfMonth
+    for (let day = 1; day <= nextMonthDaysToAdd; day++) {
+        datesArray.push({
+            date: new Date(year, month + 1, day),
+            isPrevMonth: false,
+            isNextMonth: true
+        })
+    }
+
+    return datesArray
+}
+
 export function useCalendarGrid(initialDate = new Date()) {
     const currentDate = ref(new Date(initialDate))
     const localizedDaysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
@@ -24,45 +64,7 @@ export function useCalendarGrid(initialDate = new Date()) {
 
     const currentYear = computed(() => currentDate.value.getFullYear())
 
-    const dates = computed(() => {
-        const datesArray = []
-        const year = currentDate.value.getFullYear()
-        const month = currentDate.value.getMonth()
-        const startOfMonth = new Date(year, month, 1)
-        const endOfMonth = new Date(year, month + 1, 0)
-        const firstDayOfMonth = (startOfMonth.getDay() + 6) % 7
-        const lastDayOfMonth = (endOfMonth.getDay() + 6) % 7
-        const prevMonth = new Date(year, month, 0)
-        const prevMonthDaysCount = prevMonth.getDate()
-
-        for (let i = 0; i < firstDayOfMonth; i++) {
-            const day = prevMonthDaysCount - firstDayOfMonth + i + 1
-            datesArray.push({
-                date: new Date(year, month - 1, day),
-                isPrevMonth: true,
-                isNextMonth: false
-            })
-        }
-
-        for (let day = 1; day <= endOfMonth.getDate(); day++) {
-            datesArray.push({
-                date: new Date(year, month, day),
-                isPrevMonth: false,
-                isNextMonth: false
-            })
-        }
-
-        const nextMonthDaysToAdd = 6 - lastDayOfMonth
-        for (let day = 1; day <= nextMonthDaysToAdd; day++) {
-            datesArray.push({
-                date: new Date(year, month + 1, day),
-                isPrevMonth: false,
-                isNextMonth: true
-            })
-        }
-
-        return datesArray
-    })
+    const dates = computed(() => buildMonthGrid(currentDate.value))
 
     const previousMonth = () => {
         currentDate.value.setDate(1)

@@ -1,215 +1,16 @@
 <script setup>
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { VERTEX_SHADER, FRAGMENT_SHADER } from './themeCanvasShaders.js'
+import { createBackgroundFrameLoop } from './backgroundFrameLoop.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const themeStore = useThemeStore()
-const modalStore = useModalStore()
+const preferences = useUiPreferencesStore()
 const themeName = computed(() => themeStore.currentTheme || 'light')
 const rootRef = ref(null)
 const canvasRef = ref(null)
-
-const VERTEX_SHADER = `
-attribute vec2 position;
-void main() {
-    gl_Position = vec4(position, 0.0, 1.0);
-}
-`
-
-const FRAGMENT_SHADER = `
-precision highp float;
-
-uniform float uTime;
-uniform vec3 uResolution;
-uniform float uSpeed;
-uniform float uInnerLines;
-uniform float uOuterLines;
-uniform float uWarpIntensity;
-uniform float uRotation;
-uniform float uEdgeFadeWidth;
-uniform float uColorCycleSpeed;
-uniform float uBrightness;
-uniform vec3 uColor1;
-uniform vec3 uColor2;
-uniform vec3 uColor3;
-uniform vec2 uMouse;
-uniform float uMouseInfluence;
-uniform float uRefractionRadius;
-uniform float uRefractionStrength;
-uniform float uRefractionFalloff;
-uniform bool uEnableMouse;
-uniform float uBassEffect;
-uniform float uBassPulse;
-uniform float uBeatWarp;
-uniform float uDPR;
-
-#define HALF_PI 1.5707963
-#define TWO_PI 6.2831853
-
-float hashF(float n) {
-  return fract(sin(n * 127.1) * 43758.5453123);
-}
-
-float smoothNoise(float x) {
-    float i = floor(x);
-    float f = fract(x);
-    float u = f * f * (3.0 - 2.0 * f);
-    return mix(hashF(i), hashF(i + 1.0), u);
-}
-
-float displaceA(float coord, float t) {
-    float result = sin(coord * 2.123) * 0.2;
-    result += sin(coord * 3.234 + t * 4.345) * 0.1;
-    result += sin(coord * 0.589 + t * 0.934) * 0.5;
-    return result;
-}
-
-float displaceB(float coord, float t) {
-    float result = sin(coord * 1.345) * 0.3;
-    result += sin(coord * 2.734 + t * 3.345) * 0.2;
-    result += sin(coord * 0.189 + t * 0.934) * 0.3;
-    return result;
-}
-
-vec2 rotate2D(vec2 p, float angle) {
-    float c = cos(angle);
-    float s = sin(angle);
-    return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
-}
-
-vec2 patternField(vec2 coords, float halfT, float fullT) {
-    float warpAx = coords.x + displaceA(coords.y, halfT) * uWarpIntensity;
-    float warpAy = coords.y - displaceA(coords.x * cos(fullT) * 1.235, halfT) * uWarpIntensity;
-    float warpBx = coords.x + displaceB(coords.y, halfT) * uWarpIntensity;
-    float warpBy = coords.y - displaceB(coords.x * sin(fullT) * 1.235, halfT) * uWarpIntensity;
-
-    vec2 fieldA = vec2(warpAx, warpAy);
-    vec2 fieldB = vec2(warpBx, warpBy);
-    return mix(fieldA, fieldB, mix(fieldA, fieldB, 0.5));
-}
-
-vec2 patternTangent(vec2 coords, float halfT, float fullT) {
-    float eps = 0.006;
-    float x1 = patternField(coords + vec2(eps, 0.0), halfT, fullT).y;
-    float x0 = patternField(coords - vec2(eps, 0.0), halfT, fullT).y;
-    float y1 = patternField(coords + vec2(0.0, eps), halfT, fullT).y;
-    float y0 = patternField(coords - vec2(0.0, eps), halfT, fullT).y;
-    vec2 normal = vec2(x1 - x0, y1 - y0);
-    float normalLen = length(normal);
-    if (normalLen < 0.00001) {
-        normal = vec2(0.0, 1.0);
-    } else {
-        normal /= normalLen;
-    }
-    return normalize(vec2(-normal.y, normal.x));
-}
-
-vec2 bendAlongPattern(vec2 coords, vec2 pixelCoords, vec2 pixelMouse, float halfT, float fullT, float influence) {
-    float safeDpr = max(uDPR, 0.001);
-    vec2 deltaCss = (pixelCoords - pixelMouse) / safeDpr;
-    float dist = length(deltaCss);
-
-    float radius = max(uRefractionRadius, 1.0);
-    float maxDist = radius * max(uRefractionFalloff, 1.0);
-
-    if (influence <= 0.001 || dist >= maxDist) {
-        return coords;
-    }
-
-    float fade = 1.0 - smoothstep(radius * 0.18, maxDist, dist);
-    vec2 deltaCoords = rotate2D((pixelCoords - pixelMouse) / uResolution.xy * 2.0, uRotation);
-    vec2 tangent = patternTangent(coords, halfT, fullT);
-    vec2 normal = vec2(-tangent.y, tangent.x);
-    float flowPos = dot(deltaCoords, tangent);
-    float lanePos = dot(deltaCoords, normal);
-
-    float r2 = dist * dist;
-    float R2 = radius * radius;
-    float warp = R2 / (r2 + R2 * 0.28);
-
-    float strength = warp * influence * fade * uRefractionStrength;
-    float softened = 1.0 - exp(-strength / 0.72);
-
-    float laneWarp = 0.58 * softened;
-    float flowWarp = 0.16 * softened;
-    float tangentSlide = -lanePos * 0.24 * softened;
-
-    float lanePosWarped = lanePos * (1.0 - laneWarp);
-    float flowPosWarped = flowPos * (1.0 + flowWarp) + tangentSlide;
-
-    vec2 warpedDelta = tangent * flowPosWarped + normal * lanePosWarped;
-    return coords + (warpedDelta - deltaCoords);
-}
-
-void main() {
-    vec2 pixelCoords = gl_FragCoord.xy;
-    vec2 pixelMouse = uMouse * uResolution.xy;
-
-    vec2 coords = pixelCoords / uResolution.xy;
-    coords = coords * 2.0 - 1.0;
-
-    // Smooth beat breathing: gentle scale swell under bass. Keep this smooth: visible shaking is too harsh.
-    coords *= 1.0 + uBassPulse * 0.005;
-    if (uBassEffect > 0.0) {
-        coords *= 1.0 + uBassEffect * 0.003;
-    }
-
-    coords = rotate2D(coords, uRotation);
-
-    float halfT = uTime * uSpeed * 0.5;
-    float fullT = uTime * uSpeed;
-
-    if (uEnableMouse && uMouseInfluence > 0.0) {
-        coords = bendAlongPattern(coords, pixelCoords, pixelMouse, halfT, fullT, uMouseInfluence);
-    }
-
-    // Beat-synced lens warp: the same refraction family as the mouse effect,
-    // but the "lens" drifts on its own and swells with the bass, so the waves
-    // float on the beat without harsh jitter.
-    if (uBeatWarp > 0.001) {
-        float beatT = uTime * 0.3;
-        vec2 beatOrbit = vec2(cos(beatT), sin(beatT * 0.77)) * 0.22;
-        vec2 pixelBeatMouse = (vec2(0.5) + beatOrbit * 0.5) * uResolution.xy;
-        coords = bendAlongPattern(coords, pixelCoords, pixelBeatMouse, halfT, fullT, uBeatWarp);
-    }
-
-    vec2 blended = patternField(coords, halfT, fullT);
-
-    float fadeTop = smoothstep(uEdgeFadeWidth, uEdgeFadeWidth + 0.4, blended.y);
-    float fadeBottom = smoothstep(-uEdgeFadeWidth, -(uEdgeFadeWidth + 0.4), blended.y);
-    float vMask = 1.0 - max(fadeTop, fadeBottom);
-
-    float tileCount = mix(uOuterLines, uInnerLines, vMask);
-    float scaledY = blended.y * tileCount;
-    float centerMask = 1.0 - smoothstep(0.16, 1.05, length(blended * vec2(0.72, 1.12)));
-    float bassDrive = clamp(uBassPulse * 0.8, 0.0, 1.0) * centerMask;
-    float nY = smoothNoise(abs(scaledY));
-
-    float ridge = pow(
-        step(abs(nY - blended.x) * 2.0, HALF_PI) * cos(2.0 * (nY - blended.x)),
-        5.0
-    );
-
-    float lines = 0.0;
-    for (float i = 1.0; i < 3.0; i += 1.0) {
-        lines += pow(max(fract(scaledY), fract(-scaledY)), i * 2.0);
-    }
-
-    float pattern = vMask * lines;
-
-    float cycleT = fullT * uColorCycleSpeed;
-    float lum = (pattern + lines * ridge) * (cos(blended.y + cycleT * 0.5) * 0.5 + 1.0);
-    // Smooth beat breathing: gentle center glow swell instead of geometry shake.
-    lum *= 1.0 + bassDrive * 0.22;
-
-    vec3 baseColor = (uColor1 + uColor2 + uColor3) / 3.0;
-    vec3 col = lum * baseColor * uBrightness;
-    float alpha = clamp(length(col), 0.0, 1.0);
-
-    gl_FragColor = vec4(col * alpha, alpha);
-}
-`
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 
@@ -285,7 +86,8 @@ const createProgram = (gl, vertexSource, fragmentSource) => {
 let gl = null
 let program = null
 let positionBuffer = null
-let rafId = 0
+let resizePending = true
+let pointerEvent = null
 let dpr = 1
 let mediaQuery = null
 let resizeObserver = null
@@ -322,14 +124,14 @@ const refreshPaletteUniforms = () => {
 
     const root = getComputedStyle(document.documentElement)
     const mainColor =
-        modalStore.bgWaveColorType === 'custom'
-            ? parseCssColor(modalStore.bgWaveCustomColor, [34, 96, 255])
+        preferences.bgWaveColorType === 'custom'
+            ? parseCssColor(preferences.bgWaveCustomColor, [34, 96, 255])
             : parseCssColor(root.getPropertyValue('--main-color'), [34, 96, 255])
 
     const cycleColorString =
-        typeof modalStore.bgWaveColorCycle === 'string' &&
-        modalStore.bgWaveColorCycle.startsWith('#')
-            ? modalStore.bgWaveColorCycle
+        typeof preferences.bgWaveColorCycle === 'string' &&
+        preferences.bgWaveColorCycle.startsWith('#')
+            ? preferences.bgWaveColorCycle
             : root.getPropertyValue('--white')
     const whiteColor = parseCssColor(cycleColorString, [255, 255, 255])
 
@@ -401,9 +203,9 @@ const stopMicCapture = () => {
     micAnalyser = null
 }
 
-// Watch modalStore.bgAudioReactive to automatically capture microphone audio
+// Watch preferences.bgAudioReactive to automatically capture microphone audio
 watch(
-    () => modalStore.bgAudioReactive,
+    () => preferences.bgAudioReactive,
     (enabled) => {
         if (enabled) {
             startMicCapture()
@@ -417,9 +219,9 @@ watch(
 watch(
     [
         () => themeStore.currentTheme,
-        () => modalStore.bgWaveColorType,
-        () => modalStore.bgWaveCustomColor,
-        () => modalStore.bgWaveColorCycle
+        () => preferences.bgWaveColorType,
+        () => preferences.bgWaveCustomColor,
+        () => preferences.bgWaveColorCycle
     ],
     () => {
         refreshPaletteUniforms()
@@ -444,7 +246,7 @@ const getFallbackPlayerFrequencies = () => {
 }
 
 const getFrequencies = () => {
-    if (modalStore.bgAudioReactive && micAnalyser) {
+    if (preferences.bgAudioReactive && micAnalyser) {
         if (micAudioContext && micAudioContext.state === 'suspended') {
             micAudioContext.resume()
         }
@@ -503,7 +305,7 @@ const resizeCanvas = () => {
     }
 }
 
-const onPointerMove = (event) => {
+const updatePointerPosition = (event) => {
     const canvas = canvasRef.value
     if (!canvas) return
     const rect = canvas.getBoundingClientRect()
@@ -515,17 +317,16 @@ const onPointerMove = (event) => {
 }
 
 const onPointerLeave = () => {
+    pointerEvent = null
     mouseTarget.x = 0.5
     mouseTarget.y = 0.5
     mouseTargetInfluence = 0.0
 }
 
 const render = (timestamp) => {
-    rafId = window.requestAnimationFrame(render)
+    const freqs = reducedMotion ? [] : getFrequencies()
 
-    const freqs = getFrequencies()
-
-    const isMic = modalStore.bgAudioReactive
+    const isMic = !reducedMotion && preferences.bgAudioReactive
     const responsSpeed = isMic ? 0.018 : 0.045
     for (let i = 0; i < 128; i++) {
         const val = freqs[i] || 0
@@ -539,23 +340,23 @@ const render = (timestamp) => {
         bassSum += audioSample[i] * weight
     }
     const avgBass = bassSum / bassBins
-    const sensitivity = modalStore.bgSensitivity !== undefined ? modalStore.bgSensitivity : 1.2
+    const sensitivity = preferences.bgSensitivity !== undefined ? preferences.bgSensitivity : 1.2
     const rawBassEffect = clamp(avgBass * sensitivity * (isMic ? 0.2 : 0.26), 0, 0.5)
     // Beat envelope: smooth swell on the hit, even slower smooth release.
     const attack = isMic ? 0.02 : 0.024
     const decay = isMic ? 0.008 : 0.009
     const envelopeSpeed = rawBassEffect > bassEnvelope ? attack : decay
     bassEnvelope += (rawBassEffect - bassEnvelope) * envelopeSpeed
-    const bassEffect = bassEnvelope
+    const bassEffect = reducedMotion ? 0 : bassEnvelope
 
     if (gl && program) {
-        const time = timestamp * 0.001
+        const time = reducedMotion ? 0 : timestamp * 0.001
         let speedFactor = 1.0
         let warpFactor = 1.0
         let bassShakeVal = 0.0
 
         const hasGlobalPlayerAudio =
-            !isMic &&
+            !reducedMotion && !isMic &&
             Boolean(
                 window.globalPlayerAudioState?.isPlaying && window.globalPlayerAudioState?.hasData
             )
@@ -564,25 +365,25 @@ const render = (timestamp) => {
             speedFactor = 1.0 + bassEffect * 0.03
             warpFactor = 1.0 + bassEffect * 0.02
             beatWarpVal = reducedMotion ? 0.0 : bassEffect * 0.5
-            if (modalStore.bgVisBassShake) {
+            if (preferences.bgVisBassShake) {
                 const intensity =
-                    modalStore.bgVisBassIntensity !== undefined ? modalStore.bgVisBassIntensity : 10
+                    preferences.bgVisBassIntensity !== undefined ? preferences.bgVisBassIntensity : 10
                 bassShakeVal = bassEffect * (intensity / 10.0) * 0.04
             }
         }
 
-        const waveSpeed = clamp(Number(modalStore.bgWaveSpeed ?? 0.22), 0.02, 1.2)
-        const waveWarp = clamp(Number(modalStore.bgWaveWarp ?? 0.22), 0.0, 0.8)
-        const innerLines = clamp(Number(modalStore.bgWaveInnerLines ?? 34), 8, 90)
-        const outerLines = clamp(Number(modalStore.bgWaveOuterLines ?? 12), 4, 60)
+        const waveSpeed = clamp(Number(preferences.bgWaveSpeed ?? 0.22), 0.02, 1.2)
+        const waveWarp = clamp(Number(preferences.bgWaveWarp ?? 0.22), 0.0, 0.8)
+        const innerLines = clamp(Number(preferences.bgWaveInnerLines ?? 34), 8, 90)
+        const outerLines = clamp(Number(preferences.bgWaveOuterLines ?? 12), 4, 60)
         const waveRotation =
-            (clamp(Number(modalStore.bgWaveRotation ?? -38), -90, 90) * Math.PI) / 180
-        const edgeFade = clamp(Number(modalStore.bgWaveEdgeFade ?? 0), -0.2, 0.8)
+            (clamp(Number(preferences.bgWaveRotation ?? -38), -90, 90) * Math.PI) / 180
+        const edgeFade = clamp(Number(preferences.bgWaveEdgeFade ?? 0), -0.2, 0.8)
         const colorCycle = 0.0
-        const brightness = clamp(Number(modalStore.bgWaveBrightness ?? 1), 0.2, 2.0)
-        const refractionRadius = clamp(Number(modalStore.bgRefractionRadius ?? 160), 40, 420)
-        const refractionStrength = clamp(Number(modalStore.bgRefractionStrength ?? 0.55), 0, 1.4)
-        const refractionFalloff = clamp(Number(modalStore.bgRefractionFalloff ?? 2.2), 1.1, 5)
+        const brightness = clamp(Number(preferences.bgWaveBrightness ?? 1), 0.2, 2.0)
+        const refractionRadius = clamp(Number(preferences.bgRefractionRadius ?? 160), 40, 420)
+        const refractionStrength = clamp(Number(preferences.bgRefractionStrength ?? 0.55), 0, 1.4)
+        const refractionFalloff = clamp(Number(preferences.bgRefractionFalloff ?? 2.2), 1.1, 5)
 
         setUniformFloat(uniforms.uTime, time)
         setUniformFloat(uniforms.uSpeed, waveSpeed * speedFactor)
@@ -596,7 +397,7 @@ const render = (timestamp) => {
         setUniformFloat(uniforms.uBassEffect, bassShakeVal)
         setUniformFloat(
             uniforms.uBassPulse,
-            modalStore.bgAudioReactive || hasGlobalPlayerAudio ? bassEffect : 0.0
+            preferences.bgAudioReactive || hasGlobalPlayerAudio ? bassEffect : 0.0
         )
         setUniformFloat(uniforms.uBeatWarp, beatWarpVal)
         setUniformFloat(uniforms.uDPR, dpr)
@@ -605,11 +406,11 @@ const render = (timestamp) => {
         setUniformFloat(uniforms.uRefractionFalloff, refractionFalloff)
         setUniformBool(
             uniforms.uEnableMouse,
-            modalStore.bgRefractionEnabled !== false && !reducedMotion
+            preferences.bgRefractionEnabled !== false && !reducedMotion
         )
 
         // Interpolate mouse coordinates for smooth lag
-        const lerpFactor = clamp(Number(modalStore.bgRefractionSmooth ?? 0.08), 0.02, 0.3)
+        const lerpFactor = clamp(Number(preferences.bgRefractionSmooth ?? 0.08), 0.02, 0.3)
         mouseSmooth.x += (mouseTarget.x - mouseSmooth.x) * lerpFactor
         mouseSmooth.y += (mouseTarget.y - mouseSmooth.y) * lerpFactor
         setUniformVec2(uniforms.uMouse, mouseSmooth.x, mouseSmooth.y)
@@ -617,13 +418,58 @@ const render = (timestamp) => {
         // Interpolate mouse influence for smooth fade in/out
         currentMouseInfluence += (mouseTargetInfluence - currentMouseInfluence) * lerpFactor
         const finalInfluence =
-            reducedMotion || modalStore.bgRefractionEnabled === false ? 0.0 : currentMouseInfluence
+            reducedMotion || preferences.bgRefractionEnabled === false ? 0.0 : currentMouseInfluence
         setUniformFloat(uniforms.uMouseInfluence, finalInfluence)
 
         gl.clear(gl.COLOR_BUFFER_BIT)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 }
+
+const frameLoop = createBackgroundFrameLoop((timestamp) => {
+    if (resizePending) {
+        resizePending = false
+        resizeCanvas()
+    }
+    if (pointerEvent && !reducedMotion) {
+        updatePointerPosition(pointerEvent)
+        pointerEvent = null
+    }
+    render(timestamp)
+}, () => Boolean(gl && program) && !document.hidden, () => !reducedMotion)
+
+const requestResize = () => {
+    resizePending = true
+    frameLoop.request()
+}
+const onPointerMove = (event) => {
+    if (reducedMotion || document.hidden) return
+    pointerEvent = event
+    frameLoop.request()
+}
+const syncVisibility = () => {
+    frameLoop.stop()
+    if (document.hidden) {
+        onPointerLeave()
+        return
+    }
+    requestResize()
+}
+watch(() => [
+    preferences.bgWaveSpeed,
+    preferences.bgWaveWarp,
+    preferences.bgWaveInnerLines,
+    preferences.bgWaveOuterLines,
+    preferences.bgWaveRotation,
+    preferences.bgWaveEdgeFade,
+    preferences.bgWaveBrightness,
+    preferences.bgWaveColorType,
+    preferences.bgWaveCustomColor,
+    preferences.bgWaveColorCycle,
+    themeStore.currentTheme
+], () => {
+    if (reducedMotion) frameLoop.request()
+})
 
 const setupProgram = () => {
     const canvas = canvasRef.value
@@ -700,6 +546,7 @@ onMounted(() => {
     mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     motionChangeHandler = () => {
         reducedMotion = mediaQuery.matches
+        syncVisibility()
     }
     motionChangeHandler()
     if (typeof mediaQuery.addEventListener === 'function') {
@@ -711,31 +558,34 @@ onMounted(() => {
     refreshPaletteUniforms()
     resizeCanvas()
 
-    window.addEventListener('resize', resizeCanvas)
+    document.addEventListener('visibilitychange', syncVisibility)
+    window.addEventListener('resize', requestResize)
     window.addEventListener('mousemove', onPointerMove)
     window.addEventListener('mouseleave', onPointerLeave)
 
     if (rootRef.value && typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(resizeCanvas)
+        resizeObserver = new ResizeObserver(requestResize)
         resizeObserver.observe(rootRef.value)
     }
 
     themeObserver = new MutationObserver(() => {
         refreshPaletteUniforms()
+        if (reducedMotion) frameLoop.request()
     })
     themeObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['data-theme', 'class', 'style']
     })
 
-    rafId = window.requestAnimationFrame(render)
+    frameLoop.request()
 })
 
 onBeforeUnmount(() => {
     stopMicCapture()
-    if (rafId) window.cancelAnimationFrame(rafId)
+    frameLoop.stop()
+    document.removeEventListener('visibilitychange', syncVisibility)
 
-    window.removeEventListener('resize', resizeCanvas)
+    window.removeEventListener('resize', requestResize)
     window.removeEventListener('mousemove', onPointerMove)
     window.removeEventListener('mouseleave', onPointerLeave)
 

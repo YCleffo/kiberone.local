@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'

@@ -226,6 +226,19 @@ describe('AppConfirmDialog.vue', () => {
         wrapper.unmount()
     })
 
+    it('uses a neutral default for generic confirmations', async () => {
+        const confirm = useConfirm()
+        const pending = confirm({ message: 'Продолжить?' })
+        expect(confirm.state.variant).toBe('info')
+        expect(confirm.state.confirmText).toBe('Подтвердить')
+        confirm.handleCancel()
+        expect(await pending).toBe(false)
+        const wrapper = mount(AppConfirmDialog, { props: { modelValue: true }, attachTo: attachTarget })
+        expect(document.querySelector('.app-confirm-dialog__card--info')).not.toBeNull()
+        expect(document.querySelector('.app-confirm-dialog__btn-confirm').textContent).toContain('Подтвердить')
+        wrapper.unmount()
+    })
+
     it('provides useConfirm programmatic helper', async () => {
         const confirm = useConfirm()
 

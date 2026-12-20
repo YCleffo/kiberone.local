@@ -1,10 +1,8 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { createRouter, createWebHistory } from 'vue-router'
-import { authGuard } from '@/features/auth/lib/authGuard.js'
+import { authGuard, resolveAuthenticatedLogin } from '@/features/auth/lib/authGuard.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 
 const HomeView = () => import('@/features/staff/views/HomeView.vue')
@@ -37,10 +35,13 @@ const ParentsView = () => import('@/features/staff/views/ParentsView.vue')
 const ProgressView = () => import('@/features/progress/views/ProgressView.vue')
 const NotificationsView = () => import('@/features/notifications/views/NotificationsView.vue')
 const ChatProfileView = () => import('@/features/chat/views/ChatProfileView.vue')
-const SearchView = () => import('@/app/search/SearchView.vue')
+const SearchView = () => import('@/features/search/views/SearchView.vue')
 const StaffProfileView = () => import('@/features/profile/views/StaffProfileView.vue')
 const LegalDocumentsView = () => import('@/features/legal/views/LegalDocumentsView.vue')
 const TypingTrainerView = () => import('@/features/typing/TypingTrainerView.vue')
+const CpsTestView = () => import('@/features/cps/CpsTestView.vue')
+const QuizView = () => import('@/features/quiz/QuizView.vue')
+const MafiaView = () => import('@/features/mafia/MafiaView.vue')
 
 import { hasUnsavedChanges, confirmDiscardUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
@@ -162,6 +163,20 @@ const routes = [
         meta: { title: 'Успеваемость', shellHeader: false }
     },
     {
+        path: '/quiz',
+        name: 'quiz',
+        component: QuizView,
+        beforeEnter: authGuard,
+        meta: { title: 'Квиз', shellHeader: false }
+    },
+    {
+        path: '/mafia',
+        name: 'mafia',
+        component: MafiaView,
+        beforeEnter: authGuard,
+        meta: { title: 'Мафия', shellHeader: false }
+    },
+    {
         path: '/typing',
         name: 'typing',
         component: TypingTrainerView,
@@ -169,16 +184,18 @@ const routes = [
         meta: { title: 'Тренажёр печати', shellHeader: false }
     },
     {
+        path: '/cps',
+        name: 'cps',
+        component: CpsTestView,
+        beforeEnter: authGuard,
+        meta: { title: 'Тест скорости кликов', shellHeader: false }
+    },
+    {
         path: '/',
         name: 'redirect-root',
         beforeEnter: async () => {
             const authStore = useAuthStore()
-            const userStore = useUserStore()
-            const parentStore = useParentStore()
             const isSessionValid = await authStore.validateStoredSession()
-
-            userStore.syncFromAuthSession()
-            parentStore.syncFromAuthSession()
 
             if (!isSessionValid) {
                 return '/login'
@@ -188,9 +205,9 @@ const routes = [
                 return '/force-password-change'
             }
 
-            if (isStudentAccount(userStore.user)) {
+            if (isStudentAccount(authStore.account)) {
                 return '/student-home'
-            } else if (parentStore.isAuthenticated) {
+            } else if (authStore.account?.actor_type === 'parent') {
                 return '/parent-home'
             } else {
                 return '/home'
@@ -385,25 +402,17 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from) => {
-    const isRealNavigation = Boolean(from && from.name && to.name && to.fullPath !== from.fullPath)
+    const isRealNavigation = Boolean(
+        from?.name && to.name && to.fullPath.split('#')[0] !== from.fullPath.split('#')[0]
+    )
     if (isRealNavigation && hasUnsavedChanges()) {
         const confirmed = await confirmDiscardUnsavedChanges()
         if (!confirmed) return false
     }
 
     if (to.name === 'login') {
-        const authStore = useAuthStore()
-        const userStore = useUserStore()
-        const parentStore = useParentStore()
-
-        await authStore.validateStoredSession()
-        userStore.syncFromAuthSession()
-        parentStore.syncFromAuthSession()
-
-        if (parentStore.isAuthenticated) return { name: 'parent-home' }
-        if (userStore.isAuthenticated) {
-            return { name: isStudentAccount(userStore.user) ? 'student-home' : 'home' }
-        }
+        const redirect = await resolveAuthenticatedLogin(useAuthStore())
+        if (redirect) return redirect
     } else if (to.name !== 'restore-password' && to.name !== 'login-link') {
         const accessResult = await authGuard(to)
         if (accessResult !== true) {

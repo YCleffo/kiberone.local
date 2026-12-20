@@ -2,6 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import vm from 'node:vm'
+import * as pagination from '../src/shared/lib/pagination.js'
+import { HOMEWORK_STATUS } from '../src/shared/lib/homeworkStatus.js'
+import { SCHOOL_TIME_ZONE } from '../src/shared/lib/dateHelpers.js'
 
 const projectRoot = process.cwd()
 const backendConfigPath = path.resolve(projectRoot, '..', 'KiberOneYii2', 'backend', 'config', 'main.php')
@@ -68,6 +71,37 @@ const normalizePath = (value) =>
     value.replace(/^https?:\/\/[^/]+/u, '').replace(/^\/+/u, '/').replace(/^\/api\/v1\//u, 'api/v1/')
 
 const failures = []
+const backendRoot = path.dirname(path.dirname(backendConfigPath))
+const readConstants = (file) => fs.readFileSync(path.join(backendRoot, file), 'utf8')
+const backendPagination = readConstants('components/Pagination.php')
+const backendHomework = readConstants('models/HomeworkSubmission.php')
+const backendDateTime = readConstants('components/ApiDateTime.php')
+const verifyConstant = (source, name, expected) => {
+    const literal = typeof expected === 'string' ? `'${expected}'` : String(expected)
+    if (!source.includes(`const ${name} = ${literal};`)) {
+        failures.push(`API value mismatch: ${name} must be ${literal}`)
+    }
+}
+
+for (const [serverKey, clientValue] of Object.entries({
+    CHAT_DEFAULT: pagination.CHAT_PAGE_SIZE,
+    CHAT_CONTEXT_DEFAULT: pagination.CHAT_CONTEXT_PAGE_SIZE,
+    CHAT_CONTEXT_MIN: pagination.CHAT_CONTEXT_MIN,
+    CHAT_CONTEXT_MAX: pagination.CHAT_CONTEXT_MAX,
+    PARENTS_DEFAULT: pagination.PARENTS_PAGE_SIZE,
+    MAX_LIMIT: pagination.MAX_PAGE_SIZE
+})) {
+    verifyConstant(backendPagination, serverKey, clientValue)
+}
+for (const [key, value] of Object.entries(HOMEWORK_STATUS)) {
+    verifyConstant(backendHomework, `STATUS_${key}`, value)
+}
+verifyConstant(backendDateTime, 'TIME_ZONE', SCHOOL_TIME_ZONE)
+const commonConfig = fs.readFileSync(path.join(backendRoot, '..', 'common', 'config', 'main.php'), 'utf8')
+if (!commonConfig.includes(`'timeZone' => '${SCHOOL_TIME_ZONE}'`)) {
+    failures.push('Backend application timezone differs from the datetime contract')
+}
+
 for (const [key, rawPath] of endpointPaths) {
     const normalized = normalizePath(rawPath)
     if (!normalized.startsWith('api/v1/')) continue

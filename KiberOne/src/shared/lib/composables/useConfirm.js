@@ -5,7 +5,7 @@ const state = reactive({
     isOpen: false,
     title: 'Подтверждение',
     message: '',
-    variant: 'danger',
+    variant: 'info',
     confirmText: 'Подтвердить',
     cancelText: 'Отмена',
     loading: false,
@@ -62,7 +62,7 @@ function showNextConfirm() {
 
     state.title = options.title ?? 'Подтверждение'
     state.message = options.message ?? ''
-    state.variant = options.variant ?? 'danger'
+    state.variant = options.variant ?? 'info'
     state.confirmText = options.confirmText ?? defaultConfirmText(state.variant)
     state.cancelText = options.cancelText ?? 'Отмена'
     state.loading = false
@@ -89,9 +89,7 @@ function showNextConfirm() {
                             ? options.successMessage(result)
                             : options.successMessage
                     try {
-                        const title = options.successTitle ?? 'Готово'
-                        const message = ['Успех', 'Успех:', 'Готово'].includes(title) ? msg : title
-                        useToastStore().addToast({ message })
+                        if (msg) useToastStore().addToast({ message: msg })
                     } catch {
                         // Pinia store not initialized or available
                     }

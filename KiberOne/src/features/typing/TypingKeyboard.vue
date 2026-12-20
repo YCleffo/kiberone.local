@@ -293,7 +293,6 @@ const keyClasses = (key) => ({
 <template>
     <section
         class="typing-keyboard"
-        :class="{ 'typing-keyboard--learn': isLearnMode }"
         aria-label="Экранная клавиатура"
     >
         <div
@@ -354,11 +353,6 @@ const keyClasses = (key) => ({
     padding: var(--padding-14) var(--padding-16);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.typing-keyboard--learn {
-    box-shadow: inset 0 0 0 1px var(--interactive-color);
 }
 
 .typing-keyboard__bar {
@@ -401,7 +395,6 @@ const keyClasses = (key) => ({
     height: 44px;
     padding: var(--padding-2) var(--padding-4);
     border-radius: var(--ui-radius);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
     background: var(--surface-control);
     color: var(--text-primary);
     font-size: var(--font-size-16);

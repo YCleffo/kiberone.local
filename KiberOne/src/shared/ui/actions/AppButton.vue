@@ -67,10 +67,18 @@ const isComponent = computed(() => {
     return 'button'
 })
 
-const computedType = computed(() => {
-    if (props.to || props.href) return undefined
-    return props.type
+const componentProps = computed(() => {
+    if (props.to) return { to: props.to }
+    if (props.href) return { href: props.href }
+    return { type: props.type, disabled: props.disabled || props.loading }
 })
+
+const preventDisabledLink = event => {
+    if ((props.to || props.href) && (props.disabled || props.loading)) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+    }
+}
 
 const computedAriaLabel = computed(() => {
     if (attrs['aria-label']) return attrs['aria-label']
@@ -83,12 +91,11 @@ const computedAriaLabel = computed(() => {
     <component
         :is="isComponent"
         ref="rootRef"
-        :to="to"
-        :href="href"
-        :type="computedType"
-        :disabled="disabled || loading"
+        v-bind="componentProps"
+        :tabindex="(to || href) && (disabled || loading) ? -1 : attrs.tabindex"
         :aria-disabled="disabled || loading ? 'true' : undefined"
         :aria-label="computedAriaLabel"
+        @click.capture="preventDisabledLink"
         v-vibrate
         class="btn"
         :class="[
@@ -239,6 +246,33 @@ const computedAriaLabel = computed(() => {
     background-color: var(--surface-primary);
     --button-text: var(--interactive-color);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn--secondary:not(:disabled, .is-disabled, .active, .selected):hover,
+    .btn--outline:not(:disabled, .is-disabled, .active, .selected):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary));
+    }
+
+    .btn--ghost:not(:disabled, .is-disabled, .active, .selected):hover {
+        background-color: var(--control-hover-tint);
+    }
+
+    :where(.btn--unstyled:not(:disabled, .is-disabled, .active, .selected, .nav__link, .app-tabs__item, .app-select-trigger)):hover {
+        background-image: linear-gradient(var(--control-hover-overlay), var(--control-hover-overlay));
+    }
+
+    .btn--primary:not(:disabled, .is-disabled, .active, .selected):hover {
+        background-color: color-mix(in srgb, var(--accent-color) 91%, var(--text-on-interactive));
+    }
+
+    .btn--danger:not(:disabled, .is-disabled, .active, .selected):hover {
+        background-color: color-mix(in srgb, var(--status-danger-fill) 91%, var(--text-on-accent));
+    }
+
+    .btn--success:not(:disabled, .is-disabled, .active, .selected):hover {
+        background-color: color-mix(in srgb, var(--status-success) 91%, var(--text-on-success));
+    }
 }
 
 .btn:focus-visible {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { useMessageActions } from '@/features/chat/composables/useMessageActions.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
@@ -48,6 +49,7 @@ const emit = defineEmits([
 
 const router = useRouter()
 const chatStore = useChatStore()
+const { confirmClearChatHistory, confirmDeleteChat } = useMessageActions()
 const modalStore = useModalStore()
 const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
@@ -57,8 +59,7 @@ const globalAudioStore = useChatGlobalAudioStore()
 const isExportingChatHistory = ref(false)
 const chatPlayerContainerRef = ref(null)
 
-const messages = computed(() => chatStore.messages)
-const isSelected = computed(() => messages.value.filter((m) => m.isSelected))
+const isSelected = computed(() => chatStore.getSelectedMessages)
 
 const chatNotificationStatus = computed(() => {
     const chatId = chatStore.currentChat?.id
@@ -117,7 +118,7 @@ const resetSelection = () => {
 }
 
 const deleteMessages = async () => {
-    const selectedMessages = chatStore.messages.filter((m) => m.isSelected)
+    const selectedMessages = isSelected.value
     if (selectedMessages.length === 0) {
         errorModalStore.openErrorModal(
             'Удаление невозможно',
@@ -127,9 +128,14 @@ const deleteMessages = async () => {
         return
     }
 
+    const chatId = chatStore.currentChat?.id
     await confirmAction({
+        title: 'Удалить выбранные сообщения?',
+        variant: 'danger',
+        confirmText: 'Удалить',
         message: `Удалить ${selectedMessages.length} сообщений? Это действие необратимо.`,
         action: async () => {
+            if (chatStore.currentChat?.id !== chatId) return false
             const idsToDelete = selectedMessages.map((m) => m.id)
             const result = await chatStore.deleteMessages(idsToDelete)
 
@@ -197,27 +203,13 @@ const exportCurrentChatHistory = async () => {
     }
 }
 
-const deleteHistory = async () => {
-    await confirmAction({
-        message: 'Вы уверены, что хотите очистить историю сообщений? Это действие необратимо.',
-        action: async () => {
-            await chatStore.clearChatHistory()
-        }
-    })
-}
+const deleteHistory = () => confirmClearChatHistory(chatStore.currentChat)
 
 const deleteChat = async () => {
-    const chatId = chatStore.currentChat?.id
-    if (!chatId) return
-
-    await confirmAction({
-        message:
-            'Вы уверены, что хотите удалить чат? Это действие необратимо, вместе с историей сообщений.',
-        action: async () => {
-            await chatStore.deleteChat(chatId)
-            emit('come-back')
-        }
-    })
+    const chat = chatStore.currentChat
+    if (await confirmDeleteChat(chat)) {
+        if (!chatStore.currentChat || chatStore.currentChat.id === chat?.id) emit('come-back')
+    }
 }
 
 const chatMenuItems = computed(() => [
@@ -239,6 +231,7 @@ const chatMenuItems = computed(() => [
     {
         label: 'Очистить историю',
         icon: 'clock-off',
+        danger: true,
         action: deleteHistory
     },
     {
@@ -324,12 +317,13 @@ onMounted(() => {
                         variant="ghost"
                         size="sm"
                         class="message__select__reset f faic fjcc g6"
-                        aria-label="Сбросить выделение сообщений"
+                        aria-label="Снять выделение сообщений"
+                        title="Снять выделение сообщений"
                         @click="resetSelection"
-                        v-if="messages.filter((m) => m.isSelected).length > 0"
+                        v-if="isSelected.length > 0"
                     >
                         <p>{{ isSelected.length }}</p>
-                        <AppIcon name="back-arrow" />
+                        <AppIcon name="cross" />
                     </AppButton>
                 </transition>
                 <transition name="k-fade">
@@ -339,7 +333,7 @@ onMounted(() => {
                         size="sm"
                         icon-only
                         aria-label="Удалить выбранные сообщения"
-                        v-if="messages.filter((m) => m.isSelected).length > 0"
+                        v-if="isSelected.length > 0"
                         @click="deleteMessages"
                     >
                         <AppIcon name="trash" />

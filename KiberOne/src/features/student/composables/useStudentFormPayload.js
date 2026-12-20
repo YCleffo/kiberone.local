@@ -1,5 +1,8 @@
 import { computed } from 'vue'
 
+export const DEFAULT_STUDENT_CONTRACT = 'Нет'
+export const DEFAULT_STUDENT_STATUS = 'Неактивный'
+
 export const STUDENT_CONTRACT_OPTIONS = Object.freeze([
     { label: 'Да', value: 'Да' },
     { label: 'Нет', value: 'Нет' }
@@ -32,12 +35,12 @@ export function buildStudentPayload(formState) {
     }
 
     return {
-        first_name: formState?.first_name?.value || '',
-        last_name: formState?.last_name?.value || '',
-        birthdate: formattedDate || formState?.birthdate?.value || '',
+        first_name: (formState?.first_name?.value || '').trim(),
+        last_name: (formState?.last_name?.value || '').trim(),
+        birthdate: formattedDate || formState?.birthdate?.value || null,
         group_id: formState?.group_id?.value,
-        status: formState?.status?.value || '',
-        contract: formState?.contract?.value || '',
+        status: formState?.status?.value || DEFAULT_STUDENT_STATUS,
+        contract: formState?.contract?.value || DEFAULT_STUDENT_CONTRACT,
         full_name_of_parents: formState?.full_name_of_parents?.value || '',
         phone_number: formState?.phone_number?.value || '',
         email: formState?.email?.value || '',

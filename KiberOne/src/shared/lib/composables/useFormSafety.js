@@ -1,13 +1,19 @@
 ﻿import { onMounted, onUnmounted } from 'vue'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
+import { confirmAction, useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { registerUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
 export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
     const modalStore = useModalStore()
     const guardModalClose = options.guardModalClose !== false
+    let modalInstanceId = null
+    let promptPending = false
+
+    const ownsActiveModal = () =>
+        modalInstanceId !== null && modalStore.isModalVisible && modalStore.modalInstanceId === modalInstanceId
 
     const readDirty = () => {
+        if (modalInstanceId !== null && !ownsActiveModal()) return false
         try {
             if (typeof isDirty === 'function') return Boolean(isDirty())
             if (isDirty && typeof isDirty === 'object' && 'value' in isDirty) {
@@ -21,6 +27,8 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
 
     const checkSafety = (onConfirm, onCancel = null) => {
         if (readDirty()) {
+            if (promptPending) return false
+            promptPending = true
             confirmAction({
                 title: 'Несохранённые изменения',
                 message:
@@ -33,6 +41,8 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
                 }
             }).then((confirmed) => {
                 if (!confirmed && onCancel) onCancel()
+            }).finally(() => {
+                promptPending = false
             })
             return false
         }
@@ -41,13 +51,17 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
     }
 
     const beforeClose = () => {
+        if (!ownsActiveModal()) return true
+        if (promptPending) return false
         if (customBeforeClose) {
+            if (useConfirm().state.isOpen) return false
             const allowed = customBeforeClose()
             if (allowed === false) {
                 return false
             }
         }
         if (readDirty()) {
+            promptPending = true
             confirmAction({
                 title: 'Несохранённые изменения',
                 message: 'У вас есть несохранённые изменения. Вы уверены, что хотите закрыть окно?',
@@ -55,9 +69,10 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
                 confirmText: 'Закрыть',
                 cancelText: 'Остаться',
                 action: () => {
-                    modalStore.resetBeforeClose()
-                    modalStore.closeModal()
+                    if (ownsActiveModal()) modalStore.closeModal({ skipGuard: true })
                 }
+            }).finally(() => {
+                promptPending = false
             })
             return false
         }
@@ -74,7 +89,8 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
     let unregisterUnsaved = null
 
     onMounted(() => {
-        if (guardModalClose) {
+        if (guardModalClose && modalStore.isModalVisible) {
+            modalInstanceId = modalStore.modalInstanceId
             modalStore.pushOnBeforeCloseHandler(beforeClose)
         }
         window.addEventListener('beforeunload', handleBeforeUnload)
@@ -82,7 +98,7 @@ export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {
     })
 
     onUnmounted(() => {
-        if (guardModalClose) {
+        if (modalInstanceId !== null) {
             modalStore.popOnBeforeCloseHandler(beforeClose)
         }
         window.removeEventListener('beforeunload', handleBeforeUnload)

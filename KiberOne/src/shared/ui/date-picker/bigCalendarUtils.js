@@ -21,3 +21,13 @@ export function parseBigCalendarDate(dateValue) {
 export function cloneBigCalendarDate(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate())
 }
+
+export const taskTypeTranslations = {
+    task: 'Задача',
+    note: 'Заметка',
+    happy: 'День рождения'
+}
+
+export const translateTaskType = (type) => {
+    return taskTypeTranslations[type] || type
+}

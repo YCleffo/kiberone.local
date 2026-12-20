@@ -114,7 +114,9 @@ abstract class AdminCrudController extends AdminWebController
     {
         return [
             'showAdd' => true,
-            'showSearch' => true,
+            'showSearch' => $this->crudSearchModelClass() !== null
+                ? $this->crudSearchAttribute() !== null
+                : $this->crudSearchColumns() !== [],
         ];
     }
 
@@ -241,6 +243,7 @@ abstract class AdminCrudController extends AdminWebController
                         'metadata' => ['attributes' => $model->attributes],
                     ]);
                     $this->afterSaveCrudCreate($model);
+                    Yii::$app->session->setFlash('success', 'Запись добавлена.');
                     return $this->redirectToCrudView($model);
                 }
             }
@@ -283,6 +286,7 @@ abstract class AdminCrudController extends AdminWebController
                     'changes' => $changes,
                 ]);
                 $this->afterSaveCrudUpdate($model);
+                Yii::$app->session->setFlash('success', 'Изменения сохранены.');
                 return $this->redirectToCrudView($model);
             }
         }
@@ -307,6 +311,9 @@ abstract class AdminCrudController extends AdminWebController
             $this->recordCrudAudit('delete', $model, [
                 'metadata' => ['deleted_id' => $id, 'attributes' => $model->attributes],
             ]);
+            Yii::$app->session->setFlash('success', 'Запись удалена.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Не удалось удалить запись.');
         }
 
         return $this->redirect(['index']);
@@ -316,18 +323,23 @@ abstract class AdminCrudController extends AdminWebController
     {
         $ids = Yii::$app->request->post('selection', []);
         if (!empty($ids)) {
+            $deleted = 0;
             $transaction = Yii::$app->db->beginTransaction();
             try {
                 foreach ((array) $ids as $id) {
                     $model = $this->findModel($id);
                     $this->assertAdminPanelTargetAllowed($model);
                     if ($model->delete() > 0) {
+                        $deleted++;
                         $this->recordCrudAudit('delete', $model, [
                             'metadata' => ['deleted_id' => $id, 'attributes' => $model->attributes],
                         ]);
                     }
                 }
                 $transaction->commit();
+                if ($deleted > 0) {
+                    Yii::$app->session->setFlash('success', 'Удалено записей: ' . $deleted . '.');
+                }
             } catch (\Throwable $exception) {
                 $transaction->rollBack();
                 throw $exception;

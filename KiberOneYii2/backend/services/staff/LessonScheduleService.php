@@ -2,13 +2,13 @@
 
 namespace backend\services\staff;
 
+use backend\components\ApiDateTime;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\Lesson;
 use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\audit\AuditService;
-use DateTimeImmutable;
 use Throwable;
 use Yii;
 
@@ -365,37 +365,11 @@ final class LessonScheduleService
 
     private function normalizeDateTime(mixed $value): ?string
     {
-        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+        try {
+            return ApiDateTime::storage($value);
+        } catch (\InvalidArgumentException $exception) {
             return null;
         }
-
-        $raw = trim((string)$value);
-        if ($raw === '') {
-            return null;
-        }
-
-        $raw = str_replace('T', ' ', $raw);
-        $raw = preg_replace('/\.\d+(?=$|\s|[+-]\d{2}:?\d{2}$|Z$)/', '', $raw) ?? $raw;
-        $raw = preg_replace('/(Z|[+-]\d{2}:?\d{2})$/', '', $raw) ?? $raw;
-        $raw = trim($raw);
-
-        foreach (['Y-m-d H:i:s', 'Y-m-d H:i'] as $format) {
-            $date = DateTimeImmutable::createFromFormat('!' . $format, $raw);
-            if ($date === false) {
-                continue;
-            }
-            $errors = DateTimeImmutable::getLastErrors();
-            if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
-                continue;
-            }
-            if ($date->format($format) !== $raw) {
-                continue;
-            }
-
-            return $date->format('Y-m-d H:i:s');
-        }
-
-        return null;
     }
 
     private function timestamp(string $value): ?int

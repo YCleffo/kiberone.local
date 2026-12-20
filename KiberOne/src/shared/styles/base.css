@@ -53,6 +53,30 @@ a {
     text-decoration: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    :where(a[href]:not(.btn, .nav__link, .nav__link__a, .phone-nav-link, [aria-disabled='true'])):hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    :where(button:not(.btn), [role='button']:not(.btn)):where(:not(:disabled, .is-disabled, [aria-disabled='true'], .nav__link, .app-tabs__item, .app-select-trigger)):hover {
+        background-image: linear-gradient(var(--control-hover-overlay), var(--control-hover-overlay));
+    }
+
+    .content__menu__item:not(.is-disabled):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-raised));
+    }
+
+    .content__menu__item--danger:not(.is-disabled):hover {
+        background-color: color-mix(in srgb, var(--red) 8%, var(--surface-raised));
+    }
+}
+
+.content__menu__item:not(.is-disabled):focus-visible {
+    background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-raised));
+    outline: none;
+}
+
 video,
 svg,
 img {
@@ -179,39 +203,10 @@ hr {
     opacity: 0.9;
 }
 
-.password-box-container {
-    background-color: var(--black-solid-mutted-2);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-12) var(--padding-12);
-    box-shadow: inset 0 0 0 2px var(--white-mutted-3);
-}
-
-.password-text {
-    font-family: 'Courier New', Courier, monospace;
-    font-size: var(--font-size-20);
-    font-weight: 700;
-    letter-spacing: var(--divider-thickness);
-    color: var(--interactive-color);
-    word-break: break-all;
-}
-
-.copy-password-btn {
-    background-color: var(--interactive-color);
-    border-radius: 100%;
-    width: var(--avatar-size-md);
-    height: var(--avatar-size-md);
-    cursor: pointer;
-    transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
 .password-modal-warning {
     font-size: var(--font-size-12);
     color: var(--status-warning-text);
     line-height: 1.4;
-}
-
-.password-modal-close-btn {
-    margin-top: var(--padding-10);
 }
 
 .c__default {
@@ -361,6 +356,22 @@ hr {
     user-select: none;
 }
 
+.content__menu__title {
+    box-sizing: border-box;
+    height: 40px;
+    flex-shrink: 0;
+    padding: 0 var(--padding-12);
+    line-height: 40px;
+    font-size: var(--font-size-13);
+    font-weight: 600;
+    color: var(--text-primary);
+    background-color: color-mix(in srgb, var(--interactive-color) 5%, var(--surface-raised));
+    box-shadow: inset 0 -1px 0 var(--border__line);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .content__menu__item + .content__menu__item {
     box-shadow: inset 0 1px 0 var(--border__line);
 }
@@ -453,6 +464,13 @@ button[aria-disabled='true'],
     height: 36px;
     cursor: pointer;
     padding: 0;
+    /* Match the fixed SVG frame rather than the configurable panel radius. */
+    border-radius: 12px;
+    overflow: visible;
+}
+
+:where(.app-dialog-surface .btn--unstyled) {
+    border-radius: var(--ui-radius);
 }
 
 .close__btn__cross {
@@ -604,129 +622,6 @@ button[aria-disabled='true'],
     opacity: 1;
 }
 
-.app-confirm-dialog__backdrop {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--black-solid-mutted-6);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2147482300;
-    padding: var(--padding-12);
-    box-sizing: border-box;
-}
-
-.app-confirm-dialog__card {
-    width: 100%;
-    background: var(--surface-primary, var(--white));
-    color: var(--interactive-color);
-    border-radius: var(--ui-radius);
-    padding: var(--padding-24) var(--padding-24) var(--padding-24);
-    box-shadow:
-        inset 0 0 0 1px var(--border-color-card, var(--white-mutted-08)),
-        0 20px 48px var(--black-solid-mutted-28),
-        0 0 1px var(--white-mutted-1);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--gap-12);
-    box-sizing: border-box;
-    outline: none;
-}
-
-.app-confirm-dialog__icon-wrap {
-    width: var(--avatar-size-lg);
-    height: var(--avatar-size-lg);
-    border-radius: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: transform var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.app-confirm-dialog__icon-wrap--danger {
-    background: var(--status-danger-soft-12);
-    color: var(--main-color-red);
-}
-
-.app-confirm-dialog__icon-wrap--warning {
-    background: color-mix(in srgb, var(--interactive-color) 16%, var(--surface-primary));
-    color: var(--interactive-color);
-}
-
-.app-confirm-dialog__icon-wrap--primary,
-.app-confirm-dialog__icon-wrap--info {
-    background: var(--legacy-blue-soft);
-    color: var(--interactive-color);
-}
-
-.app-confirm-dialog__icon-wrap--success {
-    background: var(--status-success-soft);
-    color: var(--status-success-text);
-}
-
-.app-confirm-dialog__svg-icon {
-    width: var(--badge-size-md);
-    height: var(--badge-size-md);
-}
-
-.app-confirm-dialog__content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--gap-6);
-    width: 100%;
-}
-
-.app-confirm-dialog__title {
-    font-size: var(--font-size-20);
-    font-weight: 700;
-    color: var(--interactive-color);
-    margin: 0;
-    line-height: 1.3;
-}
-
-.app-confirm-dialog__queue-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--font-size-11);
-    font-weight: 600;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--bg-hover, var(--white-mutted-08));
-    color: var(--main-color-mutted-6);
-    letter-spacing: 0;
-    align-self: center;
-}
-
-.app-confirm-dialog__message {
-    font-size: var(--font-size-15);
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--main-color-mutted-6);
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.app-confirm-dialog__actions {
-    display: flex;
-    gap: var(--gap-12);
-    width: 100%;
-    margin-top: var(--padding-6);
-}
-
-.app-confirm-dialog__btn-cancel,
-.app-confirm-dialog__btn-confirm {
-    border-radius: var(--ui-radius);
-    font-weight: 600;
-}
 
 
 .app-card {

@@ -1,11 +1,9 @@
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import AppQrCode from '@/shared/ui/system/AppQrCode.vue'
-import AppButton from '@/shared/ui/actions/AppButton.vue'
-import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
-import { copyToClipboard } from '@/shared/lib/clipboard.js'
+import CredentialsModalBody from '@/shared/ui/feedback/dialogs/CredentialsModalBody.vue'
+import CredentialCopyRow from '@/shared/ui/feedback/dialogs/CredentialCopyRow.vue'
+import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
+import { formatSchoolDateTime } from '@/shared/lib/dateHelpers.js'
 
 const props = defineProps({
     studentName: {
@@ -23,88 +21,28 @@ const props = defineProps({
 })
 
 const modalStore = useModalStore()
-const copied = ref(false)
-let copiedTimer = null
-
-const copyLink = async () => {
-    if (!props.url) return
-    const success = await copyToClipboard(props.url)
-    copied.value = success
-    if (!success) return
-    if (copiedTimer) clearTimeout(copiedTimer)
-    copiedTimer = setTimeout(() => {
-        copied.value = false
-        copiedTimer = null
-    }, 2000)
-}
+const { feedback: copied, copy } = useCopyToClipboard()
+const copyLink = () => copy(props.url)
 
 const close = () => {
     modalStore.closeModal()
 }
-
-onBeforeUnmount(() => {
-    if (copiedTimer) clearTimeout(copiedTimer)
-})
 </script>
 
 <template>
-    <div class="f fdc g24 form__container login-link-modal text-left">
-        <div class="login-link-modal__box f fdc g8">
-            <span class="login-link-modal__label">Одноразовая ссылка</span>
-            <div class="f faic fjcsb g12 fwrap">
-                <code class="login-link-modal__value">{{ url }}</code>
-                <AppButton
-                    type="button"
-                    variant="primary"
-                    class="h-44 px-12 f faic g6"
-                    :aria-label="copied ? 'Ссылка скопирована' : 'Скопировать ссылку'"
-                    @click="copyLink"
-                >
-                    <AppIcon name="link" size="18" color="var(--white)" />
-                    <span>{{ copied ? 'Скопировано' : 'Копировать' }}</span>
-                </AppButton>
-            </div>
-        </div>
-
-        <div class="login-link-modal__qr f fdc faic g12">
-            <div class="login-link-modal__qr-frame f faic fjcc">
-                <AppQrCode :value="url" label="QR-код ссылки для входа ученика" />
-            </div>
-        </div>
-
-        <AppFormActions submit-text="Закрыть" submit-type="button" submit-variant="primary" @submit="close" />
-    </div>
+    <CredentialsModalBody :qr-value="url" qr-label="QR-код ссылки для входа ученика" @close="close">
+        <template #description>
+            <p v-if="studentName">Ссылка для ученика {{ studentName }}.</p>
+            <p v-if="expiresAt">Действует до {{ formatSchoolDateTime(expiresAt) }}.</p>
+        </template>
+        <CredentialCopyRow
+            label="Одноразовая ссылка"
+            :value="url"
+            copy-label="Скопировать ссылку"
+            copied-label="Ссылка скопирована"
+            :copied="Boolean(copied)"
+            icon="link"
+            @copy="copyLink"
+        />
+    </CredentialsModalBody>
 </template>
-
-<style scoped>
-.login-link-modal__box {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.login-link-modal__label {
-    font-size: var(--font-size-12);
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-.login-link-modal__value {
-    display: block;
-    max-width: 100%;
-    min-width: 0;
-    font-size: var(--font-size-12);
-    line-height: 1.45;
-    white-space: normal;
-    word-break: break-all;
-    color: var(--text-primary);
-}
-
-.login-link-modal__qr-frame {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-raised);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-</style>

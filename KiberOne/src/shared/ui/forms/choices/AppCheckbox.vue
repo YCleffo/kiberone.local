@@ -19,10 +19,6 @@ const props = defineProps({
         type: String,
         default: 'Флажок'
     },
-    strokeColor: {
-        type: String,
-        default: 'white'
-    },
     disabled: {
         type: Boolean,
         default: false

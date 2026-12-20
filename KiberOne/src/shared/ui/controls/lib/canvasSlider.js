@@ -1,4 +1,4 @@
-import { formatDuration } from '@/features/media/lib/format.js'
+import { formatDuration } from '@/shared/lib/formatDuration.js'
 import { clampNumber, clampUnit } from '@/shared/lib/math/number.js'
 
 export function parsePixelValue(value, fallback = 0) {

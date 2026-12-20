@@ -15,7 +15,7 @@ const config = {
 async function dismissSuccessMessage(page) {
     const success = page.locator('.toast-msg')
     if (await success.isVisible().catch(() => false)) {
-        await page.locator('.toast-container .timer-container, .toast-close-btn').first().click({ timeout: 1500 }).catch(() => {})
+        await page.locator('.toast-container .toast-dismiss').first().click({ timeout: 1500 }).catch(() => {})
     }
     await expect(success)
         .toBeHidden({ timeout: 5000 })
@@ -168,7 +168,8 @@ test.describe('KiberOne staff/student homework smoke', () => {
 
         // 4. Student logs in and submits a solution
         const studentContext = await browser.newContext({
-            viewport: { width: 1440, height: 900 }
+            viewport: { width: 1440, height: 900 },
+            timezoneId: 'America/Los_Angeles'
         })
         const studentPage = await studentContext.newPage()
         try {
@@ -211,7 +212,33 @@ test.describe('KiberOne staff/student homework smoke', () => {
         await submissionItem
             .locator('textarea[aria-label="Комментарий к домашнему заданию"]')
             .fill(tutorComment)
-        await submissionItem.getByRole('button', { name: 'Принять' }).click()
+        await submissionItem.getByRole('button', { name: 'На доработку' }).click()
+        await expect(submissionItem).toContainText('На доработку', { timeout: 20000 })
+        await dismissSuccessMessage(page)
+
+        const revisionContext = await browser.newContext({ timezoneId: 'America/Los_Angeles' })
+        const revisionPage = await revisionContext.newPage()
+        const revisedAnswer = studentAnswer + ' revised'
+        try {
+            await login(revisionPage, 'student', config.studentEmail, config.studentPassword)
+            await revisionPage.goto('/homework-student')
+            const card = revisionPage.locator('.grid__item').filter({ hasText: homeworkTitle }).first()
+            await expect(card).toContainText('На доработку', { timeout: 20000 })
+            await card.locator('textarea[aria-label="Ответ на домашнее задание"]').fill(revisedAnswer)
+            await card.getByRole('button', { name: 'Отправить решение' }).click()
+            await expect(card).toContainText('На проверке', { timeout: 20000 })
+        } finally {
+            await revisionContext.close()
+        }
+
+        await page.goto('/homework-tutor')
+        await tutorCard.getByRole('button', { name: 'Проверить ответы' }).click()
+        const revisedSubmission = submissionsModal
+            .locator('.submission__item')
+            .filter({ hasText: revisedAnswer })
+            .first()
+        await revisedSubmission.locator('textarea[aria-label="Комментарий к домашнему заданию"]').fill(tutorComment)
+        await revisedSubmission.getByRole('button', { name: 'Принять' }).click()
         const gradeSuccess = page.locator('.toast-msg')
         await expect(gradeSuccess).toContainText('Оценка сохранена', { timeout: 20000 })
         await dismissSuccessMessage(page)

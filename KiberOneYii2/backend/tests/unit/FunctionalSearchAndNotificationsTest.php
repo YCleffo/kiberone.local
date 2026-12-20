@@ -10,6 +10,7 @@ use app\models\Module;
 use backend\controllers\api\v1\NotificationsController as GenericNotificationsController;
 use backend\controllers\api\v1\staff\NotificationsController as StaffNotificationsController;
 use backend\controllers\api\v1\staff\SearchController as StaffSearchController;
+use backend\services\settings\SettingsService;
 use PHPUnit\Framework\TestCase;
 use Yii;
 
@@ -59,6 +60,15 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         $studentB = $this->createStudent($token . 'studentb');
         $this->attachStudentToGroup($studentA, $groupA);
         $this->attachStudentToGroup($studentB, $groupB);
+        $settings = new SettingsService();
+        $settings->save('student', (int)$studentB->id, SettingsService::SCOPE_PRIVACY, ['allow_messages' => false]);
+        $tutor->first_name = $token;
+        $tutor->online = 1;
+        self::assertTrue($tutor->save(false));
+        $settings->save('staff', (int)$tutor->id, SettingsService::SCOPE_PRIVACY, [
+            'allow_messages' => false,
+            'show_online_status' => false,
+        ]);
 
         $parentA = $this->createParent($token . 'parenta');
         $parentB = $this->createParent($token . 'parentb');
@@ -129,12 +139,27 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         self::assertContains('group:' . $groupB->id, $adminKeys);
         self::assertContains('homework:' . $homeworkA->id, $adminKeys);
         self::assertContains('homework:' . $homeworkB->id, $adminKeys);
+        $studentResult = array_values(array_filter($adminResults, static function (array $result) use ($studentA): bool {
+            return $result['type'] === 'student' && $result['id'] === (int)$studentA->id;
+        }))[0];
+        self::assertSame((int)$studentA->id, $studentResult['chat_user_id']);
+        self::assertArrayNotHasKey('phone', $studentResult);
+        $privateStudentResult = array_values(array_filter($adminResults, static function (array $result) use ($studentB): bool {
+            return $result['type'] === 'student' && $result['id'] === (int)$studentB->id;
+        }))[0];
+        self::assertNull($privateStudentResult['chat_user_id']);
+        $privateStaffResult = array_values(array_filter($adminResults, static function (array $result) use ($tutor): bool {
+            return $result['type'] === 'admin' && $result['id'] === (int)$tutor->id;
+        }))[0];
+        self::assertNull($privateStaffResult['chat_user_id']);
+        self::assertFalse($privateStaffResult['is_online']);
 
         $this->resetFunctionalState();
         $tutorController = $this->makeStaffController(StaffSearchController::class, $tutor);
         $tutorResponse = $tutorController->actionIndex($token, 1);
         self::assertTrue($tutorResponse['success']);
-        $tutorKeys = $this->resultKeySet($tutorResponse['data']['results'] ?? []);
+        $tutorResults = $tutorResponse['data']['results'] ?? [];
+        $tutorKeys = $this->resultKeySet($tutorResults);
 
         self::assertContains('student:' . $studentA->id, $tutorKeys);
         self::assertContains('parent:' . $parentA->id, $tutorKeys);
@@ -144,6 +169,11 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         self::assertNotContains('parent:' . $parentB->id, $tutorKeys);
         self::assertNotContains('group:' . $groupB->id, $tutorKeys);
         self::assertNotContains('homework:' . $homeworkB->id, $tutorKeys);
+        $parentResult = array_values(array_filter($tutorResults, static function (array $result) use ($parentA): bool {
+            return $result['type'] === 'parent' && $result['id'] === (int)$parentA->id;
+        }))[0];
+        self::assertSame((int)$studentA->id, $parentResult['student_id']);
+        self::assertArrayNotHasKey('chat_user_id', $parentResult);
     }
 
     public function testStaffNotificationsVisibilityAndMarkReadAreRoleIsolated(): void

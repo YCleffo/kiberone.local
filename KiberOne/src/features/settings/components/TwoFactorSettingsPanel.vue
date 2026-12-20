@@ -1,10 +1,11 @@
 <script setup>
+import { requestDisableTwoFactor, confirmTwoFactorSetup, startTwoFactorSetup, fetchTwoFactorStatus } from '@/app/services/accountApi.js'
+import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
-import { copyToClipboard } from '@/shared/lib/clipboard.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
+import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
+import { useUserStore } from '@/features/student/public/user.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const qrModules = import.meta.glob('../../../shared/ui/system/AppQrCode.vue')
@@ -30,7 +31,7 @@ const disableCode = ref('')
 const disablePassword = ref('')
 const disableError = ref('')
 
-const copyFeedback = ref('')
+const { feedback: copyFeedback, copy } = useCopyToClipboard({ duration: 2500 })
 
 const statusLabel = computed(() => (isEnabled.value ? 'Включена' : 'Отключена'))
 const email = computed(() => userStore.user?.email || '')
@@ -59,7 +60,7 @@ const loadStatus = async () => {
     isLoading.value = true
     actionError.value = ''
     try {
-        const response = await api.get(apiConfig.twoFactorStatus, { suppressErrorModal: true })
+        const response = await fetchTwoFactorStatus({ suppressErrorModal: true })
         const data = unwrapApiData(response, {})
         isEnabled.value = normalizeStatus(data)
     } catch (error) {
@@ -91,7 +92,7 @@ const startSetup = async () => {
     confirmError.value = ''
     recoveryCodes.value = []
     try {
-        const response = await api.post(apiConfig.twoFactorSetup, {}, { suppressErrorModal: true })
+        const response = await startTwoFactorSetup({}, { suppressErrorModal: true })
         const data = unwrapApiData(response, {}) || {}
         const secret = data.secret || data.totp_secret || data.totpSecret || ''
         const otpauthUri =
@@ -125,9 +126,7 @@ const confirmSetup = async () => {
     confirmError.value = ''
     actionError.value = ''
     try {
-        const response = await api.post(
-            apiConfig.twoFactorConfirm,
-            { code },
+        const response = await confirmTwoFactorSetup({ code },
             { suppressErrorModal: true }
         )
         const data = unwrapApiData(response, {}) || {}
@@ -137,6 +136,7 @@ const confirmSetup = async () => {
         setupData.value = null
         confirmCode.value = ''
         statusMessage.value = 'Двухфакторная аутентификация включена.'
+        useToastStore().addToast({ message: 'Двухфакторная аутентификация включена' })
     } catch (error) {
         confirmError.value = getApiErrorMessage(
             error,
@@ -179,7 +179,7 @@ const disableTwoFactor = async () => {
     actionError.value = ''
     try {
         const payload = { code, password }
-        await api.post(apiConfig.twoFactorDisable, payload, { suppressErrorModal: true })
+        await requestDisableTwoFactor(payload, { suppressErrorModal: true })
         isEnabled.value = false
         setupData.value = null
         recoveryCodes.value = []
@@ -187,6 +187,7 @@ const disableTwoFactor = async () => {
         disableCode.value = ''
         disablePassword.value = ''
         statusMessage.value = 'Двухфакторная аутентификация отключена.'
+        useToastStore().addToast({ message: 'Двухфакторная аутентификация отключена' })
     } catch (error) {
         disableError.value = getApiErrorMessage(
             error,
@@ -197,15 +198,8 @@ const disableTwoFactor = async () => {
     }
 }
 
-const copyText = async (value, label = 'Скопировано') => {
-    if (!value) return
-    const copied = await copyToClipboard(value)
-    const message = copied ? label : 'Не удалось скопировать. Скопируйте значение вручную.'
-    copyFeedback.value = message
-    setTimeout(() => {
-        if (copyFeedback.value === message) copyFeedback.value = ''
-    }, 2500)
-}
+const copyText = (value, label = 'Скопировано') =>
+    copy(value, label, 'Не удалось скопировать. Скопируйте значение вручную.')
 
 const copyRecoveryCodes = () => {
     if (recoveryCodes.value.length === 0) return
@@ -220,17 +214,19 @@ onMounted(() => {
 
 <template>
     <section class="two-factor-panel f fdc g12" aria-labelledby="two-factor-title">
-        <header class="two-factor-header f fjcsb faic g12 fw-w">
-            <div class="f fdc g6">
-                <h3 id="two-factor-title" class="two-factor-title">Двухфакторная аутентификация</h3>
-                <p class="two-factor-subtitle">
-                    Дополнительная защита входа с помощью приложения-аутентификатора (TOTP).
-                </p>
-            </div>
-            <AppBadge :variant="isEnabled ? 'success' : 'default'" class="two-factor-status">
-                {{ isLoading ? 'Загрузка...' : statusLabel }}
-            </AppBadge>
-        </header>
+        <AppSectionHeader
+            class="two-factor-header"
+            title="Двухфакторная аутентификация"
+            title-id="two-factor-title"
+            size="sm"
+            subtitle="Дополнительная защита входа с помощью приложения-аутентификатора (TOTP)."
+        >
+            <template #actions>
+                <AppBadge :variant="isEnabled ? 'success' : 'default'" class="two-factor-status">
+                    {{ isLoading ? 'Загрузка...' : statusLabel }}
+                </AppBadge>
+            </template>
+        </AppSectionHeader>
 
         <div v-if="actionError" class="two-factor-alert two-factor-alert--error" role="alert">
             {{ actionError }}
@@ -452,14 +448,6 @@ onMounted(() => {
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
 }
 
-.two-factor-title {
-    margin: 0;
-    font-size: var(--font-size-13);
-    font-weight: 700;
-    color: var(--interactive-color);
-}
-
-.two-factor-subtitle,
 .two-factor-text {
     margin: 0;
     font-size: var(--font-size-12);

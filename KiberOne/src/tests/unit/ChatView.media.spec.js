@@ -125,7 +125,7 @@ vi.mock('vue-router', () => ({
 }))
 
 vi.mock('@/shared/lib/composables/useWindowSize.js', () => ({
-    useWindowSize: () => ({ width: ref(1280) })
+    useWindowSize: () => ({ width: ref(1280), height: ref(820) })
 }))
 
 vi.mock('../MessageInput.vue', () => ({

@@ -1,0 +1,185 @@
+.app-select-container {
+    display: contents;
+}
+
+.app-select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.app-select {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.app-select.is-compact {
+    width: auto;
+}
+
+.app-select-compact-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.app-select.is-compact .app-select-trigger {
+    width: auto;
+    min-height: var(--control-height-medium);
+    height: var(--control-height-medium);
+    padding: 0 var(--padding-12);
+    justify-content: center;
+    gap: var(--gap-6);
+}
+
+.app-select.is-compact .app-select-actions {
+    gap: 0;
+}
+
+.app-select-option--back {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-12);
+    font-weight: 700;
+    box-shadow: 0 -1px 0 0 var(--blue__white-mutted-2) inset;
+}
+
+.app-select.is-disabled .app-select-trigger {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.app-select-placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+    transition: opacity var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.app-select-arrow svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.5;
+}
+
+.app-select-dropdown {
+    position: fixed;
+    z-index: 2147483200;
+    overflow: hidden;
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-elevation-medium), inset 0 0 0 1px var(--border-control);
+    box-sizing: border-box;
+}
+
+.app-select-search {
+    padding: var(--padding-6) var(--padding-12);
+    box-shadow: inset 0 -1px 0 var(--border-control);
+}
+
+.app-select-search input {
+    width: 100%;
+    height: var(--control-height-xs);
+    padding: 0 var(--padding-12);
+    border-radius: var(--ui-radius);
+    outline: none;
+    background: var(--surface-control);
+    color: var(--text-primary);
+    font-size: var(--font-size-14);
+}
+
+.app-select-search input::placeholder {
+    color: var(--text-secondary);
+}
+
+.app-select-list {
+    --scrollbar-thumb: var(--interactive-color);
+    --scrollbar-border: var(--transparent);
+    --scrollbar-track: var(--transparent);
+    list-style: none;
+    margin: 0;
+    padding: var(--padding-6);
+    overflow-y: auto;
+}
+
+.app-select-option,
+.app-select-message {
+    position: relative;
+    padding: var(--padding-12) var(--padding-24) var(--padding-12) var(--padding-12);
+    border-radius: var(--ui-radius);
+    font-size: var(--font-size-14);
+    color: var(--text-primary);
+    background: var(--transparent);
+    cursor: pointer;
+    transition:
+        background-color var(--motion-duration-fast) var(--motion-ease-standard),
+        color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.app-select-option.is-highlighted {
+    background: var(--control-hover-tint);
+}
+
+.app-select-option.is-selected {
+    background: var(--surface-selected);
+    color: var(--interactive-color);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .app-select-option:not(.is-disabled, .is-selected):hover {
+        background-color: var(--control-hover-tint);
+    }
+
+    .app-select-option.is-selected:not(.is-disabled):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-selected));
+    }
+}
+
+.app-select-option.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.app-select-message {
+    cursor: default;
+    color: var(--text-secondary);
+}
+
+.app-select-message.is-error {
+    color: var(--status-danger-text);
+}
+
+.app-select-option-check {
+    position: absolute;
+    right: var(--padding-10);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: currentColor;
+}
+
+.app-select-error {
+    color: var(--status-danger-text);
+    font-size: var(--font-size-13);
+    margin-top: var(--padding-2);
+}
+
+.app-select-hint {
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+    margin-top: var(--padding-2);
+}
+
+.app-select.is-open .app-select-placeholder {
+    opacity: 0.55;
+}
+
+.has-error .app-select-trigger {
+    box-shadow: inset 0 0 0 1px var(--status-danger-text);
+}
+
+.app-select-clear {
+    color: var(--interactive-color);
+}

@@ -52,4 +52,16 @@ describe('contextMenuStore', () => {
         store.hideMenu()
         expect(store.isVisible).toBe(false)
     })
+
+    it('reserves room for the selected name and clears it for an untitled menu', () => {
+        setViewport(1024, 768)
+        const store = useContextMenuStore()
+        const items = [{ label: 'Редактировать', action: vi.fn() }]
+        const event = { clientX: 1000, clientY: 740 }
+        store.showMenu(event, items, { id: 1 }, 'Иван Петров')
+        expect(store.menuTitle).toBe('Иван Петров')
+        expect(store.position.y + 80).toBeLessThanOrEqual(740)
+        store.showMenu(event, items, null)
+        expect(store.menuTitle).toBe('')
+    })
 })

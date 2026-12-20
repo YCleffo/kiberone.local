@@ -238,7 +238,9 @@ defineExpose({
     min-height: var(--textarea-min-height-field);
     padding: var(--padding-12) var(--padding-16);
     border-radius: var(--ui-radius);
-    box-shadow: inset 0 0 0 1px var(--border-control);
+    --app-textarea-border: var(--border-control);
+    --app-textarea-focus-shadow: 0 0 0 0 var(--transparent);
+    box-shadow: inset 0 0 0 1px var(--app-textarea-border), var(--app-textarea-focus-shadow);
     background: var(--surface-control);
     color: var(--text-primary);
     line-height: 1.5;
@@ -253,11 +255,13 @@ defineExpose({
 }
 
 .textarea__cont .input:focus {
-    box-shadow: inset 0 0 0 1px var(--focus-ring-color), 0 0 0 3px var(--surface-selected);
+    --app-textarea-border: var(--focus-ring-color);
+    --app-textarea-focus-shadow: 0 0 0 3px var(--surface-selected);
 }
 
 .has-error .textarea__cont .input {
-    box-shadow: inset 0 0 0 1px var(--status-danger-text);
+    --app-textarea-border: var(--status-danger-text);
+    --app-textarea-focus-shadow: 0 0 0 0 var(--transparent);
 }
 
 .app-textarea-floating-placeholder {
@@ -289,7 +293,10 @@ defineExpose({
 }
 
 .textarea__cont .input:is(:autofill, :-webkit-autofill) {
-    box-shadow: inset 0 0 0 100px var(--autofill-surface);
+    box-shadow:
+        inset 0 0 0 1px var(--app-textarea-border),
+        inset 0 0 0 100px var(--autofill-surface),
+        var(--app-textarea-focus-shadow);
     -webkit-text-fill-color: var(--text-primary);
     caret-color: var(--text-primary);
     transition: none;

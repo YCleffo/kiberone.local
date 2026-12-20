@@ -1,7 +1,8 @@
 <script setup>
+import { maskProfileEmail } from '@/shared/lib/email.js'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
+import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 
 const props = defineProps({
@@ -49,16 +50,7 @@ const members = computed(() => {
 
 const studentName = (student) =>
     `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
-    student.email ||
     `Ученик ${student.id}`
-
-const studentInitials = (student) => {
-    const initials = [student.first_name, student.last_name]
-        .filter(Boolean)
-        .map((value) => String(value).trim().charAt(0).toUpperCase())
-        .join('')
-    return initials || 'У'
-}
 
 const openStudentProfile = async (student) => {
     modalStore.closeModal()
@@ -119,11 +111,11 @@ onMounted(async () => {
                 :key="student.id"
                 class="profile-group-student f faic g12"
             >
-                <span class="profile-group-avatar f faic fjcc">{{ studentInitials(student) }}</span>
+                <AppAvatar :src="student.avatar || ''" :name="studentName(student)" :size="40" aria-hidden="true" />
                 <span class="profile-group-student-main f fdc g4 min-w-0">
                     <strong class="text-truncate">{{ studentName(student) }}</strong>
                     <small class="text-truncate">{{
-                        student.email || 'Эл. почта не указана'
+                        maskProfileEmail(student.email)
                     }}</small>
                 </span>
                 <AppButton

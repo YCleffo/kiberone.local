@@ -2,6 +2,7 @@
 
 namespace backend\services\progress;
 
+use backend\components\ApiDateTime;
 use app\models\Attendance;
 use app\models\GroupModule;
 use app\models\Groups;
@@ -148,7 +149,7 @@ final class StudentProgressService
                 'percent' => $percent,
                 'attendance' => $attendance,
                 'homework' => $homework,
-                'next_lesson_at' => $nextLessonAt,
+                'next_lesson_at' => ApiDateTime::iso($nextLessonAt),
             ];
         }
 
@@ -410,13 +411,13 @@ final class StudentProgressService
                 'module_name' => (string)$row['module_name'],
                 'group_id' => (int)$row['group_id'],
                 'group_name' => (string)$row['group_name'],
-                'deadline_at' => $deadlineRaw,
+                'deadline_at' => ApiDateTime::iso($deadlineRaw),
                 'days_left' => $daysLeft,
                 'is_overdue' => $isOverdue,
                 'status' => $isOverdue ? 'overdue' : $evaluated['status'],
                 'submission_status' => $evaluated['submission_status'],
-                'submitted_at' => $row['submitted_at'],
-                'checked_at' => $row['checked_at'],
+                'submitted_at' => ApiDateTime::iso($row['submitted_at']),
+                'checked_at' => ApiDateTime::iso($row['checked_at']),
             ];
         }
 
@@ -462,7 +463,7 @@ final class StudentProgressService
             return [
                 'lesson_id' => (int)$row['lesson_id'],
                 'lesson_number' => (int)$row['lesson_number'],
-                'starts_at' => $row['starts_at'],
+                'starts_at' => ApiDateTime::iso($row['starts_at']),
                 'lesson_status' => (string)$row['lesson_status'],
                 'group_id' => (int)$row['group_id'],
                 'group_name' => (string)$row['group_name'],

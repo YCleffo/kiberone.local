@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -38,5 +38,23 @@ describe('errorModalStore', () => {
 
         expect(modalStore.historyStackCount).toBe(1)
         expect(store.errorMessage).toBe('Second error')
+    })
+
+    it('closes the visible error on browser back without consuming another history entry', () => {
+        const modal = useModalStore()
+        const error = useErrorModalStore()
+        modal.teardownHistory()
+        const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+        try {
+            error.openErrorModal('Error', 0)
+            expect(modal.historyStackCount).toBe(1)
+            window.dispatchEvent(new PopStateEvent('popstate'))
+            expect(error.isErrorModalVisible).toBe(false)
+            expect(modal.historyStackCount).toBe(0)
+            expect(back).not.toHaveBeenCalled()
+        } finally {
+            modal.teardownHistory()
+            back.mockRestore()
+        }
     })
 })

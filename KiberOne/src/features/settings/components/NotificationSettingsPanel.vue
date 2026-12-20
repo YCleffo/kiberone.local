@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import SettingsRow from '@/features/settings/components/SettingsRow.vue'
+import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 
 const emit = defineEmits(['pick-duration'])
 const modalStore = useModalStore()
@@ -54,9 +54,9 @@ const rows = computed(() => [
     },
     {
         type: 'picker',
-        label: 'Время показа',
+        label: 'Время показа ошибок',
         value: currentNotificationDurationLabel.value,
-        description: 'Как долго показывать всплывающие системные уведомления',
+        description: 'Как долго показывать окно системной ошибки',
         action: () => emit('pick-duration')
     }
 ])

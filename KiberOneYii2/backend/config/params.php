@@ -41,8 +41,6 @@ $cookieDomainEnv = static function (string $name, string $publicDomain): string 
 
 return [
     'adminEmail' => 'admin@example.com',
-    'frontendUrlDev' => 'http://kiber-one.local',
-    'frontendUrlLocalVite' => 'http://localhost:5173',
     'frontendUrl' => $frontendUrl,
     'app.publicDomain' => $publicDomain,
     'app.sharedHosting' => $sharedHosting,

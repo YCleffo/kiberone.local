@@ -60,13 +60,15 @@ const resolveSpecifier = (sourceFile, specifier) => {
     ].some((candidate) => fs.existsSync(candidate))
 }
 
-const staticImportPattern =
-    /(?:\bfrom\s*|\bexport\s+[^;]*?\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/gu
+const staticImportPattern = /(?:\bfrom\s*|\bexport\s+[^;]*?\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/gu
 const dynamicImportPattern = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/gu
-const removedRootPattern = /(?:@\/(?:components|composables|router|services|stores|utils|views)\/|features\/shared\/)/gu
+const removedRootPattern =
+    /(?:@\/(?:components|composables|router|services|stores|utils|views)\/|features\/shared\/)/gu
 const aliasPrefixes = [...aliases.keys()]
 const matchesKnownAlias = (specifier) =>
-    aliasPrefixes.some((prefix) => specifier === prefix.slice(0, -1) || specifier.startsWith(prefix))
+    aliasPrefixes.some(
+        (prefix) => specifier === prefix.slice(0, -1) || specifier.startsWith(prefix)
+    )
 const resolvesInNodeModules = (specifier) => {
     const parts = specifier.split('/')
     const packageName = specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
@@ -133,7 +135,9 @@ for (const sourceFile of walk(sourceRoot)) {
 
     for (const match of source.matchAll(removedRootPattern)) {
         const line = source.slice(0, match.index).split(/\r\n|\r|\n/u).length
-        failures.push(`${path.relative(projectRoot, sourceFile)}:${line} -> removed source root ${match[0]}`)
+        failures.push(
+            `${path.relative(projectRoot, sourceFile)}:${line} -> removed source root ${match[0]}`
+        )
     }
     staticGraph.set(sourceFile, staticDependencies)
     fullGraph.set(sourceFile, allDependencies)
@@ -189,6 +193,69 @@ if (staticCycle.length > 0) {
 const lazyCycle = findCycle(fullGraph)
 if (lazyCycle.length > 0) {
     console.warn(`Tolerated lazy import cycle: ${formatCycle(lazyCycle)}`)
+}
+
+// Keep legacy dependencies and oversized modules visible while preventing new debt.
+// Public feature entry points live under features/<feature>/public/.
+const posixRelative = (file) => path.relative(sourceRoot, file).replaceAll('\\', '/')
+const productionSource = (file) => {
+    const relative = posixRelative(file)
+    return !relative.startsWith('tests/') && !relative.startsWith('vendor/')
+}
+const featureOf = (relative) => /^features\/([^/]+)\//.exec(relative)?.[1]
+const privateEdges = new Set()
+const oversizedFiles = {}
+for (const [file, dependencies] of fullGraph) {
+    if (!productionSource(file)) continue
+    const from = posixRelative(file)
+    const fromFeature = featureOf(from)
+    for (const dependency of dependencies) {
+        const to = posixRelative(dependency)
+        const toFeature = featureOf(to)
+        if (!toFeature) continue
+        const crossFeature = fromFeature && fromFeature !== toFeature
+        const sharedToFeature = from.startsWith('shared/')
+        if ((crossFeature && !to.startsWith(`features/${toFeature}/public/`)) || sharedToFeature) {
+            privateEdges.add(`${from} -> ${to}`)
+        }
+    }
+    const lines = fs
+        .readFileSync(file, 'utf8')
+        .trimEnd()
+        .split(/\r\n|\r|\n/u).length
+    if (lines > 800) oversizedFiles[from] = lines
+}
+const baselinePath = path.join(projectRoot, 'scripts', 'architecture-baseline.json')
+if (process.argv.includes('--update-architecture-baseline')) {
+    fs.writeFileSync(
+        baselinePath,
+        JSON.stringify(
+            {
+                privateEdges: [...privateEdges].sort(),
+                oversizedFiles: Object.fromEntries(
+                    Object.entries(oversizedFiles).sort(([a], [b]) => a.localeCompare(b))
+                )
+            },
+            null,
+            2
+        ) + '\n'
+    )
+    console.log('Architecture baseline updated.')
+} else {
+    const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
+    const allowedEdges = new Set(baseline.privateEdges)
+    const violations = [...privateEdges].filter((edge) => !allowedEdges.has(edge))
+    for (const [file, lines] of Object.entries(oversizedFiles)) {
+        const allowed = baseline.oversizedFiles[file] ?? 800
+        if (lines > allowed) violations.push(`${file}: ${lines} lines (limit ${allowed})`)
+    }
+    if (violations.length) {
+        console.error('Architecture regressions:\n' + violations.join('\n'))
+        process.exit(1)
+    }
+    console.log(
+        `Architecture: ${privateEdges.size} existing private dependencies, ${Object.keys(oversizedFiles).length} existing oversized modules; no new violations.`
+    )
 }
 
 console.log('Import resolution check passed.')

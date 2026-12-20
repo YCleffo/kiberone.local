@@ -22,7 +22,7 @@ final class GroupDateRecordForm extends Model
         return [
             [['group_id', 'date'], 'required'],
             [['group_id'], 'integer'],
-            [['date'], 'date', 'format' => 'php:Y-m-d'],
+            [['date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['group_id'], 'exist', 'targetClass' => Groups::class, 'targetAttribute' => 'id'],
         ];
     }

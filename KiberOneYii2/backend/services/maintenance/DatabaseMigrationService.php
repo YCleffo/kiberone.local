@@ -39,13 +39,8 @@ final class DatabaseMigrationService
             return $this->migrationTableExistsCache;
         }
 
-        try {
-            $exists = $this->db->schema->getTableSchema(self::MIGRATION_TABLE, true) !== null;
-        } catch (\Throwable $exception) {
-            $exists = false;
-        }
-
-        return $this->migrationTableExistsCache = $exists;
+        return $this->migrationTableExistsCache =
+            $this->db->schema->getTableSchema(self::MIGRATION_TABLE, true) !== null;
     }
 
     /**
@@ -55,12 +50,12 @@ final class DatabaseMigrationService
     {
         $directory = $this->migrationPath();
         if (!is_dir($directory)) {
-            return [];
+            throw new \RuntimeException('Каталог миграций не найден.');
         }
 
         $entries = @scandir($directory);
         if (!is_array($entries)) {
-            return [];
+            throw new \RuntimeException('Не удалось прочитать каталог миграций.');
         }
 
         $migrations = [];
@@ -81,7 +76,9 @@ final class DatabaseMigrationService
             $version = $matches[1];
             $sortTime = str_replace('_', '', $matches[2]);
             $contents = @file_get_contents($fullPath);
-            $contents = is_string($contents) ? $contents : '';
+            if (!is_string($contents)) {
+                throw new \RuntimeException('Не удалось прочитать файл миграции ' . $version . '.');
+            }
             $name = preg_replace('/^m\d{6}_?\d{6}_?/', '', $version);
 
             $migrations[$sortTime . '\\' . $version] = [
@@ -96,6 +93,10 @@ final class DatabaseMigrationService
 
         ksort($migrations);
 
+        if ($migrations === []) {
+            throw new \RuntimeException('В каталоге отсутствуют файлы миграций.');
+        }
+
         return array_values($migrations);
     }
 
@@ -108,14 +109,15 @@ final class DatabaseMigrationService
             return [];
         }
 
-        try {
-            $rows = (new Query())
-                ->select(['version', 'apply_time'])
-                ->from(self::MIGRATION_TABLE)
-                ->all($this->db);
-        } catch (\Throwable $exception) {
-            return [];
+        $table = $this->db->schema->getTableSchema(self::MIGRATION_TABLE, true);
+        if ($table === null || $table->getColumn('version') === null || $table->getColumn('apply_time') === null) {
+            throw new \RuntimeException('Таблица migration не содержит обязательные колонки version и apply_time.');
         }
+
+        $rows = (new Query())
+            ->select(['version', 'apply_time'])
+            ->from(self::MIGRATION_TABLE)
+            ->all($this->db);
 
         $history = [];
         foreach ($rows as $row) {
@@ -134,11 +136,22 @@ final class DatabaseMigrationService
      */
     public function status(): array
     {
-        $history = $this->appliedHistory();
+        try {
+            $history = $this->appliedHistory();
+            $migrations = $this->discoverMigrations();
+        } catch (\Throwable $exception) {
+            return [
+                'items' => [],
+                'orphaned' => [],
+                'history' => [],
+                'table_exists' => $this->migrationTableExistsCache === true,
+                'error' => $exception->getMessage(),
+            ];
+        }
         $known = [];
         $items = [];
 
-        foreach ($this->discoverMigrations() as $migration) {
+        foreach ($migrations as $migration) {
             $version = $migration['version'];
             $known[$version] = true;
             $applied = array_key_exists($version, $history);
@@ -169,6 +182,7 @@ final class DatabaseMigrationService
             'orphaned' => $orphaned,
             'history' => $history,
             'table_exists' => $this->migrationTableExists(),
+            'error' => null,
         ];
     }
 
@@ -224,8 +238,9 @@ final class DatabaseMigrationService
             'recent_applied' => $recent,
             'orphaned' => $status['orphaned'],
             'orphaned_count' => count($status['orphaned']),
-            'is_up_to_date' => $pendingItems === [],
+            'is_up_to_date' => $pendingItems === [] && empty($status['error']) && $status['orphaned'] === [],
             'table_exists' => (bool)$status['table_exists'],
+            'error' => $status['error'] ?? null,
         ];
     }
 
@@ -249,9 +264,13 @@ final class DatabaseMigrationService
             ];
         }
 
+        $applied = [];
         try {
-            $this->ensureMigrationTable();
             $status = $this->status();
+            if (!empty($status['error'])) {
+                throw new \RuntimeException($status['error']);
+            }
+            $this->ensureMigrationTable();
             $pending = array_values(array_filter(
                 $status['items'],
                 static fn(array $item): bool => empty($item['applied'])
@@ -273,7 +292,6 @@ final class DatabaseMigrationService
                 ];
             }
 
-            $applied = [];
             foreach ($pending as $migration) {
                 $result = $this->runMigration($migration, 'up');
                 if (!$result['success']) {
@@ -299,6 +317,16 @@ final class DatabaseMigrationService
                 'error' => null,
                 'message' => 'Успешно применено миграций: ' . count($applied) . '.',
                 'pending_after' => $this->countPending(),
+            ];
+        } catch (\Throwable $exception) {
+            return [
+                'action' => 'apply',
+                'success' => false,
+                'applied' => $applied,
+                'failed' => null,
+                'error' => $exception->getMessage(),
+                'message' => 'Не удалось выполнить миграции.',
+                'pending_after' => null,
             ];
         } finally {
             $this->releaseLock($lock);
@@ -327,6 +355,9 @@ final class DatabaseMigrationService
 
         try {
             $status = $this->status();
+            if (!empty($status['error'])) {
+                throw new \RuntimeException($status['error']);
+            }
             $history = $status['history'];
             if ($history === []) {
                 return [
@@ -390,6 +421,16 @@ final class DatabaseMigrationService
                 'message' => 'Миграция ' . $lastVersion . ' откатена.',
                 'pending_after' => $this->countPending(),
             ];
+        } catch (\Throwable $exception) {
+            return [
+                'action' => 'rollback',
+                'success' => false,
+                'applied' => [],
+                'failed' => null,
+                'error' => $exception->getMessage(),
+                'message' => 'Не удалось выполнить откат миграции.',
+                'pending_after' => null,
+            ];
         } finally {
             $this->releaseLock($lock);
         }
@@ -448,7 +489,9 @@ final class DatabaseMigrationService
         if ($result === false) {
             return array_merge($base, [
                 'success' => false,
-                'error' => 'Миграция вернула false — изменение не применено.',
+                'error' => $direction === 'down'
+                    ? 'Миграция не поддерживает автоматический откат или откат завершился ошибкой.'
+                    : 'Миграция вернула false. Запись об успешном выполнении не добавлена.',
             ]);
         }
 
@@ -471,9 +514,12 @@ final class DatabaseMigrationService
         ]);
     }
 
-    private function countPending(?array $status = null): int
+    private function countPending(?array $status = null): ?int
     {
         $status = $status ?? $this->status();
+        if (!empty($status['error'])) {
+            return null;
+        }
         $count = 0;
         foreach ($status['items'] as $item) {
             if (empty($item['applied'])) {
@@ -534,11 +580,10 @@ final class DatabaseMigrationService
                 if ((int)$acquired === 1) {
                     return ['type' => 'db', 'name' => $lockName];
                 }
-                if ($acquired !== null && $acquired !== false) {
-                    return null;
-                }
+                return null;
             } catch (\Throwable $exception) {
-                Yii::warning(['event' => 'db_migration_lock_fallback', 'error' => $exception->getMessage()], __METHOD__);
+                Yii::warning(['event' => 'db_migration_lock_failed', 'error' => $exception->getMessage()], __METHOD__);
+                return null;
             }
         }
 

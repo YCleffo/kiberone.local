@@ -53,16 +53,7 @@ const snapshotForm = () => ({
     lessons_count: selectedLessonsCount.value
 })
 
-const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
-    customIsDirty: (current, initial) => {
-        if (!isEditMode.value) {
-            return (
-                !!moduleName.value || !!moduleDescription.value || selectedLessonsCount.value !== 8
-            )
-        }
-        return JSON.stringify(current) !== initial
-    }
-})
+const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
 
 useFormSafety(isDirty)
 
@@ -79,7 +70,7 @@ watch(
             moduleName.value = ''
             moduleDescription.value = ''
             selectedLessonsCount.value = 8
-            resetDirty({})
+            resetDirty()
         }
     },
     { immediate: true }

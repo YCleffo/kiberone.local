@@ -131,14 +131,14 @@ final class LessonScheduleServiceTest extends TestCase
 
         $service = new LessonScheduleService();
         $result = $service->reschedule($admin, (int)$lesson->id, [
-            'starts_at' => '2026-09-02T12:30:00',
-            'ends_at' => '2026-09-02T13:30:00',
+            'starts_at' => '2026-09-02T07:30:00Z',
+            'ends_at' => '2026-09-02T10:30:00+02:00',
         ]);
 
         self::assertTrue($result['success'], json_encode($result, JSON_UNESCAPED_UNICODE));
         self::assertSame((int)$lesson->id, (int)$result['data']['id']);
-        self::assertSame('2026-09-02 12:30:00', $result['data']['starts_at']);
-        self::assertSame('2026-09-02 13:30:00', $result['data']['ends_at']);
+        self::assertSame('2026-09-02T12:30:00+05:00', $result['data']['starts_at']);
+        self::assertSame('2026-09-02T13:30:00+05:00', $result['data']['ends_at']);
         self::assertSame(Lesson::STATUS_SCHEDULED, $result['data']['status']);
         self::assertArrayHasKey('attendance_count', $result['data']);
 

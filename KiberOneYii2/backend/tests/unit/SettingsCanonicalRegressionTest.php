@@ -3,9 +3,43 @@
 namespace backend\tests\unit;
 
 use PHPUnit\Framework\TestCase;
+use backend\services\settings\AdminPanelPreferences;
+use backend\services\settings\PreferenceCleanup;
+use backend\services\settings\SettingsService;
 
 final class SettingsCanonicalRegressionTest extends TestCase
 {
+    public function testRetiredPreferencesAreRemovedAndLiveValuesArePreserved(): void
+    {
+        $cleaned = PreferenceCleanup::clean([
+            'uiShapeScale' => 150,
+            'theme' => 'dark',
+            'timeColumn' => true,
+            'bgVisRadius' => 80,
+            'bgVisBassShake' => true,
+            'allow_audio_calls' => true,
+        ], SettingsService::SCOPE_WEBAPP);
+
+        self::assertSame(['theme' => 'dark', 'bgVisBassShake' => true, 'uiRadius' => 18], $cleaned);
+        self::assertSame(['uiRadius' => 9], PreferenceCleanup::clean([
+            'uiRadius' => 9, 'uiShapeScale' => 150,
+        ], SettingsService::SCOPE_WEBAPP));
+    }
+
+    public function testNestedEqualizerListsSurviveSettingsNormalization(): void
+    {
+        $payload = ['chatAudioEqualizer' => ['bandGains' => [1, -2, 3], 'presets' => [['name' => 'Custom', 'bands' => [0, 5]]]]];
+        self::assertSame($payload, (new SettingsService())->normalizePayload($payload));
+    }
+
+    public function testAdminSettingsAcceptOnlySupportedControls(): void
+    {
+        $resolved = AdminPanelPreferences::resolve(['theme' => 'dark', 'defaultLanding' => 'groups', 'tableDensity' => 'invalid']);
+        self::assertSame('dark', $resolved['theme']);
+        self::assertSame('default', $resolved['tableDensity']);
+        self::assertArrayNotHasKey('defaultLanding', $resolved);
+    }
+
     public function testSettingsServiceRequiresCanonicalTable(): void
     {
         $service = $this->repoFile('backend/services/settings/SettingsService.php');

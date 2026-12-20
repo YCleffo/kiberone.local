@@ -1,0 +1,650 @@
+.chat-video-player {
+    --cpv-bg: var(--surface-primary);
+    --cpv-bg-soft: var(--transparent__gray);
+    --cpv-bg-soft-2: var(--blue__white-mutted-1);
+    --video-range-played-color: var(--interactive-color);
+    --video-range-unplayed-color: var(--blue__white-mutted-2);
+    --video-range-buffered-color: var(--blue__white-mutted-3);
+    --video-range-thumb-color: var(--interactive-color);
+    --video-range-thumb-border-color: var(--surface-primary);
+    --video-range-hover-line-color: var(--interactive-color);
+    --cpv-text: var(--interactive-color);
+    --cpv-muted: var(--blue__white-mutted-6);
+    --cpv-accent: var(--main-color);
+    --cpv-accent-soft: var(--main-color-mutted-1);
+    --cpv-stage: var(--black-solid);
+    --cpv-radius: var(--ui-radius);
+    position: relative;
+    width: min(calc(92vw / var(--ui-scale, 1)), 1280px);
+    height: min(calc(82dvh / var(--ui-scale, 1)), 820px);
+    min-height: min(420px, calc(70dvh / var(--ui-scale, 1)));
+    overflow: hidden;
+    display: block;
+    background: var(--cpv-bg);
+    color: var(--cpv-text);
+    border-radius: var(--ui-radius);
+    box-shadow:
+        0 24px 80px var(--black-mutted-4),
+        0 0 0 2px var(--main-color-mutted-1) inset;
+    isolation: isolate;
+    transition:
+        width var(--motion-duration-standard) var(--motion-ease-standard),
+        height var(--motion-duration-standard) var(--motion-ease-standard),
+        transform var(--motion-duration-standard) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-standard) var(--motion-ease-standard),
+        border-radius var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.chat-video-player.is-mini {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 2147483200;
+    width: min(430px, calc(90vw / var(--ui-scale, 1)));
+    height: min(310px, calc(72dvh / var(--ui-scale, 1)));
+    min-height: 248px;
+    overflow: visible;
+    background: var(--transparent);
+    border-radius: var(--ui-radius);
+    pointer-events: auto;
+    box-shadow: none;
+}
+
+.chat-video-player:fullscreen,
+.chat-video-player:-webkit-full-screen {
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+    min-height: calc(100dvh / var(--ui-scale, 1));
+    border-radius: 0;
+}
+
+.chat-video-player__stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--cpv-stage);
+}
+
+.chat-video-player__video {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    background: var(--cpv-stage);
+    outline: none;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.chat-video-player__video::-webkit-media-controls,
+.chat-video-player__video::-webkit-media-controls-enclosure,
+.chat-video-player__video::-webkit-media-controls-panel,
+.chat-video-player__video::-webkit-media-controls-play-button,
+.chat-video-player__video::-webkit-media-controls-timeline,
+.chat-video-player__video::-webkit-media-controls-current-time-display,
+.chat-video-player__video::-webkit-media-controls-time-remaining-display,
+.chat-video-player__video::-webkit-media-controls-volume-slider,
+.chat-video-player__video::-webkit-media-controls-mute-button,
+.chat-video-player__video::-webkit-media-controls-fullscreen-button,
+.chat-video-player__video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.chat-video-player__big-play {
+    --icon-button-size: 88px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+    transform: translate(-50%, -50%);
+}
+
+.chat-video-player__chrome {
+    --icon-button-size: 32px;
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    z-index: 5;
+    gap: var(--gap-6);
+    padding: var(--padding-8);
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    color: var(--cpv-text);
+    box-shadow:
+        0 12px 28px var(--black-mutted-3),
+        0 0 0 1px var(--main-color-mutted-1) inset;
+
+    transition:
+        opacity var(--motion-duration-quick) var(--motion-ease-standard),
+        transform var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.chat-video-player.is-controls-hidden .chat-video-player__chrome {
+    opacity: 0;
+    transform: translateY(18px);
+    pointer-events: none;
+}
+
+.chat-video-player.is-mini .chat-video-player__chrome {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: var(--padding-12);
+    border-radius: var(--ui-radius);
+}
+
+.chat-video-player__caption {
+    min-width: 0;
+}
+
+.chat-video-player__name {
+    min-width: 0;
+    color: var(--cpv-text);
+    font-size: var(--font-size-14);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.chat-video-player__caption-actions {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.chat-video-player__chrome .btn.btn--secondary {
+    background: var(--surface-subtle);
+    box-shadow: none !important;
+}
+
+.chat-video-player__jump {
+    font-size: var(--font-size-12);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.chat-video-player__fullscreen {
+    position: relative;
+}
+
+.chat-video-player__fullscreen-cursors {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.chat-video-player .viewer-video-timeline {
+    display: grid;
+    gap: var(--gap-6);
+    width: 100%;
+    min-width: 0;
+}
+
+.chat-video-player .viewer-video-timeline-slider,
+.chat-video-player .media-timeline-slider,
+.chat-video-player .media-timeline-slider.canvas-range-base,
+.chat-video-player .canvas-range-base {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    overflow: visible;
+    flex: 0 0 34px;
+    contain: layout style;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    touch-action: none;
+}
+
+.chat-video-player .canvas-range-base-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    display: block;
+    pointer-events: none;
+}
+
+.chat-video-player .video-range-seekbar-input--proxy {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.chat-video-player .video-range-hover-hint,
+.chat-video-player .waveform-hover-hint {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: var(--padding-8);
+    z-index: 2147483200;
+    min-width: 44px;
+    padding: var(--padding-6) var(--padding-6);
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+    font-size: var(--font-size-11);
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    box-shadow:
+        0 12px 30px var(--black-mutted-3),
+        0 0 0 1px var(--main-color-mutted-2) inset;
+    pointer-events: none;
+}
+
+.chat-video-player .video-range-hover-preview,
+.chat-video-player .video-range-hover-preview-placeholder {
+    width: 132px;
+    height: 75px;
+    margin-bottom: var(--gap-6);
+    object-fit: cover;
+    border-radius: var(--ui-radius);
+    background: var(--transparent__gray);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.chat-video-player .video-range-hover-dot {
+    width: 4px;
+    height: 4px;
+    display: inline-block;
+    margin: 0 var(--padding-2);
+    border-radius: 100%;
+    background: currentColor;
+    opacity: 0.72;
+}
+
+.chat-video-player .video-range-chapters {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.chat-video-player .video-range-chapter-label {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    width: 1px;
+    color: var(--cpv-muted);
+}
+
+.chat-video-player .video-range-chapter-text {
+    display: none;
+}
+
+.chat-video-player .viewer-video-time {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-12);
+    color: var(--cpv-muted);
+    font-size: var(--font-size-12);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.chat-video-player .viewer-video-controls-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-6);
+    min-width: 0;
+}
+
+.chat-video-player .viewer-video-controls-row--iconic {
+    flex-wrap: nowrap;
+}
+
+.chat-video-player .tone-slider,
+.chat-video-player .tone-slider.generated-volume-inline {
+    --tone-rail-inset-x: var(--padding-10);
+    --tone-rail-inset-y: var(--padding-6);
+    --tone-bar-gap: 1px;
+    --tone-canvas-bar-width: 1.25px;
+    --tone-canvas-bar-gap: 1px;
+    --slider-bar-unplayed: var(--blue__white-mutted-2);
+    --slider-bar-played: var(--main-color);
+    --slider-bar-glow: var(--main-color);
+    --tone-canvas-bar-unplayed: var(--slider-bar-unplayed);
+    --tone-canvas-bar-played: var(--slider-bar-played);
+    --tone-canvas-bar-glow: var(--slider-bar-glow);
+    position: relative;
+    width: 130px;
+    height: 38px;
+    min-width: 96px;
+    max-width: calc(16vw / var(--ui-scale, 1));
+    min-height: 38px;
+    flex: 0 1 130px;
+    padding: var(--tone-rail-inset-y) var(--tone-rail-inset-x);
+    border-radius: var(--ui-radius);
+    background: var(--cpv-bg-soft);
+    box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset;
+    cursor: pointer;
+}
+
+.chat-video-player .tone-slider-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+
+.chat-video-player .tone-slider-playhead {
+    position: absolute;
+    top: var(--tone-rail-inset-y);
+    bottom: var(--tone-rail-inset-y);
+    left: 0;
+    width: 2px;
+    border-radius: 100%;
+    background: var(--cpv-accent);
+    box-shadow:
+        0 0 0 1px var(--main-color-mutted-2),
+        0 0 14px var(--main-color-mutted-3);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.chat-video-player .tone-slider-value-hint {
+    position: absolute;
+    bottom: 100%;
+    margin-bottom: var(--padding-7);
+    left: 0;
+    min-width: 42px;
+    padding: var(--padding-6) var(--padding-6);
+    border-radius: 100%;
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+    font-size: var(--font-size-11);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 4px);
+    box-shadow:
+        0 12px 30px var(--black-mutted-3),
+        0 0 0 1px var(--main-color-mutted-2) inset;
+    pointer-events: none;
+    transition:
+        opacity var(--motion-duration-fast) var(--motion-ease-standard),
+        transform var(--motion-duration-fast) var(--motion-ease-standard),
+        visibility var(--motion-delay-none) var(--motion-ease-linear) var(--motion-duration-fast);
+    z-index: 2147483200;
+}
+
+.chat-video-player
+    .tone-slider.tone-slider--hint-enabled:is(:hover, :focus-visible, .is-dragging)
+    .tone-slider-value-hint {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition-delay: var(--motion-delay-none);
+}
+
+.chat-video-player.is-mini .chat-video-player__name {
+    display: none;
+}
+
+.chat-video-player.is-mini .chat-video-player__caption {
+    justify-content: flex-end;
+    margin-bottom: calc(-1 * var(--padding-2));
+}
+
+.chat-video-player.is-mini .viewer-video-controls-row {
+    gap: var(--gap-6);
+}
+
+.chat-video-player.is-mini .tone-slider.generated-volume-inline {
+    width: 100px;
+    min-width: 78px;
+    flex: 1 1 100px;
+}
+
+.chat-video-player.is-mini .chat-video-player__stage {
+    inset: 0 0 104px 0;
+    border-radius: var(--ui-radius) var(--ui-radius) var(--ui-radius) var(--ui-radius);
+    box-shadow: 0 18px 44px var(--black-mutted-4);
+}
+
+.chat-video-player.is-mini .chat-video-player__chrome {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: var(--padding-12);
+    overflow: visible;
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    box-shadow:
+        0 18px 46px var(--black-mutted-3),
+        0 0 0 1px var(--main-color-mutted-1) inset;
+}
+
+.chat-video-player.is-mini .chat-video-player__video {
+    background: var(--black-solid);
+}
+
+.chat-video-player.is-mini .viewer-video-timeline,
+.chat-video-player.is-mini .viewer-video-timeline-slider,
+.chat-video-player.is-mini .media-timeline-slider,
+.chat-video-player.is-mini .canvas-range-base {
+    overflow: visible;
+}
+
+.chat-video-player.is-mini .video-range-hover-hint {
+    bottom: 100%;
+    margin-bottom: var(--padding-12);
+    z-index: 2147483600;
+}
+
+.chat-video-player .video-range-hover-preview-loading {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: 0 10px 24px var(--black-mutted-2);
+}
+
+.chat-video-player .fullscreen-btn {
+    position: relative !important;
+    overflow: hidden;
+}
+
+.chat-video-player .fullscreen-btn .fullscreen-cursors,
+.chat-video-player .fullscreen-btn .chat-video-player__fullscreen-cursors {
+    position: absolute !important;
+    inset: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    pointer-events: none !important;
+}
+
+.chat-video-player .fullscreen-btn .fullscreen-cursors .icon,
+.chat-video-player .fullscreen-btn .chat-video-player__fullscreen-cursors .icon {
+    position: static !important;
+    width: 20px !important;
+    height: 20px !important;
+    transform: none !important;
+}
+
+.chat-video-player .viewer-icon-btn[hint-u],
+.chat-video-player .app-select-trigger[hint-u],
+.chat-video-player .media-timeline-slider[hint-u] {
+    z-index: 2147483300;
+}
+
+@media (max-width: 1040px) {
+    .chat-video-player {
+        width: calc(96vw / var(--ui-scale, 1));
+        height: calc(82dvh / var(--ui-scale, 1));
+        min-height: min(360px, calc(70dvh / var(--ui-scale, 1)));
+        border-radius: var(--ui-radius);
+    }
+
+    .chat-video-player__chrome {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        padding: var(--padding-12);
+        border-radius: var(--ui-radius);
+    }
+
+    .chat-video-player .viewer-video-controls-row {
+        gap: var(--gap-6);
+    }
+
+    .chat-video-player .tone-slider.generated-volume-inline,
+    .chat-video-player .viewer-video-speed-select {
+        display: none;
+    }
+}
+
+.chat-video-player {
+    --video-range-unplayed-color: var(--surface-primary);
+    --video-range-buffered-color: var(--blue__white-mutted-2);
+    --video-range-playback-color: var(--blue__white-mutted-3);
+    --video-range-thumb-border-color: var(--surface-primary);
+}
+
+.chat-video-player:fullscreen .chat-video-player__video,
+.chat-video-player:-webkit-full-screen .chat-video-player__video {
+    width: calc(100vw / var(--ui-scale, 1));
+    height: calc(100dvh / var(--ui-scale, 1));
+    object-fit: cover;
+}
+
+.chat-video-player .viewer-video-time,
+.chat-video-player .viewer-video-time span {
+    color: var(--interactive-color) !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+}
+
+
+.chat-video-player .viewer-video-speed-select .app-select.is-open .app-select-trigger {
+    box-shadow: 0 0 0 1px var(--main-color-mutted-2) inset !important;
+    transform: none !important;
+    background: var(--cpv-bg-soft) !important;
+    color: var(--cpv-text) !important;
+}
+
+.chat-video-player .chat-video-player__fullscreen {
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+.chat-video-player .chat-video-player__fullscreen > .icon:first-child,
+.chat-video-player .chat-video-player__fullscreen > svg:first-child {
+    position: absolute !important;
+    inset: 50% auto auto 50% !important;
+    transform: translate(-50%, -50%) !important;
+}
+
+.chat-video-player .chat-video-player__fullscreen-cursors {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: none !important;
+    pointer-events: none !important;
+}
+
+.chat-video-player .chat-video-player__fullscreen-cursors .icon,
+.chat-video-player .chat-video-player__fullscreen-cursors svg {
+    position: static !important;
+    width: 20px !important;
+    height: 20px !important;
+    transform: none !important;
+}
+
+.chat-video-player .video-range-hover-hint {
+    z-index: 2147483640;
+    padding: var(--padding-6);
+    background: var(--surface-primary);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.chat-video-player .video-range-hover-preview,
+.chat-video-player .video-range-hover-preview-placeholder {
+    display: block;
+    width: 154px;
+    height: 86px;
+    overflow: hidden;
+    object-fit: cover;
+    background: var(--black-solid);
+    border-radius: var(--ui-radius);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.chat-video-player .video-range-hover-preview-placeholder {
+    background: var(--transparent__gray);
+}
+
+.chat-video-player .media-timeline-slider,
+.chat-video-player .canvas-range-base {
+    --video-range-unplayed-color: var(--surface-primary);
+    --video-range-playback-color: var(--blue__white-mutted-3);
+}
+
+.chat-video-player .media-timeline-slider,
+.chat-video-player .media-timeline-slider.canvas-range-base,
+.chat-video-player .viewer-video-timeline,
+.chat-video-player .viewer-video-timeline-slider {
+    overflow: visible !important;
+    contain: layout style !important;
+}
+
+.chat-video-player .video-range-hover-hint,
+.chat-video-player .waveform-hover-hint {
+    z-index: 2147483600 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: none !important;
+}

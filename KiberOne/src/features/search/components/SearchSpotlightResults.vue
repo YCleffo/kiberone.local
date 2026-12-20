@@ -30,7 +30,7 @@ defineProps({
 const emit = defineEmits(['close', 'hover', 'show-all'])
 
 const router = useRouter()
-const { selectResult, quickAction } = useSearchNavigation({
+const { selectResult, openChat } = useSearchNavigation({
     router,
     onSelect: () => emit('close')
 })
@@ -53,7 +53,7 @@ const { selectResult, quickAction } = useSearchNavigation({
                 :is-selected="index === selectedIndex"
                 @mouseenter="emit('hover', index)"
                 @select="selectResult"
-                @quick-action="({ item: targetItem, action }) => quickAction(targetItem, action)"
+                @chat="openChat"
             />
 
             <AppButton

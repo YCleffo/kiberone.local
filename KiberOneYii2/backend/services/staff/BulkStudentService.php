@@ -270,7 +270,7 @@ final class BulkStudentService
                 return $parsed;
             }
             $sourceLabel = ($parsed['format'] ?? 'csv') === 'xlsx' ? 'XLSX' : 'CSV';
-            $missingHeaders = array_values(array_diff(['first_name', 'last_name', 'email'], $parsed['headers']));
+            $missingHeaders = array_values(array_diff(['first_name', 'last_name'], $parsed['headers']));
             if ($missingHeaders !== []) {
                 return $this->fail(
                     'В ' . $sourceLabel . ' отсутствуют обязательные колонки: ' . implode(', ', $missingHeaders) . '.',
@@ -971,11 +971,9 @@ final class BulkStudentService
         if ($email === '' && $existing instanceof Users) {
             $email = mb_strtolower(trim((string)$existing->email), 'UTF-8');
         }
-        if ($email === '') {
-            $addError('email', 'Укажите email.');
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email, 'UTF-8') > 255) {
+        if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email, 'UTF-8') > 255)) {
             $addError('email', 'Некорректный email.');
-        } else {
+        } elseif ($email !== '') {
             if (isset($seenEmails[$email])) {
                 $addError('email', 'Email уже встречается в строке ' . $seenEmails[$email] . '.');
             } else {
@@ -996,7 +994,7 @@ final class BulkStudentService
         $fields = [
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'email' => $email,
+            'email' => $email !== '' ? $email : null,
         ];
 
         if (array_key_exists('birthdate', $data)) {
@@ -1031,10 +1029,10 @@ final class BulkStudentService
             if (mb_strlen($contract, 'UTF-8') > 255) {
                 $addError('contract', 'Договор не должен превышать 255 символов.');
             } elseif ($contract !== '' || $action === 'create') {
-                $fields['contract'] = $contract !== '' ? $contract : 'No';
+                $fields['contract'] = $contract !== '' ? $contract : Users::DEFAULT_CONTRACT;
             }
         } elseif ($action === 'create') {
-            $fields['contract'] = 'No';
+            $fields['contract'] = Users::DEFAULT_CONTRACT;
         }
 
         if (array_key_exists('status', $data)) {
@@ -1042,10 +1040,10 @@ final class BulkStudentService
             if (mb_strlen($status, 'UTF-8') > 255) {
                 $addError('status', 'Статус не должен превышать 255 символов.');
             } elseif ($status !== '' || $action === 'create') {
-                $fields['status'] = $status !== '' ? $status : 'active';
+                $fields['status'] = $status !== '' ? $status : Users::DEFAULT_STATUS;
             }
         } elseif ($action === 'create') {
-            $fields['status'] = 'active';
+            $fields['status'] = Users::DEFAULT_STATUS;
         }
 
         if (array_key_exists('full_name_of_parents', $data)) {
@@ -1137,11 +1135,6 @@ final class BulkStudentService
             if (array_key_exists($field, $fields)) {
                 $student->setAttribute($field, $fields[$field]);
             }
-        }
-        $email = mb_strtolower(trim((string)$student->email), 'UTF-8');
-        $student->email = $email;
-        if ($student->hasAttribute('email_normalized')) {
-            $student->email_normalized = $email;
         }
     }
 

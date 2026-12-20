@@ -74,6 +74,8 @@ tags:
   description: Настройки текущего аккаунта
 - name: Media
   description: Медиафайлы
+- name: CPS
+  description: Тест скорости кликов и личные рекорды
 - name: API
   description: Документация API
 paths:
@@ -1452,6 +1454,161 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /cps-results:
+    delete:
+      tags:
+      - CPS
+      summary: Очистить собственную историю CPS
+      description: 'История теста скорости кликов текущего ученика или сотрудника.
+        Контроллер: `api/v1/cps-results/clear`.'
+      operationId: deleteCpsResults
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: self
+      x-controller-action: api/v1/cps-results/clear
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpsResultsResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      tags:
+      - CPS
+      summary: История попыток и личные рекорды CPS
+      description: 'История теста скорости кликов текущего ученика или сотрудника.
+        Контроллер: `api/v1/cps-results/index`.'
+      operationId: getCpsResults
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: self
+      x-controller-action: api/v1/cps-results/index
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpsResultsResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - CPS
+      summary: Сохранить результат теста скорости кликов
+      description: 'История теста скорости кликов текущего ученика или сотрудника.
+        Контроллер: `api/v1/cps-results/save`.'
+      operationId: postCpsResults
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: self
+      x-controller-action: api/v1/cps-results/save
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpsResultRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpsResultsResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /cps-results/{id}:
+    delete:
+      tags:
+      - CPS
+      summary: Удалить собственный результат CPS
+      description: 'История теста скорости кликов текущего ученика или сотрудника.
+        Контроллер: `api/v1/cps-results/delete`.'
+      operationId: deleteCpsResultsId
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: self
+      x-controller-action: api/v1/cps-results/delete
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Числовой идентификатор (id)
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpsResultsResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /health:
     get:
       tags:
@@ -1477,6 +1634,101 @@ paths:
           $ref: '#/components/responses/InternalServerError'
         503:
           $ref: '#/components/responses/ServiceUnavailable'
+  /mafia:
+    get:
+      tags:
+      - Mafia
+      summary: Состояние игры Мафия в текущей учебной группе
+      description: 'Сотрудник в доступной ему группе или ученик в текущей группе.
+        Управление партией доступно ведущему; роли и ночные решения фильтруются по
+        актору. Контроллер: `api/v1/mafia/index`.'
+      operationId: getMafia
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: group
+      x-controller-action: api/v1/mafia/index
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      parameters:
+      - name: group_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+        description: Группа сотрудника. Для ученика группа определяется по текущему
+          членству.
+      - name: list_only
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+        description: Получить список доступных сотруднику групп.
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /mafia/action:
+    post:
+      tags:
+      - Mafia
+      summary: Создать лобби, подтвердить готовность, голосовать или управлять фазой
+        игры
+      description: 'Сотрудник в доступной ему группе или ученик в текущей группе.
+        Управление партией доступно ведущему; роли и ночные решения фильтруются по
+        актору. Контроллер: `api/v1/mafia/action`.'
+      operationId: postMafiaAction
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: group
+      x-controller-action: api/v1/mafia/action
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MafiaActionRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /me/settings:
     get:
       tags:
@@ -10435,6 +10687,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Конфликт с существующей записью (409)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     ValidationError:
       description: Ошибка валидации (422)
       content:
@@ -11305,6 +11563,128 @@ components:
           data:
             type: object
             additionalProperties: true
+    MafiaActionRequest:
+      type: object
+      required:
+      - action
+      properties:
+        action:
+          type: string
+          enum:
+          - create
+          - ready
+          - start
+          - vote
+          - advance
+          - cancel
+        group_id:
+          type: integer
+          minimum: 1
+        game_key:
+          type: string
+          description: Ключ текущей партии, обязателен для действий в существующей
+            игре.
+        step:
+          type: integer
+          minimum: 0
+          description: Номер фазы, защита от устаревших действий.
+        ready:
+          type: boolean
+        target_id:
+          type: integer
+          minimum: 0
+          description: ID цели, 0 — пропуск хода.
+    CpsResultRequest:
+      type: object
+      required:
+      - attempt_id
+      - mode
+      - target
+      - clicks
+      - elapsed_ms
+      properties:
+        attempt_id:
+          type: string
+          pattern: ^[a-f0-9]{32}$
+          description: Уникальный ключ попытки для повторной отправки.
+        mode:
+          type: string
+          enum:
+          - time
+          - clicks
+        target:
+          type: integer
+          enum:
+          - 1
+          - 5
+          - 10
+          - 15
+          - 20
+          - 25
+          - 30
+          - 45
+          - 50
+          - 60
+          - 100
+          - 200
+          description: В режиме time длительность в секундах (1, 5, 10, 15, 20, 30,
+            45, 60). В режиме clicks число кликов (10, 25, 50, 100, 200).
+        clicks:
+          type: integer
+          minimum: 1
+        elapsed_ms:
+          type: integer
+          minimum: 1
+    CpsResult:
+      type: object
+      required:
+      - mode
+      - target
+      - clicks
+      - elapsed_ms
+      - cps
+      properties:
+        id:
+          type: integer
+          description: Присутствует у отдельной попытки.
+        attempt_id:
+          type: string
+        mode:
+          type: string
+          enum:
+          - time
+          - clicks
+        target:
+          type: integer
+        clicks:
+          type: integer
+        elapsed_ms:
+          type: integer
+        cps:
+          type: number
+        created_at:
+          type: string
+    CpsResultsResponse:
+      allOf:
+      - $ref: '#/components/schemas/GenericSuccess'
+      - type: object
+        properties:
+          data:
+            type: object
+            required:
+            - records
+            - best
+            properties:
+              record:
+                $ref: '#/components/schemas/CpsResult'
+              records:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CpsResult'
+              best:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CpsResult'
     TypingResultRequest:
       type: object
       properties:

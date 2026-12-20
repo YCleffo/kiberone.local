@@ -1,24 +1,17 @@
-import { isStudentAccount } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useUserStore } from '@/features/student/public/user.js'
+import { useParentStore } from '@/features/parent/public/parent.js'
 import {
     unwrapApiData,
     isSuccessfulResponse,
     getApiErrorMessage
 } from '@/shared/lib/http/apiHelpers.js'
-
-const submissionLabels = {
-    not_submitted: '',
-    submitted: 'pending',
-    in_review: 'pending',
-    revision_required: 'rejected'
-}
 
 export const useHomeworkStore = defineStore('homework', () => {
     const errorModalStore = useErrorModalStore()
@@ -39,7 +32,6 @@ export const useHomeworkStore = defineStore('homework', () => {
         const attachments = normalizeAttachments(submission.attachments)
         return {
             ...submission,
-            status: submissionLabels[submission.status] ?? submission.status,
             attachments,
             attached_file: attachments[0]?.url || submission.attached_file || null
         }

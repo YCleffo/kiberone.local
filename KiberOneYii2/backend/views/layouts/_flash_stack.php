@@ -4,6 +4,7 @@ use yii\helpers\Html;
 
 $session = Yii::$app->session;
 $tempPassword = $session->getFlash('temp_password');
+$session->removeFlash('temp_password');
 $rawFlashes = $session->getAllFlashes();
 
 $queue = [];
@@ -27,10 +28,6 @@ if (is_array($tempPassword)) {
     $tempPasswordMessage = (string)($tempPassword['message'] ?? '');
 } elseif (is_string($tempPassword)) {
     $tempPasswordValue = $tempPassword;
-}
-
-if (empty($queue) && !$hasTempPassword) {
-    return;
 }
 
 $queueJson = json_encode(
@@ -68,6 +65,7 @@ $queueJson = json_encode(
             var originalLabel = button.textContent;
             var done = function() {
                 button.textContent = 'Скопировано';
+                window.KiberOneToast?.('Пароль скопирован');
                 setTimeout(function() {
                     button.textContent = originalLabel;
                 }, 2000);
@@ -96,32 +94,21 @@ $queueJson = json_encode(
     </script>
 <?php endif; ?>
 
-<?php if (!empty($queue)): ?>
 <div
     class="kiber-toast-anchor"
     id="kiberToastAnchor"
     data-toast-queue='<?= $queueJson ?>'
-    data-toast-duration="5000"
     aria-live="polite"
     aria-atomic="true">
-    <div class="kiber-toast" id="kiberToast" hidden>
-        <button type="button" class="kiber-toast__timer" id="kiberToastTimer" aria-label="Close notification">
-            <svg class="kiber-toast__ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-                <circle class="kiber-toast__ring-bg" cx="20" cy="20" r="17"></circle>
-                <circle class="kiber-toast__ring-fg" id="kiberToastRing" cx="20" cy="20" r="17"></circle>
-            </svg>
-            <span class="kiber-toast__queue" id="kiberToastQueue" hidden></span>
-        </button>
-
-        <div class="kiber-toast__text">
-            <div class="kiber-toast__title" id="kiberToastTitle"></div>
-            <div class="kiber-toast__message" id="kiberToastMessage"></div>
-        </div>
-
-        <button type="button" class="kiber-toast__close" id="kiberToastClose" aria-label="Close notification">
-            &times;
-        </button>
-    </div>
+    <button type="button" class="kiber-toast" id="kiberToast" aria-label="Закрыть уведомление" hidden>
+        <svg class="kiber-toast__progress" id="kiberToastBorder" aria-hidden="true">
+            <rect id="kiberToastStroke" x="1" y="1" fill="none" stroke-width="2" pathLength="100" stroke-dasharray="100"></rect>
+        </svg>
+        <span class="kiber-toast__text">
+            <span class="kiber-toast__title" id="kiberToastTitle"></span>
+            <span class="kiber-toast__message" id="kiberToastMessage"></span>
+        </span>
+    </button>
 </div>
 
 <script>
@@ -138,34 +125,39 @@ $queueJson = json_encode(
             queue = [];
         }
 
-        if (!queue.length) {
-            anchor.remove();
-            return;
-        }
-
         var toast = document.getElementById('kiberToast');
-        var timerBtn = document.getElementById('kiberToastTimer');
-        var closeBtn = document.getElementById('kiberToastClose');
-        var ring = document.getElementById('kiberToastRing');
-        var queueBadge = document.getElementById('kiberToastQueue');
+        var border = document.getElementById('kiberToastBorder');
+        var stroke = document.getElementById('kiberToastStroke');
         var titleEl = document.getElementById('kiberToastTitle');
         var messageEl = document.getElementById('kiberToastMessage');
-        if (!toast || !timerBtn || !closeBtn || !ring || !titleEl || !messageEl) return;
+        if (!toast || !border || !stroke || !titleEl || !messageEl) return;
 
-        var durationFromStorage = Number(localStorage.getItem('kiberone-admin-notification-duration') || '');
-        var durationFromDataset = Number(anchor.getAttribute('data-toast-duration') || '');
-        var baseDuration = Number.isFinite(durationFromStorage) && durationFromStorage > 0 ?
-            durationFromStorage :
-            (Number.isFinite(durationFromDataset) && durationFromDataset > 0 ? durationFromDataset : 5000);
-
-        var CIRC = 106;
+        var baseDuration = 3000;
         var frameId = null;
         var startAt = 0;
         var leaveTimeout = null;
         var current = null;
+        var blocked = false;
 
-        ring.style.strokeDasharray = String(CIRC);
-        ring.style.strokeDashoffset = '0';
+        var isBlocked = function() {
+            return Boolean(document.querySelector('dialog[open]')) ||
+                Array.from(document.querySelectorAll('.settings-drawer')).some(function(drawer) {
+                    return getComputedStyle(drawer).display !== 'none';
+                });
+        };
+
+        var updateBorderGeometry = function() {
+            var width = toast.clientWidth;
+            var height = toast.clientHeight;
+            var radius = parseFloat(getComputedStyle(toast).borderTopLeftRadius) || 0;
+            if (width <= 2 || height <= 2) return;
+            border.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+            stroke.setAttribute('width', String(width - 2));
+            stroke.setAttribute('height', String(height - 2));
+            stroke.setAttribute('rx', String(Math.max(0, Math.min(radius, width / 2, height / 2) - 1)));
+        };
+        var resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateBorderGeometry) : null;
+        if (resizeObserver) resizeObserver.observe(toast);
 
         var getMeta = function(type) {
             switch (type) {
@@ -180,12 +172,12 @@ $queueJson = json_encode(
                     };
                 case 'warning':
                     return {
-                        className: 'is-warning', title: 'Warning'
+                        className: 'is-warning', title: 'Внимание'
                     };
                 case 'info':
                 default:
                     return {
-                        className: 'is-info', title: 'Info'
+                        className: 'is-info', title: 'Информация'
                     };
             }
         };
@@ -194,22 +186,12 @@ $queueJson = json_encode(
             toast.classList.remove('is-success', 'is-error', 'is-warning', 'is-info', 'is-enter', 'is-leave');
         };
 
-        var updateQueueBadge = function() {
-            if (!queue.length) {
-                queueBadge.hidden = true;
-                queueBadge.textContent = '';
-                return;
-            }
-            queueBadge.hidden = false;
-            queueBadge.textContent = String(queue.length);
-        };
-
         var closeCurrent = function() {
             if (frameId) {
                 cancelAnimationFrame(frameId);
                 frameId = null;
             }
-            if (!current) return;
+            if (!current || toast.classList.contains('is-leave')) return;
 
             toast.classList.remove('is-enter');
             toast.classList.add('is-leave');
@@ -224,10 +206,10 @@ $queueJson = json_encode(
         };
 
         var tick = function() {
-            if (!current) return;
+            if (!current || blocked) return;
             var elapsed = Date.now() - startAt;
             var progress = Math.max(0, 100 - (elapsed / baseDuration) * 100);
-            ring.style.strokeDashoffset = String((CIRC * (100 - progress)) / 100);
+            stroke.style.strokeDashoffset = String(100 - progress);
 
             if (progress > 0) {
                 frameId = requestAnimationFrame(tick);
@@ -236,14 +218,22 @@ $queueJson = json_encode(
             }
         };
 
+        var startTimer = function() {
+            if (frameId) cancelAnimationFrame(frameId);
+            frameId = null;
+            if (blocked || !current || toast.classList.contains('is-leave')) return;
+            updateBorderGeometry();
+            stroke.style.strokeDashoffset = '0';
+            startAt = Date.now();
+            frameId = requestAnimationFrame(tick);
+        };
+
         var showNext = function() {
             if (!queue.length) {
-                anchor.remove();
                 return;
             }
 
             current = queue.shift();
-            updateQueueBadge();
 
             var meta = getMeta(current.type);
             cleanupToastClass();
@@ -252,17 +242,42 @@ $queueJson = json_encode(
             toast.classList.add('is-enter');
 
             titleEl.textContent = meta.title;
-            messageEl.innerHTML = String(current.message || '');
+            messageEl.textContent = String(current.message || '');
+            toast.setAttribute('aria-label', messageEl.textContent + '. Закрыть уведомление');
 
-            ring.style.strokeDashoffset = '0';
-            startAt = Date.now();
-            frameId = requestAnimationFrame(tick);
+            startTimer();
         };
 
-        timerBtn.addEventListener('click', closeCurrent);
-        closeBtn.addEventListener('click', closeCurrent);
+        var updateBlocking = function() {
+            var next = isBlocked();
+            if (next === blocked) return;
+            blocked = next;
+            anchor.hidden = blocked;
+            startTimer();
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var observer = new MutationObserver(updateBlocking);
+            document.querySelectorAll('dialog, .settings-drawer').forEach(function(layer) {
+                observer.observe(layer, { attributes: true, attributeFilter: ['open', 'class', 'style'] });
+            });
+            updateBlocking();
+        });
+
+        window.KiberOneToast = function(message, type = 'success') {
+            if (!message) return;
+            if (current && !toast.classList.contains('is-leave') &&
+                current.message === message && current.type === type) {
+                startTimer();
+                return;
+            }
+            if (!queue.some(function(item) { return item.message === message && item.type === type; })) {
+                queue.push({ message: message, type: type });
+            }
+            if (!current) showNext();
+        };
+        toast.addEventListener('click', closeCurrent);
 
         showNext();
     })();
 </script>
-<?php endif; ?>

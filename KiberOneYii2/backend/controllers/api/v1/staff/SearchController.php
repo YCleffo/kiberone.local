@@ -3,6 +3,12 @@
 namespace backend\controllers\api\v1\staff;
 
 use app\models\AdminGroup;
+use app\models\AccountSettings;
+use app\models\ChatParticipant;
+use backend\services\chat\ChatParticipantService;
+use backend\services\settings\PrivacySettingsService;
+use backend\services\settings\SettingsService;
+use yii\db\Expression;
 use yii\db\Query;
 
 class SearchController extends BaseStaffApiController
@@ -42,7 +48,7 @@ class SearchController extends BaseStaffApiController
 
         $isFull = filter_var($full, FILTER_VALIDATE_BOOLEAN) || (string)$full === '1';
         $limit = $isFull ? self::FULL_LIMIT : self::QUICK_LIMIT;
-        $needle = addcslashes($q, '%_\\');
+        $needle = $q;
 
         $actor = $this->getActor();
         $isAdmin = $actor->isAdmin();
@@ -61,12 +67,14 @@ class SearchController extends BaseStaffApiController
         $hasMore = false;
 
         $usersQuery = (new Query())
-            ->select(['id', 'first_name', 'last_name', 'email', 'phone_number', 'last_visit'])
+            ->select(['id', 'first_name', 'last_name', 'email', 'phone_number', 'avatar'])
             ->from('users')
             ->where([
                 'or',
                 ['like', 'first_name', $needle],
                 ['like', 'last_name', $needle],
+                ['like', new Expression("CONCAT_WS(' ', first_name, last_name)"), $needle],
+                ['like', new Expression("CONCAT_WS(' ', last_name, first_name)"), $needle],
                 ['like', 'email', $needle],
                 ['like', 'phone_number', $needle],
             ]);
@@ -81,17 +89,16 @@ class SearchController extends BaseStaffApiController
                 ])]);
         }
         $rows = $this->fetchLimited($usersQuery, $limit, $hasMore);
+        $studentPrivacy = $this->searchPrivacy(ChatParticipant::TYPE_STUDENT, $rows);
         foreach ($rows as $row) {
             $subtitle = array_filter([$row['email'] ?? null, $row['phone_number'] ?? null]);
             $results[] = [
                 'type' => 'student',
                 'id' => (int)$row['id'],
+                'chat_user_id' => $studentPrivacy[$row['id']]['allow_messages'] ? (int)$row['id'] : null,
                 'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
-                'phone' => $row['phone_number'],
-                'email' => $row['email'],
-                'avatar' => null,
-                'last_visit' => $row['last_visit'],
+                'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'is_online' => false,
             ];
         }
@@ -103,6 +110,8 @@ class SearchController extends BaseStaffApiController
                 'or',
                 ['like', 'first_name', $needle],
                 ['like', 'last_name', $needle],
+                ['like', new Expression("CONCAT_WS(' ', first_name, last_name)"), $needle],
+                ['like', new Expression("CONCAT_WS(' ', last_name, first_name)"), $needle],
                 ['like', 'email', $needle],
                 ['like', 'phone', $needle],
             ]);
@@ -119,6 +128,13 @@ class SearchController extends BaseStaffApiController
                 ->select('parent_id')
                 ->from('parent_student')
                 ->where(['in', 'student_id', $allowedStudentIds])]);
+            $parentsQuery->addSelect(['student_id' => (new Query())
+                ->select('student_id')
+                ->from('parent_student')
+                ->where('parent_student.parent_id = parents.id')
+                ->andWhere(['in', 'student_id', $allowedStudentIds])
+                ->orderBy(['student_id' => SORT_ASC])
+                ->limit(1)]);
         }
         $rows = $this->fetchLimited($parentsQuery, $limit, $hasMore);
         foreach ($rows as $row) {
@@ -126,10 +142,9 @@ class SearchController extends BaseStaffApiController
             $results[] = [
                 'type' => 'parent',
                 'id' => (int)$row['id'],
+                'student_id' => isset($row['student_id']) ? (int)$row['student_id'] : null,
                 'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
-                'phone' => $row['phone'],
-                'email' => $row['email'],
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'is_online' => false,
             ];
@@ -162,64 +177,56 @@ class SearchController extends BaseStaffApiController
         }
 
         $adminsQuery = (new Query())
-            ->select(['id', 'first_name', 'last_name', 'email', 'role', 'avatar', 'last_visit', 'online'])
+            ->select(['id', 'first_name', 'last_name', 'email', 'role', 'avatar', 'online'])
             ->from('admins')
             ->where([
                 'or',
                 ['like', 'first_name', $needle],
                 ['like', 'last_name', $needle],
+                ['like', new Expression("CONCAT_WS(' ', first_name, last_name)"), $needle],
+                ['like', new Expression("CONCAT_WS(' ', last_name, first_name)"), $needle],
                 ['like', 'email', $needle],
             ]);
         $rows = $this->fetchLimited($adminsQuery, $limit, $hasMore);
+        $staffPrivacy = $this->searchPrivacy(ChatParticipant::TYPE_STAFF, $rows);
+        $participants = new ChatParticipantService();
         foreach ($rows as $row) {
             $role = mb_strtolower(trim((string)($row['role'] ?? '')), 'UTF-8');
+            $privacy = $staffPrivacy[$row['id']];
             $results[] = [
                 'type' => 'admin',
                 'id' => (int)$row['id'],
+                'chat_user_id' => (int)$row['id'] === (int)$actor->id || !$privacy['allow_messages'] ? null
+                    : $participants->legacyChatUserIdForPrincipal(ChatParticipant::TYPE_STAFF, (int)$row['id']),
                 'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => (string)($row['email'] ?? ''),
-                'phone' => null,
-                'email' => $row['email'],
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'roleLabel' => self::ROLE_LABELS[$role] ?? 'Сотрудник',
-                'last_visit' => $row['last_visit'],
-                'is_online' => (int)$row['online'] === 1,
+                'is_online' => $privacy['show_online_status'] && (int)$row['online'] === 1,
             ];
         }
 
+        $taskTitle = new Expression("CASE title WHEN 'task' THEN 'Задача' WHEN 'note' THEN 'Заметка' ELSE title END");
         $tasksQuery = (new Query())
-            ->select(['id', 'title', 'description'])
+            ->select(['id', 'title' => $taskTitle, 'description', 'date'])
             ->from('tasks')
             ->where([
                 'or',
-                ['like', 'title', $needle],
+                ['like', $taskTitle, $needle],
                 ['like', 'description', $needle],
             ])
-            ->andWhere(['admin_id' => (int)$actor->id]);
+            ->andWhere(['admin_id' => (int)$actor->id])
+            ->andWhere(['<>', 'direction', 'happy']);
         $rows = $this->fetchLimited($tasksQuery, $limit, $hasMore);
         foreach ($rows as $row) {
             $results[] = [
                 'type' => 'task',
                 'id' => (int)$row['id'],
                 'title' => (string)$row['title'],
-                'subtitle' => $this->previewText($row['description']),
-            ];
-        }
-
-        $notesQuery = (new Query())
-            ->select(['id', 'date', 'note'])
-            ->from('trainer_notes')
-            ->where(['like', 'note', $needle]);
-        if (!$isAdmin) {
-            $notesQuery->andWhere(['group_id' => $allowedGroupIds]);
-        }
-        $rows = $this->fetchLimited($notesQuery, $limit, $hasMore);
-        foreach ($rows as $row) {
-            $results[] = [
-                'type' => 'note',
-                'id' => (int)$row['id'],
-                'title' => 'Заметка (' . $row['date'] . ')',
-                'subtitle' => $this->previewText($row['note']),
+                'subtitle' => implode(' · ', array_filter([
+                    $row['date'] ? date('d.m.Y', strtotime($row['date'])) : null,
+                    $this->previewText($row['description']),
+                ])),
             ];
         }
 
@@ -276,10 +283,30 @@ class SearchController extends BaseStaffApiController
         return $rows;
     }
 
+    private function searchPrivacy(string $actorType, array $rows): array
+    {
+        $ids = array_column($rows, 'id');
+        if ($ids === []) {
+            return [];
+        }
+
+        $settings = AccountSettings::find()
+            ->where(['actor_type' => $actorType, 'actor_id' => $ids, 'scope' => SettingsService::SCOPE_PRIVACY])
+            ->indexBy('actor_id')
+            ->all();
+        $privacy = new PrivacySettingsService();
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = $privacy->normalize(isset($settings[$id]) ? $settings[$id]->getPayload() : []);
+        }
+
+        return $result;
+    }
+
     private function previewText(?string $value): string
     {
         $plain = trim(strip_tags((string)$value));
 
-        return $plain === '' ? '' : mb_substr($plain, 0, 50) . '...';
+        return mb_strlen($plain) > 50 ? mb_substr($plain, 0, 50) . '…' : $plain;
     }
 }

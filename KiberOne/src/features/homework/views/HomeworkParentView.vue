@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, computed, watch } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
-import { useParentStore } from '@/features/parent/stores/parentStore.js'
+import { useParentStore } from '@/features/parent/public/parent.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import HomeworkList from '@/features/homework/components/HomeworkList.vue'
 
@@ -72,7 +72,8 @@ watch(
                     <HomeworkList
                         :homeworks="homeworks"
                         :card-props="homeworkCardProps"
-                        empty-text="У ребенка пока нет домашних заданий"
+                        empty-text="У ребёнка пока нет домашних заданий"
+                        empty-description="Здесь появятся задания и результаты их проверки."
                         empty-class="parent-empty-inline f fjcc w-100 mt-5"
                     />
                 </div>

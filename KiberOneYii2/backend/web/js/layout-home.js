@@ -9,6 +9,7 @@
       btnText.textContent = willOpen ? "Закрыть меню" : "Открыть меню";
       menuBody.classList.toggle("active");
       menuToggle.classList.toggle("active");
+      menuToggle.setAttribute("aria-expanded", String(willOpen));
     });
   }
 
@@ -34,11 +35,13 @@
       .then((res) => res.json())
       .then((data) => {
         if (data.status !== "success") {
-          console.warn("Failed to sync settings to database:", data.message);
+          window.KiberOneToast?.("Не удалось сохранить настройки", "error");
+        } else {
+          window.KiberOneToast?.("Настройки сохранены");
         }
       })
-      .catch((err) => {
-        console.error("Error syncing settings to database:", err);
+      .catch(() => {
+        window.KiberOneToast?.("Не удалось сохранить настройки", "error");
       });
   }
 
@@ -56,9 +59,9 @@
     });
 
     const colorByTheme = {
-      light: "#2260ff",
-      dark: "#1b253f",
-      darkPurple: "#9c1f49",
+      light: "#172a46",
+      dark: "#172234",
+      darkPurple: "#48213b",
     };
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
@@ -85,6 +88,60 @@
 
   // Safely initialize DOM elements and event listeners once parsed
   document.addEventListener("DOMContentLoaded", function () {
+    const dialog = document.getElementById("kiberAdminDialog");
+    const dialogQueue = [];
+    let activeDialog = null;
+    if (dialog) {
+      const title = document.getElementById("kiberAdminDialogTitle");
+      const messageEl = document.getElementById("kiberAdminDialogMessage");
+      const cancelButton = dialog.querySelector(".kiber-admin-dialog__cancel");
+      const confirmButton = dialog.querySelector(".kiber-admin-dialog__confirm");
+      function showNextDialog() {
+        if (activeDialog || !dialogQueue.length) return;
+        activeDialog = dialogQueue.shift();
+        const { message, options } = activeDialog;
+        title.textContent = options.title || "Подтверждение";
+        messageEl.textContent = String(message || "Вы уверены?");
+        cancelButton.hidden = options.showCancel === false;
+        confirmButton.textContent = options.confirmText || "Подтвердить";
+        dialog.returnValue = "";
+        dialog.showModal();
+        (cancelButton.hidden ? confirmButton : cancelButton).focus();
+      }
+      window.KiberOneConfirm = (message, options = {}) =>
+        new Promise((resolve) => {
+          dialogQueue.push({ message, options, resolve });
+          showNextDialog();
+        });
+      dialog.addEventListener("close", () => {
+        const item = activeDialog;
+        activeDialog = null;
+        item?.resolve(dialog.returnValue === "confirm");
+        showNextDialog();
+      });
+      let pointerOnBackdrop = false;
+      function outsideCard(event) {
+        const rect = dialog.getBoundingClientRect();
+        return event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom;
+      }
+      dialog.addEventListener("pointerdown", (event) => {
+        pointerOnBackdrop = event.target === dialog && outsideCard(event);
+      });
+      dialog.addEventListener("click", (event) => {
+        if (pointerOnBackdrop && event.target === dialog && outsideCard(event)) dialog.close("cancel");
+        pointerOnBackdrop = false;
+      });
+      if (window.yii) {
+        window.yii.confirm = (message, ok, cancel) => {
+          window.KiberOneConfirm(message).then((accepted) => {
+            if (accepted) ok?.();
+            else cancel?.();
+          });
+        };
+      }
+    }
+
     // ------------------ STICKY PAGINATION HORIZONTAL DRIFT FIX ------------------
     function fixPaginationDrift() {
       $(".table__overflow .pagination").each(function () {
@@ -295,20 +352,36 @@
 
     // Confirmation and submit lock for destructive / migration forms
     document.querySelectorAll("form.js-confirm-submit").forEach(function (form) {
-      form.addEventListener("submit", function (event) {
-        const message = form.getAttribute("data-confirm") || "Вы уверены?";
-        if (!window.confirm(message)) {
+      let confirmed = false;
+      let submitting = false;
+      let waiting = false;
+      form.addEventListener("submit", async function (event) {
+        if (submitting) {
           event.preventDefault();
           return;
         }
-        const submitButton = form.querySelector('button[type="submit"]');
-        if (submitButton) {
-          if (!submitButton.dataset.originalText) {
-            submitButton.dataset.originalText = submitButton.textContent;
+        if (confirmed) {
+          submitting = true;
+          const submitButton = event.submitter || form.querySelector('button[type="submit"]');
+          if (submitButton) {
+            setTimeout(() => {
+              submitButton.disabled = true;
+              submitButton.textContent = "Выполняется...";
+            }, 0);
           }
-          submitButton.disabled = true;
-          submitButton.textContent = "Выполняется...";
+          return;
         }
+        event.preventDefault();
+        if (waiting) return;
+        waiting = true;
+        const submitter = event.submitter;
+        const accepted = await window.KiberOneConfirm(form.getAttribute("data-confirm") || "Вы уверены?");
+        waiting = false;
+        if (!accepted) return;
+        confirmed = true;
+        if (submitter) form.requestSubmit(submitter);
+        else form.requestSubmit();
+        confirmed = false;
       });
     });
 
@@ -330,6 +403,7 @@
           }
           const originalText = button.textContent;
           button.textContent = "Скопировано";
+          window.KiberOneToast?.("Ссылка скопирована");
           setTimeout(function () {
             button.textContent = originalText;
           }, 1800);
@@ -339,39 +413,87 @@
       });
     });
 
-    // ------------------ PREMIUM DYNAMIC CUSTOM SELECT COMPONENT ------------------
-    $(document).on("click", ".js-custom-select-trigger", function (e) {
-      e.stopPropagation();
+    function closeSelect(container) {
+      container.removeClass("is-open");
+      container.find(".js-custom-select-trigger").attr("aria-expanded", "false").removeAttr("aria-activedescendant");
+      container.find(".custom-select-option").removeClass("is-highlighted");
+    }
+
+    function highlightOption(container, index) {
+      const options = container.find(".custom-select-option");
+      const clampedIndex = Math.max(0, Math.min(options.length - 1, index));
+      const option = options.eq(clampedIndex);
+      options.removeClass("is-highlighted");
+      option.addClass("is-highlighted");
+      container.find(".js-custom-select-trigger").attr("aria-activedescendant", option.attr("id"));
+      option.get(0)?.scrollIntoView({ block: "nearest" });
+    }
+
+    function openSelect(container) {
+      $(".custom-select-container").not(container).each(function () {
+        closeSelect($(this));
+      });
+      container.addClass("is-open");
+      container.find(".js-custom-select-trigger").attr("aria-expanded", "true");
+      highlightOption(container, container.find(".custom-select-option.is-selected").index());
+    }
+
+    function chooseOption(option) {
+      if (!option.length) return;
+      const container = option.closest(".custom-select-container");
+      const trigger = container.find(".js-custom-select-trigger");
+      const hiddenSelect = container.find("select");
+
+      trigger.find("span").text(option.text().trim());
+      container.find(".custom-select-option").removeClass("is-selected").attr("aria-selected", "false");
+      option.addClass("is-selected").attr("aria-selected", "true");
+      closeSelect(container);
+      if (hiddenSelect.val() !== option.attr("data-value")) {
+        hiddenSelect.val(option.attr("data-value")).trigger("change");
+      }
+    }
+
+    $(document).on("click", ".js-custom-select-trigger", function (event) {
+      event.stopPropagation();
       const container = $(this).closest(".custom-select-container");
+      if (container.hasClass("is-open")) closeSelect(container);
+      else openSelect(container);
+    });
 
-      // Hide all other dropdowns
-      $(".custom-select-container").not(container).removeClass("is-open");
+    $(document).on("focusin", ".js-custom-select-trigger", function () {
+      if (this.matches(":focus-visible")) openSelect($(this).closest(".custom-select-container"));
+    });
 
-      // Toggle current dropdown
-      container.toggleClass("is-open");
+    $(document).on("keydown", ".js-custom-select-trigger", function (event) {
+      const container = $(this).closest(".custom-select-container");
+      const open = container.hasClass("is-open");
+      const index = container.find(".custom-select-option.is-highlighted").index();
+
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        if (!open) openSelect(container);
+        else if (event.key === "Home") highlightOption(container, 0);
+        else if (event.key === "End") highlightOption(container, container.find(".custom-select-option").length - 1);
+        else highlightOption(container, index + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (open) chooseOption(container.find(".custom-select-option.is-highlighted"));
+        else openSelect(container);
+      } else if (event.key === "Escape" || event.key === "Tab") {
+        closeSelect(container);
+        if (event.key === "Escape") event.preventDefault();
+      }
+    });
+
+    $(document).on("click", ".custom-select-option", function (event) {
+      event.stopPropagation();
+      chooseOption($(this));
     });
 
     $(document).on("click", function () {
-      $(".custom-select-container").removeClass("is-open");
-    });
-
-    $(document).on("click", ".custom-select-option", function () {
-      const container = $(this).closest(".custom-select-container");
-      const trigger = container.find(".js-custom-select-trigger");
-      const val = $(this).data("value");
-      const text = $(this).text().trim();
-      const selectId = container.data("select-id");
-      const hiddenSelect = $("#" + selectId);
-
-      trigger.find("span").text(text);
-      container.find(".custom-select-option").removeClass("is-selected");
-      $(this).addClass("is-selected");
-
-      container.removeClass("is-open");
-
-      if (hiddenSelect.length) {
-        hiddenSelect.val(val).trigger("change");
-      }
+      $(".custom-select-container").each(function () {
+        closeSelect($(this));
+      });
     });
   });
 })();

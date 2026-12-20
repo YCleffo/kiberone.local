@@ -1,4 +1,5 @@
 <script setup>
+import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 defineProps({
     total: {
         type: Number,
@@ -14,28 +15,31 @@ const emit = defineEmits(['mark-all'])
 </script>
 
 <template>
-    <div class="notifications-toolbar f fjcsb faic g12 fw-w">
-        <div class="notifications-summary f faic g6 fw-w min-w-0">
-            <div class="summary-chip if faic fjcsb g12">
-                <span>Всего</span>
-                <strong>{{ total }}</strong>
+    <AppSectionHeader class="notifications-toolbar">
+        <template #heading>
+            <div class="notifications-summary f faic g6 fw-w min-w-0">
+                <div class="summary-chip if faic fjcsb g12">
+                    <span>Всего</span>
+                    <strong>{{ total }}</strong>
+                </div>
+                <div class="summary-chip summary-chip--unread if faic fjcsb g12">
+                    <span>Новые</span>
+                    <strong>{{ unread }}</strong>
+                </div>
             </div>
-            <div class="summary-chip summary-chip--unread if faic fjcsb g12">
-                <span>Новые</span>
-                <strong>{{ unread }}</strong>
-            </div>
-        </div>
-
-        <AppButton
-            variant="primary"
-            size="sm"
-            class="notifications-read-all"
-            :disabled="unread === 0"
-            @click="emit('mark-all')"
-        >
-            Прочитать все
-        </AppButton>
-    </div>
+        </template>
+        <template #actions>
+            <AppButton
+                variant="primary"
+                size="sm"
+                class="notifications-read-all"
+                :disabled="unread === 0"
+                @click="emit('mark-all')"
+            >
+                Прочитать все
+            </AppButton>
+        </template>
+    </AppSectionHeader>
 </template>
 
 <style scoped>

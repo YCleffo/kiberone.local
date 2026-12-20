@@ -162,6 +162,9 @@ export function useStudentBulkActions({
         const targetTitle = targetGroup ? `"${targetGroup.name}"` : 'Без группы'
 
         await confirmAction({
+            title: 'Изменить группу учеников?',
+            variant: 'warning',
+            confirmText: 'Изменить группу',
             message: `Изменить группу для выбранных учеников (${selectedStudentCount.value}) на ${targetTitle}?`,
             action: async () => {
                 const result = await studentDirectoryStore.updateStudentsGroup(
@@ -194,6 +197,9 @@ export function useStudentBulkActions({
         }
 
         await confirmAction({
+            title: 'Изменить данные учеников?',
+            variant: 'warning',
+            confirmText: 'Изменить',
             message: `Точно изменить ${label} для выбранных учеников (${selectedStudentCount.value}) на "${value}"?`,
             action: async () => {
                 const updater =
@@ -226,6 +232,9 @@ export function useStudentBulkActions({
         }
 
         await confirmAction({
+            title: 'Удалить выбранных учеников?',
+            variant: 'danger',
+            confirmText: 'Удалить',
             message: `Точно удалить выбранных учеников (${selectedStudentCount.value})? Это действие нельзя отменить.`,
             action: async () => {
                 const result = await studentDirectoryStore.removeStudents(selectedStudentIds.value)

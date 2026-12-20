@@ -2,6 +2,7 @@
 
 namespace backend\services\staff;
 
+use backend\components\Pagination;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\ParentInvites;
@@ -27,6 +28,8 @@ final class StaffParentInvitesService
             return $this->fail('Некорректный статус.', 422, 'validation_error');
         }
 
+        $page = max(1, (int)($query['page'] ?? 1));
+        $limit = Pagination::parentsLimit($query);
         $modelQuery = ParentInvites::find()->with(['student', 'createdBy']);
         $studentId = (int)($query['student_id'] ?? 0);
         if ($studentId > 0) {
@@ -39,7 +42,7 @@ final class StaffParentInvitesService
                     'success' => true,
                     'invites' => [],
                     'data' => [],
-                    'pagination' => ['page' => 1, 'limit' => 50, 'pageSize' => 50, 'total' => 0, 'total_pages' => 0],
+                    'pagination' => ['page' => $page, 'limit' => $limit, 'pageSize' => $limit, 'total' => 0, 'total_pages' => 0],
                 ];
             }
             $modelQuery->andWhere(['student_id' => $studentIds]);
@@ -56,9 +59,6 @@ final class StaffParentInvitesService
             $serialized[] = $this->serializeInvite($invite, $inviteStatus);
         }
 
-        $page = max(1, (int)($query['page'] ?? 1));
-        $limitRaw = $query['limit'] ?? $query['pageSize'] ?? $query['per_page'] ?? 50;
-        $limit = max(1, min(200, (int)$limitRaw));
         $total = count($serialized);
         $items = array_slice($serialized, ($page - 1) * $limit, $limit);
 

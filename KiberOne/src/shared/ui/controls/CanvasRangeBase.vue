@@ -22,7 +22,6 @@ const props = defineProps({
     ariaLabel: { type: String, default: '' },
     ariaValueText: { type: String, default: '' },
     wheelStep: { type: Number, default: 0 },
-    resetValue: { type: Number, default: null },
     keyboardStep: { type: Number, default: null },
     pageStep: { type: Number, default: null },
     keyboardInteraction: { type: Boolean, default: false },

@@ -3,9 +3,10 @@ import './mobile-list.css'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 defineProps({
+    compact: Boolean,
     title: {
         type: String,
-        required: true
+        default: ''
     },
     isOpen: {
         type: Boolean,
@@ -29,19 +30,27 @@ const emit = defineEmits(['toggle'])
         <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']" class="w-100">
             <div
                 @click="emit('toggle', $event)"
-                class="dropdown__button w-100 h-80 f faic fjcsb pointer"
+                class="dropdown__button w-100 f faic fjcsb pointer"
+                :class="compact ? 'h-44 g6' : 'h-80'"
+                role="button"
+                tabindex="0"
+                :aria-expanded="isOpen"
+                @keydown.enter.self.prevent="emit('toggle', $event)"
+                @keydown.space.self.prevent="emit('toggle', $event)"
             >
-                <div class="f faic g12">
-                    <span class="f-s-20 font-weight-600 dropdown-student-name text-left">
-                        {{ title }}
-                        <span
-                            v-if="hasBrokenRecord"
-                            class="student-record-broken-star"
-                            title="Побит рекорд! ★"
-                            >★</span
-                        >
-                    </span>
-                </div>
+                <slot name="header">
+                    <div class="f faic g12">
+                        <span class="f-s-20 font-weight-600 dropdown-student-name text-left">
+                            {{ title }}
+                            <span
+                                v-if="hasBrokenRecord"
+                                class="student-record-broken-star"
+                                title="Побит рекорд! ★"
+                                >★</span
+                            >
+                        </span>
+                    </div>
+                </slot>
                 <div class="f faic g6">
                     <div @click.stop class="f faic">
                         <slot name="header-actions" />
@@ -57,7 +66,11 @@ const emit = defineEmits(['toggle'])
                     />
                 </div>
             </div>
-            <div v-if="isOpen" class="dropdown__menu p-24 f fdc g12 select__status w-100 scrollbar">
+            <div
+                v-if="isOpen"
+                class="dropdown__menu f fdc w-100 scrollbar"
+                :class="compact ? 'g6' : 'p-24 g12 select__status'"
+            >
                 <slot />
             </div>
         </div>

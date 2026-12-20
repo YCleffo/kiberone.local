@@ -1,7 +1,7 @@
-﻿<script setup>
+<script setup>
 import { onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
+import { useGroupsStore } from '@/features/staff/public/groups.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import HomeworkForm from '@/features/homework/forms/HomeworkForm.vue'
@@ -10,6 +10,7 @@ import HomeworkList from '@/features/homework/components/HomeworkList.vue'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 
 const homeworkStore = useHomeworkStore()
 const groupsStore = useGroupsStore()
@@ -37,6 +38,8 @@ onMounted(async () => {
 const openSubmissions = (hw) => {
     modalStore.openModal(`Ответы: ${hw.title}`, CheckHomeworkSubmissions, { homework: hw })
 }
+
+useSearchTarget('id', () => homeworks.value, openSubmissions)
 
 const openEditHomework = (hw) => {
     modalStore.openModal('Редактирование задания', HomeworkForm, {
@@ -101,18 +104,15 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                         </div>
                     </template>
                     <template #empty>
-                        <div class="homework-empty f fdc faic fjcc w-100 g12">
-                            <AppIcon name="files" size="40" color="var(--blue__white-mutted-4)" />
-                            <h3>Вы пока не выдавали домашних заданий</h3>
-                            <AppButton
-                                variant="primary"
-                                size="md"
-                                class="f-s-12"
-                                @click="modalStore.openModal('Новое задание', HomeworkForm)"
-                            >
-                                Добавить задание
-                            </AppButton>
-                        </div>
+                        <AppEmptyState
+                            icon="files"
+                            :icon-size="40"
+                            title="Вы пока не выдавали домашних заданий"
+                            description="Добавьте первое задание, выбрав группу и занятие."
+                            action-text="Добавить задание"
+                            class="homework-empty w-100"
+                            @action-click="modalStore.openModal('Новое задание', HomeworkForm)"
+                        />
                     </template>
                 </HomeworkList>
                 <AppButton
@@ -150,14 +150,6 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     box-shadow: var(--shadow-outline-surface);
 }
 
-.homework-empty h3 {
-    margin: 0;
-    font-size: var(--font-size-14);
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--interactive-color);
-    text-align: center;
-}
 
 .homework-add-btn {
     align-self: flex-end;
@@ -179,9 +171,6 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
         border-radius: var(--ui-radius);
     }
 
-    .homework-empty h3 {
-        font-size: var(--font-size-13);
-    }
 
     .homework-add-btn {
         align-self: stretch;

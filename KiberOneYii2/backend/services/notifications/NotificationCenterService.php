@@ -2,6 +2,7 @@
 
 namespace backend\services\notifications;
 
+use backend\components\ApiDateTime;
 use app\models\AdminNotifications;
 use app\models\Admins;
 use backend\components\auth\AuthContext;
@@ -159,8 +160,8 @@ final class NotificationCenterService
             'recipient_type' => $notification->recipient_type,
             'recipient_id' => $notification->recipient_id ? (int)$notification->recipient_id : null,
             'is_read' => (int)$notification->is_read,
-            'read_at' => $notification->read_at,
-            'created_at' => $notification->created_at,
+            'read_at' => ApiDateTime::iso($notification->read_at),
+            'created_at' => ApiDateTime::iso($notification->created_at),
         ];
     }
 }

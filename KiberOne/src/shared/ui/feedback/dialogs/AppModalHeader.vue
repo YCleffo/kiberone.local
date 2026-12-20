@@ -16,6 +16,8 @@ defineProps({
         type: String,
         default: 'Закрыть окно'
     },
+    closeIconColor: { type: String, default: 'var(--interactive-color)' },
+    closeHint: { type: String, default: undefined },
     sticky: {
         type: Boolean,
         default: true
@@ -78,18 +80,19 @@ const emit = defineEmits(['close'])
                     type="button"
                     class="close__btn f faic fjcc"
                     :aria-label="closeAriaLabel"
+                    :hint-u="closeHint"
                     @click="emit('close', $event)"
                 >
                     <AppIcon
                         name="close-frame"
                         :size="36"
-                        color="var(--interactive-color)"
+                        :color="closeIconColor"
                         viewBox="0 0 36 36"
                     />
                     <AppIcon
                         name="close-cross"
                         :size="18"
-                        color="var(--interactive-color)"
+                        :color="closeIconColor"
                         class="close__btn__cross"
                     />
                 </AppButton>
@@ -97,7 +100,6 @@ const emit = defineEmits(['close'])
         </div>
     </component>
 </template>
-
 
 <style scoped>
 .app-modal-header {
@@ -113,6 +115,11 @@ const emit = defineEmits(['close'])
     position: sticky;
     top: 0;
     z-index: 100;
+}
+
+.app-modal-header :deep(.close__btn:focus-visible) {
+    outline: none;
+    background-color: var(--surface-selected);
 }
 
 .app-modal-header__title {

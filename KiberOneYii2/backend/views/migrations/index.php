@@ -24,13 +24,14 @@ $formatTimestamp = static function (?int $timestamp): string {
 $reportIsSuccess = is_array($report) && !empty($report['success']);
 $reportApplied = is_array($report) ? ($report['applied'] ?? []) : [];
 $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
+$reportIsRollback = is_array($report) && ($report['action'] ?? '') === 'rollback';
 ?>
 <div class="admin-dashboard migrations-page">
     <div class="dashboard-actions-bar">
         <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Обновить</a>
         <?php if ($summary['pending_count'] > 0): ?>
             <form method="post" action="<?= Html::encode(Url::to(['/migrations/apply'])) ?>" class="dashboard-inline-form js-confirm-submit"
-                data-confirm="Применить миграции по порядку? Существующие данные в таблицах не будут перезаписаны.">
+                data-confirm="Применить миграции по порядку? Миграции могут изменять структуру и данные БД.">
                 <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
                 <button type="submit" class="btn btn__blue">
                     Применить миграции (<?= (int)$summary['pending_count'] ?>)
@@ -38,6 +39,13 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
             </form>
         <?php endif; ?>
     </div>
+
+    <?php if (!empty($summary['error'])): ?>
+        <div class="dashboard-alert dashboard-alert--danger">
+            <strong>Не удалось прочитать состояние миграций.</strong>
+            <span><?= Html::encode($summary['error']) ?></span>
+        </div>
+    <?php endif; ?>
 
     <?php if (is_array($report)): ?>
         <div class="dashboard-alert <?= $reportIsSuccess ? 'dashboard-alert--success' : 'dashboard-alert--danger' ?>">
@@ -64,7 +72,7 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
                     <?php foreach ($reportApplied as $applied): ?>
                         <div class="migration-report__item">
                             <div class="migration-report__head">
-                                <span class="status-pill is-ok"><?= !empty($applied['success']) ? 'Применена' : 'Ошибка' ?></span>
+                                <span class="status-pill is-ok"><?= !empty($applied['success']) ? ($reportIsRollback ? 'Откатена' : 'Применена') : 'Ошибка' ?></span>
                                 <span class="migration-report__name"><?= Html::encode((string)($applied['version'] ?? '')) ?></span>
                                 <span class="migration-report__duration"><?= Html::encode((string)($applied['duration'] ?? '0')) ?> с</span>
                             </div>
@@ -85,7 +93,7 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
                             <svg><use xlink:href="#icon-migrations"></use></svg>
                         </span>
                         <div>
-                            <h2>Миграция остановлена</h2>
+                            <h2><?= $reportIsRollback ? 'Откат не выполнен' : 'Миграция остановлена' ?></h2>
                             <p><?= Html::encode((string)($reportFailed['version'] ?? '')) ?></p>
                         </div>
                     </div>
@@ -95,7 +103,9 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
                     <pre class="migration-log"><?= Html::encode((string)$reportFailed['output']) ?></pre>
                 <?php endif; ?>
                 <p class="migration-hint">
-                    Исправьте ошибку и запустите применение ещё раз. Уже применённые до сбоя миграции повторно не выполняются.
+                    <?= $reportIsRollback
+                        ? 'Запись в истории сохраняется, пока откат не завершится успешно.'
+                        : 'Исправьте ошибку и запустите применение ещё раз. Уже применённые до сбоя миграции повторно не выполняются.' ?>
                 </p>
             </section>
         <?php endif; ?>
@@ -104,15 +114,15 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
     <section class="migration-summary-grid">
         <div class="migration-summary-card">
             <span class="migration-summary-card__label">Всего миграций</span>
-            <span class="migration-summary-card__value"><?= (int)$summary['total'] ?></span>
+            <span class="migration-summary-card__value"><?= empty($summary['error']) ? (int)$summary['total'] : '—' ?></span>
         </div>
         <div class="migration-summary-card">
             <span class="migration-summary-card__label">Применено</span>
-            <span class="migration-summary-card__value is-ok"><?= (int)$summary['applied_count'] ?></span>
+            <span class="migration-summary-card__value is-ok"><?= empty($summary['error']) ? (int)$summary['applied_count'] : '—' ?></span>
         </div>
         <div class="migration-summary-card">
             <span class="migration-summary-card__label">Ожидают</span>
-            <span class="migration-summary-card__value <?= $summary['pending_count'] > 0 ? 'is-warning' : '' ?>"><?= (int)$summary['pending_count'] ?></span>
+            <span class="migration-summary-card__value <?= $summary['pending_count'] > 0 ? 'is-warning' : '' ?>"><?= empty($summary['error']) ? (int)$summary['pending_count'] : '—' ?></span>
         </div>
         <div class="migration-summary-card">
             <span class="migration-summary-card__label">Проверка схемы</span>
@@ -153,14 +163,16 @@ $reportFailed = is_array($report) ? ($report['failed'] ?? null) : null;
             </div>
             <?php if ($summary['applied_count'] > 0): ?>
                 <form method="post" action="<?= Html::encode(Url::to(['/migrations/rollback'])) ?>" class="dashboard-inline-form js-confirm-submit"
-                    data-confirm="Откатить последнюю применённую миграцию? Это может изменить структуру БД.">
+                    data-confirm="Откатить последнюю применённую миграцию? Откат может удалить таблицы, колонки и содержащиеся в них данные.">
                     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
                     <button type="submit" class="btn btn__red">Откатить последнюю</button>
                 </form>
             <?php endif; ?>
         </div>
 
-        <?php if ($items === []): ?>
+        <?php if (!empty($summary['error'])): ?>
+            <p class="dashboard-empty-text">Список миграций временно недоступен.</p>
+        <?php elseif ($items === []): ?>
             <p class="dashboard-empty-text">Файлы миграций не найдены в каталоге console/migrations.</p>
         <?php else: ?>
             <div class="migration-list">

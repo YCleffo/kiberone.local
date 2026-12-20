@@ -1,9 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue'
-import SettingsChoiceOverlay from '@/features/settings/components/SettingsChoiceOverlay.vue'
+import SettingsChoiceOverlay from '@/shared/ui/navigation/controls/SettingsChoiceOverlay.vue'
 import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
 
-const props = defineProps({ currentDuration: { type: Number, default: 5000 } })
+const props = defineProps({ currentDuration: { type: Number, default: 3000 } })
 const emit = defineEmits(['select', 'close'])
 
 const isCustomOpen = ref(false)
@@ -54,7 +54,7 @@ const handleSelect = (value) => {
 
 <template>
     <SettingsChoiceOverlay
-        title="Время показа"
+        title="Время показа ошибок"
         section-title="Продолжительность"
         :model-value="currentDuration"
         :options="durationOptions"

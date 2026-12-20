@@ -2,6 +2,7 @@
 
 namespace backend\services\chat;
 
+use backend\components\ApiDateTime;
 use backend\components\auth\AuthContext;
 use backend\components\auth\PrincipalResolver;
 use Yii;
@@ -207,7 +208,7 @@ final class ChatDirectoryService
             'group_name' => $group['name'] ?? null,
             'group_day' => $group['day'] ?? null,
             'group_time' => $group['time'] ?? null,
-            'last_visit' => $user['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
             'is_online' => 0,
             'chat_role' => 'student',
             'role_label' => 'Ученик',
@@ -256,7 +257,7 @@ final class ChatDirectoryService
             'birthdate' => $admin['birthdate'] ?? null,
             'group_id' => null,
             'group_name' => null,
-            'last_visit' => $admin['last_visit'] ?? null,
+            'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
             'is_online' => (int)($admin['online'] ?? 0),
             'chat_role' => 'teacher',
             'role_label' => $this->staffRoleLabel((string)($admin['role'] ?? '')),
@@ -388,7 +389,7 @@ final class ChatDirectoryService
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($admin['avatar'] ?? null, 150),
                 'group_id' => null,
                 'email' => $admin['email'] ?? null,
-                'last_visit' => $admin['last_visit'] ?? null,
+                'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
                 'is_online' => (int)($admin['online'] ?? 0),
                 'chat_role' => 'teacher',
             ];

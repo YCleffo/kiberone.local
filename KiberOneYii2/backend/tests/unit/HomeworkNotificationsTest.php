@@ -111,7 +111,7 @@ final class HomeworkNotificationsTest extends TestCase
         $payload = $studentNotification->getPayloadData();
         self::assertSame((int)$homework->id, (int)$payload['homework_id']);
         self::assertSame($homework->title, $payload['title']);
-        self::assertSame($homework->deadline_at, $payload['deadline_at']);
+        self::assertSame(\backend\components\ApiDateTime::iso($homework->deadline_at), $payload['deadline_at']);
         self::assertSame((int)$lesson->id, (int)$payload['lesson_id']);
         self::assertSame((int)$lesson->group_module_id, (int)$payload['group_module_id']);
 

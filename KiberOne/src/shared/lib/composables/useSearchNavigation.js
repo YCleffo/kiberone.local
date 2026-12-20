@@ -1,5 +1,4 @@
 import { useRouter } from 'vue-router'
-import { getSearchResultIcon, getSearchResultLabel } from '@/app/search/searchResultMeta.js'
 
 /**
  * Returns theme color associated with a search entity type.
@@ -7,17 +6,7 @@ import { getSearchResultIcon, getSearchResultLabel } from '@/app/search/searchRe
  * @returns {string} CSS color expression
  */
 export function getSearchResultTypeColor(type) {
-    const map = {
-        student: 'var(--interactive-color)',
-        parent: 'var(--main-color)',
-        group: 'var(--main-color)',
-        homework: 'var(--main-color)',
-        admin: 'var(--main-color)',
-        task: 'var(--main-color)',
-        note: 'var(--main-color)',
-        module: 'var(--main-color)'
-    }
-    return map[type] || 'var(--main-color)'
+    return type === 'student' ? 'var(--interactive-color)' : 'var(--main-color)'
 }
 
 /**
@@ -30,14 +19,16 @@ export function getSearchResultTypeColor(type) {
 export function useSearchNavigation(options = {}) {
     const router = options.router || useRouter()
 
-    const selectResult = (result, onDone) => {
+    const selectResult = (result) => {
         if (!result) return
 
-        if (result.type === 'student' || result.type === 'parent' || result.type === 'note') {
-            const studentId = result.type === 'parent' ? result.id : result.student_id || result.id
+        if (result.type === 'student' || (result.type === 'parent' && result.student_id)) {
+            const studentId = result.student_id || result.id
             router.push({ name: 'students', query: { studentId } })
+        } else if (result.type === 'parent') {
+            router.push({ name: 'administration-parents', query: { parentId: result.id } })
         } else if (result.type === 'group') {
-            router.push({ name: 'group', query: { id: result.id } })
+            router.push({ name: 'group', query: { group: result.id } })
         } else if (result.type === 'homework') {
             router.push({ name: 'homework-tutor', query: { id: result.id } })
         } else if (result.type === 'admin') {
@@ -45,39 +36,22 @@ export function useSearchNavigation(options = {}) {
         } else if (result.type === 'task') {
             router.push({ name: 'home', query: { task_id: result.id } })
         } else if (result.type === 'module') {
-            router.push({ name: 'module', query: { id: result.id } })
+            router.push({ name: 'module', query: { tab: 'catalog', catalogId: result.id } })
+        } else {
+            return
         }
 
-        if (typeof onDone === 'function') {
-            onDone(result)
-        } else if (typeof options.onSelect === 'function') {
-            options.onSelect(result)
-        }
+        options.onSelect?.(result)
     }
 
-    const quickAction = (item, action, onDone) => {
-        if (!item) return
-
-        if (action === 'chat') {
-            const userId = item.type === 'parent' ? item.id : item.student_id || item.id
-            router.push({ name: 'chat-profile', params: { userId } })
-            if (typeof onDone === 'function') {
-                onDone(item, action)
-            } else if (typeof options.onSelect === 'function') {
-                options.onSelect(item, action)
-            }
-        } else if (action === 'call') {
-            if (item.phone) {
-                window.location.href = `tel:${item.phone}`
-            }
-        }
+    const openChat = (item) => {
+        if (!item?.chat_user_id) return
+        router.push({ name: 'chat', query: { to: item.chat_user_id } })
+        options.onSelect?.(item)
     }
 
     return {
         selectResult,
-        quickAction,
-        getIconForType: getSearchResultIcon,
-        getTypeLabel: getSearchResultLabel,
-        getTypeColor: getSearchResultTypeColor
+        openChat
     }
 }

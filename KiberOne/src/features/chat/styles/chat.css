@@ -620,10 +620,6 @@
     border-radius: var(--ui-radius);
 }
 
-.day-group + .day-group {
-    margin-top: var(--padding-22);
-}
-
 .day-separator {
     z-index: 9;
     margin: var(--padding-8) 0 var(--padding-12);
@@ -638,6 +634,8 @@
 
 .message__to__bottom {
     position: fixed;
+    border: 0;
+    color: inherit;
     background-color: var(--surface-primary);
     width: 60px;
     height: 60px;

@@ -25,13 +25,23 @@ final class AvatarService
      * @param \yii\db\ActiveRecord $model The user/admin/parent model
      * @param UploadedFile|null $file The uploaded file
      * @param string $attribute The attribute where relative path is stored (e.g. 'avatar')
+     * @param callable|null $afterSave Related database changes to commit with the model save.
      * @return bool
      * @throws BadRequestHttpException
      */
-    public function handleUpload($model, ?UploadedFile $file, string $attribute = 'avatar'): bool
+    public function handleUpload($model, ?UploadedFile $file, string $attribute = 'avatar', ?callable $afterSave = null): bool
     {
         if (!$file) {
-            return $model->save();
+            if ($afterSave === null) {
+                return $model->save();
+            }
+            return $model->getDb()->transaction(static function () use ($model, $afterSave): bool {
+                if (!$model->save()) {
+                    return false;
+                }
+                $afterSave();
+                return true;
+            });
         }
 
         // 1. Validate size
@@ -148,6 +158,9 @@ final class AvatarService
         $transaction = $model->getDb()->beginTransaction();
         try {
             if ($model->save()) {
+                if ($afterSave !== null) {
+                    $afterSave();
+                }
                 $transaction->commit();
                 
                 // Only after successful commit delete old file and thumbnails
@@ -160,7 +173,7 @@ final class AvatarService
                 @unlink($destPath40);
                 return false;
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $transaction->rollBack();
             @unlink($destPath);
             @unlink($destPath150);

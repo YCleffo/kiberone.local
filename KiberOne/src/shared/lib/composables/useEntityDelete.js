@@ -46,11 +46,13 @@ export function useEntityDelete({
             typeof successTitle === 'function' ? successTitle(entity) : successTitle
         const resolvedSuccessMessage =
             typeof successMessage === 'function' ? successMessage(entity) : successMessage
+        const modalInstanceId = modalStore.modalInstanceId
 
         return await confirmAction({
             title: resolvedTitle,
             message: resolvedMessage,
             variant: 'danger',
+            confirmText: 'Удалить',
             action: async () => {
                 isDeleting.value = true
                 try {
@@ -61,8 +63,8 @@ export function useEntityDelete({
                             (result.success === true || typeof result.success === 'undefined'))
 
                     if (isSuccess) {
-                        if (closeModalOnSuccess) {
-                            modalStore.closeModal()
+                        if (closeModalOnSuccess && modalStore.modalInstanceId === modalInstanceId) {
+                            modalStore.closeModal({ skipGuard: true })
                         }
                         if (typeof onSuccess === 'function') {
                             await onSuccess(result, entity)

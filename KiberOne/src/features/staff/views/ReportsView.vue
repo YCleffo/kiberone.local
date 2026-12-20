@@ -1,7 +1,6 @@
 <script setup>
+import { fetchStaffReports, fetchTrainers } from '@/features/staff/services/staffApi.js'
 import { computed, onMounted, ref } from 'vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
@@ -88,7 +87,7 @@ const loadFilterData = async () => {
     await Promise.allSettled([
         groupsStore.loadGroups(),
         modulesStore.loadModules(),
-        api.get(apiConfig.trainers, { suppressErrorModal: true }).then((response) => {
+        fetchTrainers({ suppressErrorModal: true }).then((response) => {
             trainers.value = extractTrainers(response)
         })
     ])
@@ -114,7 +113,7 @@ const fetchReport = async () => {
             if (Number.isFinite(numeric)) params.stuck_hours = numeric
         }
 
-        const response = await api.get(apiConfig.staffReports, {
+        const response = await fetchStaffReports({
             params,
             suppressErrorModal: true
         })

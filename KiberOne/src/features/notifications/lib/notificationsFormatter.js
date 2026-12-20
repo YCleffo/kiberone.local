@@ -1,3 +1,4 @@
+import { toValidDate, SCHOOL_TIME_ZONE } from '@/shared/lib/dateHelpers.js'
 const NOTIFICATION_TYPE_LABELS = {
     parent_registered: 'Регистрация родителя',
     parent_linked: 'Привязка родителя',
@@ -43,18 +44,15 @@ const firstNonEmpty = (...values) => {
 
 const formatDateValue = (value) => {
     if (!value) return ''
-    const numericTimestamp = Number(value)
-    const date = Number.isFinite(numericTimestamp)
-        ? new Date(numericTimestamp > 1000000000000 ? numericTimestamp : numericTimestamp * 1000)
-        : new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return String(value)
+    const date = toValidDate(value)
+    if (!date) return String(value)
 
     const hasTime = !(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim()))
     return date.toLocaleString('ru-RU', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
-        ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {})
+        ...(hasTime ? { timeZone: SCHOOL_TIME_ZONE, hour: '2-digit', minute: '2-digit' } : {})
     })
 }
 
@@ -159,12 +157,8 @@ export const formatNotificationPayload = (item) => {
 export const formatNotificationTime = (timestamp) => {
     if (!timestamp) return ''
 
-    const numericTimestamp = Number(timestamp)
-    const date = Number.isFinite(numericTimestamp)
-        ? new Date(numericTimestamp > 1000000000000 ? numericTimestamp : numericTimestamp * 1000)
-        : new Date(String(timestamp).replace(' ', 'T'))
-
-    if (Number.isNaN(date.getTime())) return ''
+    const date = toValidDate(timestamp)
+    if (!date) return ''
 
     return date.toLocaleString('ru-RU', {
         day: '2-digit',

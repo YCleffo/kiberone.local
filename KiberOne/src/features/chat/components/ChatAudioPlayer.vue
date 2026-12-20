@@ -4,7 +4,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AudioPlayerShell from './AudioPlayerShell.vue'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { getMediaFileName, normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
-import { parseMediaTrackName } from '@/features/media/lib/mediaHelpers.js'
+import { parseMediaTrackName } from '@/shared/media/mediaHelpers.js'
 
 const props = defineProps({
     src: {

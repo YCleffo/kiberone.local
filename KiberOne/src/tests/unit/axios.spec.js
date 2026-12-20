@@ -76,7 +76,8 @@ describe('axios auth interceptors', () => {
         mockState.create.mockClear()
         mockState.request.mockClear()
         mockState.create.mockReturnValue(mockState.instance)
-        await import('../../shared/lib/http/axios')
+        const { configureHttpClient } = await import('../../shared/lib/http/axios')
+        configureHttpClient({ onError: mockState.openErrorModal, onAuthFailure: mockState.logout })
     })
 
     it('attaches bearer from the trusted session instead of legacy localStorage', () => {

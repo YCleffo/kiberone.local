@@ -12,6 +12,7 @@ class ProfileController extends BaseParentApiController
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],
+            'update' => ['POST', 'OPTIONS'],
             'avatar' => ['POST', 'OPTIONS'],
             'password' => ['POST', 'OPTIONS'],
         ]);
@@ -34,6 +35,15 @@ class ProfileController extends BaseParentApiController
         }
         // /me — id only from auth context
         return $this->serviceResult((new ProfileService())->updateParentAvatar($context->actor, (int)$context->actor->id, UploadedFile::getInstanceByName('avatar')));
+    }
+
+    public function actionUpdate(): array
+    {
+        $context = $this->approvedParent();
+        if (is_array($context)) {
+            return $context;
+        }
+        return $this->serviceResult((new ProfileService())->updateParent($context->actor, Yii::$app->request->post(), UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionPassword(): array

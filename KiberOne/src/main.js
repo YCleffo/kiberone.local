@@ -4,7 +4,9 @@ import { createPinia } from 'pinia'
 import App from './app/App.vue'
 import router from './app/router'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { configureHttpClient } from '@/shared/lib/http/axios.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
+import { configureUiPreferencesPersistence } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
@@ -33,7 +35,7 @@ import AppCard from '@/shared/ui/display/AppCard.vue'
 import AppViewportManager from '@/shared/ui/system/AppViewportManager.vue'
 import viewportKeyboardPlugin from '@/shared/lib/plugins/viewportKeyboardPlugin.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
-import { installAudioUnlockListeners } from '@/features/settings/lib/systemAudio.js'
+import { installAudioUnlockListeners } from '@/shared/lib/systemAudio.js'
 
 const _suspenseFilter =
     (orig) =>
@@ -78,6 +80,25 @@ const bootstrap = async () => {
 
     const pinia = createPinia()
     app.use(pinia)
+    configureUiPreferencesPersistence((settings, options) =>
+        useUserStore(pinia).saveSettings(settings, options)
+    )
+    configureHttpClient({
+        getStudentContext: () => {
+            const auth = useAuthStore(pinia)
+            return auth.hasValidatedSession &&
+                auth.account?.actor_type === 'parent' &&
+                auth.selectedChildId
+                ? String(auth.selectedChildId)
+                : null
+        },
+        onError: (message) => useErrorModalStore(pinia).openErrorModal(message),
+        onAuthFailure: (options) => useAuthStore(pinia).logout(options),
+        onPasswordChange: () =>
+            router.currentRoute.value.name !== 'force-password-change'
+                ? router.push({ name: 'force-password-change' })
+                : undefined
+    })
     app.use(router)
     app.use(viewportKeyboardPlugin)
 

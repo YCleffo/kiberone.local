@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import {
     unwrapApiData,
@@ -7,13 +7,14 @@ import {
     getApiErrorMessage
 } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
+import { withProfileAvatar } from '@/shared/lib/http/profilePayload.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { isStudentAccount, roleMapToDb } from '@/features/auth/lib/roleLabels.js'
+import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import {
     extractTotpChallenge,
     isTotpRelatedResponse,
     readTotpErrorMessage
-} from '@/features/auth/lib/twoFactor.js'
+} from '@/shared/lib/twoFactor.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
 
 const applyUserModalSettings = (settings) => {
@@ -21,9 +22,11 @@ const applyUserModalSettings = (settings) => {
     if (settings.theme) {
         useThemeStore().setTheme(settings.theme)
     }
-    import('@/app/stores/interface/modalStore.js').then(({ useModalStore }) => {
-        useModalStore().loadSettingsFromObject(settings)
-    }).catch(() => {})
+    import('@/app/stores/interface/uiPreferencesStore.js')
+        .then(({ useUiPreferencesStore }) => {
+            useUiPreferencesStore().loadSettingsFromObject(settings)
+        })
+        .catch(() => {})
 }
 
 const showUserSuccessToast = async (...args) => {
@@ -39,78 +42,31 @@ const openUserErrorModal = async (...args) => {
 }
 
 export const useUserStore = defineStore('user', () => {
-    const user = ref(null)
-    const isAuthenticated = ref(false)
-    const sessionId = ref(null)
-    const adminGroups = ref([])
-    const userId = ref(null)
-    const avatar = ref(null)
-    const step = ref(1)
     const authStore = useAuthStore()
+    const user = computed(() => {
+        const account = authStore.account
+        return authStore.hasValidatedSession &&
+            (account?.actor_type === 'staff' || isStudentAccount(account))
+            ? account
+            : null
+    })
+    const isAuthenticated = computed(() => Boolean(user.value))
+    const sessionId = ref(null)
+    const adminGroups = computed(() => user.value?.admin_groups || [])
+    const userId = computed(() => user.value?.id ?? null)
+    const avatar = computed(() => user.value?.avatar ?? null)
+    const step = ref(1)
 
     const apiMessage = getApiErrorMessage
     const apiErrorMessage = getApiErrorMessage
 
-    const safeReadStoredUser = () => {
-        if (!authStore.hasValidatedSession) return null
-        const value = localStorage.getItem('loggedInUser')
-        if (!value) return null
-        try {
-            return JSON.parse(value)
-        } catch {
-            localStorage.removeItem('loggedInUser')
-            return null
-        }
-    }
-
-    const normalizeApiAccount = (apiAccount, legacyUser) => {
-        const account = { ...(legacyUser || {}), ...(apiAccount || {}) }
-        account.first_name = account.first_name ?? account.firstName ?? ''
-        account.last_name = account.last_name ?? account.lastName ?? ''
-        account.last_visit = account.last_visit ?? account.lastVisit ?? null
-        account.online = account.online ?? account.onLine ?? false
-        if (isStudentAccount(account)) {
-            account.role = '\u0423\u0447\u0435\u043d\u0438\u043a'
-        } else if (account.isSuperAdmin === true || roleMapToDb(account.role) === 'superadmin') {
-            account.role = 'superadmin'
-            account.isSuperAdmin = true
-        } else if (!apiAccount?.role && legacyUser?.role) {
-            account.role = legacyUser.role
-        }
-        account.admin_groups = legacyUser?.admin_groups?.length
-            ? legacyUser.admin_groups
-            : account.admin_groups || []
-        return account
-    }
-
     const applyApiSession = (apiSession) => {
         const apiToken = apiSession.token || null
-        const userData = normalizeApiAccount(apiSession.account)
-
-        user.value = userData
-        isAuthenticated.value = true
-        adminGroups.value = userData.admin_groups
-        userId.value = userData.id
-        avatar.value = userData.avatar
-
-        localStorage.removeItem('authToken')
-        localStorage.removeItem('token')
-        localStorage.removeItem('parentToken')
-        localStorage.removeItem('loggedInParent')
-        localStorage.removeItem('parentChildren')
-        localStorage.removeItem('selectedChildId')
-        localStorage.setItem('loggedInUser', JSON.stringify(userData))
-        authStore.setSession({ account: userData, token: apiToken, validated: true })
+        authStore.setSession({ account: apiSession.account, token: apiToken, validated: true })
+        const userData = user.value
 
         applyUserModalSettings(userData.settings)
 
-        import('@/app/stores/interface/toastStore.js')
-            .then(({ useToastStore }) => {
-                useToastStore().addToast({
-                    message: 'Добро пожаловать, ' + user.value.first_name
-                })
-            })
-            .catch(() => {})
         return userData
     }
 
@@ -216,12 +172,7 @@ export const useUserStore = defineStore('user', () => {
     }
 
     const resetLocalState = () => {
-        user.value = null
         sessionId.value = null
-        userId.value = null
-        avatar.value = null
-        isAuthenticated.value = false
-        adminGroups.value = []
         step.value = 1
         resetSettingsSync()
     }
@@ -236,11 +187,7 @@ export const useUserStore = defineStore('user', () => {
             const payload = unwrapApiData(response)
             const groups = Array.isArray(payload) ? payload : payload?.data
             if (Array.isArray(groups)) {
-                adminGroups.value = groups.map((group) => ({ ...group }))
-                if (user.value) {
-                    user.value.admin_groups = [...adminGroups.value]
-                    patchStoredUser({ admin_groups: [...adminGroups.value] })
-                }
+                authStore.patchAccount({ admin_groups: groups.map((group) => ({ ...group })) })
             }
         } catch (error) {
             void error
@@ -248,31 +195,16 @@ export const useUserStore = defineStore('user', () => {
     }
 
     const syncFromAuthSession = () => {
-        const account = authStore.account
-        const actorType = account?.actor_type
-        const isUserAccount = actorType === 'staff' || isStudentAccount(account)
-
-        if (!authStore.hasValidatedSession || !isUserAccount) {
+        if (!user.value) {
             resetLocalState()
             return false
         }
-
-        const userData = normalizeApiAccount(account, safeReadStoredUser())
-        user.value = userData
-        isAuthenticated.value = true
-        adminGroups.value = userData.admin_groups || []
-        userId.value = userData.id
-        avatar.value = userData.avatar
-        localStorage.setItem('loggedInUser', JSON.stringify(userData))
-
-        applyUserModalSettings(userData.settings)
+        applyUserModalSettings(user.value.settings)
         return true
     }
 
     const restoreSession = () => syncFromAuthSession()
-
-    const getUser = () =>
-        user.value || (authStore.hasValidatedSession ? safeReadStoredUser() : null)
+    const getUser = () => user.value
 
     const refreshCurrentUser = async () => {
         const isValid = await authStore.validateStoredSession({ force: true })
@@ -289,30 +221,7 @@ export const useUserStore = defineStore('user', () => {
 
     const checkAuth = () => syncFromAuthSession()
 
-    const patchStoredUser = (patch) => {
-        let userData = {}
-        try {
-            userData = JSON.parse(localStorage.getItem('loggedInUser')) || {}
-        } catch {
-            localStorage.removeItem('loggedInUser')
-        }
-        const nextUserData = { ...userData, ...patch }
-        localStorage.setItem('loggedInUser', JSON.stringify(nextUserData))
-        return nextUserData
-    }
-
-    const patchCurrentUserState = (patch) => {
-        if (!patch || typeof patch !== 'object') return
-        if (!user.value) user.value = {}
-        user.value = { ...user.value, ...patch }
-        authStore.patchAccount(patch)
-        patchStoredUser(patch)
-
-        if (Object.prototype.hasOwnProperty.call(patch, 'id')) userId.value = patch.id
-        if (Object.prototype.hasOwnProperty.call(patch, 'avatar')) avatar.value = patch.avatar
-        if (Object.prototype.hasOwnProperty.call(patch, 'admin_groups'))
-            adminGroups.value = patch.admin_groups || []
-    }
+    const patchCurrentUserState = (patch) => authStore.patchAccount(patch)
 
     const isSuccessResponse = (data) => data?.success === true || data?.status === 'success'
 
@@ -396,6 +305,58 @@ export const useUserStore = defineStore('user', () => {
 
     const updateStudentAvatar = (avatarFile) =>
         updateAccountAvatar(apiConfig.updateStudentAvatar, avatarFile)
+
+    const ownProfileEndpoints = () => {
+        if (authStore.account?.actor_type === 'parent') {
+            return {
+                profile: apiConfig.updateParentProfile,
+                code: apiConfig.sendConfirmCodeParent,
+                email: apiConfig.updateParentEmail,
+                password: apiConfig.updateParentPassword
+            }
+        }
+        if (isStudentAccount(authStore.account)) {
+            return {
+                profile: apiConfig.updateStudentProfile,
+                code: apiConfig.sendConfirmCodeUser,
+                email: apiConfig.updateStudentEmail,
+                password: apiConfig.updateStudentPassword
+            }
+        }
+        return {
+            profile: apiConfig.updateUser,
+            code: apiConfig.sendConfirmCode,
+            email: apiConfig.updateEmail,
+            password: apiConfig.updatePassword
+        }
+    }
+
+    const updateOwnProfile = (fields, avatarFile) => requestAndPatchUserState({
+        url: ownProfileEndpoints().profile,
+        payload: withProfileAvatar(fields, avatarFile),
+        patch: (data) => {
+            const result = unwrapApiData(data)
+            return {
+                ...fields,
+                ...(result.avatar ? { avatar: resolveVersionedAvatar(result.avatar) } : {})
+            }
+        },
+        successMessage: 'Профиль обновлён',
+        errorFallback: 'Не удалось сохранить профиль'
+    })
+
+    const sendOwnEmailCode = (email) => sendEmailChangeCode(ownProfileEndpoints().code, email)
+    const updateOwnEmail = async (email, code) => {
+        const result = await updateAccountEmail(ownProfileEndpoints().email, email, code)
+        await showUserSuccessToast('Электронная почта обновлена')
+        return result
+    }
+    const updateOwnPassword = (oldPassword, newPassword) => requestAndPatchUserState({
+        url: ownProfileEndpoints().password,
+        payload: { oldPassword, newPassword, confirmPassword: newPassword },
+        successMessage: 'Пароль успешно обновлён',
+        errorFallback: 'Не удалось обновить пароль'
+    })
 
     const updateStudentPassword = async (oldPassword, newPassword) => {
         return requestAndPatchUserState({
@@ -526,6 +487,7 @@ export const useUserStore = defineStore('user', () => {
     const SETTINGS_DEBOUNCE_MS =
         typeof process !== 'undefined' && process.env?.NODE_ENV === 'test' ? 0 : 600
 
+    let settingsSyncRevision = 0
     let isSavingSettings = false
     let saveSettingsTimer = null
     let pendingSettingsPayload = null
@@ -533,6 +495,7 @@ export const useUserStore = defineStore('user', () => {
     let lastSavedSettingsSerialized = null
 
     const resetSettingsSync = () => {
+        settingsSyncRevision++
         if (saveSettingsTimer) {
             clearTimeout(saveSettingsTimer)
             saveSettingsTimer = null
@@ -580,6 +543,7 @@ export const useUserStore = defineStore('user', () => {
         const resolvers = pendingResolvers
         pendingResolvers = []
         isSavingSettings = true
+        const revision = settingsSyncRevision
 
         try {
             const isStudent = isStudentAccount(user.value)
@@ -591,8 +555,15 @@ export const useUserStore = defineStore('user', () => {
                 { timeout: 15000, skipUnauthorizedLogout: false }
             )
 
+            if (revision !== settingsSyncRevision) {
+                const result = { success: false, aborted: true }
+                resolvers.forEach((r) => r.resolve(result))
+                return result
+            }
             if (isSuccessResponse(response?.data)) {
                 lastSavedSettingsSerialized = serialized
+                const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+                useToastStore().addToast({ message: 'Настройки сохранены', groupKey: 'settings-saved' })
             }
             resolvers.forEach((r) => r.resolve(response?.data))
             return response?.data
@@ -600,13 +571,15 @@ export const useUserStore = defineStore('user', () => {
             resolvers.forEach((r) => r.resolve({ success: false, error }))
             return { success: false, error }
         } finally {
-            isSavingSettings = false
-            if (pendingSettingsPayload !== null) {
-                if (saveSettingsTimer) clearTimeout(saveSettingsTimer)
-                saveSettingsTimer = setTimeout(() => {
-                    saveSettingsTimer = null
-                    void flushPendingSettings()
-                }, 300)
+            if (revision === settingsSyncRevision) {
+                isSavingSettings = false
+                if (pendingSettingsPayload !== null) {
+                    if (saveSettingsTimer) clearTimeout(saveSettingsTimer)
+                    saveSettingsTimer = setTimeout(() => {
+                        saveSettingsTimer = null
+                        void flushPendingSettings()
+                    }, 300)
+                }
             }
         }
     }
@@ -696,6 +669,10 @@ export const useUserStore = defineStore('user', () => {
         updateStudentPassword,
         updateAvatar,
         updateStudentAvatar,
+        updateOwnProfile,
+        sendOwnEmailCode,
+        updateOwnEmail,
+        updateOwnPassword,
         updateEmail,
         updateStudentEmail,
         restorePassword,

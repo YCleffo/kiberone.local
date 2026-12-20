@@ -2,6 +2,7 @@
 return [
     'language' => 'ru-RU',
     'sourceLanguage' => 'ru-RU',
+    'timeZone' => 'Asia/Yekaterinburg',
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',

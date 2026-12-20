@@ -1,30 +1,15 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
 import TaskForm from '@/features/staff/forms/TaskForm.vue'
+import { translateTaskType } from '@/shared/ui/date-picker/bigCalendarUtils.js'
+import { formatDateRu } from '@/shared/lib/dateHelpers.js'
 
 const modalStore = useModalStore()
 const taskStore = useTaskStore()
 
 const currentTask = computed(() => taskStore.currentTask)
-
-onMounted(() => {
-    const taskId = modalStore.currentModalTaskId
-    if (taskId) {
-        taskStore.loadCurrentTask(taskId)
-    }
-})
-
-const taskTypeTranslations = {
-    task: 'Задача',
-    note: 'Заметка',
-    happy: 'День рождения'
-}
-
-const translateTaskType = (type) => {
-    return taskTypeTranslations[type] || type
-}
 
 const openChangeTaskModal = () => {
     const task = currentTask.value
@@ -36,19 +21,6 @@ const openChangeTaskModal = () => {
     }
 }
 
-const formatDate = (dateString) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    if (isNaN(date.getTime())) {
-        return ''
-    }
-    const formattedDate = date.toLocaleDateString('default', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric'
-    })
-    return formattedDate
-}
 const formatTime = (time) => {
     if (!time) return ''
     const parts = time.split(':')
@@ -62,7 +34,7 @@ const formatTime = (time) => {
         <div class="view__task__item f falis w-100 g12">
             <p>Дата и время</p>
             <span class="w-100 f fjcc"
-                >{{ formatDate(currentTask?.date) }} | {{ formatTime(currentTask?.time) }}</span
+                >{{ formatDateRu(currentTask?.date) }} | {{ formatTime(currentTask?.time) }}</span
             >
         </div>
         <div class="view__task__item f falis w-100 g12">

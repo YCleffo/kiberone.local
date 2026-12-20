@@ -15,6 +15,10 @@ export default {
     authLogoutV1: apiV1Url('/auth/logout'),
     authLogoutAllV1: apiV1Url('/auth/logout-all'),
     authMeV1: apiV1Url('/auth/me'),
+    mafiaState: apiV1Url('/mafia'),
+    mafiaAction: apiV1Url('/mafia/action'),
+    cpsResults: apiV1Url('/cps-results'),
+    deleteCpsResult: (id) => apiV1Url(`/cps-results/${id}`),
     authSessionsV1: apiV1Url('/auth/sessions'),
     authRevokeOtherSessionsV1: apiV1Url('/auth/sessions/revoke-others'),
     privacySettings: apiV1Url('/me/settings'),
@@ -98,6 +102,7 @@ export default {
     trainers: apiV1Url('/staff/trainers'),
     parents: apiV1Url('/staff/parents'),
     parent: (id) => apiV1Url(`/staff/parents/${id}`),
+    parentUpdate: (id) => apiV1Url(`/staff/parents/${id}/update`),
     parentStatus: (id) => apiV1Url(`/staff/parents/${id}/status`),
     parentStudents: (id) => apiV1Url(`/staff/parents/${id}/students`),
     parentStudent: (id, studentId) =>
@@ -116,6 +121,9 @@ export default {
     updateStudentAvatar: apiV1Url('/students/me/avatar'),
     updateStudentPassword: apiV1Url('/students/me/password'),
     updateParentPassword: apiV1Url('/parents/me/password'),
+    updateParentProfile: apiV1Url('/parents/me/update'),
+    sendConfirmCodeParent: apiV1Url('/parents/me/email-confirmation'),
+    updateParentEmail: apiV1Url('/parents/me/email'),
     saveStudentSettings: apiV1Url('/students/me/settings'),
 
     getChats: apiV1Url('/chats'),

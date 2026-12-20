@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useThemeStore, AVAILABLE_THEMES } from '@/app/stores/themeStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
+import { configureUiPreferencesPersistence } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import api from '@/shared/lib/http/axios.js'
@@ -16,6 +17,7 @@ vi.mock('@/shared/lib/http/axios.js', async () => {
 describe('Theme System Enhanced & Corner Modernization Tests', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
+        configureUiPreferencesPersistence((settings, options) => useUserStore().saveSettings(settings, options))
         localStorage.clear()
         document.documentElement.removeAttribute('data-theme')
         vi.stubGlobal(
@@ -29,6 +31,7 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
     })
 
     afterEach(() => {
+        configureUiPreferencesPersistence(null)
         localStorage.clear()
         document.documentElement.removeAttribute('data-theme')
         vi.restoreAllMocks()

@@ -13,7 +13,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import MessageMediaTile from './MessageMediaTile.vue'
 
-defineProps({
+const props = defineProps({
     message: {
         type: Object,
         required: true
@@ -31,99 +31,54 @@ defineProps({
 const emit = defineEmits(['media-loaded', 'reply-to-message', 'scroll-to-message'])
 
 const chatStore = useChatStore()
-const { width } = useWindowSize()
+const { width, height } = useWindowSize()
 
 const isMobileTrue = computed(() => width.value <= 1040)
 
-const getMessageAttachments = getMessageFileItems
-const isAudioAttachment = isAudioFileItem
-const isVisualAttachment = isVisualFileItem
-
-function getMessageText(message) {
-    return String(message?.text || '').trim()
-}
-
-function shouldShowMessageText(message) {
-    return getMessageText(message).length > 0
-}
-
-function hasOnlyAudioAttachments(message) {
-    const attachments = getMessageAttachments(message)
-    return attachments.length > 0 && attachments.every(isAudioAttachment)
-}
-
-function getOrderedMessageAttachments(message) {
-    const attachments = getMessageAttachments(message)
-    const rank = (attachment) => {
-        if (isAudioAttachment(attachment)) return 2
-        if (isVisualAttachment(attachment)) return 0
-        return 1
-    }
-    return [...attachments].sort((a, b) => rank(a) - rank(b))
-}
-
-function isMediaOnlyMessage(message) {
-    const attachments = getMessageAttachments(message)
-    return (
-        attachments.length > 0 &&
-        !shouldShowMessageText(message) &&
-        !hasOnlyAudioAttachments(message)
-    )
-}
+const attachments = computed(() => getMessageFileItems(props.message))
+const messageText = computed(() => String(props.message?.text || '').trim())
+const attachmentCounts = computed(() => ({
+    visual: attachments.value.filter(isVisualFileItem).length,
+    audio: attachments.value.filter(isAudioFileItem).length
+}))
+const mediaOnly = computed(() =>
+    attachments.value.length > 0 && !messageText.value && attachmentCounts.value.audio !== attachments.value.length
+)
+const orderedAttachments = computed(() => {
+    const rank = (attachment) => isAudioFileItem(attachment) ? 2 : isVisualFileItem(attachment) ? 0 : 1
+    return [...attachments.value].sort((a, b) => rank(a) - rank(b))
+})
 
 function shouldOverlayMessageMeta() {
     return false
 }
 
-function getSingleVisualBox(message, attachment, index) {
-    return calculateSingleVisualBox({
-        message,
-        attachment,
-        index,
+const attachmentsContainerStyle = computed(() => {
+    const items = attachments.value
+    if (items.length !== 1 || !isVisualFileItem(items[0])) return null
+    const box = calculateSingleVisualBox({
+        message: props.message,
+        attachment: items[0],
+        index: 0,
         naturalMediaMeta: chatStore.naturalMediaMeta,
         viewportWidth: Number(width.value || 1280),
-        viewportHeight: typeof window !== 'undefined' ? Number(window.innerHeight || 820) : 820,
+        viewportHeight: Number(height.value || 820),
         isMobile: isMobileTrue.value
     })
-}
+    return box ? { width: `${box.width}px`, height: `${box.height}px`, maxWidth: 'none' } : null
+})
 
-function getSingleVisualAttachment(message) {
-    const attachments = getMessageAttachments(message)
-    if (attachments.length !== 1) return null
-
-    const attachment = attachments[0]
-    return isVisualAttachment(attachment) ? attachment : null
-}
-
-function getAttachmentsContainerStyle(message) {
-    const attachment = getSingleVisualAttachment(message)
-    if (!attachment) return null
-
-    const box = getSingleVisualBox(message, attachment, 0)
-    if (!box) return null
-
-    return {
-        width: `${box.width}px`,
-        height: `${box.height}px`,
-        maxWidth: 'none'
-    }
-}
-
-function getMediaGridClass(message) {
-    const attachments = getMessageAttachments(message)
-    const visualCount = attachments.filter(isVisualAttachment).length
-    const audioCount = attachments.filter(isAudioAttachment).length
-
+const mediaGridClass = computed(() => {
+    const count = attachments.value.length
+    const { visual, audio } = attachmentCounts.value
     return [
-        `message-media-grid--count-${Math.min(attachments.length, 10)}`,
-        visualCount === attachments.length
-            ? 'message-media-grid--visual-only'
-            : 'message-media-grid--mixed',
-        visualCount === 1 && attachments.length > 1 ? 'message-media-grid--single-visual' : '',
-        audioCount === attachments.length ? 'message-media-grid--audio-only' : '',
-        isMediaOnlyMessage(message) ? 'message-media-grid--media-only' : ''
+        `message-media-grid--count-${Math.min(count, 10)}`,
+        visual === count ? 'message-media-grid--visual-only' : 'message-media-grid--mixed',
+        visual === 1 && count > 1 ? 'message-media-grid--single-visual' : '',
+        audio === count ? 'message-media-grid--audio-only' : '',
+        mediaOnly.value ? 'message-media-grid--media-only' : ''
     ]
-}
+})
 
 function formatDate(date) {
     if (!date) return ''
@@ -131,21 +86,23 @@ function formatDate(date) {
     return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 }
 
-function getMessageDeliveryState(message) {
+const deliveryState = computed(() => {
+    const message = props.message
     if (!message || message.direction !== 'to') return null
     if (message._pending) return 'pending'
     if (message.read) return 'read'
     if (message.delivered) return 'delivered'
     return 'sent'
-}
+})
 
-function getMessageSelectionStyle(message) {
+const selectionStyle = computed(() => {
+    const message = props.message
     if (!message?.isSelected) return null
     const index = Number(message.selectionAnimationIndex || 0)
     return {
         '--selection-delay': `${Math.max(0, index) * 45}ms`
     }
-}
+})
 
 function getFileName(url) {
     return getFileItemName({ url })
@@ -169,17 +126,17 @@ function getMessageReferenceText(reference) {
         :class="[
             message.isSelected ? 'selected' : '',
             message.direction === 'from' ? 'received' : 'sent',
-            isMediaOnlyMessage(message) ? 'message__item__content--media-only' : '',
+            mediaOnly ? 'message__item__content--media-only' : '',
             isSearchResultMessage ? 'message__item__content--search-result' : '',
             isActiveSearchMessage ? 'message__item__content--search-active' : ''
         ]"
-        :style="getMessageSelectionStyle(message)"
+        :style="selectionStyle"
     >
         <div
             class="message__item f fdc g6"
             :class="[
                 message.direction === 'from' ? 'received' : 'sent',
-                isMediaOnlyMessage(message) ? 'message__item--media-only' : ''
+                mediaOnly ? 'message__item--media-only' : ''
             ]"
         >
             <div class="checkbox__input">
@@ -216,13 +173,13 @@ function getMessageReferenceText(reference) {
                 </div>
 
                 <div
-                    v-if="getMessageAttachments(message).length > 0"
+                    v-if="attachments.length > 0"
                     class="message-attachments-container"
-                    :class="getMediaGridClass(message)"
-                    :style="getAttachmentsContainerStyle(message)"
+                    :class="mediaGridClass"
+                    :style="attachmentsContainerStyle"
                 >
                     <MessageMediaTile
-                        v-for="(att, idx) in getOrderedMessageAttachments(message)"
+                        v-for="(att, idx) in orderedAttachments"
                         :key="`${message.id}-att-${idx}`"
                         :message="message"
                         :att="att"
@@ -243,17 +200,17 @@ function getMessageReferenceText(reference) {
                         <span>{{ formatDate(message.date) }}</span>
                         <span
                             v-if="message.direction === 'to' && !message._failed"
-                            :key="`message-status-overlay-${message.id}-${getMessageDeliveryState(message)}`"
+                            :key="`message-status-overlay-${message.id}-${deliveryState}`"
                             :class="[
                                 'message__item__content__check',
                                 'message__item__content__check--overlay',
-                                getMessageDeliveryState(message)
+                                deliveryState
                             ]"
                         >
-                            <template v-if="getMessageDeliveryState(message) === 'pending'">
+                            <template v-if="deliveryState === 'pending'">
                                 <AppIcon name="clock" :size="13" />
                             </template>
-                            <template v-else-if="getMessageDeliveryState(message) === 'sent'">
+                            <template v-else-if="deliveryState === 'sent'">
                                 <AppIcon name="check" :size="14" :stroke-width="2.4" />
                             </template>
                             <template v-else>
@@ -263,8 +220,8 @@ function getMessageReferenceText(reference) {
                     </div>
                 </div>
 
-                <p v-if="shouldShowMessageText(message)" class="message__item__content__text">
-                    {{ getMessageText(message) }}
+                <p v-if="messageText" class="message__item__content__text">
+                    {{ messageText }}
                 </p>
                 <div
                     v-if="!shouldOverlayMessageMeta(message)"
@@ -278,13 +235,13 @@ function getMessageReferenceText(reference) {
                     </p>
                     <div
                         v-if="message.direction === 'to' && !message._failed"
-                        :key="`message-status-${message.id}-${getMessageDeliveryState(message)}`"
-                        :class="['message__item__content__check', getMessageDeliveryState(message)]"
+                        :key="`message-status-${message.id}-${deliveryState}`"
+                        :class="['message__item__content__check', deliveryState]"
                     >
-                        <template v-if="getMessageDeliveryState(message) === 'pending'">
+                        <template v-if="deliveryState === 'pending'">
                             <AppIcon name="clock" :size="14" />
                         </template>
-                        <template v-else-if="getMessageDeliveryState(message) === 'sent'">
+                        <template v-else-if="deliveryState === 'sent'">
                             <AppIcon name="check" :size="15" :stroke-width="2.4" />
                         </template>
                         <template v-else>

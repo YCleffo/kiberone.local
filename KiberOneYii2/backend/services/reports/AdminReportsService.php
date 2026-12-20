@@ -2,6 +2,7 @@
 
 namespace backend\services\reports;
 
+use backend\components\ApiDateTime;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\Attendance;
@@ -727,7 +728,7 @@ final class AdminReportsService
                 'student_name' => $studentName,
                 'homework_id' => (int)$row['homework_id'],
                 'homework_title' => (string)$row['homework_title'],
-                'deadline_at' => $row['deadline_at'],
+                'deadline_at' => ApiDateTime::iso($row['deadline_at']),
                 'lesson_id' => (int)$row['lesson_id'],
                 'lesson_number' => (int)$row['lesson_number'],
                 'group_module_id' => (int)$row['group_module_id'],

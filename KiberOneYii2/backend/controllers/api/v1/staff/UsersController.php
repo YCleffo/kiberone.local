@@ -10,6 +10,7 @@ use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 use backend\services\students\StudentLoginLinkService;
 use Yii;
+use yii\web\UploadedFile;
 
 class UsersController extends BaseStaffApiController
 {
@@ -43,14 +44,14 @@ class UsersController extends BaseStaffApiController
     public function actionCreate(): array
     {
         $body = $this->requestBody();
-        return $this->serviceResult((new StaffApiService())->createStudent($this->getActor(), $body), 201);
+        return $this->serviceResult((new StaffApiService())->createStudent($this->getActor(), $body, UploadedFile::getInstanceByName('avatar')), 201);
     }
 
     public function actionUpdate(): array
     {
         $body = $this->requestBody();
         $id = $this->requestId($body);
-        return $this->serviceResult((new StaffApiService())->updateStudent($this->getActor(), $id, $body));
+        return $this->serviceResult((new StaffApiService())->updateStudent($this->getActor(), $id, $body, UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionDelete(): array
@@ -125,7 +126,7 @@ class UsersController extends BaseStaffApiController
             return $this->fail('validation_error', 'Требуется id.', 422);
         }
 
-        return $this->serviceResult((new ProfileService())->adminUpdateStaff($this->getActor(), $id, $body));
+        return $this->serviceResult((new ProfileService())->adminUpdateStaff($this->getActor(), $id, $body, UploadedFile::getInstanceByName('avatar')));
     }
 
     public function actionStaffList(): array
@@ -205,7 +206,7 @@ class UsersController extends BaseStaffApiController
         }
 
         $body = $this->requestBody();
-        return $this->serviceResult((new StaffApiService())->createStaff($this->getActor(), $body), 201);
+        return $this->serviceResult((new StaffApiService())->createStaff($this->getActor(), $body, UploadedFile::getInstanceByName('avatar')), 201);
     }
 
     public function actionDeleteStaff(): array

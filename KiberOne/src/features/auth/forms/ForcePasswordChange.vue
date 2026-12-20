@@ -1,9 +1,9 @@
 <script setup>
+import { resolvePasswordEndpoint, changeAccountPassword, confirmStudentEmail, sendEmailConfirmationCode } from '@/app/services/accountApi.js'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { useAuthStore } from '@/app/stores/authStore.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 import PasswordConfirmFields from '@/features/auth/components/PasswordConfirmFields.vue'
@@ -81,12 +81,7 @@ const cardDescription = computed(() => {
     return `${displayName.value}, для продолжения работы задайте новый постоянный пароль.`
 })
 
-const passwordEndpoint = computed(() => {
-    if (accountType.value === 'parent') return apiConfig.updateParentPassword
-    if (accountType.value === 'student') return apiConfig.updateStudentPassword
-    if (accountType.value === 'staff') return apiConfig.updatePassword
-    return null
-})
+const passwordEndpoint = computed(() => resolvePasswordEndpoint(accountType.value))
 
 const homeRouteName = computed(() => {
     if (accountType.value === 'parent') return 'parent-home'
@@ -130,12 +125,11 @@ async function performResendEmailCode() {
         return false
     }
     try {
-        await api.post(
-            apiConfig.sendConfirmCodeUser,
-            { newEmail: confirmedEmail.value },
+        await sendEmailConfirmationCode({ newEmail: confirmedEmail.value },
             { suppressErrorModal: true, skipUnauthorizedLogout: true }
         )
         success.value = `Код подтверждения повторно отправлен на ${confirmedEmail.value}.`
+        useToastStore().addToast({ message: 'Код подтверждения отправлен повторно' })
         return true
     } catch (err) {
         error.value = resolveEmailApiErrorMessage(
@@ -175,9 +169,7 @@ const sendEmailCode = async () => {
 
     isSending.value = true
     try {
-        await api.post(
-            apiConfig.sendConfirmCodeUser,
-            { newEmail: validation.email },
+        await sendEmailConfirmationCode({ newEmail: validation.email },
             { suppressErrorModal: true, skipUnauthorizedLogout: true }
         )
         emailInput.value = validation.email
@@ -187,6 +179,7 @@ const sendEmailCode = async () => {
         stage.value = EMAIL_ONBOARDING_STAGE.CODE
         startEmailCodeCooldown()
         success.value = `Код подтверждения отправлен на ${validation.email}.`
+        useToastStore().addToast({ message: 'Код подтверждения отправлен' })
     } catch (err) {
         error.value = resolveEmailApiErrorMessage(
             err,
@@ -243,9 +236,7 @@ const confirmEmailCode = async () => {
 
     isConfirming.value = true
     try {
-        await api.post(
-            apiConfig.updateStudentEmail,
-            { newEmail: confirmedEmail.value, confirmCode: validation.code },
+        await confirmStudentEmail({ newEmail: confirmedEmail.value, confirmCode: validation.code },
             { suppressErrorModal: true, skipUnauthorizedLogout: true }
         )
         await applyConfirmedEmail(confirmedEmail.value)
@@ -254,6 +245,7 @@ const confirmEmailCode = async () => {
         stage.value = EMAIL_ONBOARDING_STAGE.PASSWORD
         clearMessages()
         success.value = 'Email подтверждён. Теперь смените временный пароль.'
+        useToastStore().addToast({ message: 'Электронная почта подтверждена' })
     } catch (err) {
         error.value = resolveEmailApiErrorMessage(
             err,
@@ -276,7 +268,7 @@ const changeEmail = () => {
 
 const { isLoading: isSubmitting, execute: executeSubmit } = useAsyncAction(
     async () => {
-        await api.post(
+        await changeAccountPassword(
             passwordEndpoint.value,
             {
                 oldPassword: oldPassword.value,
@@ -287,6 +279,7 @@ const { isLoading: isSubmitting, execute: executeSubmit } = useAsyncAction(
         )
 
         success.value = 'Пароль обновлен.'
+        useToastStore().addToast({ message: 'Пароль обновлён' })
         oldPassword.value = ''
         newPassword.value = ''
         confirmPassword.value = ''

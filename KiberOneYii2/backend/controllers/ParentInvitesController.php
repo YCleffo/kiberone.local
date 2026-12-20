@@ -189,6 +189,7 @@ class ParentInvitesController extends AdminCrudController
                     'student_id' => $model->student_id,
                     'invite_id' => $model->id,
                 ]);
+                Yii::$app->session->setFlash('success', 'Приглашение создано.');
 
                 return $this->render('show-code', [
                     'plainCode' => $plainCode,
@@ -217,6 +218,7 @@ class ParentInvitesController extends AdminCrudController
             $model->code = $oldCode;
             $model->token_hash = $oldHash;
             if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Приглашение обновлено.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }

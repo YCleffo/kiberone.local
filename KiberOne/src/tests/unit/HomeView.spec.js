@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import HomeView from '@/features/staff/views/HomeView.vue'
+import CalendarDatePicker from '@/shared/ui/date-picker/CalendarDatePicker.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { setupTestPinia } from '@/tests/helpers'
 
@@ -9,18 +11,22 @@ describe('HomeView.vue', () => {
         setupTestPinia()
     })
 
-    it('opens calendar panel as a fullscreen modal with icon close button', async () => {
+    it('opens the shared modal and preserves a partially selected date range', async () => {
         const modalStore = useModalStore()
-        modalStore.isDatepickerOpen = false
+        const router = createRouter({
+            history: createMemoryHistory(),
+            routes: [{ path: '/home', component: HomeView }]
+        })
+        await router.push('/home')
 
         const wrapper = mount(HomeView, {
             global: {
+                plugins: [router],
                 stubs: {
-                    CalendarDatePicker: {
-                        template: '<div class="stub-calendar-date-picker" />',
-                        methods: { resetSelection() {} }
+                    BigCalendar: {
+                        emits: ['toggle-datepicker'],
+                        template: '<button @click="$emit(\'toggle-datepicker\')">Calendar</button>'
                     },
-                    BigCalendar: { template: '<div class="stub-big-calendar" />' },
                     FilterCalendar: { template: '<div class="stub-filter-calendar" />' },
                     AppButton: {
                         props: ['ariaLabel', 'title'],
@@ -32,20 +38,19 @@ describe('HomeView.vue', () => {
             }
         })
 
-        const leftSide = wrapper.find('.left__side')
-        expect(leftSide.exists()).toBe(true)
-        expect(leftSide.classes()).not.toContain('open')
-        expect(wrapper.find('.left__side__toggle__btn').exists()).toBe(false)
-
-        modalStore.isDatepickerOpen = true
-        await wrapper.vm.$nextTick()
-
-        expect(wrapper.find('.left__side').classes()).toContain('open')
-        expect(wrapper.find('.left__side').text()).not.toContain('Закрыть')
-        expect(wrapper.find('.left__side__close-btn').exists()).toBe(true)
-        expect(wrapper.find('.left__side .stub-filter-calendar').exists()).toBe(false)
-
-        await wrapper.find('.left__side__close-btn').trigger('click')
-        expect(modalStore.isDatepickerOpen).toBe(false)
+        expect(modalStore.isModalVisible).toBe(false)
+        await wrapper.get('button').trigger('click')
+        expect(modalStore.isModalVisible).toBe(true)
+        expect(modalStore.modalContent).toBe(CalendarDatePicker)
+        expect(modalStore.params.modalClass).toBe('calendar-picker-modal')
+        const day = new Date(2026, 11, 18)
+        modalStore.params.onDatesSelected([day], { startDate: day, endDate: null })
+        modalStore.params.onClose()
+        expect(modalStore.isModalVisible).toBe(false)
+        await wrapper.get('button').trigger('click')
+        expect(modalStore.params.initialSelection).toEqual({
+            dates: [day], startDate: day, endDate: null
+        })
+        wrapper.unmount()
     })
 })

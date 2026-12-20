@@ -12,68 +12,43 @@
 }
 
 .scrollbar {
-    --scrollbar-thumb: var(--interactive-color);
-    --scrollbar-border: var(--surface-primary);
-    --scrollbar-track: var(--transparent);
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-.scrollbar::-webkit-scrollbar {
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--interactive-color) var(--transparent);
+    }
+}
+
+*::-webkit-scrollbar {
     width: var(--scrollbar-size);
     height: var(--scrollbar-size);
     cursor: pointer;
 }
 
-.scrollbar::-webkit-scrollbar-track {
-    background-color: var(--scrollbar-track);
+*::-webkit-scrollbar-track {
+    background-color: var(--transparent);
 }
 
-.scrollbar::-webkit-scrollbar-thumb {
-    background-color: var(--scrollbar-thumb);
-    border: 2px solid var(--scrollbar-border);
+*::-webkit-scrollbar-thumb {
+    background-color: var(--interactive-color);
+    border: 2px solid var(--transparent);
     background-clip: padding-box;
     border-radius: var(--ui-radius);
     cursor: pointer;
 }
 
-.scrollbar::-webkit-scrollbar-corner {
-    display: none;
-}
-
-.scrollbar::-webkit-scrollbar-button,
-.scrollbar::-webkit-scrollbar-button:single-button,
-.scrollbar::-webkit-scrollbar-button:start:decrement,
-.scrollbar::-webkit-scrollbar-button:end:increment {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    background: var(--transparent) !important;
+*::-webkit-scrollbar-corner {
+    background-color: var(--transparent);
 }
 
 *::-webkit-scrollbar-button {
     display: none !important;
-    width: 0;
-    height: 0;
-}
-
-.scrollbar--dark {
-    --scrollbar-thumb: var(--interactive-color);
-    --scrollbar-border: var(--surface-primary);
-    --scrollbar-track: var(--transparent);
-}
-
-.scrollbar--light {
-    --scrollbar-thumb: var(--white);
-    --scrollbar-border: var(--transparent);
-    --scrollbar-track: var(--transparent);
-}
-
-.scrollbar--danger {
-    --scrollbar-thumb: var(--surface-primary);
-    --scrollbar-border: var(--red);
-    --scrollbar-track: var(--transparent);
+    width: 0 !important;
+    height: 0 !important;
+    background: var(--transparent) !important;
 }
 
 .scrollbar--hidden {
@@ -174,6 +149,12 @@
     color: var(--interactive-color);
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .nav__link:not(.nav__link__a__pc, .nav__link__a__mob, [aria-disabled='true'], .is-disabled):hover {
+        background-image: linear-gradient(var(--control-hover-overlay), var(--control-hover-overlay));
+    }
+}
+
 .nav .nav__link {
     background-color: var(--surface-primary);
     color: var(--interactive-color);
@@ -204,6 +185,7 @@
     -ms-user-select: none;
     user-select: none;
     position: absolute;
+    top: 0;
     right: 0;
     z-index: 2;
     width: 3px;
@@ -211,19 +193,11 @@
     border-radius: var(--ui-radius) 0 0 var(--ui-radius);
     background: var(--interactive-color);
     pointer-events: none;
-    transform: scaleY(var(--nav-shadow-scale));
+    transform: translate3d(0, var(--nav-shadow-offset, 0px), 0) scaleY(var(--nav-shadow-scale));
     transform-origin: center;
     transition:
-        top var(--motion-duration-deliberate) var(--motion-ease-emphasized),
-        opacity var(--motion-duration-deliberate) var(--motion-ease-in-out),
-        height var(--motion-duration-deliberate) var(--motion-ease-emphasized),
-        transform var(--motion-duration-standard) var(--motion-ease-spring),
-        margin var(--motion-duration-deliberate) var(--motion-ease-emphasized);
-}
-
-.nav__shadow__mobile.nav__shadow__visible,
-.nav__shadow.nav__shadow__visible {
-    opacity: 0;
+        transform var(--motion-duration-quick) var(--motion-ease-out),
+        opacity var(--motion-duration-instant) var(--motion-ease-out);
 }
 
 .nav__shadow {
@@ -233,19 +207,27 @@
     -ms-user-select: none;
     user-select: none;
     position: absolute;
+    left: 0;
     bottom: 0;
+    z-index: 2;
     height: 3px;
     width: var(--nav-shadow-width);
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     background: var(--interactive-color);
-    transform: scaleX(var(--nav-shadow-scale));
+    pointer-events: none;
+    transform: translate3d(var(--nav-shadow-offset, 0px), 0, 0) scaleX(var(--nav-shadow-scale));
     transform-origin: center;
     transition:
-        left var(--motion-duration-deliberate) var(--motion-ease-emphasized),
-        opacity var(--motion-duration-deliberate) var(--motion-ease-in-out),
-        width var(--motion-duration-deliberate) var(--motion-ease-emphasized),
-        transform var(--motion-duration-standard) var(--motion-ease-spring),
-        margin var(--motion-duration-deliberate) var(--motion-ease-emphasized);
+        transform var(--motion-duration-quick) var(--motion-ease-out),
+        opacity var(--motion-duration-instant) var(--motion-ease-out);
+}
+
+.nav__shadow--hidden {
+    opacity: 0;
+}
+
+.nav__shadow--snap {
+    transition: opacity var(--motion-duration-instant) var(--motion-ease-out);
 }
 
 .nav__shadow--preview,
@@ -255,7 +237,7 @@
 
 .nav__shadow--pressed,
 .nav__shadow__mobile.nav__shadow--pressed {
-    --nav-shadow-scale: 0.55;
+    --nav-shadow-scale: 0.68;
 }
 
 .nav .nav__link:nth-last-child(2) {
@@ -268,7 +250,6 @@
 
 .nav .nav__links > .nav__link:first-of-type {
     border-top-left-radius: var(--ui-radius);
-    overflow: hidden;
 }
 
 .nav *::after,

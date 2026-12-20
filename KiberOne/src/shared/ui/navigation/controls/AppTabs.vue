@@ -200,6 +200,13 @@ const selectTab = (item, index) => {
     color: var(--white);
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .app-tabs__item:not(:disabled, .is-disabled, .app-tabs__item--active):hover,
+    .app-tabs--pills .app-tabs__item:not(:disabled, .is-disabled, .app-tabs__item--active):hover {
+        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary));
+    }
+}
+
 .app-tabs__icon {
     width: 18px;
     height: 18px;

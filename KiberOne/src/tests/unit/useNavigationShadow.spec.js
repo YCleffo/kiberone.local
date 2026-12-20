@@ -1,93 +1,83 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
-import { createApp } from 'vue'
+import { describe, it, expect, vi } from 'vitest'
+import { createApp, ref } from 'vue'
 import { useNavigationShadow } from '../../shared/lib/composables/useNavigationShadow'
 
-// Mock vue-router
 vi.mock('vue-router', () => ({
-    useRoute: () => ({
-        path: '/test-path'
-    })
+    useRoute: () => ({ path: '/test-path' })
 }))
 
-function withSetup(composable) {
+function withSetup(vertical = false, container = ref(null)) {
     let result
     const app = createApp({
         setup() {
-            result = composable()
+            result = useNavigationShadow(container, vertical)
             return () => {}
         }
     })
-    const container = document.createElement('div')
-    app.mount(container)
+    app.mount(document.createElement('div'))
     return [result, app]
 }
 
-afterEach(() => {
-    vi.useRealTimers()
-})
-
 describe('useNavigationShadow', () => {
-    it('initializes references with default values', () => {
-        const [shadow, app] = withSetup(() => useNavigationShadow())
-        expect(shadow.moveX.value).toBeNull()
-        expect(shadow.moveY.value).toBeNull()
+    it('starts hidden when no navigation link is active', () => {
+        const [shadow, app] = withSetup()
         expect(shadow.isVisible.value).toBe(false)
-        expect(shadow.isPreview.value).toBe(false)
-        expect(shadow.isPressed.value).toBe(false)
-        expect(shadow.shadowWidth.value).toBe('80px')
-        expect(shadow.shadowWidthMobile.value).toBe('60px')
+        expect(shadow.snapPosition.value).toBe(true)
         app.unmount()
     })
 
-    it('updates shadow coordinates with delayed hover preview', () => {
-        vi.useFakeTimers()
-        const [shadow, app] = withSetup(() => useNavigationShadow())
-        const fakeEvent = {
-            currentTarget: {
-                offsetLeft: 150,
-                offsetWidth: 20
-            }
-        }
-        shadow.updateShadow(fakeEvent)
-        expect(shadow.isVisible.value).toBe(false)
-        vi.advanceTimersByTime(80)
+    it('positions an initially hidden marker immediately and slides only on a subsequent hover', () => {
+        const [shadow, app] = withSetup()
+        shadow.updateShadow({ currentTarget: { offsetLeft: 150, offsetWidth: 20 } })
+        expect(shadow.isVisible.value).toBe(true)
         expect(shadow.isPreview.value).toBe(true)
-        expect(parseFloat(shadow.moveX.value)).toBeCloseTo(153.6, 3)
-        expect(parseFloat(shadow.shadowWidth.value)).toBeCloseTo(12.8, 3)
+        expect(shadow.snapPosition.value).toBe(true)
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(153.6, 3)
+        expect(parseFloat(shadow.size.value)).toBeCloseTo(12.8, 3)
+
+        shadow.updateShadow({ currentTarget: { offsetLeft: 170, offsetWidth: 20 } })
+        expect(shadow.snapPosition.value).toBe(false)
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(173.6, 3)
+
+        shadow.resetShadow()
+        expect(shadow.isVisible.value).toBe(false)
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(173.6, 3)
+        shadow.updateShadow({ currentTarget: { offsetLeft: 0, offsetWidth: 20 } })
+        expect(shadow.snapPosition.value).toBe(true)
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(3.6, 3)
+        app.unmount()
+    })
+
+    it('immediately positions the vertical marker using the link height', () => {
+        const [shadow, app] = withSetup(true)
+        shadow.updateShadow({ currentTarget: { offsetTop: 200, offsetHeight: 20 } })
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(203.6, 3)
+        expect(parseFloat(shadow.size.value)).toBeCloseTo(12.8, 3)
         expect(shadow.isVisible.value).toBe(true)
         app.unmount()
     })
 
-    it('updates shadow mobile coordinates on updateShadowMobile', () => {
-        vi.useFakeTimers()
-        const [shadow, app] = withSetup(() => useNavigationShadow())
-        const fakeEvent = {
-            currentTarget: {
-                offsetTop: 200,
-                offsetHeight: 20
-            }
-        }
-        shadow.updateShadowMobile(fakeEvent)
-        vi.advanceTimersByTime(80)
-        expect(parseFloat(shadow.moveY.value)).toBeCloseTo(203.6, 3)
-        expect(parseFloat(shadow.shadowWidthMobile.value)).toBeCloseTo(12.8, 3)
+    it('returns to the active link in its own navigation container', () => {
+        const activeLink = { offsetLeft: 80, offsetWidth: 80 }
+        const container = ref({ querySelector: () => ({ closest: () => activeLink }) })
+        const [shadow, app] = withSetup(false, container)
         expect(shadow.isVisible.value).toBe(true)
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(94.4, 3)
+        shadow.updateShadow({ currentTarget: { offsetLeft: 160, offsetWidth: 80 } })
+        shadow.resetShadow()
+        expect(parseFloat(shadow.offset.value)).toBeCloseTo(94.4, 3)
+        expect(shadow.isPreview.value).toBe(false)
         app.unmount()
     })
 
     it('scales shadow immediately on press and release', () => {
-        const [shadow, app] = withSetup(() => useNavigationShadow())
-        const fakeEvent = {
-            currentTarget: {
-                offsetLeft: 100,
-                offsetWidth: 80
-            }
-        }
-        shadow.clickShadow(fakeEvent)
+        const [shadow, app] = withSetup()
+        const event = { currentTarget: { offsetLeft: 100, offsetWidth: 80 } }
+        shadow.clickShadow(event)
         expect(shadow.isPressed.value).toBe(true)
         expect(shadow.isPreview.value).toBe(true)
-        expect(parseFloat(shadow.shadowWidth.value)).toBeCloseTo(51.2, 3)
-        shadow.clickShadowUp(fakeEvent)
+        expect(parseFloat(shadow.size.value)).toBeCloseTo(51.2, 3)
+        shadow.clickShadowUp(event)
         expect(shadow.isPressed.value).toBe(false)
         app.unmount()
     })

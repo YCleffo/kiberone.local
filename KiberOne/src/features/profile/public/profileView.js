@@ -1,0 +1,5 @@
+export { default as ProfileViewBase } from '@/features/profile/components/ProfileViewBase.vue'
+export { useUserProfileState } from '@/features/profile/composables/useUserProfileState.js'
+export { default as ProfileEditorCore } from '@/features/profile/components/ProfileEditorCore.vue'
+export { default as ProfileAccountForm } from '@/features/profile/components/ProfileAccountForm.vue'
+export { default as ProfileIdentityCard } from '@/features/profile/components/ProfileIdentityCard.vue'

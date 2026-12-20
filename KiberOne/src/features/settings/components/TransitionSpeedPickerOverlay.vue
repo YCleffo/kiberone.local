@@ -1,5 +1,5 @@
 <script setup>
-import SettingsChoiceOverlay from '@/features/settings/components/SettingsChoiceOverlay.vue'
+import SettingsChoiceOverlay from '@/shared/ui/navigation/controls/SettingsChoiceOverlay.vue'
 
 defineProps({ currentSpeed: { type: String, default: 'normal' } })
 

@@ -1,15 +1,14 @@
 <script setup>
+import { formatSchoolDateTime } from '@/shared/lib/dateHelpers.js'
+import { fetchLessonDetails } from '@/features/staff/services/staffApi.js'
 import { onMounted, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
+import { useHomeworkStore } from '@/features/homework/public/homework.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import HomeworkForm from '@/features/homework/forms/HomeworkForm.vue'
-import CheckHomeworkSubmissions from '@/features/homework/components/CheckHomeworkSubmissions.vue'
+import { HomeworkForm, CheckHomeworkSubmissions } from '@/features/homework/public/editor.js'
 import {
     useContextMenuStore,
     normalizeContextMenuEvent,
@@ -49,7 +48,7 @@ const isLoading = ref(false)
 const loadLesson = async () => {
     isLoading.value = true
     try {
-        const response = await api.get(apiConfig.lessonDetails(props.lessonId))
+        const response = await fetchLessonDetails(props.lessonId)
         const data = response?.data?.data ?? response?.data ?? {}
         homeworks.value = Array.isArray(data.homeworks) ? data.homeworks : []
     } catch {
@@ -138,18 +137,7 @@ const openHomeworkRowMenu = (homework, event) => {
     openHomeworkActionsMenu(homework, event)
 }
 
-const formatDeadline = (value) => {
-    if (!value) return 'Без дедлайна'
-    const date = new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return value
-    return new Intl.DateTimeFormat('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).format(date)
-}
+const formatDeadline = (value) => formatSchoolDateTime(value, 'Без дедлайна')
 
 onMounted(() => {
     loadLesson()

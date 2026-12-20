@@ -30,9 +30,10 @@ const searchQuery = ref('')
 const mediaSearchResults = ref([])
 const isSearchLoading = ref(false)
 const isSearchIndexing = ref(false)
-const currentSearchIndex = ref(-1)
+const activeSearchMessageId = ref(null)
 let searchTimer = null
 let searchGeneration = 0
+let historyIndexRun = null
 
 const messageListRef = ref(null)
 const messageInputRef = ref(null)
@@ -96,6 +97,9 @@ const searchResultIds = computed(() => {
 })
 
 const searchResultsCount = computed(() => searchResults.value.length)
+const currentSearchIndex = computed(() =>
+    searchResults.value.findIndex((result) => result.message_id === activeSearchMessageId.value)
+)
 const activeSearchResult = computed(() => {
     if (currentSearchIndex.value < 0) return null
     return searchResults.value[currentSearchIndex.value] || null
@@ -111,33 +115,42 @@ const searchStatusText = computed(() => {
 
 const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
-async function indexLoadedHistoryForSearch(generation) {
-    if (!normalizedSearchQuery.value || !chatStore.hasMoreMessages) return
+function indexLoadedHistoryForSearch(generation) {
+    if (!normalizedSearchQuery.value || generation !== searchGeneration) return Promise.resolve()
+    if (historyIndexRun?.generation === generation) return historyIndexRun.promise
+    if (!chatStore.hasMoreMessages && !chatStore.hasMoreNewMessages) return Promise.resolve()
 
+    const run = { generation, promise: null }
+    historyIndexRun = run
     isSearchIndexing.value = true
-    try {
-        while (
-            generation === searchGeneration &&
-            normalizedSearchQuery.value &&
-            chatStore.hasMoreMessages
-        ) {
-            const added = await chatStore.loadMessages({ direction: 'older', trim: false })
-            if (!added) break
+    if (chatStore.hasMoreNewMessages) messageListRef.value?.pauseBottomPin()
+
+    run.promise = (async () => {
+        while (generation === searchGeneration && normalizedSearchQuery.value) {
+            if (chatStore.isLoadingMessages) {
+                await wait(40)
+                continue
+            }
+            const direction = chatStore.hasMoreMessages ? 'older' : chatStore.hasMoreNewMessages ? 'newer' : null
+            if (!direction) break
+            const added = await chatStore.loadMessages({ direction, trim: false })
+            const hasMore = direction === 'older' ? chatStore.hasMoreMessages : chatStore.hasMoreNewMessages
+            if (!added && hasMore) break
             await nextTick()
             await wait(30)
         }
-    } finally {
-        if (generation === searchGeneration) {
-            isSearchIndexing.value = false
-        }
-    }
+    })().finally(() => {
+        if (historyIndexRun === run) historyIndexRun = null
+        if (generation === searchGeneration) isSearchIndexing.value = false
+    })
+    return run.promise
 }
 
 async function runChatSearch(generation) {
     const query = searchQuery.value.trim()
     if (!query || !chatStore.currentChat?.id) {
         mediaSearchResults.value = []
-        currentSearchIndex.value = -1
+        activeSearchMessageId.value = null
         isSearchLoading.value = false
         isSearchIndexing.value = false
         return
@@ -148,7 +161,6 @@ async function runChatSearch(generation) {
         const results = await chatStore.searchChatMedia(query, 200)
         if (generation !== searchGeneration) return
         mediaSearchResults.value = results
-        currentSearchIndex.value = -1
         void indexLoadedHistoryForSearch(generation)
     } finally {
         if (generation === searchGeneration) {
@@ -160,11 +172,14 @@ async function runChatSearch(generation) {
 function scheduleChatSearch() {
     searchGeneration += 1
     const generation = searchGeneration
+    activeSearchMessageId.value = null
+    mediaSearchResults.value = []
+    isSearchIndexing.value = false
 
     clearTimeout(searchTimer)
     if (!searchQuery.value.trim()) {
         mediaSearchResults.value = []
-        currentSearchIndex.value = -1
+        activeSearchMessageId.value = null
         isSearchLoading.value = false
         isSearchIndexing.value = false
         return
@@ -177,26 +192,29 @@ function scheduleChatSearch() {
 
 async function goToSearchResult(step = 1) {
     if (!normalizedSearchQuery.value) return
+    const generation = searchGeneration
 
-    if (!searchResults.value.length && chatStore.hasMoreMessages) {
-        await indexLoadedHistoryForSearch(searchGeneration)
+    if (!searchResults.value.length && (chatStore.hasMoreMessages || chatStore.hasMoreNewMessages)) {
+        await indexLoadedHistoryForSearch(generation)
     }
+    if (generation !== searchGeneration) return
 
     const results = searchResults.value
     if (!results.length) return
-
     const current = currentSearchIndex.value
-    const nextIndex =
-        current < 0
-            ? step < 0
-                ? results.length - 1
-                : 0
-            : (current + step + results.length) % results.length
+    const nextIndex = current < 0
+        ? (step < 0 ? results.length - 1 : 0)
+        : (current + step + results.length) % results.length
+    const messageId = results[nextIndex].message_id
+    activeSearchMessageId.value = messageId
 
-    currentSearchIndex.value = nextIndex
-    await messageListRef.value?.scrollToMessage(results[nextIndex].message_id, {
-        loadIfMissing: true
-    })
+    // A media match can be found before text indexing has loaded its page.
+    // Wait for that index to finish rather than replacing a window being paginated.
+    if (isSearchIndexing.value && !chatStore.messages.some((message) => Number(message.id) === messageId)) {
+        await indexLoadedHistoryForSearch(generation)
+    }
+    if (generation !== searchGeneration || activeSearchMessageId.value !== messageId) return
+    await messageListRef.value?.scrollToMessage(messageId, { loadIfMissing: true })
 }
 
 function isEditableTarget(target) {
@@ -323,6 +341,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    searchGeneration++
     clearTimeout(searchTimer)
     searchTimer = null
     window.removeEventListener('keydown', handleKeydown)
@@ -335,27 +354,13 @@ onBeforeUnmount(() => {
 watch(searchQuery, scheduleChatSearch)
 
 watch(
-    () => searchResults.value.map((result) => result.message_id).join(','),
-    () => {
-        if (!searchResults.value.length) {
-            currentSearchIndex.value = -1
-            return
-        }
-
-        if (currentSearchIndex.value >= searchResults.value.length) {
-            currentSearchIndex.value = searchResults.value.length - 1
-        }
-    }
-)
-
-watch(
     () => chatStore.currentChat?.id,
     (chatId) => {
         pendingInitialScrollChatId.value = chatId || null
         pendingInitialScrollSawLoading.value = false
         searchQuery.value = ''
         mediaSearchResults.value = []
-        currentSearchIndex.value = -1
+        activeSearchMessageId.value = null
         searchGeneration += 1
         clearTimeout(searchTimer)
         isSearchLoading.value = false
@@ -388,7 +393,7 @@ watch(
     () => chatStore.messages.at(-1)?.id,
     async (newLastId, oldLastId) => {
         if (!newLastId || !oldLastId || String(newLastId) === String(oldLastId)) return
-        if (isSearchIndexing.value) return
+        if (chatStore.isLoadingMessages || isSearchIndexing.value || Number(newLastId) < Number(oldLastId)) return
 
         const lastMessage = chatStore.messages.at(-1)
         const isNearBottom = messageListRef.value?.isChatNearBottom(320)
@@ -416,16 +421,12 @@ watch(
                   )
                   .join('|')
             : ''
-        return `${lastMessage.id}:${lastMessage._pending ? 1 : 0}:${lastMessage._failed ? 1 : 0}:${attachmentsState}`
+        return [lastMessage.id, lastMessage._pending, lastMessage._failed, attachmentsState]
     },
-    async () => {
-        const lastMessage = chatStore.messages.at(-1)
+    async (current, previous) => {
+        if (!current || !previous || current[0] !== previous[0] || chatStore.isLoadingMessages || isSearchIndexing.value) return
         const isNearBottom = messageListRef.value?.isChatNearBottom(360)
-        const shouldStickToBottom =
-            messageListRef.value?.keepScrollPinnedToBottom ||
-            isNearBottom ||
-            lastMessage?.direction === 'to'
-        if (!shouldStickToBottom) return
+        if (!messageListRef.value?.keepScrollPinnedToBottom && !isNearBottom) return
         await nextTick()
         messageListRef.value?.scrollToBottom(900)
     },
@@ -442,7 +443,7 @@ const toggleSearch = () => {
     } else {
         searchQuery.value = ''
         mediaSearchResults.value = []
-        currentSearchIndex.value = -1
+        activeSearchMessageId.value = null
         searchGeneration += 1
         clearTimeout(searchTimer)
         isSearchLoading.value = false

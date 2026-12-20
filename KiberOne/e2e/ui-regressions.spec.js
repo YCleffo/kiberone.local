@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { login } from './helpers/auth.js'
+import { resolveThemePalette, THEME_OPTIONS } from '../src/app/theme/palette.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',
@@ -95,6 +96,211 @@ async function expectUnsavedDialog(page) {
 }
 
 test.describe('KiberOne UI regressions', () => {
+    test('autofilled login fields keep the full outline and use one background', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Chromium autofill pseudo-state is required')
+        await page.addInitScript(() => localStorage.setItem('theme', 'hanok'))
+        await page.goto('/login')
+        await page.locator('#login-email').fill('autofill@example.test')
+        await page.locator('#login-password').fill('TestPassword')
+
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('DOM.enable')
+        await cdp.send('CSS.enable')
+        const { root } = await cdp.send('DOM.getDocument')
+        for (const selector of ['#login-email', '#login-password']) {
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+            await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['autofill'] })
+        }
+
+        await page.locator('#login-email').focus()
+        for (const selector of ['#login-email', '#login-password']) {
+            const field = await page.locator(selector).evaluate(input => {
+                const container = input.closest('.app-input-field')
+                const outline = getComputedStyle(container, '::after')
+                const background = getComputedStyle(container).backgroundColor
+                return {
+                    autofilled: input.matches(':autofill'),
+                    outline: outline.boxShadow,
+                    fill: getComputedStyle(input).boxShadow,
+                    background,
+                    pointerEvents: outline.pointerEvents
+                }
+            })
+            expect(field.autofilled).toBe(true)
+            expect(field.outline).toContain('inset')
+            expect(field.fill).toContain(field.background)
+            expect(field.pointerEvents).toBe('none')
+        }
+        await cdp.detach()
+    })
+
+    test('student diary exposes three primary links and remembers the guide', async ({ page }) => {
+        test.skip(!config.studentEmail || !config.studentPassword, 'Student fixtures required')
+
+        await login(page, 'student', config.studentEmail, config.studentPassword)
+        await page.goto('/student-home')
+        await expect(page.getByRole('heading', { name: 'Мой дневник' })).toBeVisible()
+        const primaryLinks = ['/student-home', '/typing', '/chat']
+        const desktop = page.locator('.nav__links a.nav__link__a')
+        expect(await desktop.evaluateAll((links) => links.map((link) => link.getAttribute('href'))))
+            .toEqual(primaryLinks)
+        await expect(page.locator('#header__app .notifications-bell')).toHaveCount(0)
+        await expect(page.locator('.student-guide__step')).toHaveCount(4)
+        await page.getByRole('button', { name: 'Понятно' }).click()
+        await page.reload()
+        await expect(page.getByRole('button', { name: 'Как пользоваться' })).toBeVisible()
+        await page.locator('.nav__right__box').click()
+        const menu = page.locator('.right__menu.open')
+        for (const to of ['/homework-student', '/progress', '/cyberon', '/quiz', '/mafia', '/cps', '/settings']) {
+            await expect(menu.locator(`a[href="${to}"]`)).toBeAttached()
+        }
+        await menu.locator('a[href="/settings"]').click()
+        await expect(page).toHaveURL(/\/settings/)
+        await page.setViewportSize({ width: 390, height: 650 })
+        await page.goto('/student-home')
+        const mobile = page.locator('.phone-nav a')
+        await expect(mobile.first()).toBeVisible()
+        expect(await mobile.evaluateAll((links) => links.map((link) => link.getAttribute('href'))))
+            .toEqual(primaryLinks)
+        for (const link of await mobile.all()) {
+            await expect(link).not.toContainText(/Дневник|Тренажёр|Чат/)
+        }
+    })
+
+    test('theme picker scrolls to the last option on desktop and phone', async ({ page }) => {
+        test.skip(!config.studentEmail || !config.studentPassword, 'Student fixtures required')
+
+        await login(page, 'student', config.studentEmail, config.studentPassword)
+        for (const viewport of [{ width: 1280, height: 550 }, { width: 390, height: 650 }]) {
+            await page.setViewportSize(viewport)
+            await page.goto('/settings?tab=basic&sub=theme')
+            const picker = page.locator('.choice-picker-overlay .overlay-content')
+            await expect(picker).toBeVisible()
+            await expect(picker.getByRole('heading', { name: 'Светлые темы' })).toBeVisible()
+            await expect(picker.getByRole('heading', { name: 'Тёмные темы' })).toBeVisible()
+            await expect(picker.locator('.choice-picker-group')).toHaveCount(2)
+            for (const [title, scheme] of [['Светлые темы', 'light'], ['Тёмные темы', 'dark']]) {
+                const themes = THEME_OPTIONS.filter((theme) => resolveThemePalette(theme.value).resolvedTheme === scheme)
+                const items = picker.getByRole('region', { name: title }).locator('.overlay-item')
+                await expect(items).toHaveText(themes.map((theme) => theme.label))
+            }
+            await expect.poll(() => picker.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0)
+            await picker.evaluate((el) => { el.scrollTop = el.scrollHeight })
+            await expect.poll(() => picker.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+            await expect(picker.locator('.overlay-item').last()).toBeInViewport()
+        }
+    })
+
+    test('typing dark overlay follows the active word without a light box and disappears on Escape', async ({ page }) => {
+        test.skip(!config.studentEmail || !config.studentPassword, 'Student fixtures required')
+
+        await login(page, 'student', config.studentEmail, config.studentPassword)
+        await page.goto('/settings?tab=basic&sub=theme')
+        const previousTheme = await page.locator('html').getAttribute('data-theme')
+        await page.getByRole('region', { name: 'Тёмные темы' }).getByText('Matcha Moccha', { exact: true }).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'matchaMoccha')
+        await page.locator('.nav__links a[href="/typing"]').click()
+        const spotlight = page.locator('.typing-focus-spotlight')
+        const word = page.locator('.typing-stage__word--current')
+        await expect(spotlight).toBeVisible()
+        await expect(word).toBeAttached()
+        const backdrop = page.locator('.typing-focus-backdrop')
+        await expect(backdrop).toBeVisible()
+        const shade = await backdrop.evaluate((el) => {
+            const context = document.createElement('canvas').getContext('2d')
+            context.fillStyle = getComputedStyle(el).backgroundColor
+            context.fillRect(0, 0, 1, 1)
+            return [...context.getImageData(0, 0, 1, 1).data]
+        })
+        expect(shade.slice(0, 3)).toEqual([0, 0, 0])
+        expect(shade[3]).toBeGreaterThan(100)
+        expect(await spotlight.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
+        expect(await spotlight.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none')
+        const getWordRect = () => word.evaluate((el) => el.getBoundingClientRect().toJSON())
+        const spotDistance = async () => {
+            const [highlight, active] = await Promise.all([
+                spotlight.locator('.typing-focus-active-word').boundingBox(), getWordRect()
+            ])
+            return Math.abs(highlight.x - active.x) + Math.abs(highlight.y - active.y)
+        }
+        await expect.poll(spotDistance).toBeLessThan(5)
+        const before = await getWordRect()
+        const text = await word.locator('.typing-char').evaluateAll((chars) =>
+            chars.map((char) => char.textContent.trim() || ' ').join('')
+        )
+        const firstLetter = Array.from(text)[0]
+        const untypedColor = await spotlight.locator('.typing-char').first().evaluate(el => getComputedStyle(el).color)
+        await page.keyboard.insertText(firstLetter)
+        await expect(spotlight.locator('.typing-char--ok')).toHaveCount(1)
+        expect(await spotlight.locator('.typing-char--ok').evaluate(el => getComputedStyle(el).color))
+            .not.toBe(untypedColor)
+        await expect.poll(() => spotlight.locator('.typing-char:not(.typing-char--ok)').first().evaluate(el => getComputedStyle(el).color))
+            .toBe(untypedColor)
+        await page.keyboard.insertText(text.slice(firstLetter.length))
+        await expect.poll(async () => (await getWordRect()).x).not.toBe(before.x)
+        await expect.poll(spotDistance).toBeLessThan(5)
+        await page.keyboard.press('Escape')
+        await expect(spotlight).toHaveCount(0)
+        await page.locator('.typing-stage').click()
+        await expect(spotlight).toBeVisible()
+        await page.locator('.nav__links a[href="/student-home"]').click()
+        await expect(page).toHaveURL(/\/student-home/)
+        await expect(spotlight).toHaveCount(0)
+        const previousOption = THEME_OPTIONS.find((theme) => theme.value === previousTheme)
+        if (previousOption && previousTheme !== 'matchaMoccha') {
+            await page.goto('/settings?tab=basic&sub=theme')
+            await page.locator('.choice-picker-overlay').getByText(previousOption.label, { exact: true }).click()
+            await expect(page.locator('html')).toHaveAttribute('data-theme', previousTheme)
+        }
+    })
+
+    test('game links share the menu dimensions and theme scrollbar on desktop and mobile', async ({
+        page
+    }) => {
+        test.skip(!config.staffEmail || !config.staffPassword, 'Staff fixtures required')
+
+        await page.setViewportSize({ width: 1280, height: 650 })
+        await login(page, 'staff', config.staffEmail, config.staffPassword)
+        await page.goto('/group')
+        await page.locator('.nav__right__box').click()
+
+        const desktop = page.locator('.right__menu.open')
+        const quizLink = desktop.locator('a[href="/quiz"]')
+        await expect(quizLink).toBeVisible()
+        const desktopHeights = await desktop
+            .locator(':scope > div:first-child > a.btn')
+            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
+        expect(new Set(desktopHeights).size).toBe(1)
+        expect(await desktop.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+
+        const scrollbar = (element) => ({
+            width: getComputedStyle(element, '::-webkit-scrollbar').width,
+            thumb: getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
+            track: getComputedStyle(element, '::-webkit-scrollbar-track').backgroundColor,
+            buttons: getComputedStyle(element, '::-webkit-scrollbar-button').display
+        })
+        const desktopScrollbar = await desktop.evaluate(scrollbar)
+        expect(desktopScrollbar.width).toBe('10px')
+        expect(desktopScrollbar.track).toBe('rgba(0, 0, 0, 0)')
+        expect(desktopScrollbar.buttons).toBe('none')
+
+        await quizLink.click()
+        await expect(page).toHaveURL(/\/quiz/)
+        await page.setViewportSize({ width: 390, height: 600 })
+        await page.getByRole('button', { name: 'Открыть меню', exact: true }).click()
+        const mobile = page.locator('.nav__mobile__head__links')
+        const mobileQuizLink = mobile.locator('a[href="/quiz"]')
+        if (!(await mobileQuizLink.isVisible())) {
+            await mobile.locator('.dropdown__button').first().click()
+        }
+        await expect(mobileQuizLink).toBeVisible()
+        const mobileHeights = await mobile
+            .locator('a.nav__link:visible')
+            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
+        expect(new Set(mobileHeights).size).toBe(1)
+        expect(await mobile.evaluate(scrollbar)).toEqual(desktopScrollbar)
+    })
+
     test('unsaved attendance changes show one dialog, confirm navigates to clicked target, cancel stays', async ({
         page
     }) => {

@@ -104,12 +104,13 @@ export function useStudentsDirectoryModel({ combinedData, groupsStore, modalStor
 
     const filteredAndSortedData = computed(() => {
         let data = [...combinedData.value]
-        if (searchQuery.value) {
-            const query = searchQuery.value.toLowerCase()
+        const query = searchQuery.value.trim().toLowerCase()
+        if (query) {
             data = data.filter((student) =>
-                `${student.first_name || ''} ${student.last_name || ''}`
-                    .toLowerCase()
-                    .includes(query)
+                [
+                    `${student.first_name || ''} ${student.last_name || ''}`,
+                    `${student.last_name || ''} ${student.first_name || ''}`
+                ].some((name) => name.toLowerCase().includes(query))
             )
         }
         data = data.filter(matchesStudentFilters)

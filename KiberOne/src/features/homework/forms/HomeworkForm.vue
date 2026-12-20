@@ -1,10 +1,12 @@
 <script setup>
+import { getDialogPortalTarget } from '@/shared/lib/composables/useDialogLayer.js'
+import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { formatSchoolDateTimeForPicker, formatSchoolDateTimeForRequest } from '@/shared/lib/dateHelpers.js'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
-import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
-import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
-import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
+import { useGroupsStore } from '@/features/staff/public/groups.js'
+import { useGroupModulesStore, useLessonsStore } from '@/features/staff/public/groupModules.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
@@ -13,7 +15,7 @@ import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
-import CropImageModal from '@/features/profile/components/CropImageModal.vue'
+import CropImageModal from '@/shared/media/CropImageModal.vue'
 import { useFileValidation } from '@/shared/media/useFileValidation.js'
 import DragAndDrop from '@/shared/media/DragAndDrop.vue'
 import FileUploadStatus from '@/shared/ui/feedback/status/FileUploadStatus.vue'
@@ -21,7 +23,6 @@ import AttachedFilesList from '@/shared/media/AttachedFilesList.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
-import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const props = defineProps({
@@ -63,17 +64,12 @@ const groupModulesStore = useGroupModulesStore()
 const lessonsStore = useLessonsStore()
 const errorModalStore = useErrorModalStore()
 
-const formatPickerDate = (value) => {
-    if (!value) return ''
-    return String(value).replace(' ', 'T').slice(0, 16)
-}
-
 const effectiveHomework = computed(() => props.homework || modalStore.params?.homework || null)
 const isEditMode = computed(() => props.mode === 'edit' || Boolean(effectiveHomework.value?.id))
 
 const initialTitle = effectiveHomework.value?.title || ''
 const initialDescription = effectiveHomework.value?.description || ''
-const initialDeadline = formatPickerDate(effectiveHomework.value?.deadline_at)
+const initialDeadline = formatSchoolDateTimeForPicker(effectiveHomework.value?.deadline_at)
 
 // Cascading selectors if lesson_id is not passed directly
 const selectedGroupId = ref(props.group_id || modalStore.params?.group_id || null)
@@ -91,6 +87,7 @@ const newHw = ref({
 })
 
 const attachments = ref([])
+let nextAttachmentId = 0
 const uploadProgress = ref(0)
 const isFilesView = ref(false)
 
@@ -112,50 +109,22 @@ const lessonInfoLabel = computed(() => {
 })
 
 const snapshotForm = () => ({
-    lesson_id: selectedLessonId.value || '',
     title: newHw.value.title || '',
     description: newHw.value.description || '',
     deadline_at: newHw.value.deadline_at || '',
-    attachmentsCount: attachments.value.length
+    attachments: attachments.value.map((attachment) => ({
+        name: attachment.name,
+        preview: attachment.preview,
+        size: attachment.size
+    }))
 })
 
-const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm, {
-    customIsDirty: () => {
-        if (isEditMode.value) {
-            return (
-                newHw.value.title !== initialTitle ||
-                newHw.value.description !== initialDescription ||
-                newHw.value.deadline_at !== initialDeadline ||
-                attachments.value.length > 0
-            )
-        }
-        return (
-            newHw.value.title !== '' ||
-            newHw.value.description !== '' ||
-            newHw.value.deadline_at !== '' ||
-            attachments.value.length > 0
-        )
-    }
-})
+const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
 
 const handleCustomBeforeClose = () => {
     if (isFilesView.value) {
-        if (attachments.value.length > 0) {
-            confirmAction({
-                title: 'Прикрепленные файлы',
-                message:
-                    'У вас есть прикрепленные файлы. Вы уверены, что хотите закрыть режим загрузки?',
-                variant: 'warning',
-                confirmText: 'Закрыть',
-                action: () => {
-                    isFilesView.value = false
-                }
-            })
-            return false
-        } else {
-            isFilesView.value = false
-            return false
-        }
+        isFilesView.value = false
+        return false
     }
 }
 
@@ -181,7 +150,7 @@ const optionsLessons = computed(() => {
     if (!selectedGroupModuleId.value) return []
     const list = lessonsStore.getLessons(selectedGroupModuleId.value)
     return list.map((l) => ({
-        label: `Занятие №${l.lesson_number} (${l.starts_at ? l.starts_at.slice(0, 16) : ''})`,
+        label: `Занятие №${l.lesson_number} (${l.starts_at ? formatSchoolDateTimeForPicker(l.starts_at) : ''})`,
         value: l.id
     }))
 })
@@ -238,6 +207,7 @@ const handleFilesDropped = (files) => {
                 : null
 
         attachments.value.push({
+            id: `homework-file-${++nextAttachmentId}`,
             file,
             name: file.name,
             size: (file.size / 1024 / 1024).toFixed(2),
@@ -247,26 +217,29 @@ const handleFilesDropped = (files) => {
     })
 }
 
-const removeAttachment = (index) => {
+const removeAttachment = (id) => {
+    const index = attachments.value.findIndex((attachment) => attachment.id === id)
+    if (index === -1) return
     if (attachments.value[index]?.preview) {
         URL.revokeObjectURL(attachments.value[index].preview)
     }
     attachments.value.splice(index, 1)
+    useToastStore().addToast({ message: 'Файл удалён из вложений', groupKey: 'attachment-removed' })
 }
 
 const openCropper = (attachment) => {
     editingFileObj.value = attachment
 }
 
-const saveCroppedImage = (blob) => {
+const saveCroppedImage = ({ file }) => {
     if (!editingFileObj.value) return
-    const file = new File([blob], editingFileObj.value.name, { type: 'image/jpeg' })
     const index = attachments.value.findIndex((att) => att === editingFileObj.value)
     if (index !== -1) {
         if (attachments.value[index].preview) {
             URL.revokeObjectURL(attachments.value[index].preview)
         }
         attachments.value[index] = {
+            id: editingFileObj.value.id,
             file,
             name: file.name,
             size: (file.size / 1024 / 1024).toFixed(2),
@@ -333,7 +306,7 @@ const submitHomework = async () => {
     if (isEditMode.value || newHw.value.deadline_at) {
         hwData.append(
             'deadline_at',
-            newHw.value.deadline_at ? newHw.value.deadline_at.replace('T', ' ') + ':00' : ''
+            newHw.value.deadline_at ? formatSchoolDateTimeForRequest(newHw.value.deadline_at) : ''
         )
     }
     if (attachments.value.length > 0) {
@@ -506,13 +479,15 @@ onBeforeUnmount(() => {
                 @edit-image="openCropper"
             />
 
-            <teleport to="body">
-                <CropImageModal
-                    v-if="editingFileObj"
-                    :file-obj="editingFileObj"
-                    @save="saveCroppedImage"
-                    @close="editingFileObj = null"
-                />
+            <teleport :to="getDialogPortalTarget()">
+                <Transition name="k-modal">
+                    <CropImageModal
+                        v-if="editingFileObj"
+                        :file-obj="editingFileObj"
+                        @save="saveCroppedImage"
+                        @close="editingFileObj = null"
+                    />
+                </Transition>
             </teleport>
 
             <div class="f g12 4">

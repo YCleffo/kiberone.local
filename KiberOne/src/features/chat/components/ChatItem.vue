@@ -2,11 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
-import { useAvatarUrl } from '@/features/profile/composables/useAvatarUrl.js'
-import api from '@/shared/lib/http/axios.js'
-import apiConfig from '@/apiConfig'
+import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
+import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
 
 const chatStore = useChatStore()
+const participantsStore = useChatParticipantsStore()
 const { getAvatarUrl } = useAvatarUrl()
 
 const props = defineProps({
@@ -109,30 +109,10 @@ onMounted(async () => {
     // Fetch companion ID for dialog chats to get online status
     if (props.chat?.type === 'dialog') {
         try {
-            const response = await api.get(apiConfig.companion, {
-                params: {
-                    id: props.chat.id,
-                    userId: chatStore.chatAuthUserId || chatStore.currentUser
-                }
-            })
-            const companionUserId = response.data?.id
+            const companionUserId = await participantsStore.fetchChatParticipants(props.chat.id)
             if (companionUserId) {
                 companionId.value = companionUserId
-                // Try to fetch companion last visit status
-                try {
-                    const visitResponse = await api.get(apiConfig.getLastVisit, {
-                        params: { user_id: companionUserId }
-                    })
-                    if (visitResponse.data?.data) {
-                        const { last_visit, is_online } = visitResponse.data.data
-                        chatStore.usersLastVisit[companionUserId] = {
-                            last_visit: last_visit,
-                            is_online: is_online
-                        }
-                    }
-                } catch {
-                    // Silently fail if we can't get last visit
-                }
+                await participantsStore.fetchCompanionLastVisit(companionUserId)
             }
         } catch {
             // Silently fail if we can't get companion ID

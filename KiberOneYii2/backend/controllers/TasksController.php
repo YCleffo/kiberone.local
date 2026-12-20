@@ -125,6 +125,7 @@ class TasksController extends AdminCrudController
             $this->normalizeDateForSave($model);
 
             if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Мероприятие добавлено.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }
@@ -156,6 +157,7 @@ class TasksController extends AdminCrudController
             $this->normalizeDateForSave($model);
 
             if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Мероприятие обновлено.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }

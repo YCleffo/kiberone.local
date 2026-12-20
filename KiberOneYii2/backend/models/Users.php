@@ -12,7 +12,7 @@ use yii\web\IdentityInterface;
  * @property int $id
  * @property string $first_name
  * @property string $last_name
- * @property string $email
+ * @property string|null $email
  * @property string|null $email_normalized
  * @property string $password
  * @property string $contract
@@ -36,6 +36,9 @@ class Users extends ActiveRecord implements IdentityInterface
 {
     use NormalizedEmailTrait;
     use IdentityLifecycleTrait;
+
+    public const DEFAULT_CONTRACT = 'Нет';
+    public const DEFAULT_STATUS = 'Неактивный';
 
     public function getFullName(): string
     {
@@ -61,6 +64,7 @@ class Users extends ActiveRecord implements IdentityInterface
     public function rules()
     {
         return [
+            [['first_name', 'last_name'], 'trim'],
             [['first_name', 'last_name'], 'required'],
             [['birthdate', 'last_visit'], 'safe'],
             [['first_name', 'last_name'], 'string', 'max' => 50],
@@ -75,7 +79,19 @@ class Users extends ActiveRecord implements IdentityInterface
 
     public function beforeValidate()
     {
-        $this->normalizeEmailAttributes();
+        $this->normalizeEmailAttributes(true);
+        if (trim((string)$this->birthdate) === '') {
+            $this->birthdate = null;
+        }
+
+        if ($this->isNewRecord) {
+            if (trim((string)$this->contract) === '') {
+                $this->contract = self::DEFAULT_CONTRACT;
+            }
+            if (trim((string)$this->status) === '') {
+                $this->status = self::DEFAULT_STATUS;
+            }
+        }
 
         return parent::beforeValidate();
     }
@@ -105,7 +121,7 @@ class Users extends ActiveRecord implements IdentityInterface
      */
     public function beforeSave($insert)
     {
-        $this->normalizeEmailAttributes();
+        $this->normalizeEmailAttributes(true);
 
         return parent::beforeSave($insert);
     }

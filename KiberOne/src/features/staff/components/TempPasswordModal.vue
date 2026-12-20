@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import AppQrCode from '@/shared/ui/system/AppQrCode.vue'
+import CredentialsModalBody from '@/shared/ui/feedback/dialogs/CredentialsModalBody.vue'
+import CredentialCopyRow from '@/shared/ui/feedback/dialogs/CredentialCopyRow.vue'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'
-import { copyToClipboard } from '@/shared/lib/clipboard.js'
+import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 
 const props = defineProps({
     studentName: {
@@ -38,99 +38,61 @@ const props = defineProps({
 })
 
 const modalStore = useModalStore()
-const copiedField = ref('')
-let copiedTimer = null
+const { feedback: copiedField, copy: copyText } = useCopyToClipboard()
 
 const isPlaceholder = computed(() => props.placeholderEmail || isPlaceholderEmail(props.login))
 const loginLabel = computed(() => props.login || 'Не указан')
 const credentialsText = computed(() => `Логин: ${loginLabel.value}\nПароль: ${props.tempPassword}`)
 const showDeliveryWarning = computed(() => isPlaceholder.value || !props.emailed)
 
-const copyText = async (text, field) => {
-    if (!text) return
-    const copied = await copyToClipboard(text)
-    if (!copied) {
-        copiedField.value = ''
-        return
-    }
-    copiedField.value = field
-    if (copiedTimer) clearTimeout(copiedTimer)
-    copiedTimer = setTimeout(() => {
-        copiedField.value = ''
-        copiedTimer = null
-    }, 2000)
-}
-
 const close = () => {
     modalStore.closeModal()
 }
-
-onBeforeUnmount(() => {
-    if (copiedTimer) clearTimeout(copiedTimer)
-})
 </script>
 
 <template>
-    <div class="f fdc g24 form__container temp-password-modal text-left">
-        <p class="desc-text">
-            {{
-                studentName
-                    ? `Временный пароль для ученика ${studentName}:`
-                    : 'Временный пароль выдан:'
-            }}
-        </p>
-
-        <div class="temp-password-modal__credentials f fdc g12">
-            <div class="temp-password-modal__row f fdc g6">
-                <span class="temp-password-modal__label">Логин (email)</span>
-                <div class="f faic fjcsb g12 fwrap">
-                    <span class="temp-password-modal__value">{{ loginLabel }}</span>
-                    <AppBadge v-if="isPlaceholder" variant="warning" size="sm">
-                        Email-заглушка
-                    </AppBadge>
-                </div>
+    <CredentialsModalBody
+        :qr-value="credentialsText"
+        qr-label="QR-код с логином и временным паролем"
+        qr-caption="Отсканируйте QR-код, чтобы передать данные для входа"
+        @close="close"
+    >
+        <template #description>
+            <p class="desc-text">
+                {{
+                    studentName
+                        ? `Временный пароль для ученика ${studentName}:`
+                        : 'Временный пароль выдан:'
+                }}
+            </p>
+        </template>
+        <CredentialCopyRow label="Логин (email)" :value="loginLabel">
+            <AppBadge v-if="isPlaceholder" variant="warning" size="sm">Email-заглушка</AppBadge>
+        </CredentialCopyRow>
+        <CredentialCopyRow
+            label="Временный пароль"
+            :value="tempPassword"
+            secret
+            copy-label="Скопировать временный пароль"
+            copied-label="Пароль скопирован"
+            :copied="copiedField === 'password'"
+            @copy="copyText(tempPassword, 'password')"
+        />
+        <template #warning>
+            <div
+                v-if="showDeliveryWarning"
+                class="temp-password-modal__warning f fdc g6"
+                role="alert"
+            >
+                <strong v-if="isPlaceholder">Email-заглушка</strong>
+                <span>Письмо не отправлено — передайте пароль лично.</span>
             </div>
-
-            <div class="temp-password-modal__row f fdc g6">
-                <span class="temp-password-modal__label">Временный пароль</span>
-                <div class="f faic fjcsb g12 fwrap">
-                    <code class="temp-password-modal__password">{{ tempPassword }}</code>
-                    <AppButton
-                        type="button"
-                        variant="primary"
-                        class="h-44 px-12 f faic g6"
-                        :aria-label="
-                            copiedField === 'password'
-                                ? 'Пароль скопирован'
-                                : 'Скопировать временный пароль'
-                        "
-                        @click="copyText(tempPassword, 'password')"
-                    >
-                        <AppIcon name="edit" size="18" color="var(--white)" />
-                        <span>{{ copiedField === 'password' ? 'Скопировано' : 'Копировать' }}</span>
-                    </AppButton>
-                </div>
-            </div>
-        </div>
-
-        <div v-if="showDeliveryWarning" class="temp-password-modal__warning f fdc g6" role="alert">
-            <strong v-if="isPlaceholder">Email-заглушка</strong>
-            <span>Письмо не отправлено — передайте пароль лично.</span>
-        </div>
-
-        <p v-else-if="message" class="temp-password-modal__notice">{{ message }}</p>
-
-        <p v-if="mustChangePassword" class="temp-password-modal__notice">
-            При первом входе ученик должен будет сменить временный пароль.
-        </p>
-
-        <div class="temp-password-modal__qr f fdc faic g12">
-            <div class="temp-password-modal__qr-frame f faic fjcc">
-                <AppQrCode :value="credentialsText" label="QR-код с логином и временным паролем" />
-            </div>
-            <span class="temp-password-modal__qr-caption">
-                Отсканируйте QR-код, чтобы передать данные для входа
-            </span>
+            <p v-else-if="message" class="temp-password-modal__notice">{{ message }}</p>
+            <p v-if="mustChangePassword" class="temp-password-modal__notice">
+                При первом входе ученик должен будет сменить временный пароль.
+            </p>
+        </template>
+        <template #qr-actions>
             <AppButton
                 type="button"
                 variant="secondary"
@@ -148,49 +110,17 @@ onBeforeUnmount(() => {
                         : 'Скопировать логин и пароль'
                 }}
             </AppButton>
-        </div>
-
-        <p class="temp-password-modal__notice">
-            * Этот пароль больше не будет показан. Убедитесь, что вы сохранили или передали его
-            ученику.
-        </p>
-
-        <AppFormActions submit-text="Закрыть" submit-type="button" submit-variant="primary" @submit="close" />
-    </div>
+        </template>
+        <template #notice>
+            <p class="temp-password-modal__notice">
+                * Этот пароль больше не будет показан. Убедитесь, что вы сохранили или передали его
+                ученику.
+            </p>
+        </template>
+    </CredentialsModalBody>
 </template>
 
 <style scoped>
-.temp-password-modal__credentials {
-    width: 100%;
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.temp-password-modal__label {
-    color: var(--text-secondary);
-    font-size: var(--font-size-13);
-    font-weight: 600;
-}
-
-.temp-password-modal__value {
-    color: var(--text-primary);
-    font-size: var(--font-size-15);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-    user-select: all;
-}
-
-.temp-password-modal__password {
-    color: var(--text-primary);
-    font-size: var(--font-size-20);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    overflow-wrap: anywhere;
-    user-select: all;
-}
-
 .temp-password-modal__warning {
     width: 100%;
     padding: var(--padding-12);
@@ -200,31 +130,10 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-14);
     line-height: 1.4;
 }
-
 .temp-password-modal__notice {
     color: var(--text-secondary);
     font-size: var(--font-size-13);
     line-height: 1.4;
     margin: 0;
-}
-
-.temp-password-modal__qr {
-    width: 100%;
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-}
-
-.temp-password-modal__qr-frame {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-}
-
-.temp-password-modal__qr-caption {
-    color: var(--text-secondary);
-    font-size: var(--font-size-13);
-    text-align: center;
 }
 </style>

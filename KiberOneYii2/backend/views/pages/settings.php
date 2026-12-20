@@ -9,13 +9,16 @@ $this->title = 'Настройки интерфейса KiberOne';
 ?>
 
 <div class="settings-container animate-fade-in">
+    <div class="index-page-heading">
+        <h1 class="index-title">Настройки интерфейса</h1>
+    </div>
     <div class="settings-form">
 
         <div class="settings-grid">
 
             <div class="settings-card">
                 <div class="card-header">
-                    <h3>Тема и Оформление</h3>
+                    <h3>Тема и оформление</h3>
                 </div>
                 <div class="card-body">
                     <div class="settings-field">
@@ -59,7 +62,7 @@ $this->title = 'Настройки интерфейса KiberOne';
                     <div class="settings-toggle-field">
                         <div class="toggle-info">
                             <span class="toggle-label">Анимации интерфейса</span>
-                            <span class="toggle-desc">Включить плавные переходы, анимации и hover-эффекты</span>
+                            <span class="toggle-desc">Включить плавные переходы и эффекты при наведении</span>
                         </div>
                         <label class="drawer-switch">
                             <input type="hidden" name="Settings[enableAnimations]" value="0">
@@ -73,7 +76,7 @@ $this->title = 'Настройки интерфейса KiberOne';
 
             <div class="settings-card">
                 <div class="card-header">
-                    <h3>Боковое Меню</h3>
+                    <h3>Боковое меню</h3>
                 </div>
                 <div class="card-body">
                     <div class="settings-toggle-field">
@@ -121,7 +124,7 @@ $this->title = 'Настройки интерфейса KiberOne';
 
             <div class="settings-card">
                 <div class="card-header">
-                    <h3>Контейнер и Таблицы</h3>
+                    <h3>Рабочая область и таблицы</h3>
                 </div>
                 <div class="card-body">
                     <div class="settings-field">
@@ -130,10 +133,11 @@ $this->title = 'Настройки интерфейса KiberOne';
                             'id' => 'settings-layoutcontainer',
                             'name' => 'Settings[layoutContainer]',
                             'options' => [
-                                'fluid' => 'Резиновая во весь экран (Fluid)',
-                                'fixed' => 'Фиксированная по центру (Fixed Max-Width)',
+                                'fluid' => 'На всю ширину',
+                                'fixed' => 'Ограниченная по ширине',
                             ],
                             'selectedValue' => $settings['layoutContainer'],
+                            'title' => 'Ширина рабочей области',
                             'containerClass' => 'custom-select-full'
                         ]) ?>
                         <span class="field-desc">Определяет, растягивать ли страницы на всю доступную ширину монитора.</span>
@@ -147,10 +151,11 @@ $this->title = 'Настройки интерфейса KiberOne';
                             'id' => 'settings-tabledensity',
                             'name' => 'Settings[tableDensity]',
                             'options' => [
-                                'default' => 'Стандартные просторные отступы',
-                                'compact' => 'Компактные отступы (высокая плотность)',
+                                'default' => 'Обычные отступы',
+                                'compact' => 'Компактные отступы',
                             ],
                             'selectedValue' => $settings['tableDensity'],
+                            'title' => 'Плотность отступов таблицы',
                             'containerClass' => 'custom-select-full'
                         ]) ?>
                         <span class="field-desc">Полезно для просмотра больших объемов данных без лишней прокрутки.</span>
@@ -158,30 +163,6 @@ $this->title = 'Настройки интерфейса KiberOne';
                 </div>
             </div>
 
-
-            <div class="settings-card">
-                <div class="card-header">
-                    <h3>Навигация</h3>
-                </div>
-                <div class="card-body">
-                    <div class="settings-field">
-                        <label class="field-label">Стартовая страница</label>
-                        <?= $this->render('../layouts/_custom_select', [
-                            'id' => 'settings-defaultlanding',
-                            'name' => 'Settings[defaultLanding]',
-                            'options' => [
-                                'index' => 'Панель управления (Главная)',
-                                'groups' => 'Группы обучения',
-                                'users' => 'Студенты и Клиенты',
-                                'modules' => 'Учебные модули',
-                            ],
-                            'selectedValue' => $settings['defaultLanding'],
-                            'containerClass' => 'custom-select-full'
-                        ]) ?>
-                        <span class="field-desc">Страница, на которую вы будете перенаправлены сразу после успешного входа в систему.</span>
-                    </div>
-                </div>
-            </div>
 
         </div>
 
@@ -210,38 +191,16 @@ $this->registerJs(
             .then(res => res.json())
             .then(resData => {
                 if (resData.status === 'success') {
-                    showToast('Настройки сохранены в БД');
+                    window.KiberOneToast('Настройки сохранены');
                 } else {
                     console.warn('Автосохранение не выполнено:', resData.message);
-                    showToast('Ошибка автосохранения: ' + resData.message, false, true);
+                    window.KiberOneToast('Ошибка автосохранения: ' + (resData.message || 'не удалось сохранить настройки'), 'error');
                 }
             })
             .catch(err => {
                 console.error('Ошибка автосохранения:', err);
-                showToast('Ошибка автосохранения: соединение потеряно', false, true);
+                window.KiberOneToast('Ошибка автосохранения: соединение потеряно', 'error');
             });
-        }
-
-        // Helper toast notification
-        function showToast(message, isPersistent, isError) {
-            let toast = $('#settings-autosave-toast');
-            if (!toast.length) {
-                toast = $('<div id="settings-autosave-toast"></div>');
-                $('body').append(toast);
-            }
-            if (isError) {
-                toast.html('<span class="settings-toast-error-icon">✗</span><span class="settings-toast-error-text">' + message + '</span>');
-            } else {
-                toast.html('<span>✓</span> ' + message);
-            }
-            toast.css({ 'opacity': 1, 'transform': 'translateY(0)' });
-            
-            clearTimeout(window.settingsToastTimeout);
-            if (!isPersistent) {
-                window.settingsToastTimeout = setTimeout(function() {
-                    toast.css({ 'opacity': 0, 'transform': 'translateY(10px)' });
-                }, 4000);
-            }
         }
 
         // Listen to Theme changes
@@ -252,7 +211,6 @@ $this->registerJs(
                 // Trigger global theme change to update DOM immediately and sync drawer
                 if (typeof window.applyTheme === 'function') {
                     window.applyTheme(themeVal, true);
-                    showToast('Тема оформления обновлена');
                 } else {
                     document.documentElement.setAttribute('data-theme', themeVal);
                     localStorage.setItem('kiberone-admin-theme', themeVal);
@@ -320,9 +278,6 @@ $this->registerJs(
                 localStorage.setItem('kiberone-admin-table-density', val);
                 document.documentElement.classList.toggle('table-density-compact', isCompact);
                 ajaxSave({ tableDensity: val });
-            }
-            else if (name.includes('defaultLanding')) {
-                ajaxSave({ defaultLanding: val });
             }
         });
     });

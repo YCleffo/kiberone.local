@@ -16,7 +16,7 @@ $database = $dashboard['database'];
 $migrations = $dashboard['migrations'];
 $schema = $dashboard['schema'];
 
-$this->title = 'Обзор — KiberOne Backend';
+$this->title = 'Обзор — KiberOne';
 
 $num = static fn($value): string => number_format((int)$value, 0, ',', ' ');
 $bytes = static fn($value, int $precision = 1): string => AdminDashboardService::formatBytes($value, $precision);
@@ -45,29 +45,32 @@ if (is_array($resources['load'])) {
 }
 $cpuText = $resources['load_percent'] !== null
     ? number_format((float)$resources['load_percent'], 1, ',', ' ') . '%'
-    : 'н/д';
+    : 'Нет данных';
 $memoryText = $resources['memory_percent'] !== null
     ? number_format((float)$resources['memory_percent'], 1, ',', ' ') . '%'
-    : 'н/д';
+    : 'Нет данных';
 $diskText = $resources['disk_percent'] !== null
     ? number_format((float)$resources['disk_percent'], 1, ',', ' ') . '%'
-    : 'н/д';
+    : 'Нет данных';
 
 $statCards = [
     [
         'icon' => 'icon-students',
+        'route' => '/users',
         'label' => 'Ученики',
         'value' => $stats['students_total'],
         'meta' => 'активных: ' . $num($stats['students_active']),
     ],
     [
         'icon' => 'icon-group',
+        'route' => '/groups',
         'label' => 'Группы',
         'value' => $stats['groups_total'],
-        'meta' => 'активных членств: ' . $num($stats['memberships_active']),
+        'meta' => 'участников в группах: ' . $num($stats['memberships_active']),
     ],
     [
         'icon' => 'icon-parent',
+        'route' => '/parents',
         'label' => 'Родители',
         'value' => $stats['parents_total'],
         'meta' => $stats['parents_pending'] > 0
@@ -76,30 +79,35 @@ $statCards = [
     ],
     [
         'icon' => 'icon-lk',
+        'route' => '/admins',
         'label' => 'Сотрудники',
         'value' => $stats['staff_total'],
         'meta' => 'тьюторских профилей: ' . $num($stats['trainers_total']),
     ],
     [
         'icon' => 'icon-module',
+        'route' => '/modules',
         'label' => 'Модули',
         'value' => $stats['modules_total'],
         'meta' => 'учебных программ',
     ],
     [
         'icon' => 'icon-calendar',
+        'route' => '/lessons',
         'label' => 'Занятия',
         'value' => $stats['lessons_total'],
         'meta' => 'запланировано: ' . $num($stats['lessons_scheduled']),
     ],
     [
         'icon' => 'icon-attendance',
+        'route' => '/attendance',
         'label' => 'Посещаемость',
         'value' => $stats['attendance_total'],
         'meta' => 'отметок в журнале',
     ],
     [
         'icon' => 'icon-homework',
+        'route' => '/homeworks',
         'label' => 'Домашние задания',
         'value' => $stats['homeworks_total'],
         'meta' => 'сдач: ' . $num($stats['homework_submissions_total']),
@@ -107,14 +115,14 @@ $statCards = [
 ];
 
 $extraStats = [
-    ['label' => 'Активные членства в группах', 'value' => $num($stats['memberships_active'])],
+    ['label' => 'Участники в группах', 'value' => $num($stats['memberships_active'])],
     ['label' => 'Проведённые занятия', 'value' => $num($stats['lessons_completed'])],
     ['label' => 'Сдачи домашних заданий', 'value' => $num($stats['homework_submissions_total'])],
     ['label' => 'Записи тренажёра', 'value' => $num($stats['typing_records_total'])],
     ['label' => 'Результаты печати учеников', 'value' => $num($stats['student_typing_results_total'])],
     ['label' => 'Чаты', 'value' => $num($stats['chats_total'])],
     ['label' => 'Сообщения', 'value' => $num($stats['messages_total'])],
-    ['label' => 'Инвайты родителей', 'value' => $num($stats['parent_invites_total'])],
+    ['label' => 'Приглашения родителей', 'value' => $num($stats['parent_invites_total'])],
     ['label' => 'Уведомления администраторов', 'value' => $num($stats['admin_notifications_total'])],
     ['label' => 'События аудита', 'value' => $num($stats['audit_events_total'])],
     ['label' => 'События безопасности', 'value' => $num($stats['security_events_total'])],
@@ -122,8 +130,13 @@ $extraStats = [
 ];
 ?>
 <div class="admin-dashboard dashboard-page">
-    <?php if ($isAdmin): ?>
-        <div class="dashboard-actions-bar">
+    <header class="dashboard-header">
+        <div class="dashboard-header__title">
+            <h1>Обзор</h1>
+            <p>Статистика школы и состояние системы</p>
+        </div>
+        <?php if ($isAdmin): ?>
+        <div class="dashboard-header__actions">
             <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Управление миграциями</a>
             <?php if ($migrations['pending_count'] > 0): ?>
                 <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__red">
@@ -131,12 +144,18 @@ $extraStats = [
                 </a>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
+        <?php endif; ?>
+    </header>
 
-    <?php if ($isAdmin && $migrations['pending_count'] > 0): ?>
+    <?php if ($isAdmin && !empty($migrations['error'])): ?>
+        <div class="dashboard-alert dashboard-alert--danger">
+            <strong>Не удалось прочитать состояние миграций.</strong>
+            <span><?= Html::encode($migrations['error']) ?></span>
+        </div>
+    <?php elseif ($isAdmin && $migrations['pending_count'] > 0): ?>
         <div class="dashboard-alert dashboard-alert--warning">
             <strong>Есть неприменённые миграции: <?= (int)$migrations['pending_count'] ?>.</strong>
-            <span>Откройте раздел «Миграции» и примените их по порядку — изменения схемы не затронут данные существующих таблиц.</span>
+            <span>Откройте раздел «Миграции» и примените их по порядку.</span>
         </div>
     <?php endif; ?>
 
@@ -149,7 +168,7 @@ $extraStats = [
 
     <section class="dashboard-stats-grid" aria-label="Основная статистика">
         <?php foreach ($statCards as $card): ?>
-            <article class="stat-card">
+            <a class="stat-card" href="<?= Html::encode(Url::to([$card['route']])) ?>">
                 <div class="stat-card__icon">
                     <svg><use xlink:href="#<?= Html::encode($card['icon']) ?>"></use></svg>
                 </div>
@@ -158,7 +177,7 @@ $extraStats = [
                     <div class="stat-card__label"><?= Html::encode($card['label']) ?></div>
                     <div class="stat-card__meta"><?= Html::encode($card['meta']) ?></div>
                 </div>
-            </article>
+            </a>
         <?php endforeach; ?>
     </section>
 
@@ -183,18 +202,22 @@ $extraStats = [
                 <div class="resource-meters">
                     <div class="resource-meter">
                         <div class="resource-meter__top">
-                            <span class="resource-meter__label">Загрузка CPU</span>
+                            <span class="resource-meter__label">Нагрузка процессора</span>
                             <span class="resource-meter__value"><?= Html::encode($cpuText) ?></span>
                         </div>
+                        <?php if ($resources['load_percent'] !== null): ?>
                         <div class="meter-track">
                             <span class="meter-fill <?= Html::encode($percentClass($resources['load_percent'])) ?>"
                                 style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['load_percent'] ?? 0)))) ?>%"></span>
                         </div>
+                        <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['cpu_cores'] !== null): ?>
-                                ядер: <?= (int)$resources['cpu_cores'] ?> ·
+                                Ядер: <?= (int)$resources['cpu_cores'] ?>
                             <?php endif; ?>
-                            load average: <?= Html::encode($loadText) ?>
+                            <?php if (is_array($resources['load'])): ?>
+                                · средняя нагрузка: <?= Html::encode($loadText) ?>
+                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -203,10 +226,12 @@ $extraStats = [
                             <span class="resource-meter__label">Оперативная память</span>
                             <span class="resource-meter__value"><?= Html::encode($memoryText) ?></span>
                         </div>
+                        <?php if ($resources['memory_percent'] !== null): ?>
                         <div class="meter-track">
                             <span class="meter-fill <?= Html::encode($percentClass($resources['memory_percent'])) ?>"
                                 style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['memory_percent'] ?? 0)))) ?>%"></span>
                         </div>
+                        <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['memory_total'] !== null): ?>
                                 <?= Html::encode($bytes($resources['memory_used'])) ?> из <?= Html::encode($bytes($resources['memory_total'])) ?>
@@ -221,10 +246,12 @@ $extraStats = [
                             <span class="resource-meter__label">Диск</span>
                             <span class="resource-meter__value"><?= Html::encode($diskText) ?></span>
                         </div>
+                        <?php if ($resources['disk_percent'] !== null): ?>
                         <div class="meter-track">
                             <span class="meter-fill <?= Html::encode($percentClass($resources['disk_percent'])) ?>"
                                 style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['disk_percent'] ?? 0)))) ?>%"></span>
                         </div>
+                        <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['disk_total'] !== null): ?>
                                 <?= Html::encode($bytes($resources['disk_used'])) ?> из <?= Html::encode($bytes($resources['disk_total'])) ?>
@@ -303,7 +330,7 @@ $extraStats = [
                         </div>
                     </div>
                     <span class="status-pill <?= $migrations['is_up_to_date'] ? 'is-ok' : 'is-warning' ?>">
-                        <?= $migrations['is_up_to_date'] ? 'Актуально' : 'Ожидают: ' . (int)$migrations['pending_count'] ?>
+                        <?= $migrations['is_up_to_date'] ? 'Актуально' : (!empty($migrations['error']) ? 'Недоступно' : ($migrations['orphaned_count'] > 0 ? 'Проверьте историю' : 'Ожидают: ' . (int)$migrations['pending_count'])) ?>
                     </span>
                 </div>
 
