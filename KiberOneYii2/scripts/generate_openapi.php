@@ -512,6 +512,7 @@ $summaries = [
     'POST /parents/find-child' => 'Поиск ребёнка при регистрации родителя',
     'GET /parents/captcha' => 'Получить капчу для регистрации родителя',
     'GET /parents/me' => 'Профиль родителя',
+    'POST /parents/me/update' => 'Обновить собственный профиль родителя',
     'POST /parents/me/avatar' => 'Обновить аватар родителя',
     'POST /parents/me/password' => 'Сменить пароль родителя',
     'POST /parents/me/email-confirmation' => 'Запросить код смены email родителя',

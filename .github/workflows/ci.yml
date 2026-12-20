@@ -3,14 +3,40 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   frontend:
-    name: Frontend (Node.js 24)
+    name: Frontend / ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ESLint
+            check: lint
+          - name: Style architecture
+            check: check:styles
+          - name: Component usage
+            check: check:components
+          - name: Imports and boundaries
+            check: check:imports
+          - name: Form attributes
+            check: check:forms
+          - name: API contracts
+            check: check:api
+          - name: Unit tests (Vitest)
+            check: test
+          - name: Production build
+            check: build
+          - name: Production environment
+            check: build:check-env
+          - name: Dependency audit (high+)
+            check: audit
     defaults:
       run:
         working-directory: KiberOne
@@ -18,9 +44,11 @@ jobs:
       VITE_SHARED_HOSTING: "true"
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v5
 
       - name: Setup Node.js
+        id: setup-node
         uses: actions/setup-node@v5
         with:
           node-version: "24"
@@ -28,41 +56,120 @@ jobs:
           cache-dependency-path: KiberOne/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        id: install
+        if: matrix.check != 'audit'
+        run: npm ci --no-audit
 
-      - name: Lint
-        run: npm run lint
+      - name: ${{ matrix.name }}
+        id: check
+        if: matrix.check != 'test' && matrix.check != 'audit'
+        env:
+          CHECK: ${{ matrix.check }}
+        run: npm run "$CHECK"
 
-      - name: Check style architecture
-        run: npm run check:styles
+      - name: Run Vitest and generate JUnit report
+        id: vitest
+        if: matrix.check == 'test'
+        run: |
+          mkdir -p ../ci-reports
+          npm run test -- --reporter=default --reporter=junit --outputFile.junit=../ci-reports/vitest.xml
 
-      - name: Check component usage
-        run: npm run check:components
+      - name: Audit npm dependencies
+        id: audit
+        if: matrix.check == 'audit'
+        run: npm audit --package-lock-only --audit-level=high
 
-      - name: Check imports
-        run: npm run check:imports
+      - name: Upload Vitest report
+        if: always() && matrix.check == 'test' && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-vitest
+          path: ci-reports/vitest.xml
+          if-no-files-found: warn
+          retention-days: 14
 
-      - name: Check form attributes
-        run: npm run check:forms
+      - name: Write check summary
+        if: always()
+        env:
+          CHECK_NAME: ${{ matrix.name }}
+          CHECK: ${{ matrix.check }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          SETUP: ${{ steps.setup-node.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          SCRIPT_RESULT: ${{ steps.check.outcome }}
+          TEST_RESULT: ${{ steps.vitest.outcome }}
+          AUDIT_RESULT: ${{ steps.audit.outcome }}
+        run: |
+          case "$CHECK" in
+            test) result="$TEST_RESULT" ;;
+            audit) result="$AUDIT_RESULT" ;;
+            *) result="$SCRIPT_RESULT" ;;
+          esac
+          {
+            echo "### Frontend / $CHECK_NAME"
+            echo '| Step | Result |'
+            echo '| --- | --- |'
+            echo "| Checkout | ${CHECKOUT:-skipped} |"
+            echo "| Node.js setup | ${SETUP:-skipped} |"
+            echo "| Install dependencies | ${INSTALL:-skipped} |"
+            echo "| $CHECK_NAME | ${result:-skipped} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check API contracts
-        run: npm run check:api
+  backend-audit:
+    name: Backend / Composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: KiberOneYii2
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v5
 
-      - name: Unit tests
-        run: npm run test
+      - name: Setup PHP
+        id: setup-php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, mysqli, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv, yaml
+          coverage: none
+          tools: composer:v2
 
-      - name: Production build
-        run: npm run build
+      - name: Audit locked Composer dependencies
+        id: audit
+        run: composer audit --locked --no-interaction
 
-      - name: Validate production environment
-        run: npm run build:check-env
-
-      - name: npm audit (high+)
-        run: npm audit --audit-level=high
+      - name: Write audit summary
+        if: always()
+        env:
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          SETUP: ${{ steps.setup-php.outcome }}
+          AUDIT: ${{ steps.audit.outcome }}
+        run: |
+          {
+            echo '### Backend / Composer audit'
+            echo '| Step | Result |'
+            echo '| --- | --- |'
+            echo "| Checkout | ${CHECKOUT:-skipped} |"
+            echo "| PHP and Composer setup | ${SETUP:-skipped} |"
+            echo "| Audit | ${AUDIT:-skipped} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   backend:
-    name: Backend (PHP 8.3 + MySQL 8)
+    name: Backend / ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Migrations and schema
+            check: schema
+          - name: PHPUnit
+            check: phpunit
+          - name: Admin web smoke
+            check: admin
     defaults:
       run:
         working-directory: KiberOneYii2
@@ -83,23 +190,24 @@ jobs:
 
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@v5
 
       - name: Setup PHP
+        id: setup-php
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: pdo_mysql, mysqli, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv
+          extensions: pdo_mysql, mysqli, mbstring, intl, openssl, fileinfo, gd, curl, zip, ctype, iconv, yaml
           coverage: none
           tools: composer:v2
 
       - name: Install Composer dependencies
+        id: install
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Composer audit
-        run: composer audit --no-interaction
-
       - name: Prepare test environment
+        id: env
         run: |
           cp .env.example .env
           sed -i 's|^YII_ENV=.*|YII_ENV=test|' .env
@@ -117,6 +225,7 @@ jobs:
           sed -i 's|^SMTP_USE_FILE_TRANSPORT=.*|SMTP_USE_FILE_TRANSPORT=true|' .env
 
       - name: Prepare Yii configuration
+        id: yii
         run: |
           cp ../scripts/shared-hosting/config/yii yii
           chmod +x yii
@@ -149,26 +258,109 @@ jobs:
           PHP
 
       - name: Run migrations
+        id: migrations
         run: php yii migrate --interactive=0
 
       - name: Verify schema requirements
+        id: schema-check
+        if: matrix.check == 'schema'
         run: php yii project/schema-check
 
       - name: Schema smoke check
         id: schema-smoke
+        if: matrix.check == 'schema' && !cancelled() && steps.migrations.outcome == 'success'
         env:
           KIBERONE_DB_SCHEMA_SMOKE_RESET: "1"
         run: php scripts/db_schema_smoke.php
 
       - name: PHPUnit
-        run: php vendor/bin/phpunit --bootstrap backend/tests/bootstrap.php --do-not-cache-result backend/tests
+        id: phpunit
+        if: matrix.check == 'phpunit'
+        run: |
+          mkdir -p ../ci-reports
+          php vendor/bin/phpunit --bootstrap backend/tests/bootstrap.php --do-not-cache-result --testdox --log-junit ../ci-reports/phpunit.xml backend/tests
+
+      - name: Upload PHPUnit report
+        if: always() && matrix.check == 'phpunit' && steps.migrations.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-phpunit
+          path: ci-reports/phpunit.xml
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Smoke test admin web routes
+        id: admin-smoke
+        if: matrix.check == 'admin'
         env:
           E2E_ISOLATED_DB: "1"
           KIBERONE_SUPERADMIN_IDS: "1"
         run: php scripts/smoke_admin_web_routes.php
 
       - name: Verify test database cleanup
-        if: always() && steps.schema-smoke.outcome == 'success'
+        id: cleanup
+        if: always() && steps.migrations.outcome == 'success'
         run: php ../KiberOne/e2e/verify-database.php
+
+      - name: Write backend summary
+        if: always()
+        env:
+          CHECK_NAME: ${{ matrix.name }}
+          CHECK: ${{ matrix.check }}
+          CHECKOUT: ${{ steps.checkout.outcome }}
+          SETUP: ${{ steps.setup-php.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          ENV_SETUP: ${{ steps.env.outcome }}
+          YII_SETUP: ${{ steps.yii.outcome }}
+          MIGRATIONS: ${{ steps.migrations.outcome }}
+          SCHEMA_CHECK: ${{ steps.schema-check.outcome }}
+          SCHEMA_SMOKE: ${{ steps.schema-smoke.outcome }}
+          PHPUNIT: ${{ steps.phpunit.outcome }}
+          ADMIN_SMOKE: ${{ steps.admin-smoke.outcome }}
+          DB_CLEANUP: ${{ steps.cleanup.outcome }}
+        run: |
+          {
+            echo "### Backend / $CHECK_NAME"
+            echo '| Step | Result |'
+            echo '| --- | --- |'
+            echo "| Checkout | ${CHECKOUT:-skipped} |"
+            echo "| PHP and Composer setup | ${SETUP:-skipped} |"
+            echo "| Install dependencies | ${INSTALL:-skipped} |"
+            echo "| Test environment | ${ENV_SETUP:-skipped} |"
+            echo "| Yii configuration | ${YII_SETUP:-skipped} |"
+            echo "| Migrations | ${MIGRATIONS:-skipped} |"
+            case "$CHECK" in
+              schema)
+                echo "| Schema requirements | ${SCHEMA_CHECK:-skipped} |"
+                echo "| Schema smoke | ${SCHEMA_SMOKE:-skipped} |"
+                ;;
+              phpunit) echo "| PHPUnit | ${PHPUNIT:-skipped} |" ;;
+              admin) echo "| Admin web smoke | ${ADMIN_SMOKE:-skipped} |" ;;
+            esac
+            echo "| Test database cleanup | ${DB_CLEANUP:-skipped} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  summary:
+    name: CI / Overall result
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [frontend, backend-audit, backend]
+    if: always()
+    steps:
+      - name: Summarize and enforce all required checks
+        env:
+          FRONTEND: ${{ needs.frontend.result }}
+          BACKEND_AUDIT: ${{ needs.backend-audit.result }}
+          BACKEND: ${{ needs.backend.result }}
+        run: |
+          {
+            echo '## CI result'
+            echo '| Area | Result |'
+            echo '| --- | --- |'
+            echo "| Frontend checks | $FRONTEND |"
+            echo "| Composer audit | $BACKEND_AUDIT |"
+            echo "| Backend checks | $BACKEND |"
+            echo ''
+            echo 'Individual jobs contain their step summaries. JUnit reports are available in Artifacts.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$FRONTEND" = success && test "$BACKEND_AUDIT" = success && test "$BACKEND" = success

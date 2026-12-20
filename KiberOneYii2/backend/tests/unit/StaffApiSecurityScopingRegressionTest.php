@@ -24,8 +24,8 @@ final class StaffApiSecurityScopingRegressionTest extends TestCase
         $this->assertStringContainsString('StaffDomainSerializer::students($students->all())', $code);
 
         // Enforce tutor scope on student creation/update
-        $this->assertStringContainsString('createStudent(Admins $actor, array $data)', $code);
-        $this->assertStringContainsString('updateStudent(Admins $actor, int $id, array $data)', $code);
+        $this->assertStringContainsString('createStudent(Admins $actor, array $data, ?UploadedFile $avatar = null)', $code);
+        $this->assertStringContainsString('updateStudent(Admins $actor, int $id, array $data, ?UploadedFile $avatar = null)', $code);
         $this->assertStringContainsString('isEmailUnique($email, PrincipalResolver::ACTOR_STUDENT', $code);
         $this->assertStringContainsString('Пароль должен быть не короче 8 символов.', $code);
 

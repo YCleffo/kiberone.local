@@ -37,6 +37,7 @@ const isValidRadiusValue = (value) => {
             (part) =>
                 part === '0' ||
                 part === 'var(--ui-radius)' ||
+                part === 'var(--ui-close-frame-radius)' ||
                 part === 'var(--ui-pill-radius)'
         )
     )
@@ -144,7 +145,7 @@ for (const file of cssFiles) {
             !isValidRadiusValue(declaration.value.trim())
         ) {
             errors.push(
-                `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-pill-radius), 100%, 0 или inherit`
+                `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-close-frame-radius), var(--ui-pill-radius), 100%, 0 или inherit`
             )
         }
 
@@ -239,7 +240,7 @@ for (const file of sourceFiles.filter((candidate) => candidate.endsWith('.vue'))
                 !isValidRadiusValue(declaration.value.trim())
             ) {
                 errors.push(
-                    `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-pill-radius), 100%, 0 или inherit`
+                    `${relative}:${line}: border-radius должен использовать var(--ui-radius), var(--ui-close-frame-radius), var(--ui-pill-radius), 100%, 0 или inherit`
                 )
             }
             if (

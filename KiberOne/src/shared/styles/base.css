@@ -465,7 +465,7 @@ button[aria-disabled='true'],
     cursor: pointer;
     padding: 0;
     /* Match the fixed SVG frame rather than the configurable panel radius. */
-    border-radius: 12px;
+    border-radius: var(--ui-close-frame-radius);
     overflow: visible;
 }
 

@@ -2476,6 +2476,47 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /parents/me/update:
+    post:
+      tags:
+      - Parent
+      summary: Обновить собственный профиль родителя
+      description: 'Только подтверждённый родитель (status=active/approved); доступ
+        только к своим детям через parent_student. Контроллер: `api/v1/parent/profile/update`.'
+      operationId: postParentsMeUpdate
+      x-required-roles:
+      - parent:approved
+      x-access-scope: own-children
+      x-controller-action: api/v1/parent/profile/update
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenericRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /parents/register:
     post:
       tags:
