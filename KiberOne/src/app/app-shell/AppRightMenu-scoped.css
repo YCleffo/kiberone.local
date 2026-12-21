@@ -12,13 +12,23 @@
     position: relative;
     display: flex;
     flex-shrink: 0;
-    padding: var(--padding-12);
+    padding: var(--padding-24) var(--padding-12);
     --control-padding-inline: var(--padding-14);
     gap: var(--gap-6);
     width: var(--nav-box-width);
     pointer-events: auto;
     border-bottom-left-radius: 0;
-    box-shadow: inset 1px 0 0 var(--border-color-card);
+}
+
+.right__menu.open::before,
+.right__menu.is-compact::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--padding-24);
+    inset-inline-start: 0;
+    width: 1px;
+    background-color: var(--border-color-card);
+    pointer-events: none;
 }
 
 .right__menu.open {

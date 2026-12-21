@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ChatView from '@/features/chat/components/ChatView.vue'
+import { isAudioFileItem, isVideoFileItem } from '@/shared/media/useFileItems.js'
 
 const testDir = dirname(fileURLToPath(import.meta.url))
 
@@ -174,6 +175,12 @@ const mountChatView = async () => {
 }
 
 describe('ChatView media interactions', () => {
+    it('recognizes WebM voice messages as audio even when the server detects a video container', () => {
+        const voice = { name: 'Голосовое сообщение.webm', mime: 'video/webm' }
+        expect(isAudioFileItem(voice)).toBe(true)
+        expect(isVideoFileItem(voice)).toBe(false)
+        expect(isVideoFileItem({ name: 'video.webm', mime: 'video/webm' })).toBe(true)
+    })
     beforeEach(() => {
         vi.useFakeTimers()
         vi.clearAllMocks()

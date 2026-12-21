@@ -18,8 +18,12 @@ export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', (
     let generation = 0
     let pendingStop = null
 
-    const stopTracks = media => media?.getTracks().forEach(track => track.stop())
-    const updateTime = () => { recordingSeconds.value = Math.floor((elapsed + (startedAt ? Date.now() - startedAt : 0)) / 1000) }
+    const stopTracks = (media) => media?.getTracks().forEach((track) => track.stop())
+    const updateTime = () => {
+        recordingSeconds.value = Math.floor(
+            (elapsed + (startedAt ? Date.now() - startedAt : 0)) / 1000
+        )
+    }
     function reset() {
         clearInterval(timer)
         stopTracks(stream)
@@ -38,19 +42,33 @@ export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', (
         const version = ++generation
         isRequestingVoice.value = true
         try {
-            if (typeof MediaRecorder === 'undefined') throw new Error('Запись голосовых сообщений недоступна в этом браузере.')
-            const available = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']
-            const mimeType = available.find(type => MediaRecorder.isTypeSupported?.(type))
+            if (typeof MediaRecorder === 'undefined')
+                throw new Error('Запись голосовых сообщений недоступна в этом браузере.')
+            const available = [
+                'audio/webm;codecs=opus',
+                'audio/ogg;codecs=opus',
+                'audio/mp4',
+                'audio/webm'
+            ]
+            const mimeType = available.find((type) => MediaRecorder.isTypeSupported?.(type))
             const media = await requestChatMedia()
-            if (version !== generation) { stopTracks(media); return false }
+            if (version !== generation) {
+                stopTracks(media)
+                return false
+            }
             stream = media
             recorder = new MediaRecorder(media, mimeType ? { mimeType } : undefined)
             const current = recorder
-            recorder.ondataavailable = event => { if (recorder === current && event.data?.size) chunks.push(event.data) }
+            recorder.ondataavailable = (event) => {
+                if (recorder === current && event.data?.size) chunks.push(event.data)
+            }
             recorder.onstop = () => {
                 if (recorder !== current) return
                 cleanup()
-                useErrorModalStore().openErrorModal('Запись прервана. Проверьте доступ к микрофону.', 0)
+                useErrorModalStore().openErrorModal(
+                    'Запись прервана. Проверьте доступ к микрофону.',
+                    0
+                )
             }
             recorder.onerror = () => {
                 if (version !== generation) return
@@ -94,21 +112,45 @@ export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', (
         const current = recorder
         const version = generation
         isSubmittingVoice.value = true
-        pendingStop = new Promise(resolve => {
+        pendingStop = new Promise((resolve) => {
             current.onstop = () => {
-                if (recorder !== current) { resolve(null); return }
+                if (recorder !== current) {
+                    resolve(null)
+                    return
+                }
                 const recorded = chunks
                 const mime = current.mimeType || recorded[0]?.type || 'audio/webm'
                 reset()
-                if (!save || version !== generation || !recorded.length) { resolve(null); return }
-                const extension = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm'
-                resolve(new File(recorded, `Голосовое сообщение.${extension}`, { type: mime, lastModified: Date.now() }))
+                if (!save || version !== generation || !recorded.length) {
+                    resolve(null)
+                    return
+                }
+                const extension = mime.includes('ogg')
+                    ? 'ogg'
+                    : mime.includes('mp4')
+                      ? 'm4a'
+                      : 'webm'
+                resolve(
+                    new File(recorded, `Голосовое сообщение.${extension}`, {
+                        type: mime,
+                        lastModified: Date.now()
+                    })
+                )
             }
             try {
                 if (current.state !== 'inactive') current.stop()
-                else { reset(); resolve(null) }
-            } catch { reset(); resolve(null) }
-        }).finally(() => { pendingStop = null; isSubmittingVoice.value = false })
+                else {
+                    reset()
+                    resolve(null)
+                }
+            } catch {
+                reset()
+                resolve(null)
+            }
+        }).finally(() => {
+            pendingStop = null
+            isSubmittingVoice.value = false
+        })
         return pendingStop
     }
 
@@ -121,13 +163,27 @@ export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', (
     function cleanup() {
         ++generation
         if (recorder && recorder.state !== 'inactive') {
-            try { recorder.stop() } catch { /* Device already stopped. */ }
+            try {
+                recorder.stop()
+            } catch {
+                /* Device already stopped. */
+            }
         }
         reset()
         isRequestingVoice.value = false
         isSubmittingVoice.value = false
     }
 
-    return { isRecordingVoice, isPausedVoice, recordingSeconds, isSubmittingVoice, isRequestingVoice,
-        startRecording, togglePause, stopRecording, cancelRecording, cleanup }
+    return {
+        isRecordingVoice,
+        isPausedVoice,
+        recordingSeconds,
+        isSubmittingVoice,
+        isRequestingVoice,
+        startRecording,
+        togglePause,
+        stopRecording,
+        cancelRecording,
+        cleanup
+    }
 })

@@ -44,7 +44,6 @@ const message = ref('')
 const showPicker = ref(false)
 const showAttachmentMenu = ref(false)
 const attachments = ref([])
-const voiceRecorderRef = ref(null)
 const isRecordingVoice = computed(() => chatStore.isRecordingVoice)
 const isSendingVoice = ref(false)
 
@@ -139,9 +138,7 @@ const handleSendButtonClick = async () => {
         isSendingVoice.value = true
         const chatId = currentChat.value?.id
         try {
-            const file = voiceRecorderRef.value?.finishAndGetFile
-                ? await voiceRecorderRef.value.finishAndGetFile()
-                : await chatStore.stopVoiceRecording?.(true)
+            const file = await chatStore.stopVoiceRecording(true)
             if (file && currentChat.value?.id === chatId) await handleVoiceRecorded(file)
         } finally {
             isSendingVoice.value = false
@@ -691,9 +688,7 @@ watch(
             />
 
             <VoiceMessageRecorder
-                ref="voiceRecorderRef"
                 :disabled="isUploading || !!calls.call || calls.busy"
-                @recorded="handleVoiceRecorded"
             />
 
             <AppButton

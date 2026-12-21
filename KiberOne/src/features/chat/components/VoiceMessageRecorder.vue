@@ -10,8 +10,6 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits(['recorded', 'cancel'])
-
 const voiceStore = useChatVoiceMessagesStore()
 
 const isRecordingVoice = computed(() => voiceStore.isRecordingVoice)
@@ -26,18 +24,6 @@ const formattedTime = computed(() => {
     return `${mins}:${secs}`
 })
 
-const handleToggle = async () => {
-    if (props.disabled) return
-    if (isRecordingVoice.value) {
-        const file = await voiceStore.stopRecording(true)
-        if (file) {
-            emit('recorded', file)
-        }
-    } else {
-        await voiceStore.startRecording()
-    }
-}
-
 const handleCancel = () => {
     confirmAction({
         title: 'Отменить запись?',
@@ -45,32 +31,30 @@ const handleCancel = () => {
         confirmText: 'Отменить запись',
         cancelText: 'Продолжить',
         variant: 'danger',
-        action: async () => {
-            await voiceStore.cancelRecording()
-            emit('cancel')
-        }
+        action: voiceStore.cancelRecording
     })
 }
-
-const finishAndGetFile = async () => {
-    if (!isRecordingVoice.value) return null
-    return await voiceStore.stopRecording(true)
-}
-
-defineExpose({
-    finishAndGetFile,
-    cancelRecording: handleCancel
-})
 </script>
 
 <template>
-    <div v-if="isRecordingVoice" class="voice-recording-indicator f faic g6" :class="{ 'voice-recording-indicator--paused': isPaused }" role="status">
+    <div
+        v-if="isRecordingVoice"
+        class="voice-recording-indicator f faic g6"
+        :class="{ 'voice-recording-indicator--paused': isPaused }"
+        role="status"
+    >
         <span class="voice-recording-indicator__dot" aria-hidden="true" />
         <span>{{ formattedTime }}</span>
-        <AppButton type="button" variant="ghost" size="sm" icon-only
+        <AppButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon-only
             :aria-label="isPaused ? 'Продолжить запись' : 'Приостановить запись'"
             :hint-u="isPaused ? 'Продолжить запись' : 'Пауза'"
-            :disabled="props.disabled || voiceStore.isSubmittingVoice" @click="voiceStore.togglePause">
+            :disabled="props.disabled || voiceStore.isSubmittingVoice"
+            @click="voiceStore.togglePause"
+        >
             <AppIcon :name="isPaused ? 'play' : 'pause'" :size="16" />
         </AppButton>
         <AppButton
@@ -95,7 +79,7 @@ defineExpose({
         aria-label="Записать голосовое сообщение"
         hint-u="Голосовое сообщение"
         :disabled="props.disabled || voiceStore.isRequestingVoice || voiceStore.isSubmittingVoice"
-        @click="handleToggle"
+        @click="voiceStore.startRecording"
     >
         <AppIcon name="call-mic" />
     </AppButton>

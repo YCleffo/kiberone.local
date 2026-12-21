@@ -246,6 +246,7 @@ export const useChatStore = defineStore('chatStore', () => {
 
         // voiceMessagesStore
         isRecordingVoice: voiceMessagesRefs.isRecordingVoice,
+        isRequestingVoice: voiceMessagesRefs.isRequestingVoice,
         recordingSeconds: voiceMessagesRefs.recordingSeconds,
         isSubmittingVoice: voiceMessagesRefs.isSubmittingVoice,
         startVoiceRecording: voiceMessagesStore.startRecording,

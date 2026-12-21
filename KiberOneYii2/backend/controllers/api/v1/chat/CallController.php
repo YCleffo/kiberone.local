@@ -12,7 +12,7 @@ final class CallController extends BaseChatApiController
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],
             'create' => ['POST', 'OPTIONS'],
-            'action' => ['POST', 'OPTIONS'],
+            'update' => ['POST', 'OPTIONS'],
         ]);
     }
 
@@ -35,7 +35,7 @@ final class CallController extends BaseChatApiController
             (string)($data['kind'] ?? ''), (string)($data['client'] ?? '')), 201);
     }
 
-    public function actionAction(): array
+    public function actionUpdate(): array
     {
         $actor = $this->actor_chat_user_id();
         if ($actor <= 0) return $this->chatContextRequired();

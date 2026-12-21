@@ -4,11 +4,16 @@ import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig.js'
 import { requestChatMedia } from '../lib/mediaPermissions.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useChatVoiceMessagesStore } from './modules/voiceMessagesStore.js'
 
-const randomKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+const randomKey = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, '0')
+    ).join('')
 const options = { suppressErrorModal: true, skipUnauthorizedLogout: true, timeout: 8000 }
 const terminal = ['ended', 'declined', 'missed']
-const errorText = error => error?.response?.data?.error?.message || error?.message || 'Не удалось выполнить звонок.'
+const errorText = (error) =>
+    error?.response?.data?.error?.message || error?.message || 'Не удалось выполнить звонок.'
 
 export const useCallStore = defineStore('chatCalls', () => {
     const call = ref(null)
@@ -34,16 +39,21 @@ export const useCallStore = defineStore('chatCalls', () => {
     let polling = false
     let connectedAt = 0
 
-    const report = message => useErrorModalStore().openErrorModal(message, 0)
-    const stopMedia = stream => stream?.getTracks().forEach(track => track.stop())
+    const report = (message) => useErrorModalStore().openErrorModal(message, 0)
+    const stopMedia = (stream) => stream?.getTracks().forEach((track) => track.stop())
     function monitorTrack(track) {
-        track.addEventListener('ended', () => {
-            if (!localStream.value?.getTracks().includes(track)) return
-            if (track.kind === 'video') {
-                cameraOff.value = true
-                report('Камера отключилась. Проверьте разрешение и включите её снова.')
-            } else void end('end', 'Микрофон отключился. Проверьте разрешение и повторите звонок.')
-        }, { once: true })
+        track.addEventListener(
+            'ended',
+            () => {
+                if (!localStream.value?.getTracks().includes(track)) return
+                if (track.kind === 'video') {
+                    cameraOff.value = true
+                    report('Камера отключилась. Проверьте разрешение и включите её снова.')
+                } else
+                    void end('end', 'Микрофон отключился. Проверьте разрешение и повторите звонок.')
+            },
+            { once: true }
+        )
     }
     const reset = () => {
         clearTimeout(connectionTimer)
@@ -70,7 +80,11 @@ export const useCallStore = defineStore('chatCalls', () => {
     }
 
     const post = async (id, operation, data = {}) => {
-        const result = await api.post(apiConfig.chatCallAction, { call_id: id, operation, client, ...data }, options)
+        const result = await api.post(
+            apiConfig.chatCallAction,
+            { call_id: id, operation, client, ...data },
+            options
+        )
         return result.data.data
     }
 
@@ -94,20 +108,23 @@ export const useCallStore = defineStore('chatCalls', () => {
         const id = call.value?.id
         const version = sessionVersion
         const key = randomKey()
-        signalQueue = signalQueue.then(async () => {
-            if (id !== call.value?.id || version !== sessionVersion) return
-            for (let attempt = 0; attempt < 3; attempt++) {
-                try {
-                    await post(id, 'signal', { kind, payload, signal_key: key })
-                    return
-                } catch (error) {
-                    if (error.response || attempt === 2) throw error
-                    await new Promise(resolve => setTimeout(resolve, 750))
+        signalQueue = signalQueue
+            .then(async () => {
+                if (id !== call.value?.id || version !== sessionVersion) return
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        await post(id, 'signal', { kind, payload, signal_key: key })
+                        return
+                    } catch (error) {
+                        if (error.response || attempt === 2) throw error
+                        await new Promise((resolve) => setTimeout(resolve, 750))
+                    }
                 }
-            }
-        }).catch(error => {
-            if (version === sessionVersion && call.value?.id === id) void end('end', errorText(error))
-        })
+            })
+            .catch((error) => {
+                if (version === sessionVersion && call.value?.id === id)
+                    void end('end', errorText(error))
+            })
         return signalQueue
     }
 
@@ -121,7 +138,10 @@ export const useCallStore = defineStore('chatCalls', () => {
         clearTimeout(connectionTimer)
         connectionTimer = setTimeout(() => {
             if (connection === peer && peer.connectionState !== 'connected') {
-                void end('end', 'Не удалось установить соединение. Проверьте сеть и доступность TURN-сервера.')
+                void end(
+                    'end',
+                    'Не удалось установить соединение. Проверьте сеть и доступность TURN-сервера.'
+                )
             }
         }, delay)
     }
@@ -132,13 +152,15 @@ export const useCallStore = defineStore('chatCalls', () => {
         connection = peer
         status.value = 'Соединение…'
         remoteStream.value = new MediaStream()
-        localStream.value.getTracks().forEach(track => peer.addTrack(track, localStream.value))
-        peer.ontrack = event => {
+        localStream.value.getTracks().forEach((track) => peer.addTrack(track, localStream.value))
+        peer.ontrack = (event) => {
             if (connection !== peer) return
-            if (!remoteStream.value.getTracks().some(track => track.id === event.track.id)) remoteStream.value.addTrack(event.track)
+            if (!remoteStream.value.getTracks().some((track) => track.id === event.track.id))
+                remoteStream.value.addTrack(event.track)
         }
-        peer.onicecandidate = event => {
-            if (connection === peer && event.candidate) void sendSignal('candidate', event.candidate.toJSON())
+        peer.onicecandidate = (event) => {
+            if (connection === peer && event.candidate)
+                void sendSignal('candidate', event.candidate.toJSON())
         }
         peer.onconnectionstatechange = () => {
             if (connection !== peer) return
@@ -149,9 +171,13 @@ export const useCallStore = defineStore('chatCalls', () => {
             } else if (['disconnected', 'failed'].includes(peer.connectionState)) {
                 status.value = 'Восстановление соединения…'
                 armConnectionTimeout(peer, 20000)
-                if (peer.connectionState === 'failed' && call.value?.direction === 'outgoing' && !restartAttempted) {
+                if (
+                    peer.connectionState === 'failed' &&
+                    call.value?.direction === 'outgoing' &&
+                    !restartAttempted
+                ) {
                     restartAttempted = true
-                    void offer(peer, true).catch(error => end('end', errorText(error)))
+                    void offer(peer, true).catch((error) => end('end', errorText(error)))
                 }
             }
         }
@@ -184,7 +210,14 @@ export const useCallStore = defineStore('chatCalls', () => {
             return
         }
         if (terminal.includes(next.state)) {
-            const message = next.state === 'declined' ? 'Звонок отклонён.' : next.state === 'missed' ? 'Нет ответа.' : 'Звонок завершён.'
+            const message =
+                next.state === 'declined'
+                    ? 'Звонок отклонён.'
+                    : next.state === 'missed'
+                      ? next.direction === 'incoming'
+                          ? 'Пропущенный звонок.'
+                          : 'Нет ответа.'
+                      : 'Звонок завершён.'
             const hadCall = !!call.value
             reset()
             if (hadCall) report(message)
@@ -201,7 +234,10 @@ export const useCallStore = defineStore('chatCalls', () => {
             }
         } else call.value = next
         if (next.state === 'accepted' && next.owned) {
-            if (!localStream.value) { await end(); return }
+            if (!localStream.value) {
+                await end()
+                return
+            }
             await setupPeer(data.ice_servers || [])
             for (const signal of data.signals || []) {
                 if (signal.id > cursor && call.value?.id === next.id) await handleSignal(signal)
@@ -214,11 +250,17 @@ export const useCallStore = defineStore('chatCalls', () => {
         polling = true
         const version = sessionVersion
         try {
-            const response = await api.get(apiConfig.chatCalls, { ...options, params: { client, call_id: call.value?.id || 0, after: cursor } })
+            const response = await api.get(apiConfig.chatCalls, {
+                ...options,
+                params: { client, call_id: call.value?.id || 0, after: cursor }
+            })
             if (!active || version !== sessionVersion || busy.value) return
             lastPoll = Date.now()
-            try { await apply(response.data.data) }
-            catch (error) { await end('end', errorText(error)) }
+            try {
+                await apply(response.data.data)
+            } catch (error) {
+                await end('end', errorText(error))
+            }
         } catch (error) {
             if (version !== sessionVersion || !call.value) return
             if (error.response || Date.now() - lastPoll > 25000) await end('end', errorText(error))
@@ -234,7 +276,8 @@ export const useCallStore = defineStore('chatCalls', () => {
         lastPoll = Date.now()
         const tick = async () => {
             await poll()
-            if (active && generation === pollGeneration) timer = setTimeout(tick, call.value ? 700 : document.hidden ? 8000 : 3500)
+            if (active && generation === pollGeneration)
+                timer = setTimeout(tick, call.value ? 700 : document.hidden ? 8000 : 3500)
         }
         void tick()
     }
@@ -251,15 +294,25 @@ export const useCallStore = defineStore('chatCalls', () => {
 
     async function start(chatId, kind) {
         if (busy.value || call.value || ending) return
-        if (!window.RTCPeerConnection) { report('WebRTC недоступен в этом браузере.'); return }
+        if (!window.RTCPeerConnection) {
+            report('WebRTC недоступен в этом браузере.')
+            return
+        }
         busy.value = true
         const version = ++sessionVersion
         try {
             const stream = await requestChatMedia({ video: kind === 'video' })
-            if (version !== sessionVersion) { stopMedia(stream); return }
+            if (version !== sessionVersion) {
+                stopMedia(stream)
+                return
+            }
             localStream.value = stream
             stream.getTracks().forEach(monitorTrack)
-            const result = await api.post(apiConfig.chatCalls, { chat_id: chatId, kind, client }, options)
+            const result = await api.post(
+                apiConfig.chatCalls,
+                { chat_id: chatId, kind, client },
+                options
+            )
             if (version !== sessionVersion) {
                 const id = result.data.data.call?.id
                 if (id) await post(id, 'end')
@@ -267,23 +320,39 @@ export const useCallStore = defineStore('chatCalls', () => {
             }
             await apply(result.data.data)
         } catch (error) {
-            if (version === sessionVersion) { reset(); report(errorText(error)) }
-        } finally { busy.value = false }
+            if (version === sessionVersion) {
+                reset()
+                report(errorText(error))
+            }
+        } finally {
+            busy.value = false
+        }
     }
 
     async function accept() {
         const incoming = call.value
         if (!incoming || busy.value || incoming.state !== 'ringing') return
-        if (!window.RTCPeerConnection) { report('WebRTC недоступен в этом браузере.'); return }
+        if (!window.RTCPeerConnection) {
+            report('WebRTC недоступен в этом браузере.')
+            return
+        }
+        const voice = useChatVoiceMessagesStore()
+        if (voice.isRecordingVoice && !voice.isPausedVoice) voice.togglePause()
         busy.value = true
         const version = ++sessionVersion
         try {
             const stream = await requestChatMedia({ video: incoming.kind === 'video' })
-            if (version !== sessionVersion) { stopMedia(stream); return }
+            if (version !== sessionVersion) {
+                stopMedia(stream)
+                return
+            }
             localStream.value = stream
             stream.getTracks().forEach(monitorTrack)
             const result = await post(incoming.id, 'accept')
-            if (version !== sessionVersion) { await post(incoming.id, 'end'); return }
+            if (version !== sessionVersion) {
+                await post(incoming.id, 'end')
+                return
+            }
             await apply(result)
         } catch (error) {
             if (version === sessionVersion) {
@@ -291,12 +360,16 @@ export const useCallStore = defineStore('chatCalls', () => {
                 localStream.value = null
                 report(errorText(error))
             }
-        } finally { busy.value = false }
+        } finally {
+            busy.value = false
+        }
     }
 
     function toggleMicrophone() {
         muted.value = !muted.value
-        localStream.value?.getAudioTracks().forEach(track => { track.enabled = !muted.value })
+        localStream.value?.getAudioTracks().forEach((track) => {
+            track.enabled = !muted.value
+        })
     }
 
     async function toggleCamera() {
@@ -304,7 +377,7 @@ export const useCallStore = defineStore('chatCalls', () => {
         const tracks = localStream.value.getVideoTracks()
         if (!cameraOff.value) {
             cameraOff.value = true
-            tracks.forEach(track => track.stop())
+            tracks.forEach((track) => track.stop())
             return
         }
         busy.value = true
@@ -312,23 +385,44 @@ export const useCallStore = defineStore('chatCalls', () => {
         let media = null
         try {
             media = await requestChatMedia({ audio: false, video: true })
-            if (version !== sessionVersion) { stopMedia(media); return }
+            if (version !== sessionVersion) {
+                stopMedia(media)
+                return
+            }
             const track = media.getVideoTracks()[0]
-            const sender = connection?.getSenders().find(item => item.track?.kind === 'video')
+            const sender = connection?.getSenders().find((item) => item.track?.kind === 'video')
             if (sender) await sender.replaceTrack(track)
-            if (version !== sessionVersion) { stopMedia(media); return }
-            tracks.forEach(old => localStream.value.removeTrack(old))
+            if (version !== sessionVersion) {
+                stopMedia(media)
+                return
+            }
+            tracks.forEach((old) => localStream.value.removeTrack(old))
             localStream.value.addTrack(track)
             monitorTrack(track)
             cameraOff.value = false
         } catch (error) {
             stopMedia(media)
             if (version === sessionVersion) report(errorText(error))
+        } finally {
+            busy.value = false
         }
-        finally { busy.value = false }
     }
 
-    return { call, localStream, remoteStream, busy, status, muted, cameraOff,
-        start, accept, end, toggleMicrophone, toggleCamera, startPolling, stopPolling,
-        getConnectedAt: () => connectedAt }
+    return {
+        call,
+        localStream,
+        remoteStream,
+        busy,
+        status,
+        muted,
+        cameraOff,
+        start,
+        accept,
+        end,
+        toggleMicrophone,
+        toggleCamera,
+        startPolling,
+        stopPolling,
+        getConnectedAt: () => connectedAt
+    }
 })

@@ -360,13 +360,13 @@ onMounted(() => {
                 <div class="f g12 faic">
                     <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
                         type="button" variant="ghost" size="sm" icon-only aria-label="Аудиозвонок"
-                        hint-u="Аудиозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice"
+                        hint-u="Аудиозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
                         @click="startCall('audio')">
                         <AppIcon name="call-audio" />
                     </AppButton>
                     <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
                         type="button" variant="ghost" size="sm" icon-only aria-label="Видеозвонок"
-                        hint-u="Видеозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice"
+                        hint-u="Видеозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
                         @click="startCall('video')">
                         <AppIcon name="attach-video" />
                     </AppButton>
