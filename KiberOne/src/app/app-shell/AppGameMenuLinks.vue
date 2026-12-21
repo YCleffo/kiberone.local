@@ -2,7 +2,7 @@
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
-defineProps({ mobile: Boolean })
+defineProps({ mobile: Boolean, compact: Boolean })
 const emit = defineEmits(['navigate'])
 const games = [
     { to: '/quiz', label: 'Квиз', icon: 'module' },
@@ -20,8 +20,8 @@ const games = [
         </RouterLink>
     </template>
     <template v-else>
-        <AppButton v-for="game in games" :key="game.to" :to="game.to" variant="outline" class="w-100 h-55 f faic fjcsb g12" @click="emit('navigate', $event)">
-            {{ game.label }}
+        <AppButton v-for="game in games" :key="game.to" :to="game.to" variant="outline" class="w-100 h-55 f faic fjcsb g12" :aria-label="game.label" :hint-u="compact ? game.label : undefined" @click="emit('navigate', $event)">
+            <span class="shell-menu-label">{{ game.label }}</span>
             <AppIcon :name="game.icon" />
         </AppButton>
     </template>

@@ -552,11 +552,12 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     border-radius: 100%;
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-13);
     font-weight: 600;
     letter-spacing: 0.5px;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .chat-wizard .user-text-block {

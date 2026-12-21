@@ -573,8 +573,9 @@ const handleRegister = async () => {
 }
 
 .parent-student-item.active {
-    background: var(--parent-accent);
-    color: var(--parent-on-accent);
+    background: var(--surface-selected);
+    color: var(--parent-text);
+    box-shadow: inset 0 0 0 2px var(--parent-accent);
 }
 
 .parent-selected-student {

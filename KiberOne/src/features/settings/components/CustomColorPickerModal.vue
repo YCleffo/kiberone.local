@@ -1,12 +1,11 @@
 <template>
-    <div class="custom-color-picker-modal f fdc g24">
+    <div class="custom-color-picker-modal f fdc g12">
         <div class="picker-tabs f faic g6 w-100">
             <AppTabs
                 :model-value="activeTab"
                 :items="[
                     { value: 'palette', label: 'Палитра' },
-                    { value: 'sliders', label: 'Слайдеры' },
-                    { value: 'presets', label: 'Готовые цвета' }
+                    { value: 'sliders', label: 'Слайдеры' }
                 ]"
                 variant="pills"
                 @update:model-value="(val) => (activeTab = val)"
@@ -21,8 +20,7 @@
                     ref="svBoardRef"
                     :style="{ backgroundColor: hueColor }"
                     @pointerdown="onSvPointerDown"
-                    @mousedown="onSvMouseDown"
-                    @touchstart="onSvTouchStart"
+                    @pointermove="onSvPointerMove"
                 >
                     <div class="sv-white-overlay" />
                     <div class="sv-black-overlay" />
@@ -41,8 +39,7 @@
                         class="hue-slider relative pointer u__s"
                         ref="hueSliderRef"
                         @pointerdown="onHuePointerDown"
-                        @mousedown="onHueMouseDown"
-                        @touchstart="onHueTouchStart"
+                        @pointermove="onHuePointerMove"
                     >
                         <div class="hue-cursor" :style="{ left: hueCursorPos + '%' }" />
                     </div>
@@ -100,35 +97,6 @@
                 </div>
             </div>
 
-            <div v-show="activeTab === 'presets'" class="presets-container f fdc g12 scrollbar">
-                <div class="presets-section f fdc g12">
-                    <span class="presets-title">Основные цвета</span>
-                    <div class="presets-grid">
-                        <div
-                            v-for="color in themePresets"
-                            :key="color"
-                            class="preset-box pointer"
-                            :style="{ backgroundColor: color }"
-                            :class="{ selected: hex.toLowerCase() === color.toLowerCase() }"
-                            @click="selectPreset(color)"
-                        />
-                    </div>
-                </div>
-
-                <div class="presets-section f fdc g12">
-                    <span class="presets-title">Яркие неоновые</span>
-                    <div class="presets-grid">
-                        <div
-                            v-for="color in neonPresets"
-                            :key="color"
-                            class="preset-box pointer"
-                            :style="{ backgroundColor: color }"
-                            :class="{ selected: hex.toLowerCase() === color.toLowerCase() }"
-                            @click="selectPreset(color)"
-                        />
-                    </div>
-                </div>
-            </div>
         </div>
 
         <div class="picker-footer f fdc g12">
@@ -149,7 +117,7 @@
 
                 <div class="inputs-block f-g-1 f faic g6">
                     <div class="input-wrapper f fdc g4">
-                        <label class="input-lbl">HEX</label>
+                        <label class="input-lbl" for="color-picker-hex">HEX</label>
                         <AppInput
                             id="color-picker-hex"
                             name="color_picker_hex"
@@ -164,7 +132,7 @@
                         />
                     </div>
                     <div class="input-wrapper f fdc g4">
-                        <label class="input-lbl">RGB</label>
+                        <label class="input-lbl" for="color-picker-rgb">RGB</label>
                         <AppInput
                             id="color-picker-rgb"
                             name="color_picker_rgb"
@@ -181,23 +149,24 @@
                 </div>
             </div>
 
-            <div class="action-buttons f faic g12 fjce">
-                <AppButton variant="danger" @click="closeModal">Отмена</AppButton>
-                <AppButton variant="primary" @click="applyColor">Применить</AppButton>
-            </div>
+            <AppFormActions
+                submit-text="Применить"
+                submit-type="button"
+                height="44"
+                @submit="applyColor"
+            />
         </div>
     </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
-import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 
 const props = defineProps({
     initialColor: {
@@ -213,37 +182,6 @@ const props = defineProps({
 const modalStore = useModalStore()
 const activeTab = ref('palette')
 
-const themePresets = [
-    DEFAULT_ACCENT,
-    '#5cdb95',
-    '#ff4b4b',
-    '#e0a96d',
-    '#f44336',
-    '#e91e63',
-    '#9c27b0',
-    '#673ab7',
-    '#3f51b5',
-    '#2196f3',
-    '#03a9f4',
-    '#00bcd4',
-    '#009688',
-    '#4caf50',
-    '#ffeb3b'
-]
-
-const neonPresets = [
-    '#00ffff',
-    '#ff00ff',
-    '#ffff00',
-    '#39ff14',
-    '#ff073a',
-    '#b026ff',
-    '#ff6600',
-    '#00ff66',
-    '#ff007f',
-    '#3d5afe'
-]
-
 // State variables
 const hue = ref(0)
 const saturation = ref(100)
@@ -254,14 +192,6 @@ const rgb = reactive({ r: defaultRed, g: defaultGreen, b: defaultBlue })
 const hex = ref(DEFAULT_ACCENT)
 const hexInput = ref(DEFAULT_ACCENT)
 const rgbInput = ref([defaultRed, defaultGreen, defaultBlue].join(', '))
-const initialNormalizedHex = ref('')
-const isDirty = computed(
-    () =>
-        initialNormalizedHex.value !== '' &&
-        hex.value.toLowerCase() !== initialNormalizedHex.value.toLowerCase()
-)
-useFormSafety(isDirty)
-
 // Refs
 const svBoardRef = ref(null)
 const hueSliderRef = ref(null)
@@ -332,13 +262,8 @@ const updateRgbAndHex = () => {
     }
     hex.value = '#' + toHex(rgb.r) + toHex(rgb.g) + toHex(rgb.b)
 
-    // Update text fields only if they aren't active to avoid keyboard jumping
-    if (document.activeElement !== hexInput.value) {
-        hexInput.value = hex.value
-    }
-    if (document.activeElement !== rgbInput.value) {
-        rgbInput.value = `${rgb.r}, ${rgb.g}, ${rgb.b}`
-    }
+    hexInput.value = hex.value
+    rgbInput.value = `${rgb.r}, ${rgb.g}, ${rgb.b}`
 }
 
 // Set HSV from RGB
@@ -370,9 +295,9 @@ const setHsvFromRgb = (r, g, b) => {
         h /= 6
     }
 
-    hue.value = Math.round(h * 360)
-    saturation.value = Math.round(s * 100)
-    value.value = Math.round(v * 100)
+    hue.value = h * 360
+    saturation.value = s * 100
+    value.value = v * 100
 }
 
 // Parsing initial color
@@ -410,9 +335,7 @@ const initColor = () => {
     rgb.g = g
     rgb.b = b
 
-    setHsvFromRgb(r, g, b)
-    updateRgbAndHex()
-    initialNormalizedHex.value = hex.value
+    updateFromRgb()
 }
 
 // User Action Updates
@@ -453,246 +376,53 @@ const updateFromRgbInput = () => {
     }
 }
 
-const selectPreset = (color) => {
-    hex.value = color
-    hexInput.value = color
-    const r = parseInt(color.substring(1, 3), 16)
-    const g = parseInt(color.substring(3, 5), 16)
-    const b = parseInt(color.substring(5, 7), 16)
-    rgb.r = r
-    rgb.g = g
-    rgb.b = b
-    rgbInput.value = `${r}, ${g}, ${b}`
-    setHsvFromRgb(r, g, b)
-}
-
-// 2D SV Palette Dragging
-let isDraggingSv = false
-const updateSvFromCoords = (clientX, clientY) => {
-    if (!svBoardRef.value) return
-    const rect = svBoardRef.value.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return
+function updateSvFromCoords(clientX, clientY) {
+    const rect = svBoardRef.value?.getBoundingClientRect()
+    if (!rect?.width || !rect.height) return
     const x = Math.max(0, Math.min(rect.width, clientX - rect.left))
     const y = Math.max(0, Math.min(rect.height, clientY - rect.top))
-
     saturation.value = (x / rect.width) * 100
     value.value = (1 - y / rect.height) * 100
     updateRgbAndHex()
 }
 
-const onSvPointerDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return
-    e.preventDefault()
-    isDraggingSv = true
-    if (e.target && typeof e.target.setPointerCapture === 'function') {
-        try {
-            e.target.setPointerCapture(e.pointerId)
-        } catch (err) {
-            void err
-        }
-    }
-    updateSvFromCoords(e.clientX, e.clientY)
-    window.addEventListener('pointermove', onSvPointerMove)
-    window.addEventListener('pointerup', onSvPointerUp)
-    window.addEventListener('pointercancel', onSvPointerUp)
-}
-
-const onSvPointerMove = (e) => {
-    if (isDraggingSv) {
-        updateSvFromCoords(e.clientX, e.clientY)
-    }
-}
-
-const onSvPointerUp = (e) => {
-    isDraggingSv = false
-    if (
-        e &&
-        e.target &&
-        typeof e.target.releasePointerCapture === 'function' &&
-        e.pointerId !== undefined
-    ) {
-        try {
-            e.target.releasePointerCapture(e.pointerId)
-        } catch (err) {
-            void err
-        }
-    }
-    window.removeEventListener('pointermove', onSvPointerMove)
-    window.removeEventListener('pointerup', onSvPointerUp)
-    window.removeEventListener('pointercancel', onSvPointerUp)
-}
-
-const onSvMouseDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return
-    e.preventDefault()
-    isDraggingSv = true
-    updateSvFromCoords(e.clientX, e.clientY)
-    window.addEventListener('mousemove', onSvMouseMove)
-    window.addEventListener('mouseup', onSvMouseUp)
-}
-
-const onSvMouseMove = (e) => {
-    if (isDraggingSv) {
-        updateSvFromCoords(e.clientX, e.clientY)
-    }
-}
-
-const onSvMouseUp = () => {
-    isDraggingSv = false
-    window.removeEventListener('mousemove', onSvMouseMove)
-    window.removeEventListener('mouseup', onSvMouseUp)
-}
-
-const onSvTouchStart = (e) => {
-    isDraggingSv = true
-    const touch = e.touches[0]
-    updateSvFromCoords(touch.clientX, touch.clientY)
-    window.addEventListener('touchmove', onSvTouchMove, { passive: false })
-    window.addEventListener('touchend', onSvTouchEnd)
-}
-
-const onSvTouchMove = (e) => {
-    if (isDraggingSv) {
-        e.preventDefault()
-        const touch = e.touches[0]
-        updateSvFromCoords(touch.clientX, touch.clientY)
-    }
-}
-
-const onSvTouchEnd = () => {
-    isDraggingSv = false
-    window.removeEventListener('touchmove', onSvTouchMove)
-    window.removeEventListener('touchend', onSvTouchEnd)
-}
-
-// Hue Slider Dragging
-let isDraggingHue = false
-const updateHueFromCoords = (clientX) => {
-    if (!hueSliderRef.value) return
-    const rect = hueSliderRef.value.getBoundingClientRect()
-    if (rect.width <= 0) return
+function updateHueFromCoords(clientX) {
+    const rect = hueSliderRef.value?.getBoundingClientRect()
+    if (!rect?.width) return
     const x = Math.max(0, Math.min(rect.width, clientX - rect.left))
     hue.value = (x / rect.width) * 360
-    if (hue.value >= 360) hue.value = 0
     updateRgbAndHex()
 }
 
-const onHuePointerDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return
-    e.preventDefault()
-    isDraggingHue = true
-    if (e.target && typeof e.target.setPointerCapture === 'function') {
-        try {
-            e.target.setPointerCapture(e.pointerId)
-        } catch (err) {
-            void err
-        }
-    }
-    updateHueFromCoords(e.clientX)
-    window.addEventListener('pointermove', onHuePointerMove)
-    window.addEventListener('pointerup', onHuePointerUp)
-    window.addEventListener('pointercancel', onHuePointerUp)
+function onSvPointerDown(event) {
+    if (event.button !== 0 || !event.isPrimary) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    updateSvFromCoords(event.clientX, event.clientY)
 }
 
-const onHuePointerMove = (e) => {
-    if (isDraggingHue) {
-        updateHueFromCoords(e.clientX)
+function onSvPointerMove(event) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        updateSvFromCoords(event.clientX, event.clientY)
     }
 }
 
-const onHuePointerUp = (e) => {
-    isDraggingHue = false
-    if (
-        e &&
-        e.target &&
-        typeof e.target.releasePointerCapture === 'function' &&
-        e.pointerId !== undefined
-    ) {
-        try {
-            e.target.releasePointerCapture(e.pointerId)
-        } catch (err) {
-            void err
-        }
-    }
-    window.removeEventListener('pointermove', onHuePointerMove)
-    window.removeEventListener('pointerup', onHuePointerUp)
-    window.removeEventListener('pointercancel', onHuePointerUp)
+function onHuePointerDown(event) {
+    if (event.button !== 0 || !event.isPrimary) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    updateHueFromCoords(event.clientX)
 }
 
-const onHueMouseDown = (e) => {
-    if (e.button !== undefined && e.button !== 0) return
-    e.preventDefault()
-    isDraggingHue = true
-    updateHueFromCoords(e.clientX)
-    window.addEventListener('mousemove', onHueMouseMove)
-    window.addEventListener('mouseup', onHueMouseUp)
+function onHuePointerMove(event) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) updateHueFromCoords(event.clientX)
 }
 
-const onHueMouseMove = (e) => {
-    if (isDraggingHue) {
-        updateHueFromCoords(e.clientX)
-    }
-}
-
-const onHueMouseUp = () => {
-    isDraggingHue = false
-    window.removeEventListener('mousemove', onHueMouseMove)
-    window.removeEventListener('mouseup', onHueMouseUp)
-}
-
-const onHueTouchStart = (e) => {
-    isDraggingHue = true
-    const touch = e.touches[0]
-    updateHueFromCoords(touch.clientX)
-    window.addEventListener('touchmove', onHueTouchMove, { passive: false })
-    window.addEventListener('touchend', onHueTouchEnd)
-}
-
-const onHueTouchMove = (e) => {
-    if (isDraggingHue) {
-        e.preventDefault()
-        const touch = e.touches[0]
-        updateHueFromCoords(touch.clientX)
-    }
-}
-
-const onHueTouchEnd = () => {
-    isDraggingHue = false
-    window.removeEventListener('touchmove', onHueTouchMove)
-    window.removeEventListener('touchend', onHueTouchEnd)
-}
-
-// Close and Apply
-const closeModal = () => {
-    modalStore.closeModal()
-}
-
-const applyColor = () => {
+function applyColor() {
     props.onSelect(hex.value)
-    modalStore.resetBeforeClose()
     modalStore.closeModal()
 }
 
-onMounted(() => {
-    initColor()
-})
-
-onBeforeUnmount(() => {
-    window.removeEventListener('pointermove', onSvPointerMove)
-    window.removeEventListener('pointerup', onSvPointerUp)
-    window.removeEventListener('pointercancel', onSvPointerUp)
-    window.removeEventListener('mousemove', onSvMouseMove)
-    window.removeEventListener('mouseup', onSvMouseUp)
-    window.removeEventListener('touchmove', onSvTouchMove)
-    window.removeEventListener('touchend', onSvTouchEnd)
-
-    window.removeEventListener('pointermove', onHuePointerMove)
-    window.removeEventListener('pointerup', onHuePointerUp)
-    window.removeEventListener('pointercancel', onHuePointerUp)
-    window.removeEventListener('mousemove', onHueMouseMove)
-    window.removeEventListener('mouseup', onHueMouseUp)
-    window.removeEventListener('touchmove', onHueTouchMove)
-    window.removeEventListener('touchend', onHueTouchEnd)
-})
+onMounted(initColor)
 </script>
 <style scoped src="./CustomColorPickerModal-scoped.css"></style>

@@ -60,8 +60,10 @@ describe('AppDataTable', () => {
             }
         })
 
-        expect(wrapper.classes()).toContain('scrollbar')
-        const style = wrapper.attributes('style') || ''
+        const table = wrapper.get('[role="table"]')
+        expect(table.classes()).toContain('scrollbar--hidden')
+        expect(wrapper.findAll('.app-scroll-track')).toHaveLength(2)
+        const style = table.attributes('style') || ''
         expect(style).toContain('--data-table-min-width')
         expect(style).not.toContain('minmax(0')
         expect(style).toContain('minmax(120px, 1fr)')

@@ -335,10 +335,8 @@ onMounted(async () => {
 
         <AppFormActions
             :loading="isSubmitting"
-            cancel-text="Отмена"
             :submit-text="isEditMode ? 'Сохранить' : 'Создать'"
             height="44"
-            @cancel="modalStore.closeModal"
         />
     </AppForm>
 </template>

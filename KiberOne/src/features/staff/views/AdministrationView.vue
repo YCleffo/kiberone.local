@@ -86,7 +86,7 @@ const {
 
             <div class="admin-table-wrap">
                 <AppDataTable
-                    class="admin-table scrollbar"
+                    class="admin-table"
                     :columns="staffColumns"
                     :rows="sortedFilteredStaff"
                     :columns-template="staffTableColumns"
@@ -97,6 +97,7 @@ const {
                     empty-title="Сотрудники не найдены"
                     empty-description="Попробуйте изменить параметры поиска или сбросить фильтры"
                     @header-click="onStaffHeaderClick"
+                    clickable-rows
                     @row-click="openStaffRowMenu"
                     @row-contextmenu="openStaffActionsMenu"
                 >

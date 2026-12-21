@@ -8,7 +8,7 @@ import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore
 
 const themeStore = useThemeStore()
 const preferences = useUiPreferencesStore()
-const themeName = computed(() => themeStore.currentTheme || 'light')
+const themeName = computed(() => themeStore.displayedTheme || 'light')
 const rootRef = ref(null)
 const canvasRef = ref(null)
 
@@ -89,6 +89,10 @@ let positionBuffer = null
 let resizePending = true
 let pointerEvent = null
 let dpr = 1
+let renderScale = 1
+let previousFrameTime = null
+let slowFrameCount = 0
+let canvasBounds = null
 let mediaQuery = null
 let resizeObserver = null
 let themeObserver = null
@@ -126,7 +130,7 @@ const refreshPaletteUniforms = () => {
     const mainColor =
         preferences.bgWaveColorType === 'custom'
             ? parseCssColor(preferences.bgWaveCustomColor, [34, 96, 255])
-            : parseCssColor(root.getPropertyValue('--main-color'), [34, 96, 255])
+            : parseCssColor(root.getPropertyValue('--theme-wave-color') || root.getPropertyValue('--main-color'), [34, 96, 255])
 
     const cycleColorString =
         typeof preferences.bgWaveColorCycle === 'string' &&
@@ -218,7 +222,7 @@ watch(
 
 watch(
     [
-        () => themeStore.currentTheme,
+        () => themeStore.displayedTheme,
         () => preferences.bgWaveColorType,
         () => preferences.bgWaveCustomColor,
         () => preferences.bgWaveColorCycle
@@ -287,12 +291,13 @@ const resizeCanvas = () => {
     if (!root || !canvas) return
 
     const rect = root.getBoundingClientRect()
+    canvasBounds = rect
     const width = Math.max(1, Math.floor(rect.width))
     const height = Math.max(1, Math.floor(rect.height))
 
-    dpr = clamp(window.devicePixelRatio || 1, 1, 2)
-    const nextWidth = Math.floor(width * dpr)
-    const nextHeight = Math.floor(height * dpr)
+    dpr = clamp(window.devicePixelRatio || 1, 1, 2) * renderScale
+    const nextWidth = Math.max(1, Math.floor(width * dpr))
+    const nextHeight = Math.max(1, Math.floor(height * dpr))
 
     if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
         canvas.width = nextWidth
@@ -306,9 +311,8 @@ const resizeCanvas = () => {
 }
 
 const updatePointerPosition = (event) => {
-    const canvas = canvasRef.value
-    if (!canvas) return
-    const rect = canvas.getBoundingClientRect()
+    const rect = canvasBounds
+    if (!rect || !rect.width || !rect.height) return
     const x = (event.clientX - rect.left) / rect.width
     const y = 1 - (event.clientY - rect.top) / rect.height
     mouseTarget.x = clamp(x, 0, 1)
@@ -427,6 +431,17 @@ const render = (timestamp) => {
 }
 
 const frameLoop = createBackgroundFrameLoop((timestamp) => {
+    // Keep the decorative shader from competing with interface animations on slower GPUs.
+    if (!reducedMotion && previousFrameTime !== null) {
+        const frameDuration = timestamp - previousFrameTime
+        slowFrameCount = frameDuration > 26 && frameDuration < 250 ? slowFrameCount + 1 : 0
+        if (slowFrameCount >= 6 && renderScale > 0.4) {
+            renderScale = Math.max(0.4, renderScale * 0.7)
+            slowFrameCount = 0
+            resizePending = true
+        }
+    }
+    previousFrameTime = timestamp
     if (resizePending) {
         resizePending = false
         resizeCanvas()
@@ -449,6 +464,8 @@ const onPointerMove = (event) => {
 }
 const syncVisibility = () => {
     frameLoop.stop()
+    previousFrameTime = null
+    slowFrameCount = 0
     if (document.hidden) {
         onPointerLeave()
         return
@@ -466,7 +483,7 @@ watch(() => [
     preferences.bgWaveColorType,
     preferences.bgWaveCustomColor,
     preferences.bgWaveColorCycle,
-    themeStore.currentTheme
+    themeStore.displayedTheme
 ], () => {
     if (reducedMotion) frameLoop.request()
 })
@@ -477,7 +494,7 @@ const setupProgram = () => {
 
     gl = canvas.getContext('webgl', {
         alpha: true,
-        antialias: true,
+        antialias: false,
         premultipliedAlpha: true
     })
     if (!gl) return false
@@ -658,13 +675,13 @@ onBeforeUnmount(() => {
 
 .theme-canvas-background__fade--top {
     top: 0;
-    background: linear-gradient(to bottom, var(--main-color), var(--transparent));
+    background: linear-gradient(to bottom, var(--surface-primary), var(--transparent));
     opacity: 0.32;
 }
 
 .theme-canvas-background__fade--bottom {
     bottom: 0;
-    background: linear-gradient(to top, var(--main-color), var(--transparent));
+    background: linear-gradient(to top, var(--surface-primary), var(--transparent));
     opacity: 0.32;
 }
 </style>

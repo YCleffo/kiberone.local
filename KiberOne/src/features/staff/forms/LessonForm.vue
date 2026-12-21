@@ -1,4 +1,5 @@
 <script setup>
+import AppDialogActions from '@/shared/ui/actions/AppDialogActions.vue'
 import { formatSchoolDateTimeForPicker, formatSchoolDateTimeForRequest } from '@/shared/lib/dateHelpers.js'
 import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
@@ -218,9 +219,6 @@ const submit = async () => {
     }
 }
 
-const close = () => {
-    modalStore.closeModal()
-}
 </script>
 
 <template>
@@ -273,7 +271,7 @@ const close = () => {
             />
         </div>
 
-        <div class="f faic g8 fw-w">
+        <AppDialogActions class="f faic g8 fw-w">
             <AppButton
                 variant="primary"
                 class="h-45 px-20 f-g-1"
@@ -302,15 +300,7 @@ const close = () => {
             >
                 Отменить занятие
             </AppButton>
-            <AppButton
-                variant="outline"
-                class="h-45 px-20"
-                :disabled="isSaving || isRescheduling"
-                @click="close"
-            >
-                Закрыть
-            </AppButton>
-        </div>
+        </AppDialogActions>
     </AppForm>
 </template>
 

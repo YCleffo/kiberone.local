@@ -1,4 +1,7 @@
 <script setup>
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import AppScrollTrack from '@/shared/ui/display/AppScrollTrack.vue'
+import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import { useBigCalendar } from './composables/useBigCalendar.js'
 import BigCalendarScheduleView from './BigCalendarScheduleView.vue'
 import { translateTaskType } from './bigCalendarUtils.js'
@@ -11,6 +14,7 @@ const props = defineProps({
     datepickerVisible: Boolean,
     datepickerEnabled: Boolean,
     calendarViewMode: { type: String, default: 'calendar' },
+    gridSize: { type: String, default: 'normal' },
     selectedDates: Array,
     filterCriteria: Array,
     activeMonth: {
@@ -19,7 +23,45 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits(['month-change', 'delete-task', 'edit-task', 'add-task', 'view-task', 'notify', 'toggle-datepicker', 'update:calendarViewMode'])
+const emit = defineEmits(['month-change', 'delete-task', 'edit-task', 'add-task', 'view-task', 'notify', 'toggle-datepicker', 'update:calendarViewMode', 'update:gridSize'])
+
+const calendarRef = ref(null)
+const showGridSettings = ref(false)
+const gridMenuStyle = {
+    top: 'auto', bottom: 'calc(100% + 10px)', left: 'auto', right: '0',
+    width: 'min(240px, 85vw)', padding: 'var(--padding-12)', zIndex: 120
+}
+const gridSizes = [
+    { value: 'compact', label: 'Мелкая', width: 180, height: 128 },
+    { value: 'normal', label: 'Средняя', width: 248, height: 208 },
+    { value: 'large', label: 'Крупная', width: 292, height: 307 }
+]
+const gridSize = computed(() => gridSizes.find(size => size.value === props.gridSize) || gridSizes[1])
+let calendarResizeObserver
+
+const fitDayColumns = () => {
+    const calendar = calendarRef.value
+    if (!calendar?.clientWidth) return
+    const style = getComputedStyle(calendar)
+    const gap = parseFloat(style.columnGap) || 0
+    const timeWidth = parseFloat(style.getPropertyValue('--cal-time-col-width'))
+    const available = calendar.clientWidth - timeWidth - gap
+    if (available <= 0) return
+    const visibleDays = Math.max(1, Math.floor((available + gap) / (gridSize.value.width + gap)))
+    const dayWidth = (available + gap) / visibleDays - gap
+    calendar.style.setProperty('--cal-day-width', `${dayWidth}px`)
+}
+
+onMounted(() => {
+    fitDayColumns()
+    if (typeof ResizeObserver !== 'undefined') {
+        calendarResizeObserver = new ResizeObserver(fitDayColumns)
+        calendarResizeObserver.observe(calendarRef.value)
+    }
+})
+
+onBeforeUnmount(() => calendarResizeObserver?.disconnect())
+watch(gridSize, fitDayColumns, { flush: 'post' })
 
 const {
     openViewTaskModal, isFloatingActionsReady, floatingActionsTarget, isFullscreen, isDragging,
@@ -34,9 +76,10 @@ const {
 })
 </script>
 <template>
-    <div class="calendar-wrapper relative">
+    <div class="calendar-wrapper relative" :style="{ '--cal-cell-height': `${gridSize.height}px` }">
+        <div v-show="!isScheduleView" class="calendar-grid-frame">
         <div
-            v-show="!isScheduleView"
+            ref="calendarRef"
             class="event-calendar relative scrollbar scrollbar--hidden"
             :class="[
                 { full__screen: isFullscreen },
@@ -237,6 +280,9 @@ const {
                 </div>
             </Teleport>
         </div>
+        <AppScrollTrack class="calendar-track-y" :target="calendarRef" label="Вертикальная прокрутка календаря" />
+        <AppScrollTrack class="calendar-track-x" :target="calendarRef" axis="horizontal" label="Горизонтальная прокрутка календаря" />
+        </div>
 
         <BigCalendarScheduleView
             v-if="isScheduleView"
@@ -249,6 +295,25 @@ const {
         />
 
         <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
+            <AppDropdown
+                v-if="!isScheduleView"
+                v-model="showGridSettings"
+                :menu-style="gridMenuStyle"
+                class="calendar-grid-dropdown"
+            >
+                <template #header="{ isOpen }">
+                    <AppButton class="floating-action-btn f faic fjcc pointer"
+                        aria-label="Настройки сетки календаря"
+                        hint-u="Настройки сетки календаря"
+                        :aria-expanded="isOpen"
+                    ><AppIcon name="settings" size="24" color="var(--white)" /></AppButton>
+                </template>
+                <AppButton v-for="size in gridSizes" :key="size.value" variant="outline" size="sm"
+                    :class="{ active: size.value === gridSize.value }"
+                    :aria-pressed="size.value === gridSize.value"
+                    @click="emit('update:gridSize', size.value); showGridSettings = false"
+                >{{ size.label }}</AppButton>
+            </AppDropdown>
             <AppButton
                 class="floating-action-btn f faic fjcc pointer"
                 :class="[

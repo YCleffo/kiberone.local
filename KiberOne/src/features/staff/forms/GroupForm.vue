@@ -1,4 +1,5 @@
 <script setup>
+import AppDialogActions from '@/shared/ui/actions/AppDialogActions.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
@@ -261,9 +262,10 @@ onMounted(loadRoster)
             Загрузить список учеников
         </AppButton>
 
-        <div class="f g12 w-100 app-form-actions group-form-actions sticky__bottom">
+        <AppDialogActions v-slot="{ formId }" class="f g12 w-100 app-form-actions group-form-actions sticky__bottom">
             <AppButton
                 type="submit"
+                :form="formId"
                 variant="primary"
                 icon-only
                 :loading="isSubmitting"
@@ -273,7 +275,7 @@ onMounted(loadRoster)
             >
                 <AppIcon v-if="!isSubmitting" name="check" size="24" color="var(--white)" />
             </AppButton>
-        </div>
+        </AppDialogActions>
     </AppForm>
 </template>
 
@@ -334,9 +336,9 @@ onMounted(loadRoster)
 }
 
 .group-student-item.selected {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    box-shadow: none;
+    background-color: var(--surface-selected);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .group-student-item.selected::after {

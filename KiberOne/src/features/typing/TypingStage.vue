@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import { getUiScale } from '@/shared/lib/uiScale.js'
+import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 import { characterStateClass } from './typingEngine.js'
 
 const props = defineProps({
@@ -128,9 +129,9 @@ const updateCaretPosition = () => {
     caretPos.value = { x, y, height }
     const leading = Math.max(0, lineHeight - height) / 2
     if (y < viewport.scrollTop + leading) {
-        viewport.scrollTo({ top: Math.max(0, y - leading), behavior: 'smooth' })
+        viewport.scrollTo({ top: Math.max(0, y - leading), behavior: getMotionScrollBehavior() })
     } else if (y + height + leading > viewport.scrollTop + viewport.clientHeight) {
-        viewport.scrollTo({ top: Math.max(0, y - lineHeight - leading), behavior: 'smooth' })
+        viewport.scrollTo({ top: Math.max(0, y - lineHeight - leading), behavior: getMotionScrollBehavior() })
     }
     scheduleSpotlightUpdate()
 }
@@ -366,8 +367,7 @@ defineExpose({ focusInput })
     );
 }
 
-:global(body:has(.typing-focus-backdrop) .tooltip),
-:global(body:has(.typing-focus-backdrop) .custom-cursor-hint) {
+:global(body:has(.typing-focus-backdrop) .app-tooltip) {
     visibility: hidden;
 }
 

@@ -475,12 +475,13 @@ onMounted(async () => {
                 :empty="!isLoading && filteredParents.length === 0"
                 empty-title="Родители не найдены"
                 empty-description="Попробуйте изменить параметры поиска или фильтр статуса"
+                clickable-rows
                 @row-click="openParentRowMenu"
                 @row-contextmenu="openParentActionsMenu"
             >
                 <template #cell-full_name="{ row }">
                     <span class="parents-cell-strong f faic g8">
-                        <AppAvatar :src="row.avatar || ''" :name="getParentName(row)" :size="30" aria-hidden="true" />
+                        <AppAvatar :src="row.avatar || ''" :name="getParentName(row)" size="table" aria-hidden="true" />
                         {{ getParentName(row) }}
                     </span>
                 </template>
@@ -656,6 +657,7 @@ onMounted(async () => {
                 :empty="!isLoading && parentInvites.length === 0"
                 empty-title="Приглашений пока нет"
                 empty-description="Приглашения родителей будут отображаться здесь"
+                clickable-rows
                 @row-click="openInviteRowMenu"
                 @row-contextmenu="openInviteActionsMenu"
             >

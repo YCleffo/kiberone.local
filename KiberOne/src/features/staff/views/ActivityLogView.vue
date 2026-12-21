@@ -259,7 +259,7 @@ onMounted(() => {
                 </div>
 
                 <AppDataTable v-else class="activity-data-table" :columns="activityColumns" :rows="sortedLogs"
-                    :expanded-row-key="expandedEventId" clickable-rows stack-on-mobile
+                    :expanded-row-key="expandedEventId" clickable-rows
                     @row-click="event => toggleExpand(event.id)"
                     @header-click="column => column.sortable && toggleSort(column.key)">
                     <template #header="{ column }">
@@ -285,7 +285,7 @@ onMounted(() => {
                                 <AppAvatar
                                     :src="event.actor?.avatar || ''"
                                     :name="event.actor?.name || 'Система'"
-                                    size="sm"
+                                    size="table"
                                 />
                                 <div class="activity-actor-text f fdc">
                                     <span class="actor-name">{{

@@ -149,11 +149,12 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
 .attached-file__ext {
     padding: var(--padding-4) var(--padding-6);
     border-radius: var(--ui-radius);
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-10);
     font-weight: 700;
     line-height: 1;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .attached-file__size {

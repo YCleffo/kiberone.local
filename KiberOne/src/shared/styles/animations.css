@@ -242,7 +242,10 @@
 [data-animations='false'] *:before,
 [data-animations='false'] *:after {
     transition-duration: var(--motion-duration-reduced) !important;
+    transition-delay: var(--motion-delay-none) !important;
     animation-duration: var(--motion-duration-reduced) !important;
+    animation-delay: var(--motion-delay-none) !important;
+    animation-iteration-count: 1 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

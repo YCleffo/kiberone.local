@@ -67,6 +67,12 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
                 'mt8008',
                 'dracula',
                 'serika',
+                'stride',
+                'lavenderLemon',
+                'blueHoney',
+                'aquaSplash',
+                'aquaCoral',
+                'aquaLilac',
                 'light'
             ]) {
                 store.toggleTheme()
@@ -110,7 +116,13 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
                 'nord',
                 'mt8008',
                 'dracula',
-                'serika'
+                'serika',
+                'stride',
+                'lavenderLemon',
+                'blueHoney',
+                'aquaSplash',
+                'aquaCoral',
+                'aquaLilac'
             ])
         })
 

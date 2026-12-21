@@ -4,9 +4,11 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
 import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const chatStore = useChatStore()
 const participantsStore = useChatParticipantsStore()
+const preferences = useUiPreferencesStore()
 const { getAvatarUrl } = useAvatarUrl()
 
 const props = defineProps({
@@ -75,6 +77,7 @@ const getMediaLabel = (url) => getMediaFileName(url)
 const lastMessagePreviewText = computed(() => {
     const message = lastMessage.value
     if (!message) return 'Сообщений пока нет'
+    if (!preferences.showChatPreviews) return 'Предпросмотр скрыт'
     const prefix = message.forwarded_from ? 'Переслано: ' : message.reply_to ? 'Ответ: ' : ''
     const text = String(message.text || '').trim()
     if (text) return `${prefix}${text}`

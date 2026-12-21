@@ -109,7 +109,7 @@ const selectSkin = (toneId) => {
     border-radius: 100%;
     border: 1px solid rgba(0, 0, 0, 0.12);
     box-sizing: border-box;
-    transition: transform 0.12s ease;
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .emoji-mart-skin-swatch:hover .emoji-mart-skin {

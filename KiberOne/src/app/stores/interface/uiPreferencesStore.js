@@ -84,6 +84,8 @@ const LOCAL_SETTING_KEYS = [
     'isHeadersControlsMobile',
     'isDatepickerToggle',
     'calendarViewMode',
+    'calendarGridSize',
+    'isCompactRightMenuEnabled',
     'isBackVideo',
     'isCustomCursorEnabled',
     'transitionSpeed',
@@ -91,6 +93,8 @@ const LOCAL_SETTING_KEYS = [
     'isHapticsEnabled',
     'isHapticAudioEnabled',
     'notificationDuration',
+    'showNotificationPreviews',
+    'showChatPreviews',
     'bgAudioReactive',
     'bgSensitivity',
     'bgVisBassShake',
@@ -255,7 +259,9 @@ export const uiPreferenceActions = {
     },
 
     setNotificationDuration(duration) {
-        this.setAndPersistSetting('notificationDuration', duration)
+        const numeric = Number(duration)
+        if (!Number.isFinite(numeric) || numeric < 0) return
+        this.setAndPersistSetting('notificationDuration', Math.min(60000, Math.round(numeric)))
     },
 
     syncWithDatabase() {
@@ -422,6 +428,8 @@ export const uiPreferenceActions = {
 const createDefaultUiPreferences = () => ({
     isDatepickerToggle: true,
     calendarViewMode: 'calendar',
+    calendarGridSize: 'normal',
+    isCompactRightMenuEnabled: true,
     isBackVideo: true,
     isHeadersControls: null,
     isHeadersControlsMobile: null,
@@ -433,6 +441,8 @@ const createDefaultUiPreferences = () => ({
     isHapticsEnabled: true,
     isHapticAudioEnabled: false,
     notificationDuration: 3000,
+    showNotificationPreviews: true,
+    showChatPreviews: true,
     bgAudioReactive: false,
     bgSensitivity: 1.2,
     bgVisBassShake: true,

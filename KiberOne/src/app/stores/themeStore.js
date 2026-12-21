@@ -34,19 +34,33 @@ function updateThemeColor() {
 
 export const useThemeStore = defineStore('theme', () => {
     const currentTheme = ref('light')
+    const displayedTheme = ref('light')
     let systemThemeListener = null
 
-    const applyThemeToDocument = (theme) => {
+    const renderTheme = (theme) => {
         const root = document.documentElement
         root.classList.add('theme-switching-instant')
 
-        currentTheme.value = theme
+        displayedTheme.value = theme
         root.setAttribute('data-theme', theme)
         applyPaletteToRoot(root, { themeId: theme })
         updateThemeColor()
 
         void root.offsetWidth
         root.classList.remove('theme-switching-instant')
+    }
+
+    const applyThemeToDocument = (theme) => {
+        currentTheme.value = theme
+        renderTheme(theme)
+    }
+
+    const previewTheme = (theme) => {
+        if (AVAILABLE_THEMES.includes(theme) && displayedTheme.value !== theme) renderTheme(theme)
+    }
+
+    const clearThemePreview = () => {
+        if (displayedTheme.value !== currentTheme.value) renderTheme(currentTheme.value)
     }
 
     const detectSystemTheme = () => {
@@ -106,6 +120,9 @@ export const useThemeStore = defineStore('theme', () => {
 
     return {
         currentTheme,
+        displayedTheme,
+        previewTheme,
+        clearThemePreview,
         detectSystemTheme,
         toggleTheme,
         applyTheme,

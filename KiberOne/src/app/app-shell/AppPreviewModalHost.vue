@@ -410,7 +410,7 @@ defineExpose({ closePreviewDirectly })
     width: 36px;
     height: 36px;
     border-radius: var(--ui-radius);
-    background: var(--blue__white-mutted-1);
+    background: var(--surface-control);
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -611,7 +611,7 @@ defineExpose({ closePreviewDirectly })
     width: 100px;
     height: 100px;
     border-radius: 100%;
-    background: linear-gradient(135deg, var(--blue__white-mutted-1), var(--blue__white-mutted-2));
+    background: linear-gradient(135deg, var(--surface-primary), var(--surface-control));
     animation: k-spin var(--motion-duration-background) var(--motion-ease-linear) infinite;
     display: flex;
     align-items: center;
@@ -640,7 +640,7 @@ defineExpose({ closePreviewDirectly })
 .preview-generic-icon {
     width: 80px !important;
     height: 80px !important;
-    background: var(--blue__white-mutted-1);
+    background: var(--surface-control);
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     margin-bottom: var(--padding-12);

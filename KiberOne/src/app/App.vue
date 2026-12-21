@@ -10,6 +10,7 @@ import { useRoute } from 'vue-router'
 import SchoolConsoleBanner from '@/shared/ui/system/SchoolConsoleBanner.vue'
 import AppIconSprite from '@/shared/ui/system/AppIconSprite.vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
+import AppPointerTooltip from '@/shared/ui/feedback/messaging/AppPointerTooltip.vue'
 import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
 import AppFloatingActions from '@/app/app-shell/AppFloatingActions.vue'
 import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
@@ -107,6 +108,7 @@ const appRole = computed(() => {
     
     <AppGlobalModalsHost />
     <GlobalToast />
+    <AppPointerTooltip />
     <ContextMenu />
 </template>
 <style scoped>
@@ -120,7 +122,7 @@ const appRole = computed(() => {
 }
 
 .fade-in {
-    animation: k-scale-in var(--motion-duration-deliberate) var(--motion-ease-soft) forwards;
+    animation: k-scale-in var(--motion-duration-standard) var(--motion-ease-soft) forwards;
 }
 
 .loaded {

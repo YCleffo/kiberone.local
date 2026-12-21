@@ -2,7 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
-import { getUiScale } from '@/shared/lib/uiScale.js'
+import AppTooltipTransition from '@/shared/ui/feedback/messaging/AppTooltipTransition.vue'
+import { usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
 
 const props = defineProps({
     tasks: { type: Array, default: () => [] },
@@ -67,11 +68,11 @@ const isRangeInCurrentMonth = computed(() => {
 
 const showTodayButton = computed(() => !isCurrentMonth.value && !isRangeInCurrentMonth.value)
 
+const tooltipRef = ref(null)
+const { move: moveTooltipPosition } = usePointerTooltipPosition(tooltipRef)
 const tooltip = ref({
     visible: false,
     events: [],
-    x: 0,
-    y: 0,
     isMonth: false
 })
 
@@ -87,25 +88,7 @@ const showMonthTooltip = (monthIndex, event) => {
         tooltip.value.visible = true
         tooltip.value.isMonth = true
         tooltip.value.events = matchingEvents
-        const zoom = getUiScale()
-        const pageX = event.pageX / zoom
-        const pageY = event.pageY / zoom
-        const viewportWidth = window.innerWidth / zoom
-        const viewportHeight = window.innerHeight / zoom
-        let x = pageX + 15
-        let y = pageY + 15
-
-        if (x + 300 > viewportWidth) {
-            x = pageX - 315
-        }
-
-        const estimatedHeight = Math.min(matchingEvents.length * 40, 300)
-        if (y + estimatedHeight > viewportHeight + window.scrollY / zoom) {
-            y = pageY - estimatedHeight - 15
-        }
-
-        tooltip.value.x = x
-        tooltip.value.y = y
+        moveTooltip(event)
     } else {
         tooltip.value.visible = false
     }
@@ -256,27 +239,7 @@ const showTooltip = (dateObj, event) => {
         tooltip.value.isMonth = false
         tooltip.value.events = matchingEvents
         // Базовое позиционирование
-        const zoom = getUiScale()
-        const pageX = event.pageX / zoom
-        const pageY = event.pageY / zoom
-        const viewportWidth = window.innerWidth / zoom
-        const viewportHeight = window.innerHeight / zoom
-        let x = pageX + 15
-        let y = pageY + 15
-
-        // Защита от вылета за правый край
-        if (x + 300 > viewportWidth) {
-            x = pageX - 315
-        }
-
-        // Защита от вылета за нижний край (примерная высота)
-        const estimatedHeight = Math.min(matchingEvents.length * 40, 300)
-        if (y + estimatedHeight > viewportHeight + window.scrollY / zoom) {
-            y = pageY - estimatedHeight - 15
-        }
-
-        tooltip.value.x = x
-        tooltip.value.y = y
+        moveTooltip(event)
     } else {
         tooltip.value.visible = false
     }
@@ -287,11 +250,8 @@ const hideTooltip = () => {
 }
 
 const moveTooltip = (event) => {
-    if (tooltip.value.visible) {
-        const zoom = getUiScale()
-        tooltip.value.x = event.pageX / zoom + 10
-        tooltip.value.y = event.pageY / zoom + 10
-    }
+    if (!tooltip.value.visible) return
+    moveTooltipPosition(event)
 }
 
 const taskTypeTranslations = {
@@ -413,44 +373,48 @@ watch(
                     </Transition>
                 </template>
                 <template #overlay>
-                    <div
-                        v-if="tooltip.visible"
-                        class="tooltip"
-                        :style="{ top: tooltip.y + 'px', left: tooltip.x + 'px' }"
-                    >
-                        <template v-if="!tooltip.isMonth && tooltip.events.length <= 7">
-                            <div v-for="(event, index) in tooltip.events" :key="event.id">
-                                {{ translateTaskType(event.title) }},
-                                {{ formatTime24Hour(event.time) }}:
-                                {{ truncateDescription(event.description) }}
-                                <hr
-                                    v-if="
-                                        tooltip.events.length > 1 &&
-                                        index < tooltip.events.length - 1
-                                    "
-                                    class="horizontal__line"
-                                />
+                    <Teleport to="body">
+                        <AppTooltipTransition :visible="tooltip.visible">
+                            <div
+                                ref="tooltipRef"
+                                class="tooltip app-tooltip calendar-event-tooltip"
+                                role="tooltip"
+                            >
+                                <template v-if="!tooltip.isMonth && tooltip.events.length <= 7">
+                                    <div v-for="(event, index) in tooltip.events" :key="event.id">
+                                        {{ translateTaskType(event.title) }},
+                                        {{ formatTime24Hour(event.time) }}:
+                                        {{ truncateDescription(event.description) }}
+                                        <hr
+                                            v-if="
+                                                tooltip.events.length > 1 &&
+                                                index < tooltip.events.length - 1
+                                            "
+                                            class="horizontal__line"
+                                        />
+                                    </div>
+                                </template>
+                                <template v-else>
+                                    <div class="summary-info f fdc g6">
+                                        <p class="summary-title">
+                                            Всего событий: {{ tooltip.events.length }}
+                                        </p>
+                                        <hr class="horizontal__line" />
+                                        <p v-if="getCount(tooltip.events, 'task')">
+                                            Задач: {{ getCount(tooltip.events, 'task') }}
+                                        </p>
+                                        <p v-if="getCount(tooltip.events, 'note')">
+                                            Напоминаний:
+                                            {{ getCount(tooltip.events, 'note') }}
+                                        </p>
+                                        <p v-if="getCount(tooltip.events, 'happy')">
+                                            Дней рождений: {{ getCount(tooltip.events, 'happy') }}
+                                        </p>
+                                    </div>
+                                </template>
                             </div>
-                        </template>
-                        <template v-else>
-                            <div class="summary-info f fdc g6">
-                                <p class="summary-title">
-                                    Всего событий: {{ tooltip.events.length }}
-                                </p>
-                                <hr class="horizontal__line" />
-                                <p v-if="getCount(tooltip.events, 'task')">
-                                    Задач: {{ getCount(tooltip.events, 'task') }}
-                                </p>
-                                <p v-if="getCount(tooltip.events, 'note')">
-                                    Напоминаний:
-                                    {{ getCount(tooltip.events, 'note') }}
-                                </p>
-                                <p v-if="getCount(tooltip.events, 'happy')">
-                                    Дней рождений: {{ getCount(tooltip.events, 'happy') }}
-                                </p>
-                            </div>
-                        </template>
-                    </div>
+                        </AppTooltipTransition>
+                    </Teleport>
                 </template>
             </CalendarPickerPanel>
         </div>

@@ -162,7 +162,7 @@ onMounted(async () => {
     min-height: var(--control-height-medium);
     padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
 
@@ -181,9 +181,10 @@ onMounted(async () => {
     min-height: 30px;
     padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-11);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .profile-group-list {
@@ -196,7 +197,7 @@ onMounted(async () => {
     min-height: 68px;
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--main-color-mutted-2);
 }
 
@@ -205,7 +206,7 @@ onMounted(async () => {
     height: var(--control-height-small);
     flex: 0 0 var(--control-height-small);
     border-radius: 100%;
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;
@@ -232,7 +233,7 @@ onMounted(async () => {
 .profile-group-empty {
     min-height: 120px;
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--blue__white-mutted-7);
 }
 

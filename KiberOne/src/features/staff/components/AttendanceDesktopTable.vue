@@ -192,7 +192,7 @@ const pasteRange = (event) => {
 
 <template>
     <AppDataTable
-        class="table__grid max__height__scroll scrollbar"
+        class="table__grid"
         :class="{ 'attendance-data-table': true }"
         :columns="columns"
         :rows="filteredStudents"
@@ -241,14 +241,14 @@ const pasteRange = (event) => {
         </template>
 
         <template #cell-index="{ row, index }">
-            <span class="table__cell-fill f faic fjcc" @click="emit('open-view-student', row)">
+            <span class="table__cell-fill f faic fjcc pointer" @click="emit('open-view-student', row)">
                 {{ index + 1 }}
             </span>
         </template>
 
         <template #cell-name="{ row, index }">
             <span class="student-name-text pointer f faic g6" @click="openStudentProfile(row, $event)">
-                <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" :size="26" aria-hidden="true" />
+                <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" size="table" aria-hidden="true" />
                 {{ row.first_name + ' ' + row.last_name }}
             </span>
             <span

@@ -117,6 +117,7 @@ defineEmits(['open-top-menu'])
             <RouterLink
                 :to="item.to"
                 :aria-label="item.text"
+                :hint-u="item.text"
                 class="nav__link__a f faic fjcc h-100 w-100"
                 @click="navigateTo(item.to, $event)"
             >
@@ -130,7 +131,6 @@ defineEmits(['open-top-menu'])
                     </span>
                 </div>
             </RouterLink>
-            <span class="nav-tooltip" aria-hidden="true">{{ item.text }}</span>
         </div>
         <span
             class="nav__shadow"
@@ -158,6 +158,7 @@ defineEmits(['open-top-menu'])
                 <RouterLink
                     :to="item.to"
                     :aria-label="item.text"
+                    :hint-u="item.text"
                     class="nav__link__a f faic fjcc h-100 w-100"
                     @click="navigateTo(item.to, $event)"
                 >
@@ -171,7 +172,6 @@ defineEmits(['open-top-menu'])
                         </span>
                     </div>
                 </RouterLink>
-                <span class="nav-tooltip nav-tooltip--side" aria-hidden="true">{{ item.text }}</span>
             </div>
             <span
                 class="nav__shadow__mobile"
@@ -191,7 +191,7 @@ defineEmits(['open-top-menu'])
         class="phone-nav"
         aria-label="Основная навигация"
     >
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" :aria-label="item.text" :title="item.text" class="phone-nav-link">
+        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" :aria-label="item.text" :hint-u="item.text" class="phone-nav-link">
             <div class="nav-icon-wrap">
                 <AppIcon :name="item.icon" size="28" />
                 <span v-if="item.to === '/chat' && unreadChatsCount" class="nav-chat-badge">
@@ -202,43 +202,6 @@ defineEmits(['open-top-menu'])
     </nav>
 </template>
 <style scoped>
-.nav-tooltip {
-    position: absolute;
-    top: calc(100% + var(--gap-6));
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1100;
-    width: max-content;
-    max-width: 240px;
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-control), var(--shadow-outline-surface);
-    color: var(--interactive-color);
-    font-size: var(--font-size-14);
-    line-height: 1.2;
-    text-align: center;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--motion-duration-instant) var(--motion-ease-out);
-}
-
-.nav-tooltip--side {
-    top: 50%;
-    left: calc(100% + var(--gap-6));
-    transform: translateY(-50%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .nav__link:hover .nav-tooltip {
-        opacity: 1;
-    }
-}
-
-.nav__link:has(.nav__link__a:focus-visible) .nav-tooltip {
-    opacity: 1;
-}
-
 .phone-nav {
     display: none;
 }

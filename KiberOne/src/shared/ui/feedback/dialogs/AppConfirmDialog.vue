@@ -227,34 +227,36 @@ const handleCancel = (event) => {
                     <slot />
                 </div>
 
-                <div class="app-confirm-dialog__actions app-dialog-actions">
-                    <slot
-                        name="actions"
-                        :confirm="handleConfirm"
-                        :cancel="handleCancel"
-                        :loading="isBusy"
-                    >
-                        <AppButton
-                            type="button"
-                            :variant="cancelVariant"
-                            class="w-100 h-44 app-confirm-dialog__btn-cancel"
-                            :disabled="isBusy"
-                            @click="handleCancel"
-                        >
-                            {{ cancelText }}
-                        </AppButton>
-                        <AppButton
-                            ref="confirmBtnRef"
-                            type="button"
-                            :variant="resolvedConfirmVariant"
-                            class="w-100 h-44 app-confirm-dialog__btn-confirm"
+                <template #footer>
+                    <div class="app-confirm-dialog__actions app-dialog-actions">
+                        <slot
+                            name="actions"
+                            :confirm="handleConfirm"
+                            :cancel="handleCancel"
                             :loading="isBusy"
-                            @click="handleConfirm"
                         >
-                            {{ resolvedConfirmText }}
-                        </AppButton>
-                    </slot>
-                </div>
+                            <AppButton
+                                type="button"
+                                :variant="cancelVariant"
+                                class="w-100 h-44 app-confirm-dialog__btn-cancel"
+                                :disabled="isBusy"
+                                @click="handleCancel"
+                            >
+                                {{ cancelText }}
+                            </AppButton>
+                            <AppButton
+                                ref="confirmBtnRef"
+                                type="button"
+                                :variant="resolvedConfirmVariant"
+                                class="w-100 h-44 app-confirm-dialog__btn-confirm"
+                                :loading="isBusy"
+                                @click="handleConfirm"
+                            >
+                                {{ resolvedConfirmText }}
+                            </AppButton>
+                        </slot>
+                    </div>
+                </template>
             </AppDialogSurface>
         </Transition>
     </Teleport>
@@ -278,7 +280,7 @@ const handleCancel = (event) => {
 }
 
 .app-confirm-dialog__icon-wrap--warning {
-    background: color-mix(in srgb, var(--interactive-color) 16%, var(--surface-primary));
+    background: var(--surface-control);
     color: var(--interactive-color);
 }
 

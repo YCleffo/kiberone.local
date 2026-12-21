@@ -364,7 +364,7 @@ const documents = [
 
 .legal-page__nav a.active {
     background: var(--main-color);
-    color: var(--white);
+    color: var(--text-on-accent);
     box-shadow: 0 4px 12px var(--black-solid-mutted-15);
 }
 

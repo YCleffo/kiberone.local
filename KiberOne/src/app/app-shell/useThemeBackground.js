@@ -1,7 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
-
-const BACKGROUND_FADE_MS = 800
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 
 export function useThemeBackground() {
     const preferences = useUiPreferencesStore()
@@ -9,6 +8,7 @@ export function useThemeBackground() {
     const isThemeBackgroundMounted = ref(preferences.isBackVideo === true)
     const isBackgroundVisible = ref(false)
     let themeBackgroundUnmountTimer = null
+    let themeBackgroundShowTimer = null
 
     const syncThemeVideoClass = (isEnabled) => {
         document.body.classList.toggle('theme-video-on', Boolean(isEnabled))
@@ -17,6 +17,7 @@ export function useThemeBackground() {
     watch(
         () => preferences.isBackVideo,
         (enabled) => {
+            clearTimeout(themeBackgroundShowTimer)
             if (themeBackgroundUnmountTimer) {
                 clearTimeout(themeBackgroundUnmountTimer)
                 themeBackgroundUnmountTimer = null
@@ -24,9 +25,9 @@ export function useThemeBackground() {
 
             if (enabled) {
                 isThemeBackgroundMounted.value = true
-                setTimeout(() => {
+                themeBackgroundShowTimer = setTimeout(() => {
                     isBackgroundVisible.value = true
-                }, 50)
+                }, getAppTransitionDuration(1 / 6))
                 syncThemeVideoClass(true)
                 return
             }
@@ -36,12 +37,13 @@ export function useThemeBackground() {
                 isThemeBackgroundMounted.value = false
                 syncThemeVideoClass(false)
                 themeBackgroundUnmountTimer = null
-            }, BACKGROUND_FADE_MS)
+            }, getAppTransitionDuration(8 / 3))
         },
         { immediate: true }
     )
 
     onBeforeUnmount(() => {
+        clearTimeout(themeBackgroundShowTimer)
         if (themeBackgroundUnmountTimer) {
             clearTimeout(themeBackgroundUnmountTimer)
             themeBackgroundUnmountTimer = null

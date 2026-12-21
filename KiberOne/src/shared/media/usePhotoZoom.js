@@ -1,5 +1,6 @@
 import { reactive, ref, nextTick } from 'vue'
 import { clampNumber } from '@/shared/lib/math/number.js'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 
 /**
  * Composable for photo zoom and pan logic.
@@ -27,8 +28,6 @@ export function usePhotoZoom(photoStageRef, photoRef, { onNavPrev = null, onNavN
 
     const PHOTO_KEYBOARD_ZOOM_STEP = 0.2
     const PHOTO_KEYBOARD_PAN_BASE_STEP_PX = 72
-    const PHOTO_KEYBOARD_ANIM_MS = 170
-    const PHOTO_KEYBOARD_NAV_ANIM_MS = 170
 
     function clearPhotoKeyboardAnimationTimer() {
         if (!photoKeyboardAnimTimerId) return
@@ -48,7 +47,7 @@ export function usePhotoZoom(photoStageRef, photoRef, { onNavPrev = null, onNavN
         photoKeyboardAnimTimerId = setTimeout(() => {
             photoKeyboardAnimTimerId = 0
             photoKeyboardAnimating.value = false
-        }, PHOTO_KEYBOARD_ANIM_MS)
+        }, getAppTransitionDuration(8 / 15))
     }
 
     function triggerPhotoKeyboardNavAnimation(direction) {
@@ -61,7 +60,7 @@ export function usePhotoZoom(photoStageRef, photoRef, { onNavPrev = null, onNavN
         photoKeyboardNavTimerId = setTimeout(() => {
             photoKeyboardNavTimerId = 0
             photoKeyboardNavDirection.value = ''
-        }, PHOTO_KEYBOARD_NAV_ANIM_MS)
+        }, getAppTransitionDuration(8 / 15))
     }
 
     function applyPhotoTransform() {

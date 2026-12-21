@@ -61,7 +61,6 @@ onMounted(() => {
             <AppButton
                 class="floating-action-btn calendar-filter-btn f faic fjcc pointer"
                 aria-label="Фильтр календаря"
-                title="Фильтр календаря"
                 hint-u="Фильтр календаря"
                 :aria-expanded="menuOpen"
             >

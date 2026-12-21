@@ -79,13 +79,21 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
         <slot name="background" />
         <slot name="panel">
             <div
-                class="app-dialog-surface__card app-modal-panel"
-                :class="cardClass"
+                class="app-dialog-surface__layout"
                 :style="{ maxWidth: width }"
-                tabindex="-1"
-                @click.stop
             >
-                <slot />
+                <div
+                    class="app-dialog-surface__card app-modal-panel"
+                    :class="cardClass"
+                    :style="{ maxWidth: width }"
+                    tabindex="-1"
+                    @click.stop
+                >
+                    <slot />
+                </div>
+                <div v-if="$slots.footer" class="app-dialog-surface__footer">
+                    <slot name="footer" />
+                </div>
             </div>
         </slot>
     </div>
@@ -113,9 +121,34 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     opacity: 0 !important;
     pointer-events: none !important;
 }
+.app-dialog-surface__layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 0;
+    max-height: 100%;
+    gap: var(--gap-12);
+}
+.app-dialog-surface__footer {
+    width: 100%;
+    flex-shrink: 0;
+}
+.app-dialog-surface__footer:empty,
+.app-dialog-surface__footer:has(> .app-form-dialog-actions:empty) {
+    display: none;
+}
+.app-dialog-surface__footer :deep(.sticky__bottom) {
+    position: static;
+    color: inherit;
+}
+.app-dialog-surface__footer :deep(.app-form-actions) {
+    margin: 0;
+}
 .app-dialog-surface__card {
     width: 100%;
     max-height: 100%;
+    min-height: 0;
     overflow: auto;
     background: var(--surface-primary);
     color: var(--interactive-color);
@@ -163,6 +196,9 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     gap: var(--gap-12);
     width: 100%;
     margin-top: var(--padding-6);
+}
+.app-dialog-surface__footer :deep(.app-dialog-actions) {
+    margin-top: 0;
 }
 @media (max-width: 1440px) {
     .app-dialog-surface {

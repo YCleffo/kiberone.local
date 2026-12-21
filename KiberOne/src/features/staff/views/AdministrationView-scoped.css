@@ -25,7 +25,7 @@
 }
 
 .admin-role-tabs {
-    flex: 0 1 auto;
+    flex: 1 1 280px;
     max-width: 100%;
     overflow-x: auto;
 }
@@ -136,7 +136,6 @@
 }
 
 .admin-table :deep(.app-data-table__row) {
-    min-width: 1056px;
     color: var(--interactive-color);
 }
 

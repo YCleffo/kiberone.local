@@ -88,7 +88,6 @@ const getRowKey = (row, index) => {
             :rows="sortedRows"
             :row-key="getRowKey"
             compact
-            stack-on-mobile
             @header-click="toggleSort"
         >
             <template #header="{ column }">
@@ -115,18 +114,6 @@ const getRowKey = (row, index) => {
 
 .report-table :deep(.app-data-table__cell.is-active) {
     color: var(--interactive-color);
-}
-
-@media (max-width: 768px) {
-    .report-table-wrap {
-        overflow: visible;
-    }
-
-    .report-table :deep(.app-data-table__row .app-data-table__cell:first-child) {
-        padding-top: var(--padding-4);
-        font-weight: 700;
-        color: var(--interactive-color);
-    }
 }
 
 </style>

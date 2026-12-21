@@ -172,7 +172,7 @@ onMounted(() => {
             <div
                 v-for="hw in homeworks"
                 :key="hw.id"
-                class="hw-row f fdc g8"
+                class="hw-row f fdc g8 pointer"
                 @click="openHomeworkRowMenu(hw, $event)"
                 @contextmenu.prevent="openHomeworkActionsMenu(hw, $event)"
             >

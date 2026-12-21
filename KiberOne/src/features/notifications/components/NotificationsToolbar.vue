@@ -56,7 +56,7 @@ const emit = defineEmits(['mark-all'])
     height: 40px;
     padding: 0 var(--padding-12);
     border-radius: var(--ui-pill-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow: var(--shadow-outline-surface);
     color: var(--interactive-color);
     gap: var(--gap-10);
@@ -75,9 +75,9 @@ const emit = defineEmits(['mark-all'])
 }
 
 .summary-chip--unread {
-    background: var(--main-color);
-    box-shadow: none;
-    color: var(--white);
+    background: var(--surface-selected);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    color: var(--text-primary);
 }
 
 @media (max-width: 768px) {

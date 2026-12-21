@@ -562,8 +562,7 @@ export function useCalendarDrag({
                             }
                             await taskStore.loadTasks(true)
                             return true
-                        },
-                        duration: 2500
+                        }
                     })
                 }
             }

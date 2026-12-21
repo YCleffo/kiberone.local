@@ -3,20 +3,22 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 import { usePrivacySettingsStore } from '@/features/privacy/stores/privacySettingsStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const privacyStore = usePrivacySettingsStore()
+const preferences = useUiPreferencesStore()
 const { settings, isLoading, savingKey } = storeToRefs(privacyStore)
 
 const rows = computed(() => [
     {
         key: 'allow_messages',
         label: 'Личные сообщения',
-        description: 'Разрешить другим участникам школы начинать и продолжать личные диалоги.'
+        description: 'Разрешить личные сообщения от участников школы'
     },
     {
         key: 'show_online_status',
         label: 'Статус в сети',
-        description: 'Показывать участникам школы, что вы сейчас в сети.'
+        description: 'Показывать, когда вы в сети'
     }
 ])
 </script>
@@ -34,6 +36,20 @@ const rows = computed(() => [
             :checked="settings[row.key]"
             :class="{ 'is-saving': savingKey === row.key }"
             @update:checked="privacyStore.update(row.key, $event)"
+        />
+        <SettingsRow
+            type="switch"
+            label="Предпросмотр уведомлений"
+            description="Содержание уведомлений в шапке и всплывающих окнах"
+            :checked="preferences.showNotificationPreviews"
+            @update:checked="preferences.setAndPersistSetting('showNotificationPreviews', $event)"
+        />
+        <SettingsRow
+            type="switch"
+            label="Предпросмотр сообщений в чатах"
+            description="Текст и имена файлов в списке чатов"
+            :checked="preferences.showChatPreviews"
+            @update:checked="preferences.setAndPersistSetting('showChatPreviews', $event)"
         />
     </div>
 </template>

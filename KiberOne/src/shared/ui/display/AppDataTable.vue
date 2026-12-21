@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AppScrollTrack from '@/shared/ui/display/AppScrollTrack.vue'
 
 const props = defineProps({
     columns: { type: Array, default: () => [] },
@@ -16,7 +17,6 @@ const props = defineProps({
     headerRowClass: { type: [String, Array, Object], default: '' },
     stickyHeader: { type: Boolean, default: true },
     compact: { type: Boolean, default: false },
-    stackOnMobile: { type: Boolean, default: false },
     expandedRowKey: { type: [String, Number], default: null }
 })
 
@@ -106,108 +106,116 @@ const getCellClass = (row, column) => {
 }
 
 const isEmpty = computed(() => props.empty || props.rows.length === 0)
+const scrollTarget = ref(null)
 </script>
 
 <template>
-    <div
-        class="app-data-table scrollbar"
-        role="table"
-        :class="{
-            'app-data-table--sticky': stickyHeader,
-            'app-data-table--compact': compact,
-            'app-data-table--stacked-mobile': stackOnMobile
-        }"
-        :style="{
-            '--data-table-columns': templateColumns,
-            '--data-table-min-width': `${tableMinWidth}px`
-        }"
-    >
+    <div class="app-data-table-frame">
         <div
-            v-if="columns.length > 0"
-            class="app-data-table__row app-data-table__row--head"
-            :class="headerRowClass"
-            role="row"
+            ref="scrollTarget"
+            class="app-data-table scrollbar scrollbar--hidden"
+            role="table"
+            :class="{
+                'app-data-table--sticky': stickyHeader,
+                'app-data-table--compact': compact
+            }"
+            :style="{
+                '--data-table-columns': templateColumns,
+                '--data-table-min-width': `${tableMinWidth}px`
+            }"
         >
             <div
-                v-for="(column, columnIndex) in columns"
-                :key="column.key || columnIndex"
-                class="app-data-table__cell app-data-table__cell--head"
-                :class="[
-                    column.headerClass,
-                    column.align ? `is-align-${column.align}` : '',
-                    {
-                        'is-sortable': column.sortable
-                    }
-                ]"
-                role="columnheader"
-                :aria-sort="column.ariaSort"
-                @click="$emit('header-click', column)"
-            >
-                <slot
-                    v-if="$slots[`header-${column.key}`]"
-                    :name="`header-${column.key}`"
-                    :column="column"
-                    :index="columnIndex"
-                />
-                <slot v-else name="header" :column="column" :index="columnIndex">
-                    {{ column.label }}
-                </slot>
-            </div>
-        </div>
-
-        <div v-if="loading" class="app-data-table__state">
-            <slot name="loading">{{ loadingText }}</slot>
-        </div>
-
-        <div v-else-if="isEmpty" class="app-data-table__state">
-            <slot name="empty">
-                <strong>{{ emptyTitle }}</strong>
-                <span v-if="emptyDescription">{{ emptyDescription }}</span>
-            </slot>
-        </div>
-
-        <template v-else>
-            <template v-for="(row, rowIndex) in rows" :key="getRowKey(row, rowIndex)">
-            <div
-                class="app-data-table__row"
-                :class="[
-                    getRowClass(row, rowIndex),
-                    { 'is-clickable': clickableRows }
-                ]"
+                v-if="columns.length > 0"
+                class="app-data-table__row app-data-table__row--head"
+                :class="headerRowClass"
                 role="row"
-                @click="$emit('row-click', row, rowIndex, $event)"
-                @contextmenu="$emit('row-contextmenu', row, $event)"
             >
                 <div
                     v-for="(column, columnIndex) in columns"
                     :key="column.key || columnIndex"
-                    class="app-data-table__cell"
+                    class="app-data-table__cell app-data-table__cell--head"
                     :class="[
-                        getCellClass(row, column),
-                        column.align ? `is-align-${column.align}` : ''
+                        column.headerClass,
+                        column.align ? `is-align-${column.align}` : '',
+                        { 'app-data-table__cell--actions': column.key === 'actions' },
+                        {
+                            'is-sortable': column.sortable,
+                            pointer: column.sortable
+                        }
                     ]"
-                    :data-label="column.label"
-                    role="cell"
+                    role="columnheader"
+                    :aria-sort="column.ariaSort"
+                    @click="$emit('header-click', column)"
                 >
                     <slot
-                        :name="`cell-${column.key}`"
-                        :row="row"
-                        :value="getCellValue(row, column)"
-                        :index="rowIndex"
+                        v-if="$slots[`header-${column.key}`]"
+                        :name="`header-${column.key}`"
                         :column="column"
-                    >
-                        {{ getCellValue(row, column) }}
+                        :index="columnIndex"
+                    />
+                    <slot v-else name="header" :column="column" :index="columnIndex">
+                        {{ column.label }}
                     </slot>
                 </div>
             </div>
-            <div v-if="$slots['row-details'] && expandedRowKey === getRowKey(row, rowIndex)" class="app-data-table__row app-data-table__row--details" role="row">
-                <div class="app-data-table__details" role="cell" :aria-colspan="columns.length">
-                    <slot name="row-details" :row="row" :index="rowIndex" />
-                </div>
-            </div>
-            </template>
-        </template>
 
-        <slot name="footer" />
+            <div v-if="loading" class="app-data-table__state">
+                <slot name="loading">{{ loadingText }}</slot>
+            </div>
+
+            <div v-else-if="isEmpty" class="app-data-table__state">
+                <slot name="empty">
+                    <strong>{{ emptyTitle }}</strong>
+                    <span v-if="emptyDescription">{{ emptyDescription }}</span>
+                </slot>
+            </div>
+
+            <template v-else>
+                <template v-for="(row, rowIndex) in rows" :key="getRowKey(row, rowIndex)">
+                <div
+                    class="app-data-table__row"
+                    :class="[
+                        getRowClass(row, rowIndex),
+                        { 'is-clickable': clickableRows, pointer: clickableRows }
+                    ]"
+                    role="row"
+                    @click="$emit('row-click', row, rowIndex, $event)"
+                    @contextmenu="$emit('row-contextmenu', row, $event)"
+                >
+                    <div
+                        v-for="(column, columnIndex) in columns"
+                        :key="column.key || columnIndex"
+                        class="app-data-table__cell"
+                        :class="[
+                            getCellClass(row, column),
+                            column.align ? `is-align-${column.align}` : '',
+                            { 'app-data-table__cell--actions': column.key === 'actions' }
+                        ]"
+                        :data-label="column.label"
+                        role="cell"
+                    >
+                        <slot
+                            :name="`cell-${column.key}`"
+                            :row="row"
+                            :value="getCellValue(row, column)"
+                            :index="rowIndex"
+                            :column="column"
+                        >
+                            {{ getCellValue(row, column) }}
+                        </slot>
+                    </div>
+                </div>
+                <div v-if="$slots['row-details'] && expandedRowKey === getRowKey(row, rowIndex)" class="app-data-table__row app-data-table__row--details" role="row">
+                    <div class="app-data-table__details" role="cell" :aria-colspan="columns.length">
+                        <slot name="row-details" :row="row" :index="rowIndex" />
+                    </div>
+                </div>
+                </template>
+            </template>
+
+            <slot name="footer" />
+        </div>
+        <AppScrollTrack class="app-data-table-track-y" :target="scrollTarget" label="Вертикальная прокрутка таблицы" />
+        <AppScrollTrack class="app-data-table-track-x" :target="scrollTarget" axis="horizontal" label="Горизонтальная прокрутка таблицы" />
     </div>
 </template>

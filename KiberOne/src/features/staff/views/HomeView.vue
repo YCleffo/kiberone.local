@@ -119,6 +119,8 @@ onBeforeUnmount(() => {
             :datepicker-visible="isDatepickerOpen"
             :datepicker-enabled="preferences.isDatepickerToggle"
             :calendar-view-mode="preferences.calendarViewMode"
+            :grid-size="preferences.calendarGridSize"
+            @update:grid-size="preferences.setAndPersistSetting('calendarGridSize', $event)"
             @update:calendar-view-mode="
                 preferences.setAndPersistSetting('calendarViewMode', $event)
             "

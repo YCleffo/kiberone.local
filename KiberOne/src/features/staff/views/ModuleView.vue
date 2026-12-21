@@ -576,7 +576,7 @@ watch(
     gap: var(--gap-4);
     padding: var(--padding-4) var(--padding-10);
     border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-11);
     line-height: 1.2;
@@ -635,7 +635,7 @@ watch(
 }
 
 .catalog-card:hover {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-4);
 }
 

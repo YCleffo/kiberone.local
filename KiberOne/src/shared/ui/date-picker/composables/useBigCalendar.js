@@ -3,6 +3,7 @@ import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
+import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 import { cloneBigCalendarDate } from '../bigCalendarUtils.js'
 
 export function useBigCalendar({ props, emit }) {
@@ -301,7 +302,7 @@ export function useBigCalendar({ props, emit }) {
         const containerRect = container.getBoundingClientRect()
         const cellRect = cell.getBoundingClientRect()
         const targetTop = container.scrollTop + (cellRect.top - containerRect.top) / zoom - 8
-        container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+        container.scrollTo({ top: Math.max(0, targetTop), behavior: getMotionScrollBehavior() })
         clearTimeout(programmaticScrollTimer)
         programmaticScrollTimer = setTimeout(() => {
             isProgrammaticScroll = false
@@ -321,7 +322,7 @@ export function useBigCalendar({ props, emit }) {
             parseFloat(getComputedStyle(container).getPropertyValue('--cal-time-col-width')) || 0
         const targetLeft =
             container.scrollLeft + (wrapperRect.left - containerRect.left) / zoom - timeCol - 6
-        container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+        container.scrollTo({ left: Math.max(0, targetLeft), behavior: getMotionScrollBehavior() })
     }
 
     const isToday = (date) => {
@@ -563,13 +564,16 @@ export function useBigCalendar({ props, emit }) {
         container.scrollTo({
             top: target.targetTop,
             left: target.targetLeft,
-            behavior: 'smooth'
+            behavior: getMotionScrollBehavior()
         })
 
         programmaticScrollTimer = setTimeout(finishProgrammaticScroll, 1200)
     }
 
+    let lastPinnedState = null
     const setFloatingActionsPinned = (pinned) => {
+        if (lastPinnedState === pinned) return
+        lastPinnedState = pinned
         window.dispatchEvent(
             new CustomEvent('app-floating-actions:pin', {
                 detail: { pinned }
@@ -612,6 +616,7 @@ export function useBigCalendar({ props, emit }) {
 
         window.removeEventListener('keydown', handleCalendarKeydown)
         clearTimeout(programmaticScrollTimer)
+        if (userScrollRaf !== null) cancelAnimationFrame(userScrollRaf)
     })
 
     onMounted(() => {

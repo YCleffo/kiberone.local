@@ -191,7 +191,7 @@ watch(
     -webkit-appearance: none;
     border: none;
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-2);
+    background: var(--surface-control);
     cursor: pointer;
 }
 
@@ -275,7 +275,7 @@ watch(
 
 .video-settings-chip.is-active {
     background: var(--main-color);
-    color: var(--white);
+    color: var(--text-on-accent);
     box-shadow: none;
     font-weight: 600;
 }

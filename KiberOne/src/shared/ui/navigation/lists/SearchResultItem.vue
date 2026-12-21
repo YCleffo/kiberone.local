@@ -129,7 +129,7 @@ const shouldShowAvatar = computed(() => {
 }
 
 .search-result-item.is-selected {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
 }
 
 .search-result-title {
@@ -162,7 +162,7 @@ const shouldShowAvatar = computed(() => {
     width: 44px;
     height: 44px;
     min-width: 44px;
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
 }
 
 .search-result-avatar-img {

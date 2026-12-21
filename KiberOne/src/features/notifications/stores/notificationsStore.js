@@ -85,8 +85,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
                 if (!silent) {
                     useToastStore().addToast({
                         groupKey: 'notifications-load-error',
-                        message: 'Не удалось загрузить уведомления',
-                        duration: 3500
+                        message: 'Не удалось загрузить уведомления'
                     })
                 }
             } finally {
@@ -135,8 +134,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
             schoolConsole.error('Не удалось отметить уведомления прочитанными', error)
             useToastStore().addToast({
                 groupKey: 'notifications-read-error',
-                message: 'Не удалось обновить уведомления',
-                duration: 3500
+                message: 'Не удалось обновить уведомления'
             })
         }
     }

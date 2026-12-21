@@ -1,5 +1,5 @@
 <script setup>
-import { useId } from 'vue'
+import { provide, ref, useId } from 'vue'
 import AppDialogSurface from './AppDialogSurface.vue'
 import AppModalHeader from './AppModalHeader.vue'
 
@@ -15,6 +15,8 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 const titleId = `app-form-dialog-${useId()}`
 const close = () => emit('close')
+const actionsTarget = ref(null)
+provide('app-dialog-actions-target', actionsTarget)
 </script>
 
 <template>
@@ -33,6 +35,11 @@ const close = () => emit('close')
         <div class="modal-body" :class="bodyClass">
             <slot />
         </div>
+        <template #footer>
+            <div ref="actionsTarget" class="app-form-dialog-actions">
+                <slot name="actions" />
+            </div>
+        </template>
     </AppDialogSurface>
 </template>
 

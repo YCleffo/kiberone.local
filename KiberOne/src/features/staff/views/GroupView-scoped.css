@@ -17,13 +17,13 @@
 }
 
 .groups-table :deep(.app-data-table__row.active) {
-    background: color-mix(in srgb, var(--interactive-color) 6%, var(--surface-primary));
+    background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-primary));
     color: var(--text-primary);
     box-shadow: inset 2px 0 0 var(--main-color-mutted-3);
 }
 
 .group-students-table :deep(.app-data-table__row.selected) {
-    background: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary));
+    background: color-mix(in srgb, var(--text-primary) 7%, var(--surface-primary));
     box-shadow: inset 2px 0 0 var(--main-color-mutted-3);
 }
 

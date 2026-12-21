@@ -5,7 +5,7 @@
                 <svg class="progress-ring" width="120" height="120">
                     <circle
                         class="progress-ring__circle-bg"
-                        stroke="var(--white-mutted-1)"
+                        stroke="var(--border-color-card)"
                         stroke-width="8"
                         fill="transparent"
                         r="52"
@@ -14,7 +14,7 @@
                     />
                     <circle
                         class="progress-ring__circle"
-                        stroke="var(--white)"
+                        stroke="var(--interactive-color)"
                         stroke-width="8"
                         fill="transparent"
                         r="52"
@@ -71,7 +71,7 @@ export default defineComponent({
     left: 0;
     width: calc(100vw / var(--ui-scale, 1));
     height: calc(100vh / var(--ui-scale, 1));
-    background: var(--main-color);
+    background: var(--surface-primary);
     z-index: 1000;
 }
 
@@ -95,6 +95,6 @@ export default defineComponent({
     position: absolute;
     font-size: var(--font-size-24);
     font-weight: 500;
-    color: var(--white);
+    color: var(--text-primary);
 }
 </style>

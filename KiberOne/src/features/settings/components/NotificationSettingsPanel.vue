@@ -30,33 +30,29 @@ const rows = computed(() => [
     {
         type: 'switch',
         label: 'Системные звуки',
-        description: isNotificationSoundEnabled.value
-            ? 'Отключить звуки уведомлений, ошибок и вызовов'
-            : 'Включить тихие звуки уведомлений, ошибок и вызовов',
+        description: 'Звуки уведомлений, ошибок и вызовов',
         checked: isNotificationSoundEnabled.value,
         action: () => modalStore.toggleSetting('isNotificationSoundEnabled')
     },
     {
         type: 'switch',
         label: 'Тактильный отклик',
-        description: isHapticsEnabled.value ? 'Вибрация (Включена)' : 'Вибрация (Отключена)',
+        description: 'Вибрация при взаимодействии',
         checked: isHapticsEnabled.value,
         action: () => modalStore.toggleSetting('isHapticsEnabled')
     },
     {
         type: 'switch',
         label: 'Звук нажатия',
-        description: isHapticAudioEnabled.value
-            ? 'Мягкий щелчок (Включён)'
-            : 'Мягкий щелчок (Отключён)',
+        description: 'Мягкий щелчок при нажатии',
         checked: isHapticAudioEnabled.value,
         action: () => modalStore.toggleSetting('isHapticAudioEnabled')
     },
     {
         type: 'picker',
-        label: 'Время показа ошибок',
+        label: 'Время всплывающих уведомлений',
         value: currentNotificationDurationLabel.value,
-        description: 'Как долго показывать окно системной ошибки',
+        description: 'Длительность показа',
         action: () => emit('pick-duration')
     }
 ])

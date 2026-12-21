@@ -5,6 +5,7 @@ import { handleApiError } from '@/features/chat/lib/chatErrors.js'
 import { normalizeMessage } from '@/features/chat/lib/messagePayload.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore.js'
 import { getChatIdentityUserId, setChatIdentityUserId } from './chatIdentityState.js'
 
@@ -52,6 +53,7 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             const previewText = normalized.text || ''
             const preview = previewText.length > 60 ? `${previewText.slice(0, 60)}...` : previewText
             const chatName = chat.name || chat.title || 'Новое сообщение'
+            const showPreview = useUiPreferencesStore().showNotificationPreviews
             const toastStore = useToastStore()
             const modalStore = useModalStore()
             const shouldPlaySound =
@@ -61,12 +63,12 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             toastStore.addToast({
                 groupKey: `chat:${chat.id}`,
                 message: `${chatName}: ${preview || 'Вложение'}`,
+                hiddenMessage: 'Новое сообщение',
                 formatMessage: (count) => {
                     const extra = Math.max(0, count - 1)
                     const suffix = extra > 0 ? ` (+${extra})` : ''
                     return `${chatName}: ${preview || 'Вложение'}${suffix}`
-                },
-                duration: 2500
+                }
             })
 
             if (shouldPlaySound) {
@@ -74,8 +76,8 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             }
 
             tryShowNativeNotification({
-                title: chatName,
-                body: preview || 'Вложение',
+                title: showPreview ? chatName : 'Новое сообщение',
+                body: showPreview ? (preview || 'Вложение') : 'Содержание скрыто',
                 chatId: chat.id,
                 silent: true
             })

@@ -258,7 +258,7 @@ defineExpose({ reload: () => loadLessons(true) })
             <div
                 v-for="lesson in lessons"
                 :key="lesson.id"
-                class="lesson-row f faic fjcsb g12 fw-w"
+                class="lesson-row f faic fjcsb g12 fw-w pointer"
                 @click="openLessonRowMenu(lesson, $event)"
                 @contextmenu.prevent="openLessonActionsMenu(lesson, $event)"
             >
@@ -330,9 +330,10 @@ defineExpose({ reload: () => loadLessons(true) })
     height: 34px;
     flex-shrink: 0;
     border-radius: 100%;
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .empty-lessons {

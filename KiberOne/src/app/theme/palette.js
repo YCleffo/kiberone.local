@@ -57,7 +57,69 @@ export const PALETTE_PRESETS = [
         background: '#282A36',
         mode: 'custom'
     },
-    { id: 'mt_serika', label: 'Serika', accent: '#E2B714', background: '#323437', mode: 'custom' }
+    { id: 'mt_serika', label: 'Serika', accent: '#E2B714', background: '#323437', mode: 'custom' },
+    {
+        id: 'stride',
+        label: 'Stride',
+        accent: '#5F7377',
+        background: '#F6F6F6',
+        foreground: '#000000',
+        mode: 'custom',
+        preserveAccent: true
+    },
+    {
+        id: 'lavender_lemon',
+        label: 'Лаванда и лимон',
+        accent: '#A8A3F4',
+        background: '#EDEFEF',
+        secondary: '#F9EE9D',
+        foreground: '#222039',
+        mode: 'custom',
+        preserveAccent: true
+    },
+    {
+        id: 'blue_honey',
+        label: 'Голубой мёд',
+        accent: '#F1C342',
+        background: '#FAF5EE',
+        secondary: '#A2C2D0',
+        foreground: '#153143',
+        wave: '#A2C2D0',
+        mode: 'custom',
+        preserveAccent: true
+    },
+    {
+        id: 'aqua_splash',
+        label: 'Aqua Splash',
+        accent: '#77DDE7',
+        background: '#F8F4E8',
+        secondary: '#FFBD82',
+        foreground: '#173443',
+        mode: 'custom',
+        preserveAccent: true
+    },
+    {
+        id: 'aqua_coral',
+        label: 'Aqua Coral',
+        accent: '#FF8882',
+        background: '#FFF1EA',
+        secondary: '#77DDE7',
+        foreground: '#203446',
+        wave: '#77DDE7',
+        mode: 'custom',
+        preserveAccent: true
+    },
+    {
+        id: 'aqua_lilac',
+        label: 'Aqua Lilac',
+        accent: '#C8A2CA',
+        background: '#F5F0F6',
+        secondary: '#77DDE7',
+        foreground: '#302D4C',
+        wave: '#77DDE7',
+        mode: 'custom',
+        preserveAccent: true
+    }
 ]
 
 const CUSTOM_THEME_PRESETS = [
@@ -72,7 +134,13 @@ const CUSTOM_THEME_PRESETS = [
     { themeId: 'nord', presetId: 'mt_nord', label: 'Nord' },
     { themeId: 'mt8008', presetId: 'mt_8008', label: '8008' },
     { themeId: 'dracula', presetId: 'mt_dracula', label: 'Dracula' },
-    { themeId: 'serika', presetId: 'mt_serika', label: 'Serika' }
+    { themeId: 'serika', presetId: 'mt_serika', label: 'Serika' },
+    { themeId: 'stride', presetId: 'stride', label: 'Stride' },
+    { themeId: 'lavenderLemon', presetId: 'lavender_lemon', label: 'Лаванда и лимон' },
+    { themeId: 'blueHoney', presetId: 'blue_honey', label: 'Голубой мёд' },
+    { themeId: 'aquaSplash', presetId: 'aqua_splash', label: 'Aqua Splash' },
+    { themeId: 'aquaCoral', presetId: 'aqua_coral', label: 'Aqua Coral' },
+    { themeId: 'aquaLilac', presetId: 'aqua_lilac', label: 'Aqua Lilac' }
 ]
 
 export const THEME_OPTIONS = Object.freeze([
@@ -109,7 +177,15 @@ const THEME_PALETTES = {
 function paletteById(id) {
     const preset = PALETTE_PRESETS.find((item) => item.id === id)
     if (!preset) return null
-    return { accent: preset.accent, background: preset.background, mode: preset.mode }
+    return {
+        accent: preset.accent,
+        background: preset.background,
+        mode: preset.mode,
+        foreground: preset.foreground,
+        secondary: preset.secondary,
+        wave: preset.wave,
+        preserveAccent: preset.preserveAccent
+    }
 }
 
 function normalizeHex(input, fallback = DEFAULT_ACCENT) {
@@ -223,11 +299,11 @@ function constrainLuminance(color, target, limit) {
     return target
 }
 
-function accentControlColors(accent, isDark) {
+function accentControlColors(accent, isDark, preserveAccent = false) {
     const rawFill = isDark
         ? constrainLuminance(mix(accent, '#FFFFFF', 0.76), '#000000', 0.29)
         : accent
-    const fill = isDark ? rawFill : ensureTextContrast(rawFill, '#FFFFFF', 4.5)
+    const fill = isDark || preserveAccent ? rawFill : ensureTextContrast(rawFill, '#FFFFFF', 4.5)
     const text = accessibleOnColor(fill)
     const hover = isDark ? mix(fill, '#FFFFFF', 0.93) : mix(fill, '#000000', 0.86)
     const pressed = mix(fill, '#000000', isDark ? 0.88 : 0.72)
@@ -282,7 +358,8 @@ const DYNAMIC_THEME_VARS = [
     '--legacy-accent-soft-05',
     '--legacy-accent-soft-08',
     '--legacy-accent-soft-2',
-    '--theme-color-scheme'
+    '--theme-color-scheme',
+    '--theme-wave-color'
 ]
 
 export function resolveThemePalette(themeId, override = {}) {
@@ -293,6 +370,10 @@ export function resolveThemePalette(themeId, override = {}) {
                 colorMode: 'custom',
                 accentColor: base.accent,
                 backgroundColor: base.background,
+                foregroundColor: base.foreground,
+                secondaryColor: base.secondary,
+                waveColor: base.wave,
+                preserveAccent: base.preserveAccent,
                 resolvedTheme: relativeLuminance(base.background) < 0.3 ? 'dark' : 'light'
             }
         }
@@ -328,12 +409,16 @@ export function buildPaletteTokens({
     colorMode = 'custom',
     accentColor = DEFAULT_ACCENT,
     backgroundColor = DEFAULT_BACKGROUND,
+    foregroundColor,
+    secondaryColor,
+    waveColor,
+    preserveAccent = false,
     resolvedTheme = 'light',
     surfaceContrast = SURFACE_CONTRAST.defaultValue
 } = {}) {
     const accent = normalizeHex(accentColor, DEFAULT_ACCENT)
     const isDark = resolvedTheme === 'dark'
-    const control = accentControlColors(accent, isDark)
+    const control = accentControlColors(accent, isDark, preserveAccent)
 
     const p50 = mix(accent, '#FFFFFF', 0.08)
     const p100 = mix(accent, '#FFFFFF', 0.16)
@@ -384,21 +469,27 @@ export function buildPaletteTokens({
     const pageReference = contrastSurface(pageSurfaces, isDark)
     const border = tone('#5A5A5A', '#C6C6C6', 0.21, 0.24)
     const borderStrong = ensureUiContrast(tone('#8A8A8A', '#737373', 0.23, 0.22), pageReference)
-    const text1 = ensureTextContrast(tone('#FAFAFA', '#151515', 0.045, 0.1), pageReference, 7)
+    const text1 = ensureTextContrast(
+        foregroundColor || tone('#FAFAFA', '#151515', 0.045, 0.1),
+        pageReference,
+        7
+    )
     const text2 = ensureTextContrast(tone('#DBDBDB', '#333333', 0.09, 0.17), pageReference, 5.2)
     const text3 = ensureTextContrast(tone('#BDBDBD', '#515151', 0.14, 0.24), pageReference, 4.6)
 
-    const softSurface = isDark
+    const softSurface = secondaryColor
+        ? mix(secondaryColor, surface, 0.26)
+        : isDark
         ? constrainLuminance(mix(accent, surface, 0.22), '#000000', 0.165)
         : p50
-    const softSurface2 = isDark
+    const softSurface2 = secondaryColor || (isDark
         ? constrainLuminance(mix(accent, surface, 0.34), '#000000', 0.165)
-        : p100
+        : p100)
     const interactionReference = contrastSurface(
         [...pageSurfaces, softSurface, softSurface2],
         isDark
     )
-    const accentText = ensureTextContrast(isDark ? p300 : p600, interactionReference, 4.6)
+    const accentText = ensureTextContrast(foregroundColor || (isDark ? p300 : p600), interactionReference, 4.6)
     const focusBorder = ensureUiContrast(isDark ? p300 : accent, interactionReference, 3.2)
     const linkHover = ensureTextContrast(isDark ? p200 : p700, pageReference, 4.6)
 
@@ -619,6 +710,7 @@ export function buildPaletteTokens({
             ...mutedTokens,
             ...extendedTokens,
             '--theme-color-scheme': isDark ? 'dark' : 'light',
+            '--theme-wave-color': waveColor || control.fill,
             '--surface-page': bg,
             '--surface-primary': card,
             '--surface-raised': elevated,

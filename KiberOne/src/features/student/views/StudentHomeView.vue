@@ -342,10 +342,11 @@ onMounted(() => {
     flex-direction: column;
     gap: var(--gap-4);
     border-radius: var(--ui-radius);
-    background: var(--accent-color);
-    color: var(--text-on-accent);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-13);
     padding: var(--padding-8);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .student-lesson--absent .student-lesson__date {

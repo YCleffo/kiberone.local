@@ -66,7 +66,6 @@ async function forwardTo(chat) {
             </AppButton>
         </div>
 
-        <AppFormActions cancel-text="Отмена" :submit-text="''" @cancel="modalStore.closeModal()" />
     </AppForm>
 </template>
 <style scoped>

@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import {
     formatNotificationPayload,
     formatNotificationTime,
@@ -28,6 +29,7 @@ const emit = defineEmits(['select'])
 
 const router = useRouter()
 const authStore = useAuthStore()
+const preferences = useUiPreferencesStore()
 
 const currentRole = computed(() => {
     const account = authStore.account || {}
@@ -105,7 +107,9 @@ const handleLinkClick = () => {
         @keydown.space.prevent="handleClick"
     >
         <span class="notification-type">{{ formatNotificationType(item.type) }}</span>
-        <span class="notification-text">{{ formatNotificationPayload(item) }}</span>
+        <span class="notification-text">
+            {{ preferences.showNotificationPreviews ? formatNotificationPayload(item) : 'Содержание скрыто' }}
+        </span>
         <span class="notification-time">{{ formatNotificationTime(item.created_at) }}</span>
         <RouterLink
             v-if="linkTarget"
@@ -129,7 +133,7 @@ const handleLinkClick = () => {
 }
 
 .notification-item.unread {
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow: inset 3px 0 0 var(--interactive-color);
 }
 
@@ -193,7 +197,7 @@ const handleLinkClick = () => {
 }
 
 .history-item.unread {
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
@@ -208,7 +212,7 @@ const handleLinkClick = () => {
     width: 36px;
     height: 36px;
     border-radius: 100%;
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     box-shadow: var(--shadow-outline-surface);
 }

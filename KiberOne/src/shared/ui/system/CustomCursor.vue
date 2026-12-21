@@ -1,64 +1,15 @@
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { getAdaptivePointerColorFromElement } from '@/shared/lib/utils/adaptivePointerColor.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 const cursor = ref(null)
 const cursor_2 = ref(null)
-const hintEl = ref(null)
-const isHovered = ref(false)
-const isHoveredImpo = ref(false)
+const usesNativeCursor = ref(false)
 const isClicked = ref(false)
 const isOutOfBounds = ref(false)
 const pc__active = ref(false)
 const hasMoved = ref(typeof window !== 'undefined' && typeof window.lastMouseX === 'number')
 const isTabFocused = ref(typeof document !== 'undefined' ? document.hasFocus() : true)
-const hintVisible = ref(false)
-const hintText = ref('')
-const hintStyle = ref({})
-const hintPlacement = ref('bottom')
-const activeHintTarget = ref(null)
-const hoverTargets = [
-    'a',
-    'a *',
-    'button',
-    'button *',
-    '[role="button"]',
-    '[role="button"] *',
-    '[hint-u]',
-    '[hint-u] *',
-    '.pointer',
-    '.pointer *',
-    '.dropdown',
-    '.dropdown *',
-    '.table__grid__cell:not(:nth-child(1))',
-    '.table__grid__cell *',
-    '.pointer',
-    '.pointer *',
-    '.btn',
-    '.btn *',
-    'input',
-    'textarea',
-    'select',
-    'label',
-    'summary',
-    '.table__grid__cell:not(:nth-child(1))',
-    '.content__header',
-    '.content__header *',
-    '.content__body',
-    '.content__body *',
-    '.nav__link__a',
-    '.content',
-    '.close__btn',
-    '.close__btn *',
-    '.preview-download-btn',
-    '.preview-download-btn *',
-    '.viewer-icon-btn',
-    '.viewer-icon-btn *',
-    '.mobile-only-picker-link'
-]
-const hoverTargetsNone = ['input', 'textarea', 'select', '.table__grid__cell']
-const HOVER_SELECTOR = [...new Set(hoverTargets)].join(',')
-const HOVER_NONE_SELECTOR = hoverTargetsNone.join(',')
 const getInitialX = () =>
     typeof window !== 'undefined' && typeof window.lastMouseX === 'number'
         ? window.lastMouseX
@@ -73,119 +24,23 @@ let isAnimating = false
 let lastAppliedAdaptiveColor = null
 let colorTarget = null
 let sampledColorTarget = null
-const isElement = (target) => target instanceof Element
-const closest = (target, selector) => {
-    if (!isElement(target)) return null
-    return target.closest(selector)
-}
-const matchesSelector = (target, selector) => {
-    if (!isElement(target)) return false
-    return Boolean(target.closest(selector))
-}
-const getHintTarget = (target) => {
-    const hintTarget = closest(target, '[hint-u]')
-    if (!hintTarget) return null
-    if (hintTarget.closest('#app-floating-actions')) return null
-    if (hintTarget.closest('.dropdown__open, .app-select.is-open, .app-dropdown.dropdown__open')) {
-        return null
-    }
-    if (hintTarget.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled')) {
-        return null
-    }
-    return hintTarget
-}
-const readHint = (target) =>
-    String(target?.getAttribute('hint-u') || target?.getAttribute('aria-label') || '').trim()
+const interactiveSelector = [
+    '.pointer', 'a[href]', 'button', 'input:not([type="hidden"])', 'textarea', 'select', 'summary',
+    '[contenteditable="true"]', '[role="button"]', '[role="link"]', '[role="tab"]',
+    '[role="menuitem"]', '[role="checkbox"]', '[role="radio"]', '[role="switch"]',
+    '[role="option"]', '[role="combobox"]', '[role="slider"]'
+].join(',')
 const updateHoverState = (target) => {
-    isHovered.value = matchesSelector(target, HOVER_SELECTOR)
-    isHoveredImpo.value = matchesSelector(target, HOVER_NONE_SELECTOR)
-}
-const hideHint = () => {
-    hintVisible.value = false
-    hintText.value = ''
-    activeHintTarget.value = null
-}
-const positionHint = () => {
-    const target = activeHintTarget.value
-    if (!target || !document.body.contains(target)) {
-        hideHint()
+    if (!(target instanceof Element)) {
+        usesNativeCursor.value = false
         return
     }
-    const zoom = getUiScale()
-    const rawRect = target.getBoundingClientRect()
-    const rect = {
-        left: rawRect.left / zoom,
-        top: rawRect.top / zoom,
-        bottom: rawRect.bottom / zoom,
-        width: rawRect.width / zoom
-    }
-    const tip = hintEl.value
-    const edge = 12
-    const gap = 10
-    const tipWidth = tip?.offsetWidth || Math.min(280, Math.max(94, hintText.value.length * 8 + 28))
-    const tipHeight = tip?.offsetHeight || 36
-    const viewportWidth = window.innerWidth / zoom
-    const viewportHeight = window.innerHeight / zoom
-    let targetCenterX = rect.left + rect.width / 2
-    let left = targetCenterX
-    left = Math.max(edge + tipWidth / 2, Math.min(left, viewportWidth - edge - tipWidth / 2))
-    let top = rect.bottom + gap
-    let placement = 'bottom'
-    if (top + tipHeight > viewportHeight - edge) {
-        top = rect.top - gap - tipHeight
-        placement = 'top'
-    }
-    if (top < edge) {
-        top = Math.max(edge, Math.min(viewportHeight - edge - tipHeight, rect.bottom + gap))
-        placement = 'bottom'
-    }
-    hintPlacement.value = placement
-    hintStyle.value = {
-        left: `${Math.round(left)}px`,
-        top: `${Math.round(top)}px`
-    }
-}
-const showHintForTarget = async (target) => {
-    const hintTarget = getHintTarget(target)
-    if (!hintTarget) {
-        hideHint()
+    if (target.closest(interactiveSelector)) {
+        usesNativeCursor.value = true
         return
     }
-    const value = readHint(hintTarget)
-    if (!value) {
-        hideHint()
-        return
-    }
-    activeHintTarget.value = hintTarget
-    hintText.value = value
-    hintVisible.value = true
-    await nextTick()
-    positionHint()
-}
-const refreshHintForTarget = (target) => {
-    const hintTarget = getHintTarget(target) || activeHintTarget.value
-    if (!hintTarget) {
-        hideHint()
-        return
-    }
-    const value = readHint(hintTarget)
-    if (!value) {
-        hideHint()
-        return
-    }
-    activeHintTarget.value = hintTarget
-    hintVisible.value = true
-    if (hintText.value !== value) {
-        hintText.value = value
-        void nextTick(positionHint)
-        return
-    }
-    positionHint()
-}
-const refreshHintAtPointer = () => {
-    if (!hintVisible.value && !activeHintTarget.value) return
-    const target = document.elementFromPoint(targetPosition.value.x, targetPosition.value.y)
-    refreshHintForTarget(target)
+    const cursorStyle = window.getComputedStyle(target).cursor
+    usesNativeCursor.value = Boolean(cursorStyle && cursorStyle !== 'auto' && cursorStyle !== 'default')
 }
 const handleMouseMove = (event) => {
     const margin = 1
@@ -203,10 +58,6 @@ const handleMouseMove = (event) => {
     hasMoved.value = true
     window.lastMouseX = clampedX
     window.lastMouseY = clampedY
-    const hintTarget = getHintTarget(event.target)
-    if (hintTarget !== activeHintTarget.value || (hintTarget && readHint(hintTarget) !== hintText.value)) {
-        refreshHintForTarget(event.target)
-    }
     if (animationFrame === null) animationFrame = requestAnimationFrame(renderCursors)
 }
 const handleMouseOver = (event) => {
@@ -214,39 +65,13 @@ const handleMouseOver = (event) => {
     updateHoverState(event.target)
     colorTarget = event.target
     if (animationFrame === null && isAnimating) animationFrame = requestAnimationFrame(renderCursors)
-    void showHintForTarget(event.target)
 }
 const handleMouseOut = (event) => {
     if (!event.relatedTarget && !event.toElement) {
         isOutOfBounds.value = true
-        hideHint()
         return
     }
     updateHoverState(event.relatedTarget)
-    const fromHintTarget = getHintTarget(event.target)
-    const toHintTarget = getHintTarget(event.relatedTarget)
-    if (
-        activeHintTarget.value &&
-        fromHintTarget === activeHintTarget.value &&
-        toHintTarget !== activeHintTarget.value
-    ) {
-        hideHint()
-    }
-}
-const handleFocusIn = (event) => {
-    updateHoverState(event.target)
-    void showHintForTarget(event.target)
-}
-const handleFocusOut = (event) => {
-    const fromHintTarget = getHintTarget(event.target)
-    const toHintTarget = getHintTarget(event.relatedTarget)
-    if (
-        activeHintTarget.value &&
-        fromHintTarget === activeHintTarget.value &&
-        toHintTarget !== activeHintTarget.value
-    ) {
-        hideHint()
-    }
 }
 let pointerRefreshRaf = null
 const refreshHoverAtPointer = () => {
@@ -260,53 +85,36 @@ const refreshHoverAtPointer = () => {
     updateHoverState(target)
     colorTarget = target
     updateCursorColor()
-    if (hintVisible.value || getHintTarget(target)) {
-        refreshHintForTarget(target)
-    } else if (activeHintTarget.value) {
-        hideHint()
-    }
 }
 const schedulePointerRefresh = () => {
     if (pointerRefreshRaf !== null) return
     pointerRefreshRaf = requestAnimationFrame(refreshHoverAtPointer)
 }
-let scrollFrameRaf = null
 const handleScrollOrResize = (event) => {
-    if (scrollFrameRaf !== null) return
-    scrollFrameRaf = requestAnimationFrame(() => {
-        scrollFrameRaf = null
+    if (event.type === 'resize') {
         checkPointerSupport()
-        if (hintVisible.value) {
-            positionHint()
-        }
-        if (event.type === 'resize' && isAnimating && animationFrame === null) {
+        if (isAnimating && animationFrame === null) {
             animationFrame = requestAnimationFrame(renderCursors)
         }
-        schedulePointerRefresh()
-    })
+    }
+    schedulePointerRefresh()
 }
 const handleMouseDown = () => {
     isClicked.value = true
-    requestAnimationFrame(refreshHintAtPointer)
 }
 const handleMouseUp = () => {
     isClicked.value = false
-    requestAnimationFrame(refreshHintAtPointer)
-}
-const handleDocumentClick = () => {
-    requestAnimationFrame(() => {
-        requestAnimationFrame(refreshHintAtPointer)
-    })
+    schedulePointerRefresh()
 }
 const handleWindowBlur = () => {
     isTabFocused.value = false
-    hideHint()
     disableAnimation()
 }
 const handleWindowFocus = () => {
     isTabFocused.value = true
     if (pc__active.value) {
         enableAnimation()
+        schedulePointerRefresh()
     }
 }
 const handleVisibilityChange = () => {
@@ -337,6 +145,7 @@ const enableAnimation = () => {
 const renderCursors = () => {
     animationFrame = null
     if (!isAnimating) return
+    updateHoverState(colorTarget)
     const zoom = getUiScale()
     const transform = `translate3d(${targetPosition.value.x / zoom}px, ${targetPosition.value.y / zoom}px, 0) translate(-50%, -50%)`
     if (cursor.value) {
@@ -348,6 +157,10 @@ const renderCursors = () => {
     updateCursorColor()
 }
 const updateCursorColor = () => {
+    if (usesNativeCursor.value) {
+        sampledColorTarget = null
+        return
+    }
     if (colorTarget === sampledColorTarget) return
     sampledColorTarget = colorTarget
     const currentAdaptiveColor = getAdaptivePointerColorFromElement(colorTarget)
@@ -378,13 +191,11 @@ onMounted(() => {
     if (pc__active.value && isTabFocused.value) {
         enableAnimation()
     }
+    schedulePointerRefresh()
     document.addEventListener('mouseover', handleMouseOver, true)
     document.addEventListener('mouseout', handleMouseOut, true)
-    document.addEventListener('focusin', handleFocusIn, true)
-    document.addEventListener('focusout', handleFocusOut, true)
     document.addEventListener('mousedown', handleMouseDown, true)
     document.addEventListener('mouseup', handleMouseUp, true)
-    document.addEventListener('click', handleDocumentClick, true)
     document.addEventListener('mouseleave', handleMouseUp)
     document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('resize', handleScrollOrResize)
@@ -397,24 +208,16 @@ onUnmounted(() => {
         cancelAnimationFrame(pointerRefreshRaf)
         pointerRefreshRaf = null
     }
-    if (scrollFrameRaf !== null) {
-        cancelAnimationFrame(scrollFrameRaf)
-        scrollFrameRaf = null
-    }
     document.removeEventListener('mouseover', handleMouseOver, true)
     document.removeEventListener('mouseout', handleMouseOut, true)
-    document.removeEventListener('focusin', handleFocusIn, true)
-    document.removeEventListener('focusout', handleFocusOut, true)
     document.removeEventListener('mousedown', handleMouseDown, true)
     document.removeEventListener('mouseup', handleMouseUp, true)
-    document.removeEventListener('click', handleDocumentClick, true)
     document.removeEventListener('mouseleave', handleMouseUp)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
     window.removeEventListener('resize', handleScrollOrResize)
     window.removeEventListener('scroll', handleScrollOrResize, { capture: true })
     window.removeEventListener('blur', handleWindowBlur)
     window.removeEventListener('focus', handleWindowFocus)
-    hideHint()
     disableAnimation()
 })
 </script>
@@ -426,9 +229,8 @@ onUnmounted(() => {
                 ref="cursor"
                 class="custom-cursor"
                 :class="[
-                    { 'pointered-1': isHovered },
-                    { pointered__none: isHoveredImpo },
-                    { cursor__clicked: isClicked },
+                    { cursor__clicked: isClicked && !usesNativeCursor },
+                    { 'cursor-native-hover': usesNativeCursor },
                     { 'cursor-hidden': !hasMoved || !isTabFocused },
                     { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
                 ]"
@@ -440,23 +242,12 @@ onUnmounted(() => {
                 ref="cursor_2"
                 class="custom-cursor custom-cursor-secondary"
                 :class="[
-                    { pointered: isHovered },
-                    { pointered__none: isHoveredImpo },
+                    { 'cursor-native-hover': usesNativeCursor },
                     { 'cursor-hidden': !hasMoved || !isTabFocused },
                     { 'cursor-out-of-bounds': isOutOfBounds || !isTabFocused }
                 ]"
             />
         </transition>
-        <div
-            v-if="pc__active && hintVisible"
-            ref="hintEl"
-            class="custom-cursor-hint u__s"
-            :class="`custom-cursor-hint--${hintPlacement}`"
-            :style="hintStyle"
-            aria-hidden="true"
-        >
-            {{ hintText }}
-        </div>
     </teleport>
 </template>
 <style scoped>
@@ -502,12 +293,6 @@ onUnmounted(() => {
     backface-visibility: hidden;
 }
 
-.pointered__none {
-    width: 0;
-    height: 0;
-    opacity: 0;
-}
-
 .cursor-out-of-bounds {
     opacity: 0 !important;
     pointer-events: none !important;
@@ -519,38 +304,10 @@ onUnmounted(() => {
     height: 24px;
 }
 
-.pointered-1 {
+.custom-cursor.cursor-native-hover {
     width: 0;
     height: 0;
     opacity: 0;
 }
 
-.pointered {
-    width: 0;
-    height: 0;
-    opacity: 0;
-}
-
-.custom-cursor-hint {
-    position: fixed;
-    z-index: 2147483647;
-    max-width: min(280px, calc(94vw / var(--ui-scale, 1)));
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow:
-        0 6px 14px var(--black-mutted-1),
-        var(--shadow-outline-surface);
-    font-size: var(--font-size-13);
-    font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-    pointer-events: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    transform: translateX(-50%);
-}
 </style>

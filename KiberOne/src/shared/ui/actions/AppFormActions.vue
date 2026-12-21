@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
+import AppDialogActions from './AppDialogActions.vue'
 
 const props = defineProps({
     submitText: {
@@ -90,6 +91,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['submit', 'cancel', 'delete'])
+const formId = inject('app-form-id', null)
 
 const isConfirmOpen = ref(false)
 
@@ -114,7 +116,7 @@ const computedButtonClass = computed(() => {
 </script>
 
 <template>
-    <div
+    <AppDialogActions
         class="f g12 w-100 app-form-actions"
         :class="[sticky ? 'sticky__bottom' : '', actionsClass]"
     >
@@ -146,6 +148,7 @@ const computedButtonClass = computed(() => {
             <AppButton
                 v-if="submitText"
                 :type="submitType"
+                :form="formId"
                 :variant="submitVariant"
                 :class="computedButtonClass"
                 :loading="loading"
@@ -168,5 +171,5 @@ const computedButtonClass = computed(() => {
             :loading="deleteLoading"
             @confirm="handleConfirmedDelete"
         />
-    </div>
+    </AppDialogActions>
 </template>

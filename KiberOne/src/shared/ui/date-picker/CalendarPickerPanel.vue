@@ -239,8 +239,9 @@ defineEmits([
 <style>
 .date-picker-dropdown .dropdown__button {
     padding: 0 var(--padding-24);
-    background-color: var(--interactive-color);
-    color: var(--text-on-interactive);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-control);
     border-radius: var(--ui-radius);
     cursor: pointer;
     transition: all var(--app-transition-speed);
@@ -257,7 +258,7 @@ defineEmits([
 .date-picker-dropdown.dropdown__open .dropdown__button,
 .date-picker-dropdown .dropdown__button.active {
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-    box-shadow: 0 -1px 0 0 var(--white) inset;
+    box-shadow: 0 -1px 0 0 var(--border-control) inset;
 }
 
 .date-picker-dropdown .header span {
@@ -389,9 +390,9 @@ defineEmits([
 
 .month-cell.active,
 .year-cell.active {
-    background-color: var(--interactive-color);
-    color: var(--text-on-accent);
-    box-shadow: none;
+    background-color: var(--surface-selected);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
 .month-cell.current,
@@ -463,8 +464,9 @@ defineEmits([
     transition: all var(--app-transition-speed);
     gap: var(--gap-12);
     position: relative;
-    background-color: var(--interactive-color);
-    color: var(--text-on-accent);
+    background-color: var(--surface-selected);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
     border-radius: var(--ui-radius);
 }
 

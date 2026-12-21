@@ -24,7 +24,7 @@ const openCustom = () => {
 const applyCustom = () => {
     let val = Number(customInput.value)
     if (isNaN(val) || val < 0) val = 0
-    emit('select', val * 1000)
+    emit('select', Math.min(60, val) * 1000)
     isCustomOpen.value = false
 }
 
@@ -54,7 +54,7 @@ const handleSelect = (value) => {
 
 <template>
     <SettingsChoiceOverlay
-        title="Время показа ошибок"
+        title="Время всплывающих уведомлений"
         section-title="Продолжительность"
         :model-value="currentDuration"
         :options="durationOptions"

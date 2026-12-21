@@ -302,7 +302,7 @@ const feedbackModifier = computed(() =>
     height: 1px;
     margin: 0;
     border: 0;
-    background-color: var(--blue__white-mutted-2);
+    background-color: var(--border-color-card);
 }
 
 .homework-card__description,

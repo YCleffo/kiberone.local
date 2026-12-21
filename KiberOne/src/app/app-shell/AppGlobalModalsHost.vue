@@ -86,6 +86,14 @@ const closeErrorModal = () => {
 </script>
 
 <style scoped>
+:deep(.app-dialog-surface__layout:has(> .modal-content.profile-modal)) {
+    max-width: 920px;
+}
+
+:deep(.app-dialog-surface__layout:has(> .modal-content--student-profile)) {
+    max-width: 1400px;
+}
+
 :deep(.modal-content.profile-modal) {
     width: min(920px, 100%);
     max-width: 920px;

@@ -293,7 +293,7 @@ watch(
 }
 
 .file-item-card.selected {
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow:
         inset 0 0 0 1px var(--main-color-mutted-3),
         0 6px 18px var(--main-color-mutted-1);
@@ -370,11 +370,12 @@ watch(
     max-width: 32px;
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-8);
     font-weight: 800;
     line-height: 1;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .file-item-upload-overlay {

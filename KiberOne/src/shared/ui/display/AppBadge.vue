@@ -75,7 +75,7 @@ defineProps({
     max-width: 100%;
     padding: var(--padding-2) var(--padding-8);
     border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
     font-family: var(--kiberone-font-family);
     font-size: var(--font-size-11);
@@ -106,7 +106,7 @@ defineProps({
 }
 
 .app-badge--secondary {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
 }
 
@@ -126,7 +126,7 @@ defineProps({
 }
 
 .app-badge--info {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
 }
 

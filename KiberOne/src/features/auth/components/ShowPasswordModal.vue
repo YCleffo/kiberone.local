@@ -20,7 +20,7 @@ const { copy, feedback } = useCopyToClipboard()
 const copyToClipboard = async () => {
     const copied = await copy(props.generatedPassword)
     if (!copied) return
-    toastStore.addToast({ message: 'Скопировано', duration: 1500 })
+    toastStore.addToast({ message: 'Скопировано' })
 }
 
 const close = () => {

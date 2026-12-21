@@ -1,6 +1,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { useTaskStore } from '@/features/staff/public/tasks.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { areSystemSoundsEnabled, getAppAudioContext } from '@/shared/lib/systemAudio.js'
 
 const permissionStatus = ref('default')
@@ -33,6 +34,7 @@ const normalizeDateToISO = (str) => {
 export function useCalendarNotifications() {
     const taskStore = useTaskStore()
     const toastStore = useToastStore()
+    const preferences = useUiPreferencesStore()
 
     // Проверка поддержки Native Notification API
     const isSupported = typeof window !== 'undefined' && 'Notification' in window
@@ -105,8 +107,8 @@ export function useCalendarNotifications() {
         // 2. Отправляем системное push-уведомление (если разрешено)
         if (isSupported && permissionStatus.value === 'granted') {
             try {
-                const notification = new Notification(title, {
-                    body: body,
+                const notification = new Notification(preferences.showNotificationPreviews ? title : 'Событие календаря', {
+                    body: preferences.showNotificationPreviews ? body : 'Содержание скрыто',
                     icon: '/favicon.svg',
                     badge: '/favicon.svg',
                     tag: taskId,
@@ -126,12 +128,12 @@ export function useCalendarNotifications() {
         toastStore.addToast({
             groupKey: 'calendar-alert',
             message: `${title} - ${body}`,
+            hiddenMessage: 'Событие календаря',
             formatMessage: (count) => {
                 const extra = Math.max(0, count - 1)
                 const suffix = extra > 0 ? ` (+${extra})` : ''
                 return `${title} - ${body}${suffix}`
-            },
-            duration: 2500
+            }
         })
     }
 

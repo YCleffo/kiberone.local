@@ -4,6 +4,8 @@ import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
+import { usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
+import AppTooltipTransition from '@/shared/ui/feedback/messaging/AppTooltipTransition.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
 import { useAttendanceStore } from '@/features/staff/public/attendance.js'
@@ -283,6 +285,12 @@ const studentTabs = [
 ]
 const selectedChartTrainer = ref('')
 const hoveredPoint = ref(null)
+const chartTooltipRef = ref(null)
+const { move: moveChartTooltip } = usePointerTooltipPosition(chartTooltipRef)
+const showChartTooltip = (point, event) => {
+    hoveredPoint.value = point
+    moveChartTooltip(event)
+}
 
 const selectTrainer = (value) => {
     selectedChartTrainer.value = value
@@ -610,7 +618,8 @@ onMounted(async () => {
                             stroke="var(--white)"
                             stroke-width="2"
                             class="chart-dot"
-                            @mouseover="hoveredPoint = p"
+                            @mouseover="showChartTooltip(p, $event)"
+                            @mousemove="moveChartTooltip"
                             @mouseleave="hoveredPoint = null"
                         />
 
@@ -639,20 +648,24 @@ onMounted(async () => {
                         </text>
                     </svg>
 
-                    <div
-                        v-if="hoveredPoint"
-                        class="chart-tooltip"
-                        :style="{ left: hoveredPoint.x + 'px', top: hoveredPoint.y - 65 + 'px' }"
-                    >
-                        <div class="tooltip-date">{{ formatDateShort(hoveredPoint.dateStr) }}</div>
-                        <div class="tooltip-val speed">
-                            Скорость: {{ hoveredPoint.speed }} зн/мин
-                        </div>
-                        <div class="tooltip-val acc">
-                            Точность:
-                            {{ hoveredPoint.accuracy !== null ? hoveredPoint.accuracy + '%' : '—' }}
-                        </div>
-                    </div>
+                    <Teleport to="body">
+                        <AppTooltipTransition :visible="Boolean(hoveredPoint)">
+                            <div
+                                ref="chartTooltipRef"
+                                class="chart-tooltip app-tooltip app-tooltip--sm"
+                                role="tooltip"
+                            >
+                                <div class="tooltip-date">{{ formatDateShort(hoveredPoint.dateStr) }}</div>
+                                <div class="tooltip-val speed">
+                                    Скорость: {{ hoveredPoint.speed }} зн/мин
+                                </div>
+                                <div class="tooltip-val acc">
+                                    Точность:
+                                    {{ hoveredPoint.accuracy !== null ? hoveredPoint.accuracy + '%' : '—' }}
+                                </div>
+                            </div>
+                        </AppTooltipTransition>
+                    </Teleport>
                 </div>
             </div>
         </div>

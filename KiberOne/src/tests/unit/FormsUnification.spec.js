@@ -212,7 +212,7 @@ describe('Forms Unification Tests', () => {
             const buttons = wrapper.findAll('button')
             const buttonTexts = buttons.map((b) => b.text().trim())
             expect(buttonTexts).toContain('Сохранить')
-            expect(buttonTexts).toContain('Отмена')
+            expect(buttonTexts).not.toContain('Отмена')
         })
     })
 

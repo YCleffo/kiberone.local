@@ -41,11 +41,12 @@ const formatTime = (time) => {
             <p>Описание</p>
             <span class="w-100 f fjcc">{{ currentTask?.description || 'Без описания' }}</span>
         </div>
-        <div>
-            <AppButton variant="danger" class="f-s-16 h-80 w-100" @click="openChangeTaskModal()">
-                Редактировать
-            </AppButton>
-        </div>
+        <AppFormActions
+            submit-text="Редактировать"
+            submit-type="button"
+            height="44"
+            @submit="openChangeTaskModal"
+        />
     </div>
 </template>
 <style scoped>
@@ -64,8 +65,9 @@ const formatTime = (time) => {
 .view__task__item span {
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
-    background-color: var(--interactive-color);
-    color: var(--white);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 @media (max-width: 768px) {

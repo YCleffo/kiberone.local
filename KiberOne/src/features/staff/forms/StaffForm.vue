@@ -438,10 +438,8 @@ onMounted(async () => {
 
         <AppFormActions
             :loading="isSubmitting"
-            cancel-text="Отмена"
             :submit-text="isCreateMode ? 'Создать' : 'Сохранить'"
             height="44"
-            @cancel="modalStore.closeModal"
         />
     </AppForm>
 </template>
@@ -484,9 +482,9 @@ onMounted(async () => {
 }
 
 .group-student-item.selected {
-    background-color: var(--interactive-color);
-    color: var(--white);
-    box-shadow: none;
+    background-color: var(--surface-selected);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .group-student-item.selected::after {

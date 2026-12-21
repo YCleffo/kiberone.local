@@ -545,8 +545,9 @@ onMounted(async () => {
     z-index: 1200;
     padding: var(--padding-12) !important;
     border-radius: var(--ui-radius) !important;
-    background: var(--interactive-color) !important;
-    color: var(--white) !important;
+    background: var(--surface-raised) !important;
+    color: var(--text-primary) !important;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .reports-actions {

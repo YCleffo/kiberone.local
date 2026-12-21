@@ -1,6 +1,7 @@
 import { ref, computed, watch, onScopeDispose } from 'vue'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { DEFAULT_STUDENT_CONTRACT, DEFAULT_STUDENT_STATUS } from './useStudentFormPayload.js'
 
 export function useStudentFormState(initialStudent = null, isEditMode = false) {
@@ -56,7 +57,7 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
             closeCalendarTimer = setTimeout(() => {
                 openDropdownId.value = null
                 viewMode.value = 'years'
-            }, 300)
+            }, getAppTransitionDuration())
         }
     }
 

@@ -41,7 +41,7 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
             v-for="option in options"
             :key="option.value"
             :for="option.id || radioId(option.value)"
-            class="btn-radio w-100"
+            class="btn-radio"
             :class="[option.class, { selected: modelValue === option.value }]"
         >
             <input
@@ -104,7 +104,7 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
     line-height: 1.25;
     white-space: normal;
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 1 1 88px;
 }
 
 .btn-radio.selected {

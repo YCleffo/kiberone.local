@@ -26,7 +26,7 @@
                     <slot />
                 </div>
             </div>
-            <transition v-else name="k-scale">
+            <transition v-else name="k-scale" @before-leave="isClosing = true" @after-leave="isClosing = false" @leave-cancelled="isClosing = false">
                 <div
                     v-if="isOpen"
                     :class="['dropdown__menu f fdc g6 scrollbar', menuClass]"
@@ -40,8 +40,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 
 const props = defineProps({
     modelValue: { type: Boolean, default: null },
@@ -69,30 +70,23 @@ let closeTimeout = null
 
 const dropdownRef = ref(null)
 
-const toggleDropdown = () => {
-    isOpen.value = !isOpen.value
-    if (!isOpen.value) {
-        isClosing.value = true
-        clearTimeout(closeTimeout)
-        closeTimeout = setTimeout(() => {
-            isClosing.value = false
-        }, 300)
-    } else {
+watch(isOpen, (open) => {
+    clearTimeout(closeTimeout)
+    if (open) {
         isClosing.value = false
-        clearTimeout(closeTimeout)
+    } else if (!props.absolute) {
+        isClosing.value = true
+        closeTimeout = setTimeout(() => { isClosing.value = false }, getAppTransitionDuration())
     }
-}
+})
+
+const toggleDropdown = () => { isOpen.value = !isOpen.value }
 
 const closeDropdown = (e) => {
     if (!document.body.contains(e.target)) return
     if (dropdownRef.value && !dropdownRef.value.contains(e.target)) {
         if (isOpen.value) {
             isOpen.value = false
-            isClosing.value = true
-            clearTimeout(closeTimeout)
-            closeTimeout = setTimeout(() => {
-                isClosing.value = false
-            }, 300)
         }
     }
 }
@@ -104,11 +98,6 @@ const defaultMenuStyle = computed(() => ({
 const handleKeydown = (event) => {
     if (event.key !== 'Escape' || !isOpen.value) return
     isOpen.value = false
-    isClosing.value = true
-    clearTimeout(closeTimeout)
-    closeTimeout = setTimeout(() => {
-        isClosing.value = false
-    }, 300)
 }
 
 onMounted(() => {
@@ -156,6 +145,13 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
     width: 100%;
     z-index: 90;
     transform-origin: top;
+}
+
+.dropdown__menu.k-scale-enter-active,
+.dropdown__menu.k-scale-leave-active {
+    transition:
+        opacity var(--motion-duration-fast) var(--motion-ease-out),
+        transform var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .dropdown__menu__wrapper {

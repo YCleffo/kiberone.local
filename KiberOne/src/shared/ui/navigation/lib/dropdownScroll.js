@@ -1,3 +1,5 @@
+import { getAppTransitionDuration, getMotionScrollBehavior } from '@/shared/lib/motion.js'
+
 export const DEFAULT_MOBILE_DROPDOWN_HEIGHT = 465
 
 /**
@@ -41,7 +43,7 @@ export function scrollDropdownIntoView(
 
         scrollElement.scrollTo({
             top: targetTop,
-            behavior: 'smooth'
+            behavior: getMotionScrollBehavior()
         })
-    }, 50)
+    }, getAppTransitionDuration(1 / 6))
 }

@@ -107,6 +107,7 @@
 }
 
 .chart-dot {
+    pointer-events: auto;
     cursor: pointer;
     transition:
         r var(--app-transition-speed) var(--motion-ease-standard),
@@ -117,22 +118,6 @@
     r: 8;
 }
 
-.chart-tooltip {
-    position: absolute;
-    background: var(--main-color);
-    color: var(--white);
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    font-size: var(--font-size-12);
-    pointer-events: none;
-    z-index: 100;
-    transform: translateX(-50%);
-    transition:
-        left var(--app-transition-speed) var(--motion-ease-standard),
-        top var(--app-transition-speed) var(--motion-ease-standard);
-    box-shadow: 0 0 0 1px var(--student-chart-active) inset;
-}
-
 .tooltip-date {
     font-weight: bold;
     margin-bottom: var(--padding-4);
@@ -140,11 +125,11 @@
 }
 
 .tooltip-val.speed {
-    color: var(--white);
+    color: var(--text-primary);
 }
 
 .tooltip-val.acc {
-    color: var(--white);
+    color: var(--text-primary);
 }
 
 .no-data-msg {
@@ -168,7 +153,7 @@
 
 .record-card.all-time-card {
     box-shadow: 0 0 0 2px var(--student-chart-accent-shadow) inset;
-    background: var(--student-chart-accent-soft);
+    background: var(--surface-control);
 }
 
 .card-title {
@@ -205,9 +190,8 @@
     min-height: 0;
     overflow: hidden;
 }
-.view-history-table :deep(.app-data-table) {
+.view-history-table :deep(.app-data-table-frame) {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 0;
-    overflow: auto;
 }

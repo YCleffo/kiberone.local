@@ -24,8 +24,7 @@ export const handleApiError = (error, contextLabel) => {
                 const extra = Math.max(0, count - 1)
                 const suffix = extra > 0 ? ` (+${extra})` : ''
                 return `${userFriendlyMsg}${suffix}`
-            },
-            duration: 2500
+            }
         })
         schoolConsole.error(`Ошибка интерфейса чата: ${contextLabel}`, {
             status,
@@ -35,15 +34,13 @@ export const handleApiError = (error, contextLabel) => {
         schoolConsole.warn(`Транспортная ошибка чата: ${contextLabel}`, error.message)
         toastStore.addToast({
             groupKey: 'chat-network-error',
-            message: `${contextLabel}: нет соединения с сервером`,
-            duration: 3500
+            message: `${contextLabel}: нет соединения с сервером`
         })
     } else {
         schoolConsole.error(`Ошибка чата: ${contextLabel}`, error.message)
         toastStore.addToast({
             groupKey: 'chat-client-error',
-            message: `${contextLabel}: не удалось выполнить действие`,
-            duration: 3500
+            message: `${contextLabel}: не удалось выполнить действие`
         })
     }
 }

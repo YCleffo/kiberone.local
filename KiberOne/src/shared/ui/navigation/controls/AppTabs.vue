@@ -150,6 +150,8 @@ const selectTab = (item, index) => {
 <style scoped>
 .app-tabs {
     display: flex;
+    flex: 1 1 0%;
+    width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--gap-6);
@@ -173,6 +175,7 @@ const selectTab = (item, index) => {
 }
 
 .app-tabs__item {
+    flex: 1 1 0%;
     min-height: 40px;
     padding: 0 var(--padding-14);
     border: none;
@@ -203,7 +206,7 @@ const selectTab = (item, index) => {
 @media (hover: hover) and (pointer: fine) {
     .app-tabs__item:not(:disabled, .is-disabled, .app-tabs__item--active):hover,
     .app-tabs--pills .app-tabs__item:not(:disabled, .is-disabled, .app-tabs__item--active):hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary));
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-primary));
     }
 }
 

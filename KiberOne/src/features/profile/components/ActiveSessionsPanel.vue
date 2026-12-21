@@ -213,7 +213,7 @@ onMounted(loadSessions)
             <div v-if="currentSession" class="session-section f fdc g6">
                 <article class="session-row session-row--current f faic fjcsb g12">
                     <div class="session-device-icon f faic fjcc">
-                        <AppIcon name="lk" color="var(--white)" />
+                        <AppIcon name="lk" color="var(--text-on-accent)" />
                     </div>
                     <div class="session-main f1 f fdc g6">
                         <div class="session-title f faic g6">
@@ -311,7 +311,7 @@ onMounted(loadSessions)
     min-height: 120px;
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     text-align: center;
 }
@@ -354,7 +354,7 @@ onMounted(loadSessions)
     height: 42px;
     flex: 0 0 42px;
     border-radius: 100%;
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
 }
 
 .session-row--current .session-device-icon {

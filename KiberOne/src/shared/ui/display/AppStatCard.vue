@@ -79,9 +79,10 @@ const handleClick = (event) => {
     min-height: 92px;
     padding: var(--padding-12) var(--padding-24);
     border-radius: var(--ui-radius);
-    background-color: var(--interactive-color);
-    color: var(--white);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
     overflow: hidden;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .admin-summary-card span,

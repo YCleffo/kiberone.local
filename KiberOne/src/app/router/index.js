@@ -188,7 +188,7 @@ const routes = [
         name: 'cps',
         component: CpsTestView,
         beforeEnter: authGuard,
-        meta: { title: 'Тест скорости кликов', shellHeader: false, contentFullscreen: true }
+        meta: { title: 'Тест скорости кликов', shellHeader: false }
     },
     {
         path: '/',

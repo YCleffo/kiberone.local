@@ -1,5 +1,6 @@
 <script setup>
 import AppFormDialog from '@/shared/ui/feedback/dialogs/AppFormDialog.vue'
+import ImageCropControls from './ImageCropControls.vue'
 import { computed, ref, onMounted, nextTick } from 'vue'
 import { useImageCropper } from '@/shared/lib/composables/useImageCropper.js'
 import { getFileNameParts } from '@/shared/media/fileHelpers.js'
@@ -35,7 +36,7 @@ const normalizeCrop = (data) =>
             (key) => Math.round((data[key] ?? 0) * 1000) / 1000
         )
     )
-const { init, getCroppedCanvas, getCropData } = useImageCropper(imageRef, {
+const { init, getCroppedCanvas, getCropData, rotate, flip, zoom, reset, isReady } = useImageCropper(imageRef, {
     onReady: () => {
         initialCrop = normalizeCrop(getCropData())
         cropChanged.value = false
@@ -106,37 +107,50 @@ const requestClose = () => {
                 @keydown.enter="handleSave"
             />
 
-            <div class="cropper-container mb-3">
+            <div class="file-crop-stage">
                 <img ref="imageRef" :src="props.fileObj.preview" />
             </div>
-
-            <div class="f g12">
+            <ImageCropControls
+                :disabled="!isReady || isSaving"
+                @rotate="rotate"
+                @flip="flip"
+                @zoom="zoom"
+            />
+        </div>
+        <template #actions>
+            <div class="f g12 w-100">
+                <AppButton
+                    variant="outline"
+                    class="w-100 h-44"
+                    :disabled="!isReady || isSaving"
+                    @click="reset"
+                >
+                    Сбросить
+                </AppButton>
                 <AppButton
                     variant="primary"
                     class="w-100 h-44"
                     :loading="isSaving"
+                    :disabled="!isReady"
                     @click="handleSave"
                 >
                     Сохранить
                 </AppButton>
-                <AppButton
-                    variant="secondary"
-                    class="w-100 h-44"
-                    :disabled="isSaving"
-                    @click="requestClose"
-                >
-                    Отмена
-                </AppButton>
             </div>
-        </div>
+        </template>
     </AppFormDialog>
 </template>
 <style scoped>
 .crop-image-body {
     min-height: 0;
 }
-.cropper-container {
-    max-height: 400px;
+.file-crop-stage {
+    width: min(100%, calc(58dvh / var(--ui-scale, 1)));
+    aspect-ratio: 1;
+    align-self: center;
+    border-radius: var(--ui-radius);
+    background: var(--surface-control);
+    touch-action: none;
     overflow: hidden;
 }
 </style>

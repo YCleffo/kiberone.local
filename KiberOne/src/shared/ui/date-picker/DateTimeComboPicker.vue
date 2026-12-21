@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
                     name="arrow-down"
                     :style="{
                         transform: isOpen ? 'scaleY(-1)' : 'none',
-                        transition: 'transform var(--app-transition-speed, 0.3s)'
+                        transition: 'transform var(--app-transition-speed)'
                     }"
                 />
             </span>

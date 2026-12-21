@@ -10,6 +10,7 @@ import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TypingStage from './TypingStage.vue'
 import TypingKeyboard from './TypingKeyboard.vue'
 import { useTypingSession } from './useTypingSession.js'
+import { useTypingPointerGuard } from './useTypingPointerGuard.js'
 import {
     buildWpmChartGeometry,
     TYPING_DIFFICULTIES,
@@ -111,6 +112,15 @@ const toggleKeyboard = () => {
     }
 }
 const activeTab = ref('typing')
+const typingInProgress = computed(() =>
+    activeTab.value === 'typing' && hasStartedTyping.value && !submittedLocally.value && !showCustomEditor.value
+)
+const { enabled: pointerGuardEnabled, active: pointerGuardActive, toggle: togglePointerGuard } =
+    useTypingPointerGuard(typingInProgress, sessionEpoch)
+const togglePointerProtection = () => {
+    togglePointerGuard()
+    focusStage()
+}
 const pressedCodes = ref([])
 const capsLockOn = ref(false)
 const expectedChar = computed(() => expectedGraphemes.value[cursorIndex.value] ?? '')
@@ -274,7 +284,7 @@ const historyColumns = [
     { key: 'languageLabel', label: 'Язык', width: '0.6fr', minWidth: 56 },
     { key: 'timeLabel', label: 'Время', width: '0.7fr', minWidth: 64 },
     { key: 'dateLabel', label: 'Дата', width: '1.4fr', minWidth: 128 },
-    { key: 'actions', label: 'Действия', width: '0.6fr', minWidth: 66 }
+    { key: 'actions', label: 'Действия', width: '0.6fr', minWidth: 76, align: 'center' }
 ]
 
 const historyRows = computed(() =>
@@ -422,6 +432,18 @@ onBeforeUnmount(() => {
 
                     <AppButton
                         type="button"
+                        class="typing-trainer__icon-toggle"
+                        :class="{ 'is-active': pointerGuardEnabled, 'is-off': !pointerGuardEnabled }"
+                        :aria-pressed="pointerGuardEnabled"
+                        aria-label="Игнорировать мышь во время печати"
+                        :title="pointerGuardEnabled ? 'Мышь отключена при печати · Esc для выхода' : 'Игнорировать мышь во время печати'"
+                        @click="togglePointerProtection"
+                    >
+                        <AppIcon :name="pointerGuardEnabled ? 'cursor-off' : 'cursor-on'" size="20" />
+                    </AppButton>
+
+                    <AppButton
+                        type="button"
                         class="typing-trainer__restart typing-trainer__restart--toolbar f faic g6"
                         title="Начать заново"
                         aria-label="Начать заново"
@@ -534,7 +556,8 @@ onBeforeUnmount(() => {
                                       ? 'Режим написания кода: клавиатура показывает английскую раскладку, уровень меняет сложность сниппета.'
                                       : 'Ввод завершится автоматически, когда текст будет набран полностью.'
                         }}
-                        Нажмите вне текста или Esc, чтобы выйти из фокуса.
+                        <span v-if="pointerGuardActive">Мышь не влияет на тренировку. Esc — вернуть управление мышью.</span>
+                        <span v-else>Нажмите вне текста или Esc, чтобы выйти из фокуса.</span>
                     </p>
                     <AppButton
                         v-if="isZen || submittedLocally"

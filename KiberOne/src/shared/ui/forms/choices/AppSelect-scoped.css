@@ -132,7 +132,7 @@
     }
 
     .app-select-option.is-selected:not(.is-disabled):hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-selected));
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-selected));
     }
 }
 

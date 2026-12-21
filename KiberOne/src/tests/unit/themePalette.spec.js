@@ -66,6 +66,40 @@ describe('dynamic theme palettes', () => {
         }
     })
 
+    it('preserves the requested accent, background and secondary colors of the new palettes', () => {
+        for (const [theme, accent, background, secondary] of [
+            ['stride', '#5F7377', '#F6F6F6', null],
+            ['lavenderLemon', '#A8A3F4', '#EDEFEF', '#F9EE9D'],
+            ['blueHoney', '#F1C342', '#FAF5EE', '#A2C2D0'],
+            ['aquaSplash', '#77DDE7', '#F8F4E8', '#FFBD82'],
+            ['aquaCoral', '#FF8882', '#FFF1EA', '#77DDE7'],
+            ['aquaLilac', '#C8A2CA', '#F5F0F6', '#77DDE7']
+        ]) {
+            const { tokens } = buildPaletteTokens(resolveThemePalette(theme))
+            expect(tokens['--accent-color']).toBe(accent)
+            expect(tokens['--surface-page']).toBe(background)
+            if (secondary) expect(tokens['--surface-selected']).toBe(secondary)
+            expect(contrastRatio(tokens['--text-primary'], tokens['--surface-selected'])).toBeGreaterThanOrEqual(4.5)
+        }
+        expect(buildPaletteTokens(resolveThemePalette('blueHoney')).tokens['--theme-wave-color']).toBe('#A2C2D0')
+        for (const theme of ['aquaSplash', 'aquaCoral', 'aquaLilac']) {
+            expect(buildPaletteTokens(resolveThemePalette(theme)).tokens['--theme-wave-color']).toBe('#77DDE7')
+        }
+    })
+
+    it('previews a theme without modifying the saved theme and restores it on exit', () => {
+        const store = useThemeStore()
+        store.setTheme('hanok')
+        store.previewTheme('blueHoney')
+        expect(store.currentTheme).toBe('hanok')
+        expect(store.displayedTheme).toBe('blueHoney')
+        expect(localStorage.getItem('theme')).toBe('hanok')
+        expect(document.documentElement.dataset.theme).toBe('blueHoney')
+        store.clearThemePreview()
+        expect(document.documentElement.dataset.theme).toBe('hanok')
+        expect(store.displayedTheme).toBe('hanok')
+    })
+
     it('applies palette CSS variables to root and clears them for default themes', () => {
         const store = useThemeStore()
         store.setTheme('mt9009')

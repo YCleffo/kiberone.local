@@ -1,8 +1,8 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { getUiScale } from '@/shared/lib/uiScale.js'
+import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppContentFullscreen from '@/shared/ui/actions/AppContentFullscreen.vue'
 
@@ -36,72 +36,6 @@ const isShellMenuOpen = computed(() =>
 )
 
 const shouldShow = computed(() => shouldMount.value && !isShellMenuOpen.value)
-
-const floatingTooltipRef = ref(null)
-const floatingTooltip = ref({ visible: false, text: '', x: 0, y: 0 })
-let activeTooltipTarget = null
-
-const hideFloatingTooltip = () => {
-    activeTooltipTarget = null
-    floatingTooltip.value.visible = false
-}
-
-const showFloatingTooltipFor = async (target) => {
-    const el = target instanceof Element ? target.closest('[hint-u], [aria-label], [title]') : null
-    if (
-        !el ||
-        el.closest('#app-floating-pagination') ||
-        !el.closest('#app-floating-actions') ||
-        el.matches(':disabled, [aria-disabled="true"], .disabled, .is-disabled')
-    ) {
-        hideFloatingTooltip()
-        return
-    }
-    const text = String(
-        el.getAttribute('hint-u') || el.getAttribute('aria-label') || el.getAttribute('title') || ''
-    ).trim()
-    if (!text) {
-        hideFloatingTooltip()
-        return
-    }
-    if (
-        activeTooltipTarget === el &&
-        floatingTooltip.value.visible &&
-        floatingTooltip.value.text === text
-    ) {
-        return
-    }
-    activeTooltipTarget = el
-    floatingTooltip.value = { visible: true, text, x: 0, y: 0 }
-    await nextTick()
-    if (activeTooltipTarget !== el) return
-    const zoom = getUiScale()
-    const rect = el.getBoundingClientRect()
-    const rectLeft = rect.left / zoom
-    const rectTop = rect.top / zoom
-    const rectWidth = rect.width / zoom
-    const tipWidth = floatingTooltipRef.value?.offsetWidth || 0
-    const tipHeight = floatingTooltipRef.value?.offsetHeight || 0
-    const viewportWidth = window.innerWidth / zoom
-    const margin = 8
-    let x = rectLeft + rectWidth / 2
-    x = Math.min(Math.max(x, margin + tipWidth / 2), viewportWidth - margin - tipWidth / 2)
-    let y = rectTop - 8
-    if (y - tipHeight < margin) {
-        y = margin + tipHeight
-    }
-    floatingTooltip.value = { visible: true, text, x, y }
-}
-
-const handleFloatingTooltipOver = (event) => {
-    void showFloatingTooltipFor(event.target)
-}
-
-const handleFloatingTooltipOut = (event) => {
-    if (!activeTooltipTarget) return
-    if (event.relatedTarget && activeTooltipTarget.contains(event.relatedTarget)) return
-    hideFloatingTooltip()
-}
 
 const showScrollTop = ref(false)
 const SCROLLABLE_SELECTOR =
@@ -143,6 +77,8 @@ const isVisibleScrollContainer = (element) => {
 }
 
 const updateScrollState = (scrollTarget) => {
+    if (scrollTarget && scrollTarget === lastScrolledContainer &&
+        lastScrolledContainer.isConnected && lastScrolledContainer.scrollTop > 300) return
     let scrolled = window.scrollY > 300
     let activeContainer = null
 
@@ -185,7 +121,7 @@ const checkScroll = (event) => {
 }
 
 const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: getMotionScrollBehavior() })
     const targets = new Set()
     if (lastScrolledContainer?.isConnected && lastScrolledContainer.scrollTop > 0) {
         targets.add(lastScrolledContainer)
@@ -198,7 +134,7 @@ const scrollToTop = () => {
             if (el.scrollTop > 0) targets.add(el)
         })
     targets.forEach((el) => {
-        el.scrollTo({ top: 0, behavior: 'smooth' })
+        el.scrollTo({ top: 0, behavior: getMotionScrollBehavior() })
     })
 }
 
@@ -254,10 +190,6 @@ onUnmounted(() => {
                     'app-floating-actions--calendar': isCalendarPage,
                     'app-floating-actions--menu-open': modalStore.isMobileHeadMenuOpen
                 }"
-                @mouseover="handleFloatingTooltipOver"
-                @mouseout="handleFloatingTooltipOut"
-                @focusin="handleFloatingTooltipOver"
-                @focusout="handleFloatingTooltipOut"
             >
                 <AppContentFullscreen v-if="route.meta.contentFullscreen" class="floating-action-btn content-fullscreen-btn" />
                 <AppButton
@@ -291,15 +223,6 @@ onUnmounted(() => {
                     />
                 </AppButton>
                 <div id="app-floating-pagination" class="app-floating-pagination"></div>
-                <div
-                    v-show="floatingTooltip.visible"
-                    ref="floatingTooltipRef"
-                    class="app-floating-tooltip"
-                    :style="{ left: `${floatingTooltip.x}px`, top: `${floatingTooltip.y}px` }"
-                    role="tooltip"
-                >
-                    {{ floatingTooltip.text }}
-                </div>
             </div>
         </transition>
     </Teleport>
@@ -312,10 +235,14 @@ onUnmounted(() => {
     );
 }
 
+body:has(.main .app-data-table-track-x[data-scrollable='true']) {
+    --floating-table-clearance: var(--scrollbar-size);
+}
+
 .app-floating-actions {
     position: fixed;
-    bottom: 32px;
-    right: 32px;
+    bottom: calc(32px + var(--floating-table-clearance, 0px));
+    right: calc(32px + var(--compact-right-menu-offset));
     z-index: 9999;
     pointer-events: none;
     display: flex;
@@ -324,19 +251,19 @@ onUnmounted(() => {
     gap: var(--gap-12);
     align-items: center;
     justify-content: flex-end;
-    max-width: calc(calc(100vw / var(--ui-scale, 1)) - 64px);
+    max-width: calc(100vw / var(--ui-scale, 1) - 64px - var(--compact-right-menu-offset));
 }
 
 .app-floating-pagination {
     position: fixed;
-    left: 50%;
+    left: calc((100% - var(--compact-right-menu-offset)) / 2);
     bottom: var(--floating-pagination-bottom);
     transform: translateX(-50%);
     z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
-    max-width: calc(calc(100vw / var(--ui-scale, 1)) - 64px);
+    max-width: calc(100vw / var(--ui-scale, 1) - 64px - var(--compact-right-menu-offset));
     pointer-events: none;
 }
 
@@ -379,7 +306,11 @@ body.has-floating-pagination .activity-panel__scroll {
     z-index: 10000010;
 }
 
-.app-floating-actions--menu-open > *:not(.menu-toggle-btn):not(.app-floating-tooltip) {
+.app-floating-actions .app-dropdown.dropdown__absolute .dropdown__menu {
+    border-radius: var(--ui-radius);
+}
+
+.app-floating-actions--menu-open > *:not(.menu-toggle-btn) {
     display: none !important;
 }
 
@@ -418,8 +349,12 @@ body.has-floating-pagination .activity-panel__scroll {
     flex: 0 0 24px;
 }
 
-.app-floating-actions .content-fullscreen-btn {
-    color: var(--white);
+.app-floating-actions .floating-action-btn:not(.floating-action-btn--success, .floating-action-btn--danger) {
+    color: var(--text-on-accent);
+}
+
+.app-floating-actions .floating-action-btn:not(.floating-action-btn--success, .floating-action-btn--danger) > svg {
+    color: var(--text-on-accent) !important;
 }
 
 body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
@@ -463,23 +398,6 @@ body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
 .app-floating-actions .module-opener-floating,
 .app-floating-actions .absolute-module-control {
     pointer-events: auto;
-}
-
-.app-floating-tooltip {
-    position: fixed;
-    transform: translate(-50%, -100%);
-    z-index: 100000;
-    padding: var(--padding-4) var(--padding-10);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--interactive-color);
-    box-shadow:
-        0 0 0 1px var(--main-color),
-        0 2px 8px 0 var(--black-mutted-4);
-    font-size: var(--font-size-12);
-    line-height: 1.2;
-    white-space: nowrap;
-    pointer-events: none;
 }
 
 .app-floating-actions .floating-action-btn--success {
@@ -526,8 +444,8 @@ body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
 
 @media (max-width: 1440px) {
     .app-floating-actions {
-        bottom: 24px;
-        right: 24px;
+        bottom: calc(24px + var(--floating-table-clearance, 0px));
+        right: calc(24px + var(--compact-right-menu-offset));
     }
 }
 
@@ -555,10 +473,10 @@ body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
     }
 
     .app-floating-actions {
-        bottom: 14px;
+        bottom: calc(14px + var(--floating-table-clearance, 0px));
         left: 14px;
-        right: 14px;
-        max-width: calc(94vw / var(--ui-scale, 1));
+        right: calc(14px + var(--compact-right-menu-offset));
+        max-width: calc(94vw / var(--ui-scale, 1) - var(--compact-right-menu-offset));
         flex-wrap: wrap-reverse;
         justify-content: flex-end;
         align-content: flex-end;
@@ -566,7 +484,7 @@ body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
     }
 
     .app-floating-pagination {
-        max-width: calc(calc(100vw / var(--ui-scale, 1)) - 28px);
+        max-width: calc(100vw / var(--ui-scale, 1) - 28px - var(--compact-right-menu-offset));
     }
 
     .app-floating-actions .floating-action-btn,

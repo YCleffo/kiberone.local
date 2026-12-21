@@ -24,7 +24,7 @@
 
 @media (hover: hover) and (pointer: fine) {
     .settings-row:hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary)) !important;
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-primary)) !important;
     }
 }
 
@@ -42,6 +42,22 @@
     font-weight: 600;
     line-height: 1.25;
     color: var(--interactive-color);
+}
+
+.settings-row.slider-row-layout:not(.slider-row-layout--compact) {
+    min-height: 0 !important;
+    gap: var(--gap-6) !important;
+    padding-block: var(--padding-8) !important;
+    border-radius: 0 !important;
+    background: var(--transparent) !important;
+    box-shadow: none !important;
+    overflow: visible;
+}
+
+.settings-row.slider-row-layout:not(.slider-row-layout--compact) .settings-label {
+    font-size: var(--font-size-12);
+    color: var(--text-secondary);
+    font-weight: 500;
 }
 
 .settings-description {
@@ -74,65 +90,6 @@
 
 .custom-duration-input .settings-description {
     margin: 0;
-}
-
-.settings-slider-input {
-    width: 100%;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 8px;
-    border-radius: var(--ui-radius);
-    outline: none;
-    background: linear-gradient(
-        to right,
-        var(--main-color-site) 0%,
-        var(--main-color-site) var(--progress, 0%),
-        var(--main-color-mutted-2) var(--progress, 0%),
-        var(--main-color-mutted-2) 100%
-    );
-    cursor: pointer;
-    box-shadow: none;
-}
-
-.settings-slider-input:focus-visible {
-    outline: 2px solid var(--main-color-site);
-    outline-offset: 4px;
-}
-
-.settings-slider-input::-webkit-slider-thumb {
-    cursor: pointer;
-    -webkit-appearance: none;
-    appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 100%;
-    background: var(--surface-raised);
-    transition:
-        width var(--motion-duration-quick) var(--motion-ease-back-out),
-        height var(--motion-duration-quick) var(--motion-ease-back-out);
-    box-shadow: inset 0 0 0 2px var(--main-color-site);
-}
-
-.settings-slider-input::-moz-range-thumb {
-    cursor: pointer;
-    width: 12px;
-    height: 12px;
-    border-radius: 100%;
-    background: var(--surface-raised);
-    transition:
-        width var(--motion-duration-quick) var(--motion-ease-back-out),
-        height var(--motion-duration-quick) var(--motion-ease-back-out);
-    box-shadow: inset 0 0 0 2px var(--main-color-site);
-}
-
-.settings-slider-input:active::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-}
-
-.settings-slider-input:active::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
 }
 
 .settings-split-view {
@@ -241,6 +198,7 @@
 
 .mobile-settings-menu {
     display: flex !important;
+    flex: 0 0 auto !important;
     flex-direction: column !important;
     gap: var(--gap-8) !important;
     width: 100%;
@@ -248,6 +206,7 @@
 
 .mobile-menu-item {
     display: flex !important;
+    flex: 0 0 auto !important;
     align-items: center !important;
     width: 100%;
     min-height: 52px !important;
@@ -273,14 +232,14 @@
 }
 
 .mobile-menu-item.active {
-    background-color: var(--main-color-mutted-1) !important;
+    background-color: var(--surface-control) !important;
     box-shadow: inset 0 0 0 2px var(--interactive-color) !important;
     color: var(--interactive-color) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .mobile-menu-item:not(.active, .is-disabled):hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary)) !important;
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-primary)) !important;
     }
 }
 
@@ -324,7 +283,7 @@
 }
 
 .mobile-only-picker-link:hover {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
 }
 
 .mobile-only-picker-link .current-value {
@@ -436,7 +395,7 @@
 }
 
 .overlay-item.active {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
 }
 
 .overlay-item.active {

@@ -63,7 +63,7 @@ const historyColumns = [
     { key: 'clicks', label: 'Клики', width: 'minmax(72px, 0.6fr)' },
     { key: 'time', label: 'Время', width: 'minmax(80px, 0.7fr)' },
     { key: 'cps', label: 'CPS', width: 'minmax(70px, 0.6fr)' },
-    { key: 'actions', label: '', width: '48px' }
+    { key: 'actions', label: '', width: '64px', align: 'center' }
 ]
 
 function formatDate(value) {
@@ -299,6 +299,14 @@ function preventRepeatedKey(event) {
     gap: var(--gap-8);
 }
 
+.cps-targets {
+    width: 100%;
+}
+
+.cps-targets :deep(.app-chip--selectable) {
+    flex: 1 1 56px;
+}
+
 .cps-stat {
     min-width: 0;
     display: flex;
@@ -423,10 +431,6 @@ function preventRepeatedKey(event) {
 .cps-record-item small {
     color: var(--text-muted);
     font-size: var(--font-size-12);
-}
-
-.cps-history {
-    overflow-x: auto;
 }
 
 @media (max-width: 1040px) {

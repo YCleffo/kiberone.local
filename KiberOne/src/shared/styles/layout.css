@@ -32,6 +32,14 @@
     background-color: var(--transparent);
 }
 
+*::-webkit-scrollbar-track:vertical {
+    margin: var(--ui-radius) 0;
+}
+
+*::-webkit-scrollbar-track:horizontal {
+    margin: 0 var(--ui-radius);
+}
+
 *::-webkit-scrollbar-thumb {
     background-color: var(--interactive-color);
     border: 2px solid var(--transparent);
@@ -54,6 +62,10 @@
 .scrollbar--hidden {
     scrollbar-width: none;
     -ms-overflow-style: none;
+}
+
+body.typing-pointer-guard .custom-cursor {
+    visibility: hidden !important;
 }
 
 .scrollbar--hidden::-webkit-scrollbar,
@@ -145,6 +157,16 @@ body.app-content-fullscreen .app__container__menu > .main {
 
 body.app-content-fullscreen :is(#header__app, .nav__mobile, .nav__mobile__head, .left__menu, .right__menu, .theme-canvas-background) {
     display: none !important;
+}
+
+body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
+    --compact-right-menu-offset: calc(var(--compact-right-menu-width) + var(--gap-24));
+}
+
+@media (max-width: 1440px) {
+    body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
+        --compact-right-menu-offset: calc(var(--compact-right-menu-width) + var(--gap-12));
+    }
 }
 
 .nav,

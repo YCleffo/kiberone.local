@@ -31,6 +31,7 @@ const rootClass = computed(() => {
     return [
         'settings-row',
         {
+            pointer: ['switch', 'picker', 'color', 'number', 'slider'].includes(props.type),
             'slider-row-layout': props.type === 'slider',
             'slider-row-layout--compact': props.type === 'slider' && props.compact,
             'settings-row--tabs': props.type === 'tabs'
@@ -64,6 +65,10 @@ const onRootClick = (e) => {
         emit('change', !props.checked)
     } else if (props.type === 'picker' || props.type === 'color') {
         emit('action', e)
+    } else if (props.type === 'number' || props.type === 'slider') {
+        if (!e.target.closest('button, input, a')) {
+            e.currentTarget.querySelector('input')?.focus()
+        }
     }
     emit('click', e)
 }
@@ -103,7 +108,20 @@ const getContrastColor = (hexColor) => {
 </script>
 
 <template>
-    <div :class="rootClass" @click="onRootClick">
+    <AppButton
+        v-if="type === 'button'"
+        variant="primary"
+        class="w-100 h-44 f faic fjcc g12"
+        :aria-label="buttonText || label"
+        :hint-u="description || undefined"
+        @click="onButtonClick"
+    >
+        <span>{{ buttonText || label }}</span>
+        <slot name="button-icon">
+            <AppIcon v-if="icon" :name="icon" />
+        </slot>
+    </AppButton>
+    <div v-else :class="rootClass" @click="onRootClick">
         <template v-if="type === 'slider'">
             <div class="settings-slider-header f fjcsb faic w-100">
                 <div class="settings-info">
@@ -113,7 +131,6 @@ const getContrastColor = (hexColor) => {
                             v-if="description"
                             :text="description"
                             size="sm"
-                            :offset-y="12"
                         >
                             <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
                         </AppTooltip>
@@ -155,7 +172,7 @@ const getContrastColor = (hexColor) => {
             <div class="settings-info">
                 <span class="settings-label-row f faic g6">
                     <span class="settings-label">{{ label }}</span>
-                    <AppTooltip v-if="description" :text="description" size="sm" :offset-y="12">
+                    <AppTooltip v-if="description" :text="description" size="sm">
                         <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
                     </AppTooltip>
                 </span>
@@ -238,15 +255,6 @@ const getContrastColor = (hexColor) => {
                         />
                     </template>
 
-                    <template v-else-if="type === 'button'">
-                        <AppButton variant="primary" class="f faic fjcc g12" @click="onButtonClick">
-                            <span v-if="buttonText">{{ buttonText }}</span>
-                            <slot name="button-icon">
-                                <AppIcon v-if="icon" :name="icon" />
-                            </slot>
-                        </AppButton>
-                    </template>
-
                     <template v-else>
                         <slot />
                     </template>
@@ -317,7 +325,7 @@ const getContrastColor = (hexColor) => {
 }
 
 .settings-help-icon:hover {
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-7);
 }
@@ -346,6 +354,10 @@ const getContrastColor = (hexColor) => {
     justify-content: space-between !important;
     align-items: center !important;
     gap: var(--gap-12) !important;
+}
+
+.settings-row :deep(.app-number-input input:not(:disabled)) {
+    cursor: text;
 }
 
 .settings-row.slider-row-layout {
@@ -430,7 +442,7 @@ const getContrastColor = (hexColor) => {
 }
 
 .settings-right .settings-reset-icon-btn:active {
-    background-color: var(--main-color-mutted-2);
+    background-color: var(--surface-control);
 }
 
 .settings-row:not(.slider-row-layout) {
@@ -469,7 +481,7 @@ const getContrastColor = (hexColor) => {
     width: 26px;
     height: 26px;
     border-radius: 100%;
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
     transition:
         background-color var(--app-transition-speed) var(--motion-ease-standard),
@@ -480,6 +492,6 @@ const getContrastColor = (hexColor) => {
 }
 
 .settings-reset-icon-btn:active {
-    background-color: var(--main-color-mutted-2);
+    background-color: var(--surface-control);
 }
 </style>

@@ -1,5 +1,8 @@
 <script setup>
+import { computed } from 'vue'
 import { useAppShell } from './useAppShell.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import AppNavigation from '@/app/app-shell/AppNavigation.vue'
 import AppGameMenuLinks from './AppGameMenuLinks.vue'
 import { studentMenuLinks } from './studentNavigation.js'
@@ -7,7 +10,7 @@ import { studentMenuLinks } from './studentNavigation.js'
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
 
 import AppSearchSpotlight from '@/features/search/components/AppSearchSpotlight.vue'
-import LegalLinks from '@/features/legal/components/LegalLinks.vue'
+import AppRightMenu from './AppRightMenu.vue'
 
 const props = defineProps({
     role: {
@@ -28,6 +31,19 @@ const {
 } = useAppShell({
     props
 })
+
+const preferences = useUiPreferencesStore()
+const { width } = useWindowSize()
+const isCompactRightMenuVisible = computed(() =>
+    preferences.isCompactRightMenuEnabled &&
+    width.value > 768 &&
+    !isMenuOpenRight.value &&
+    !isFullscreen.value &&
+    !isMobileHeadMenuOpen.value &&
+    isAuthenticated.value &&
+    !isOnLoginPage.value
+)
+
 </script>
 
 <template>
@@ -186,7 +202,14 @@ const {
                                     <span>Уведомления</span>
                                     <AppIcon name="notification" />
                                 </RouterLink>
-
+                                <RouterLink
+                                    to="/settings"
+                                    class="nav__link f faic fjcc"
+                                    @click="closeMenusBeforeNavigation"
+                                >
+                                    <span>Настройки</span>
+                                    <AppIcon name="settings" />
+                                </RouterLink>
                             </template>
                             <template v-else>
                                 <RouterLink
@@ -273,7 +296,7 @@ const {
                                     name="lk"
                                     class="avatar__circle pointer"
                                     size="100%"
-                                    color="var(--white)"
+                                    color="var(--interactive-color)"
                                     stroke-width="1.5"
                                 />
                             </template>
@@ -565,222 +588,25 @@ const {
                 </template>
             </RouterView>
 
-            <div
-                :class="[
-                    'right__menu f fdc fjcsb g24',
-                    { open: isMenuOpenRight },
-                    { 'on-lk-page': isOnLkPage }
-                ]"
+            <AppRightMenu
                 v-if="isAuthenticated && !isOnLoginPage"
-            >
-                <div class="f fdc g12">
-                    <template v-if="isTutor">
-                        <AppButton
-                            to="/lk"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Личный кабинет
-                            <AppIcon name="lk" />
-                        </AppButton>
-                        <AppButton
-                            to="/students"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Ученики — {{ groupAllStudentCounts }}
-                            <AppIcon name="students" />
-                        </AppButton>
-                        <AppButton
-                            to="/group"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Группы
-                            <AppIcon name="group" />
-                        </AppButton>
-                        <AppButton
-                            to="/module"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Модули
-                            <AppIcon name="module" />
-                        </AppButton>
-                        <AppButton
-                            to="/chat"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Чаты
-                            <AppIcon name="chat" />
-                        </AppButton>
-                        <AppButton
-                            to="/homework-tutor"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Домашние задания
-                            <AppIcon name="homework" />
-                        </AppButton>
-                        <AppGameMenuLinks @navigate="closeMenusBeforeNavigation" />
-
-                        <AppButton
-                            to="/settings"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Настройки
-                            <AppIcon name="settings" />
-                        </AppButton>
-                        <AppButton
-                            v-if="isStaffAdmin"
-                            to="/administration"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Администрирование
-                            <AppIcon name="admin-panel" />
-                        </AppButton>
-                        <AppButton
-                            v-if="isStaffAdmin"
-                            to="/administration/parents"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Родители
-                            <AppIcon name="group" />
-                        </AppButton>
-                        <AppButton
-                            v-if="isStaffAdmin"
-                            :href="backendURL"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            Админ панель
-                            <AppIcon name="admin-panel" />
-                        </AppButton>
-                    </template>
-                    <template v-else>
-                        <AppButton
-                            :to="isParent ? '/parent-home' : '/lk-student'"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Личный кабинет
-                            <AppIcon name="lk" />
-                        </AppButton>
-                        <AppButton
-                            v-if="isParent"
-                            to="/progress"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Успеваемость
-                            <AppIcon name="module" />
-                        </AppButton>
-                        <AppButton
-                            v-if="isParent"
-                            to="/notifications"
-                            variant="outline"
-                            @click="closeMenusBeforeNavigation"
-                            class="w-100 h-55 f faic fjcsb g12"
-                        >
-                            Уведомления
-                            <AppIcon name="notification" />
-                        </AppButton>
-                        <template v-if="!isParent">
-                            <AppButton
-                                v-for="item in studentMenuLinks"
-                                :key="item.to"
-                                :to="item.to"
-                                variant="outline"
-                                @click="closeMenusBeforeNavigation"
-                                class="w-100 h-55 f faic fjcsb g12"
-                            >
-                                <span>
-                                    {{ item.text }}
-                                    <template v-if="item.to === '/notifications' && notificationsStore.unreadCount">
-                                        — {{ notificationsStore.unreadCount }}
-                                    </template>
-                                </span>
-                                <AppIcon :name="item.icon" />
-                            </AppButton>
-                        </template>
-
-                        <div
-                            v-if="isParent && parentStore.children.length > 0"
-                            class="f fdc g6 child-selector-right mt-3"
-                        >
-                            <span class="child-selector-title">Выбор ребенка:</span>
-                            <AppButton
-                                v-for="child in parentStore.children"
-                                :key="child.id"
-                                variant="outline"
-                                @click="selectChild(child)"
-                                class="w-100 h-50 f faic fjcsb g12 child-selector-btn"
-                                :class="{
-                                    'child-selector-btn--active':
-                                        parentStore.selectedChild?.id === child.id
-                                }"
-                            >
-                                <div class="f faic g6">
-                                    <template
-                                        v-if="child.avatar && !failedChildAvatars.has(child.id)"
-                                    >
-                                        <img
-                                            :src="getAvatarUrl(child.avatar)"
-                                            @error="handleChildAvatarError(child.id)"
-                                            class="avatar-mini"
-                                        />
-                                    </template>
-                                    <template v-else>
-                                        <AppIcon
-                                            name="lk"
-                                            class="avatar-mini"
-                                            size="100%"
-                                            color="var(--white)"
-                                            stroke-width="1.5"
-                                        />
-                                    </template>
-                                    <span>{{ child.first_name }}</span>
-                                </div>
-                                <span
-                                    v-if="parentStore.selectedChild?.id === child.id"
-                                    class="check-dot"
-                                />
-                            </AppButton>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="f fdc g12 w-100">
-                    <LegalLinks @click="closeMenusBeforeNavigation" />
-                    <AppButton
-                        variant="primary"
-                        @click="handleLogout"
-                        class="w-100 f h-55 g12 faic fjcsb log__out log__out__area"
-                    >
-                        Выход
-
-                        <AppIcon name="logout" />
-                    </AppButton>
-                </div>
-            </div>
+                :is-menu-open-right="isMenuOpenRight"
+                :is-compact-right-menu-visible="isCompactRightMenuVisible"
+                :is-on-lk-page="isOnLkPage"
+                :is-tutor="isTutor"
+                :is-parent="isParent"
+                :is-staff-admin="isStaffAdmin"
+                :group-all-student-counts="groupAllStudentCounts"
+                :backend-url="backendURL"
+                :parent-store="parentStore"
+                :notifications-store="notificationsStore"
+                :failed-child-avatars="failedChildAvatars"
+                :get-avatar-url="getAvatarUrl"
+                @navigate="closeMenusBeforeNavigation"
+                @select-child="selectChild"
+                @child-avatar-error="handleChildAvatarError"
+                @logout="handleLogout"
+            />
         </div>
         <AppSearchSpotlight :is-open="isSearchOpen" @close="isSearchOpen = false" />
     </div>

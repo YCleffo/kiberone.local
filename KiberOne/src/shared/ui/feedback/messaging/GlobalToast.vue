@@ -2,19 +2,54 @@
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const toastStore = useToastStore()
+const preferences = useUiPreferencesStore()
 const progress = ref(100)
 const toastRef = ref(null)
 const borderGeometry = ref({ width: 0, height: 0, radius: 0 })
-const TOAST_DURATION = 3000
 let timer = null
+let closeTimer = null
 let startTime = null
 let resizeObserver = null
 
 const isToastVisible = computed(() => toastStore.isShowing && !hasBlockingDialog.value)
 const current = computed(() => toastStore.currentToast)
-const isManualMode = computed(() => current.value?.duration === 0)
+const toastDuration = computed(() => {
+    if (current.value?.duration === 0) return 0
+    if (preferences.notificationDuration === null || preferences.notificationDuration === '') return 3000
+    const duration = Number(preferences.notificationDuration)
+    return Number.isFinite(duration) && duration >= 0 ? duration : 3000
+})
+const message = computed(() => {
+    if (!current.value) return ''
+    if (!preferences.showNotificationPreviews && current.value.hiddenMessage) {
+        return current.value.count > 1
+            ? `${current.value.hiddenMessage} (${current.value.count})`
+            : current.value.hiddenMessage
+    }
+    return current.value.message
+})
+
+const borderPath = computed(() => {
+    const { width, height, radius } = borderGeometry.value
+    const right = width - 1
+    const bottom = height - 1
+    const corner = `A ${radius} ${radius} 0 0 0`
+    return [
+        `M ${width / 2} ${bottom}`,
+        `H ${right - radius}`,
+        `${corner} ${right} ${bottom - radius}`,
+        `V ${1 + radius}`,
+        `${corner} ${right - radius} 1`,
+        `H ${1 + radius}`,
+        `${corner} 1 ${1 + radius}`,
+        `V ${bottom - radius}`,
+        `${corner} ${1 + radius} ${bottom}`,
+        'Z'
+    ].join(' ')
+})
 
 const updateBorderGeometry = () => {
     const element = toastRef.value
@@ -27,15 +62,22 @@ const updateBorderGeometry = () => {
     borderGeometry.value = { width, height, radius }
 }
 
+const stopTimer = () => {
+    if (timer !== null) cancelAnimationFrame(timer)
+    if (closeTimer !== null) clearTimeout(closeTimer)
+    timer = null
+    closeTimer = null
+}
+
 const startTimer = () => {
+    stopTimer()
     progress.value = 100
     startTime = Date.now()
-    if (timer) cancelAnimationFrame(timer)
     updateBorderGeometry()
 
-    // Don't start countdown if manual mode
-    if (isManualMode.value) return
+    if (toastDuration.value === 0) return
 
+    closeTimer = setTimeout(handleClose, toastDuration.value)
     updateProgress()
 }
 
@@ -43,18 +85,15 @@ const updateProgress = () => {
     if (!isToastVisible.value) return
 
     const elapsed = Date.now() - startTime
-    progress.value = Math.max(0, 100 - (elapsed / TOAST_DURATION) * 100)
+    progress.value = Math.max(0, 100 - (elapsed / toastDuration.value) * 100)
 
     if (progress.value > 0) {
         timer = requestAnimationFrame(updateProgress)
-    } else {
-        handleClose()
     }
 }
 
 const handleClose = () => {
-    if (timer) cancelAnimationFrame(timer)
-    timer = null
+    stopTimer()
     if (!toastStore.isShowing) return
     toastStore.closeCurrent()
 }
@@ -72,21 +111,11 @@ const handleUndo = async () => {
     }
 }
 
-watch(isToastVisible, (newVal) => {
-    if (newVal) {
-        startTimer()
-    } else if (timer) {
-        cancelAnimationFrame(timer)
-        timer = null
-    }
-})
-
 watch(
-    () => toastStore.revision,
-    () => {
-        if (isToastVisible.value) {
-            startTimer()
-        }
+    [isToastVisible, () => toastStore.revision, toastDuration],
+    ([visible]) => {
+        if (visible) startTimer()
+        else stopTimer()
     }
 )
 
@@ -111,7 +140,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-    if (timer) cancelAnimationFrame(timer)
+    stopTimer()
     resizeObserver?.disconnect()
 })
 </script>
@@ -133,18 +162,14 @@ onUnmounted(() => {
                         :viewBox="`0 0 ${borderGeometry.width} ${borderGeometry.height}`"
                         aria-hidden="true"
                     >
-                        <rect
-                            x="1"
-                            y="1"
-                            :width="borderGeometry.width - 2"
-                            :height="borderGeometry.height - 2"
-                            :rx="borderGeometry.radius"
+                        <path
+                            :d="borderPath"
                             fill="none"
                             stroke="var(--main-color)"
                             stroke-width="2"
                             pathLength="100"
                             stroke-dasharray="100"
-                            :stroke-dashoffset="100 - progress"
+                            :stroke-dashoffset="progress - 100"
                         />
                     </svg>
                     <AppButton
@@ -154,7 +179,7 @@ onUnmounted(() => {
                     />
 
                     <div class="f fdc fjcc g6 toast-text-container">
-                        <span class="toast-msg">{{ current.message }}</span>
+                        <span class="toast-msg">{{ message }}</span>
                     </div>
                     <AppButton
                         v-if="current.undoAction"

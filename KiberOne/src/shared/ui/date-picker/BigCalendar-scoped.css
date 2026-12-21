@@ -14,8 +14,8 @@
     background-image: repeating-linear-gradient(
         var(--transparent) 0px,
         var(--transparent) 29px,
-        var(--main-color-mutted-2) 29px,
-        var(--main-color-mutted-2) 30px
+        var(--border-color-card) 29px,
+        var(--border-color-card) 30px
     );
     background-size: 100% 30px;
     background-attachment: local;
@@ -85,12 +85,31 @@
     --cal-time-col-width: 134px;
 }
 
+.calendar-grid-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 10px;
+    grid-template-rows: 10px minmax(0, 1fr);
+    gap: var(--gap-6);
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--padding-4);
+    background: var(--surface-primary);
+    border-radius: var(--ui-radius);
+}
+
+.calendar-track-y { grid-area: 2 / 2; }
+.calendar-track-x { grid-area: 1 / 1; }
+
+.calendar-grid-dropdown { position: relative; pointer-events: auto; }
+
 .event-calendar.full__screen {
     border-radius: 0 !important;
     margin: 0;
 }
 
 .event-calendar {
+    grid-area: 2 / 1;
     width: 100%;
     height: 100%;
     flex: 1;
@@ -100,7 +119,8 @@
     display: grid;
     gap: var(--gap-6);
     grid-template-columns: var(--cal-time-col-width) 1fr;
-    border-radius: var(--ui-radius);
+    --cal-day-width: 292px;
+    border-radius: 0;
     background-color: var(--surface-primary);
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -116,7 +136,7 @@
 
 .event-calendar .card,
 .event-calendar__content .card {
-    box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .time__bar {
@@ -154,9 +174,10 @@
     position: relative;
     height: var(--cal-cell-height);
     font-size: var(--font-size-20);
-    background-color: var(--interactive-color);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
     border-radius: var(--ui-radius);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
     cursor: pointer;
     transition:
         background-color var(--app-transition-speed),
@@ -167,18 +188,6 @@
     margin: var(--padding-20) 0;
     position: sticky;
     top: 130px;
-}
-
-.current-hour {
-    background-color: var(--red);
-}
-
-.current-hour span {
-    color: var(--white) !important;
-}
-
-.current-day {
-    background-color: var(--red) !important;
 }
 
 .day__header__container {
@@ -217,8 +226,8 @@
     padding: var(--padding-6);
     border-radius: var(--ui-radius);
     transition: background-color var(--app-transition-speed);
-    background-color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .card__container__scroll {
@@ -228,13 +237,13 @@
 }
 
 .card:hover {
-    background-color: var(--main-color-mutted-95);
+    background-color: var(--surface-control);
 }
 
 .task__wraper {
     transition: background-color var(--app-transition-speed);
-    flex: 1 0 292px;
-    min-width: 292px;
+    flex: 1 0 var(--cal-day-width);
+    min-width: var(--cal-day-width);
     height: 100%;
     display: grid;
     gap: var(--gap-6);
@@ -317,14 +326,18 @@
     transition: all var(--app-transition-speed);
     width: 100%;
     height: 100%;
-    background-color: var(--interactive-color);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
     border-radius: var(--ui-radius);
 }
 
 .day__header {
-    flex: 1 0 292px;
-    min-width: 292px;
-    background-color: var(--interactive-color);
+    flex: 1 0 var(--cal-day-width);
+    min-width: var(--cal-day-width);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
     height: var(--cal-header-height);
     border-radius: var(--ui-radius);
 }
@@ -384,7 +397,7 @@
         width: auto;
         min-width: 0;
         flex: 1;
-        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
+        border-radius: 0;
         height: auto;
         align-self: stretch;
         min-height: 0;
@@ -402,9 +415,9 @@
         align-items: flex-start;
         justify-content: center;
         position: relative;
-        background-color: var(--interactive-color);
+        background-color: var(--surface-control);
         border-radius: var(--ui-radius);
-        box-shadow: inset 0 0 0 1px var(--white-mutted-3) !important;
+        box-shadow: inset 0 0 0 1px var(--border-color-card);
         cursor: pointer;
         transition:
             background-color var(--app-transition-speed),
@@ -412,7 +425,7 @@
     }
 
     .time__cell span {
-        color: var(--white);
+        color: var(--text-primary);
         margin: var(--padding-8) 0 0;
         padding: 0 var(--padding-2);
         position: sticky;
@@ -426,28 +439,15 @@
         text-orientation: mixed;
     }
 
-    .time__cell.current-hour {
-        background-color: var(--red);
-        box-shadow: inset 0 0 0 1px var(--red) !important;
-    }
-
-    .current-hour {
-        background-color: var(--red);
-    }
-
     .card {
-        background-color: var(--interactive-color);
-        box-shadow: inset 0 0 0 1px var(--white-mutted-3);
+        background-color: var(--surface-primary);
+        box-shadow: inset 0 0 0 1px var(--border-color-card);
         border-radius: var(--ui-radius);
         padding: var(--padding-4);
     }
 
     .card:hover {
-        background-color: var(--main-color-mutted-95);
-    }
-
-    .current-day {
-        background-color: var(--red) !important;
+        background-color: var(--surface-control);
     }
 
     .day__header__container {
@@ -507,34 +507,19 @@
         color: var(--interactive-color);
     }
 
-    .time__cell.current-hour span {
-        color: var(--white) !important;
-    }
-
-    .day__header,
-    .day__header.current-day {
-        background-color: var(--interactive-color) !important;
-        box-shadow: inset 0 0 0 1px var(--white-mutted-3);
-    }
-
-    .day__header.current-day {
-        background-color: var(--red) !important;
-        box-shadow: none;
-    }
-
-    .day__header.current-day span {
-        color: var(--white);
+    .day__header {
+        background-color: var(--surface-control);
+        box-shadow: inset 0 0 0 1px var(--border-color-card);
     }
 
     .day__header span {
-        color: var(--white);
+        color: var(--text-primary);
     }
 
     .day__header,
     .day__header.current-day {
-        flex: 0 0 292px;
-        width: 292px;
-        min-width: 292px;
+        flex: 1 0 var(--cal-day-width);
+        min-width: var(--cal-day-width);
         height: 44px;
         border-radius: var(--ui-radius);
         flex-direction: row;
@@ -557,6 +542,19 @@
 
 }
 
+.time__cell.current-hour,
+.day__header.current-day {
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary));
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+    font-weight: 700;
+}
+
+.time__cell.current-hour span,
+.day__header.current-day span {
+    color: var(--text-primary);
+}
+
 @media (max-width: 768px) {
     .event-calendar {
         width: auto;
@@ -564,7 +562,7 @@
         min-height: 0;
         min-width: 0;
         overflow: auto;
-        border-radius: 0 var(--ui-radius) var(--ui-radius) var(--ui-radius);
+        border-radius: 0;
         height: auto;
         align-self: stretch;
         gap: var(--gap-6);
@@ -578,7 +576,6 @@
 
     .day__header {
         height: 44px;
-        width: 292px;
-        min-width: 292px;
+        min-width: var(--cal-day-width);
     }
 }

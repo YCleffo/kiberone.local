@@ -267,14 +267,15 @@ onMounted(loadProfile)
     width: 100%;
     box-sizing: border-box;
     padding: var(--padding-24);
-    color: var(--white);
+    color: var(--text-primary);
 }
 
 .chat-profile-top,
 .chat-profile-hero,
 .chat-profile-card,
 .chat-profile-state {
-    background-color: var(--interactive-color);
+    background-color: var(--surface-control);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
     border-radius: var(--ui-radius);
 }
 
@@ -302,7 +303,7 @@ onMounted(loadProfile)
 }
 
 .chat-profile-title p {
-    color: var(--white-mutted);
+    color: var(--text-secondary);
     font-size: var(--font-size-16, var(--font-size-16));
 }
 
@@ -319,11 +320,11 @@ onMounted(loadProfile)
     min-height: 52px;
     padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--white-mutted-1);
+    background: var(--surface-primary);
 }
 
 .chat-profile-info-row span {
-    color: var(--white-mutted);
+    color: var(--text-secondary);
 }
 
 .chat-profile-info-row strong {
@@ -338,7 +339,8 @@ onMounted(loadProfile)
 }
 
 .chat-profile-state--error {
-    background: var(--red);
+    background: var(--status-danger-text-soft);
+    color: var(--status-danger-text);
 }
 
 .chat-profile-spin {

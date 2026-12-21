@@ -173,9 +173,7 @@ const restartEmail = () => {
                     />
                 </div>
             </details>
-            <AppButton type="submit" variant="primary" :loading="saving" class="w-100 h-44"
-                >Сохранить профиль</AppButton
-            >
+            <AppFormActions submit-text="Сохранить профиль" :loading="saving" height="44" />
         </fieldset>
     </AppForm>
 </template>

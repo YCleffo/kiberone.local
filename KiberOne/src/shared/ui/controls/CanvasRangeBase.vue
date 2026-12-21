@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { clampNumber, clampUnit } from '@/shared/lib/math/number.js'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { parsePixelValue } from '@/shared/ui/controls/lib/canvasSlider.js'
 
 const props = defineProps({
@@ -79,6 +80,7 @@ let pendingDragRatio = null
 let playheadFrameId = 0
 let playheadLastTs = 0
 let interactionFrameId = 0
+let interactionTarget = 1
 
 const minValue = computed(() => {
     const value = Number(props.min)
@@ -326,27 +328,30 @@ function stopInteractionAnimation() {
     interactionFrameId = 0
 }
 
-function animateInteractionScale() {
-    const target = dragging.value ? 1.14 : 1
-    const current = Number(interactionScale.value || 1)
-    const next = current + (target - current) * 0.26
-    interactionScale.value = Math.max(1, Math.min(1.22, next))
-    queueCanvasDraw()
-    if (Math.abs(target - interactionScale.value) <= 0.002) {
-        interactionScale.value = target
-        interactionFrameId = 0
-        return
-    }
-    interactionFrameId = window.requestAnimationFrame(animateInteractionScale)
-}
-
 function ensureInteractionAnimation() {
-    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
-        interactionScale.value = dragging.value ? 1.14 : 1
+    const target = dragging.value ? 1.14 : 1
+    const duration = getAppTransitionDuration(2 / 5)
+    if (!duration || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+        stopInteractionAnimation()
+        interactionTarget = target
+        interactionScale.value = target
+        queueCanvasDraw()
         return
     }
-    if (interactionFrameId) return
-    interactionFrameId = window.requestAnimationFrame(animateInteractionScale)
+    if (interactionTarget === target) return
+    stopInteractionAnimation()
+    interactionTarget = target
+    const initialScale = interactionScale.value
+    let startTime = null
+    const animate = (timestamp) => {
+        if (startTime === null) startTime = timestamp
+        const progress = Math.min(1, (timestamp - startTime) / duration)
+        const eased = 1 - (1 - progress) ** 3
+        interactionScale.value = initialScale + (target - initialScale) * eased
+        queueCanvasDraw()
+        interactionFrameId = progress < 1 ? window.requestAnimationFrame(animate) : 0
+    }
+    interactionFrameId = window.requestAnimationFrame(animate)
 }
 
 function syncAnimatedValue(force = false) {

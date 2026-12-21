@@ -53,6 +53,17 @@ a {
     text-decoration: none;
 }
 
+:where(
+    a[href], button, summary, select,
+    input[type='button'], input[type='submit'], input[type='reset'],
+    input[type='checkbox'], input[type='radio'], input[type='range'], input[type='file'],
+    [role='button'], [role='link'], [role='tab'], [role='menuitem'],
+    [role='checkbox'], [role='radio'], [role='switch'], [role='option'], [role='combobox'],
+    [role='slider']
+):where(:not(:disabled, [aria-disabled='true'], .is-disabled, .disabled)) {
+    cursor: pointer;
+}
+
 @media (hover: hover) and (pointer: fine) {
     :where(a[href]:not(.btn, .nav__link, .nav__link__a, .phone-nav-link, [aria-disabled='true'])):hover {
         text-decoration: underline;
@@ -64,7 +75,7 @@ a {
     }
 
     .content__menu__item:not(.is-disabled):hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-raised));
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-raised));
     }
 
     .content__menu__item--danger:not(.is-disabled):hover {
@@ -73,7 +84,7 @@ a {
 }
 
 .content__menu__item:not(.is-disabled):focus-visible {
-    background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-raised));
+    background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-raised));
     outline: none;
 }
 
@@ -184,7 +195,7 @@ hr {
 
 .light,
 .dark {
-    background-color: var(--interactive-color) !important;
+    background-color: var(--surface-primary) !important;
 }
 
 .text-secondary-info {
@@ -365,7 +376,7 @@ hr {
     font-size: var(--font-size-13);
     font-weight: 600;
     color: var(--text-primary);
-    background-color: color-mix(in srgb, var(--interactive-color) 5%, var(--surface-raised));
+    background-color: var(--surface-control);
     box-shadow: inset 0 -1px 0 var(--border__line);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -537,10 +548,11 @@ button[aria-disabled='true'],
 }
 
 .users__grid__item {
-    background-color: var(--interactive-color);
-    color: var(--text-on-accent);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .full__screen {
@@ -582,7 +594,7 @@ button[aria-disabled='true'],
     height: var(--control-height-medium);
     padding: 0;
     border-radius: var(--ui-radius);
-    background: color-mix(in srgb, var(--main-color) 16%, var(--surface-primary));
+    background: var(--surface-control);
     box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
     color: var(--main-color);
     cursor: pointer;
@@ -604,20 +616,20 @@ button[aria-disabled='true'],
 
 .pagination-btn.active {
     background: var(--main-color) !important;
-    color: var(--white) !important;
+    color: var(--text-on-accent) !important;
     font-weight: 600;
 }
 
 .pagination-btn:disabled {
     opacity: 1;
-    background: color-mix(in srgb, var(--main-color) 7%, var(--surface-primary));
+    background: var(--surface-primary);
     color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
     cursor: not-allowed;
 }
 
 .pagination-btn.disabled {
     cursor: default;
-    background: color-mix(in srgb, var(--main-color) 7%, var(--surface-primary));
+    background: var(--surface-primary);
     color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
     opacity: 1;
 }
@@ -632,6 +644,45 @@ button[aria-disabled='true'],
     transition:
         box-shadow var(--motion-duration-standard) var(--motion-ease-standard),
         border-color var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.app-tooltip-positioner {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: max-content;
+    will-change: transform;
+    z-index: 2147483647;
+    pointer-events: none;
+}
+
+.app-tooltip {
+    position: relative;
+    width: max-content;
+    will-change: opacity;
+    animation-duration: var(--tooltip-fade-duration);
+    animation-timing-function: var(--motion-ease-linear);
+    background: var(--surface-primary);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 2px var(--interactive-color), 0 2px 8px var(--black-mutted-4);
+    padding: var(--padding-6) var(--padding-12);
+    border-radius: var(--ui-radius);
+    font-size: var(--font-size-16);
+    line-height: 1.25;
+    max-width: min(320px, calc(calc(100vw / var(--ui-scale, 1)) - 16px));
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+.app-tooltip--sm {
+    padding: var(--padding-4) var(--padding-10);
+    font-size: var(--font-size-12);
+    max-width: min(280px, calc(calc(100vw / var(--ui-scale, 1)) - 16px));
+    box-shadow: 0 0 0 1px var(--interactive-color), 0 2px 8px var(--black-mutted-4);
+}
+
+body:has(.calendar-event-tooltip) .app-pointer-tooltip,
+body.typing-pointer-guard .app-tooltip {
+    display: none !important;
 }
 
 .app-card--panel {
@@ -897,13 +948,14 @@ label {
 
     .message__empty__blue {
         display: block;
-        background-color: var(--interactive-color);
+        background-color: var(--surface-control);
         padding: var(--padding-24);
         text-align: center;
         width: 100%;
-        color: var(--white);
+        color: var(--text-primary);
         border-radius: var(--ui-radius);
         text-transform: uppercase;
+        box-shadow: inset 0 0 0 1px var(--border-color-card);
     }
 
     .form__row {
@@ -958,6 +1010,12 @@ label {
     height: 44px;
     min-width: 44px;
     min-height: 44px;
+}
+.app-avatar--table {
+    width: var(--avatar-size-md);
+    height: var(--avatar-size-md);
+    min-width: var(--avatar-size-md);
+    min-height: var(--avatar-size-md);
 }
 .app-avatar--lg {
     width: 64px;
@@ -1040,6 +1098,7 @@ label {
 
 .action-btn.open-btn {
     background-color: var(--main-color);
+    color: var(--text-on-accent);
 }
 
 .action-btn.reset-btn {

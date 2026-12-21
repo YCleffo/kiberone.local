@@ -124,11 +124,12 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 }
 
 .cyberons__asside {
-    background-color: var(--interactive-color);
+    background-color: var(--surface-control);
     border-radius: var(--ui-radius);
-    color: var(--text-on-accent);
+    color: var(--text-primary);
     padding: var(--padding-24);
     text-transform: uppercase;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .cyberons__asside h2 {
@@ -156,10 +157,11 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
 .cyberons__grid {
     grid-area: cyberons__grid;
-    background-color: var(--interactive-color);
+    background-color: var(--surface-control);
     border-radius: var(--ui-radius);
-    color: var(--text-on-accent);
+    color: var(--text-primary);
     padding: var(--padding-24);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .cyberons__grid__item.is-restorative {
@@ -226,9 +228,9 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
     .cyberons__grid {
         grid-area: cyberons__grid;
-        background-color: var(--interactive-color);
+        background-color: var(--surface-control);
         border-radius: var(--ui-radius);
-        color: var(--text-on-accent);
+        color: var(--text-primary);
         padding: var(--padding-12);
     }
 

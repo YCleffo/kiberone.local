@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 
 describe('SettingsRow.vue', () => {
     const defaultStubs = {
+        teleport: true,
         AppIcon: {
             template: '<span class="app-icon-stub" :data-name="name" />',
             props: ['name']
@@ -32,9 +33,20 @@ describe('SettingsRow.vue', () => {
         expect(wrapper.text()).not.toContain('Описание настройки')
         expect(wrapper.find('.settings-help-icon').exists()).toBe(true)
 
-        await wrapper.find('.tooltip-container').trigger('mouseenter')
-        await nextTick()
-        expect(wrapper.text()).toContain('Описание настройки')
+        vi.useFakeTimers()
+        try {
+            await wrapper.find('.tooltip-container').trigger('mouseenter')
+            await vi.advanceTimersByTimeAsync(99)
+            expect(wrapper.text()).not.toContain('Описание настройки')
+            await vi.advanceTimersByTimeAsync(1)
+            await nextTick()
+            expect(wrapper.text()).toContain('Описание настройки')
+            await wrapper.find('.tooltip-container').trigger('mouseleave')
+            expect(wrapper.text()).not.toContain('Описание настройки')
+        } finally {
+            wrapper.unmount()
+            vi.useRealTimers()
+        }
     })
 
     it('toggles switch when clicking on the row outside the checkbox', async () => {
@@ -48,6 +60,7 @@ describe('SettingsRow.vue', () => {
         })
 
         await wrapper.trigger('click')
+        expect(wrapper.classes()).toContain('pointer')
         expect(wrapper.emitted('update:checked')).toEqual([[true]])
     })
 
@@ -79,6 +92,7 @@ describe('SettingsRow.vue', () => {
         })
 
         await wrapper.trigger('click')
+        expect(wrapper.classes()).toContain('pointer')
         expect(wrapper.emitted('action')).toBeDefined()
     })
 
@@ -98,6 +112,9 @@ describe('SettingsRow.vue', () => {
         expect(wrapper.text()).toContain('50%')
         const sliderInput = wrapper.find('input[type="range"]')
         expect(sliderInput.exists()).toBe(true)
+        const focusSlider = vi.spyOn(sliderInput.element, 'focus')
+        await wrapper.find('.settings-label').trigger('click')
+        expect(focusSlider).toHaveBeenCalledOnce()
 
         await sliderInput.setValue('75')
         expect(wrapper.emitted('update:value')).toEqual([[75]])
@@ -116,6 +133,10 @@ describe('SettingsRow.vue', () => {
         })
 
         expect(wrapper.find('.app-number-input--controlled').exists()).toBe(true)
+        expect(wrapper.classes()).toContain('pointer')
+        const focusNumber = vi.spyOn(wrapper.find('input').element, 'focus')
+        await wrapper.find('.settings-label').trigger('click')
+        expect(focusNumber).toHaveBeenCalledOnce()
         const stepButtons = wrapper.findAll('.app-number-input__step')
         expect(stepButtons).toHaveLength(2)
 
@@ -172,5 +193,6 @@ describe('SettingsRow.vue', () => {
             global: { stubs: defaultStubs }
         })
         expect(regular.classes()).not.toContain('slider-row-layout--compact')
+        expect(regular.classes()).toContain('pointer')
     })
 })

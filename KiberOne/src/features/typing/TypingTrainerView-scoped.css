@@ -160,10 +160,15 @@
 }
 
 .typing-trainer__segmented {
+    flex: 1 1 auto;
     flex-wrap: wrap;
     padding: var(--padding-3);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
+}
+
+.typing-trainer__segmented > :deep(.btn) {
+    flex: 1 1 auto;
 }
 
 .typing-trainer__divider {
@@ -370,14 +375,6 @@
 
 .typing-history__chart {
     padding: var(--padding-8) var(--padding-10);
-}
-
-.typing-history__table-wrap {
-    overflow-x: auto;
-}
-
-.typing-history__table-wrap :deep(.app-data-table__cell) {
-    white-space: nowrap;
 }
 
 .typing-history__table-wrap :deep(strong) {

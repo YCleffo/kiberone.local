@@ -38,6 +38,9 @@ describe('theme canvas frame lifecycle', () => {
             deleteBuffer: vi.fn(), getExtension: vi.fn(() => null)
         }
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl)
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+            width: 1200, height: 800, left: 0, top: 0, right: 1200, bottom: 800
+        })
         let id = 0
         let time = 0
         const callbacks = new Map()
@@ -46,10 +49,10 @@ describe('theme canvas frame lifecycle', () => {
             return id
         })
         vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((frame) => callbacks.delete(frame))
-        const runFrame = () => {
+        const runFrame = (duration = 16) => {
             const [frame, callback] = callbacks.entries().next().value
             callbacks.delete(frame)
-            callback(time += 16)
+            callback(time += duration)
         }
         const wrapper = mount(ThemeCanvasBackground)
         try {
@@ -71,6 +74,11 @@ describe('theme canvas frame lifecycle', () => {
             }
             expect(callbacks.size).toBe(1)
             runFrame()
+            expect(callbacks.size).toBe(1)
+            const canvas = wrapper.find('canvas').element
+            const initialWidth = canvas.width
+            for (let i = 0; i < 8; i++) runFrame(50)
+            expect(canvas.width).toBeLessThan(initialWidth)
             expect(callbacks.size).toBe(1)
             hidden = true
             document.dispatchEvent(new Event('visibilitychange'))

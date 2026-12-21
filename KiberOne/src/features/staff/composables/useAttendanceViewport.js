@@ -1,8 +1,9 @@
 import { ref, onMounted, onUnmounted } from 'vue'
+import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 
 export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
     const checkVerticalScroll = () => {
-        const grid = document.querySelector('.table__grid')
+        const grid = document.querySelector('.table__grid .app-data-table')
         if (grid) {
             hasVerticalScroll.value = grid.scrollHeight > grid.clientHeight
         }
@@ -35,7 +36,7 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
         isScrolling = true
 
         requestAnimationFrame(() => {
-            const grid = document.querySelector('.table__grid')
+            const grid = document.querySelector('.table__grid .app-data-table')
             if (grid) {
                 event.preventDefault()
 
@@ -43,24 +44,24 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
                     if (mobileCont.value) {
                         mobileCont.value.scrollBy({
                             top: event.deltaY * 3,
-                            behavior: 'smooth'
+                            behavior: getMotionScrollBehavior()
                         })
                     }
                 } else {
                     if (event.shiftKey) {
                         grid.scrollBy({
                             left: event.deltaY * 3,
-                            behavior: 'smooth'
+                            behavior: getMotionScrollBehavior()
                         })
                     } else if (hasVerticalScroll.value) {
                         grid.scrollBy({
                             top: event.deltaY * 3,
-                            behavior: 'smooth'
+                            behavior: getMotionScrollBehavior()
                         })
                     } else {
                         grid.scrollBy({
                             left: event.deltaY * 3,
-                            behavior: 'smooth'
+                            behavior: getMotionScrollBehavior()
                         })
                     }
                 }
@@ -70,7 +71,7 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
                 if (isMobile.value && mobileCont.value) {
                     mobileCont.value.scrollBy({
                         top: event.deltaY * 3,
-                        behavior: 'smooth'
+                        behavior: getMotionScrollBehavior()
                     })
                 }
             }

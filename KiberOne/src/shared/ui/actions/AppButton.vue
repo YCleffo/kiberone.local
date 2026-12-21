@@ -251,7 +251,7 @@ const computedAriaLabel = computed(() => {
 @media (hover: hover) and (pointer: fine) {
     .btn--secondary:not(:disabled, .is-disabled, .active, .selected):hover,
     .btn--outline:not(:disabled, .is-disabled, .active, .selected):hover {
-        background-color: color-mix(in srgb, var(--interactive-color) 7%, var(--surface-primary));
+        background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-primary));
     }
 
     .btn--ghost:not(:disabled, .is-disabled, .active, .selected):hover {

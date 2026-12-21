@@ -3,18 +3,18 @@
     --app-transition-speed: 0.3s;
     --motion-duration-reduced: 1ms;
     --motion-duration-none: 0ms;
-    --motion-duration-instant: 80ms;
-    --motion-duration-fast: 120ms;
-    --motion-duration-quick: 160ms;
-    --motion-duration-standard: 200ms;
-    --motion-duration-moderate: 250ms;
-    --motion-duration-slow: 400ms;
-    --motion-duration-slower: 500ms;
-    --motion-duration-deliberate: 600ms;
-    --motion-duration-ambient: 800ms;
-    --motion-duration-long: 1s;
-    --motion-duration-linger: 1.5s;
-    --motion-duration-background: 8s;
+    --motion-duration-instant: calc(var(--app-transition-speed) * 4 / 15);
+    --motion-duration-fast: calc(var(--app-transition-speed) * 2 / 5);
+    --motion-duration-quick: calc(var(--app-transition-speed) * 8 / 15);
+    --motion-duration-standard: calc(var(--app-transition-speed) * 2 / 3);
+    --motion-duration-moderate: calc(var(--app-transition-speed) * 5 / 6);
+    --motion-duration-slow: calc(var(--app-transition-speed) * 4 / 3);
+    --motion-duration-slower: calc(var(--app-transition-speed) * 5 / 3);
+    --motion-duration-deliberate: calc(var(--app-transition-speed) * 2);
+    --motion-duration-ambient: calc(var(--app-transition-speed) * 8 / 3);
+    --motion-duration-long: calc(var(--app-transition-speed) * 10 / 3);
+    --motion-duration-linger: calc(var(--app-transition-speed) * 5);
+    --motion-duration-background: calc(var(--app-transition-speed) * 80 / 3);
     --motion-ease-standard: ease;
     --motion-ease-in-out: ease-in-out;
     --motion-ease-out: ease-out;
@@ -33,6 +33,8 @@
     --motion-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
     --motion-ease-back-out: cubic-bezier(0.34, 1.56, 0.64, 1);
     --motion-delay-none: 0s;
+    --tooltip-show-delay: 100ms;
+    --tooltip-fade-duration: calc(var(--app-transition-speed) / 3);
     --white: #ffffff;
     --white-mutted-03: rgba(255, 255, 255, 0.03);
     --white-mutted-04: rgba(255, 255, 255, 0.04);
@@ -336,6 +338,8 @@
     --avatar-size-lg: 56px;
 
     --nav-box-width: 292px;
+    --compact-right-menu-width: 76px;
+    --compact-right-menu-offset: 0px;
     --nav-shadow-width: 80px;
     --nav-shadow-mobile-height: 60px;
 

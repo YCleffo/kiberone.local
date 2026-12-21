@@ -9,9 +9,9 @@
     --chat-audio-title: var(--main-color);
     --chat-audio-subtitle: var(--main-color-mutted-7);
     --chat-audio-time: var(--main-color-mutted-8);
-    --chat-audio-range-bg: var(--main-color-mutted-2);
+    --chat-audio-range-bg: var(--surface-control);
     --chat-audio-range-progress: var(--main-color);
-    --chat-audio-eq-bg: var(--main-color-mutted-8);
+    --chat-audio-eq-bg: var(--surface-control);
     --chat-audio-eq-label: var(--interactive-color);
     --chat-unread-bg: var(--red);
     --chat-unread-text: var(--white);
@@ -42,11 +42,12 @@
 }
 
 .doc-preview {
-    background-color: var(--interactive-color);
-    color: var(--white);
+    background-color: var(--surface-control);
+    color: var(--text-primary);
     overflow: hidden;
     padding: var(--padding-12) var(--padding-24);
     border-radius: var(--ui-radius);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .preview-img,
@@ -349,7 +350,7 @@
     margin: 0 0 var(--padding-6);
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: inherit;
     text-align: left;
     font: inherit;
@@ -932,7 +933,8 @@
     height: 8px;
     border-radius: var(--ui-radius);
     outline: none;
-    background: var(--interactive-color);
+    background: var(--surface-control);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .timeline-range:active::-moz-range-thumb {
@@ -1138,7 +1140,7 @@
     -webkit-appearance: none;
     appearance: none;
     cursor: pointer;
-    background: var(--main-color-mutted-2);
+    background: var(--surface-control);
     border-radius: var(--ui-radius);
 }
 
@@ -1190,8 +1192,8 @@
         to right,
         var(--main-color) 0%,
         var(--main-color) var(--progress, 0%),
-        var(--main-color-mutted-2) var(--progress, 0%),
-        var(--main-color-mutted-2) 100%
+        var(--surface-control) var(--progress, 0%),
+        var(--surface-control) 100%
     );
     border-radius: var(--ui-radius);
     outline: none;
@@ -1203,8 +1205,8 @@
         to right,
         var(--main-color) 0%,
         var(--main-color) var(--progress, 0%),
-        var(--main-color-mutted-2) var(--progress, 0%),
-        var(--main-color-mutted-2) 100%
+        var(--surface-control) var(--progress, 0%),
+        var(--surface-control) 100%
     );
 }
 
@@ -1460,7 +1462,7 @@
 .global-eq-musician-slider::-webkit-slider-runnable-track,
 .global-eq-preamp-slider::-webkit-slider-runnable-track {
     height: 2px;
-    background: var(--main-color);
+    background: var(--border-control);
     border-radius: var(--ui-pill-radius);
 }
 
@@ -1483,7 +1485,7 @@
 .global-eq-musician-slider::-moz-range-track,
 .global-eq-preamp-slider::-moz-range-track {
     height: 2px;
-    background: var(--main-color);
+    background: var(--border-control);
     border-radius: var(--ui-pill-radius);
 }
 
@@ -2153,12 +2155,13 @@
     max-width: 42px;
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
-    background: var(--main-color);
-    color: var(--white);
+    background: var(--surface-control);
+    color: var(--text-primary);
     font-size: var(--font-size-9);
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.02em;
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .message-media-tile .message-media-doc-name {

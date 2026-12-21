@@ -1,7 +1,8 @@
 <script setup>
 import OverlayHeader from '@/shared/ui/navigation/controls/OverlayHeader.vue'
 import { isStudentAccount } from '@/shared/lib/roleLabels.js'
-import { onMounted, computed, ref } from 'vue'
+import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { useRoute, useRouter } from 'vue-router'
 import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -42,41 +43,23 @@ const isCustomCursorEnabled = computed(() => preferences.isCustomCursorEnabled)
 const isBackVideo = computed(() => preferences.isBackVideo)
 const notificationDuration = computed(() => preferences.notificationDuration)
 
-const activeCategoryPage = computed({
-    get: () => {
-        if (route.query.tab) return route.query.tab
-        if (isDesktop.value) return 'basic'
-        return null
-    },
-    set: (val) => {
-        const query = { ...route.query }
-        if (val) {
-            query.tab = val
-        } else {
-            delete query.tab
-        }
-        delete query.sub
-        router.push({ name: 'settings', query })
-    }
-})
+const activeCategoryPage = computed(() => route.query.tab || (isDesktop.value ? 'basic' : null))
 
 const activeCategoryTitle = computed(() => {
     const found = categories.value.find((c) => c.key === activeCategoryPage.value)
     return found ? found.label : 'Настройки'
 })
-const activeMobileSubPage = computed({
-    get: () => route.query.sub || null,
-    set: (val) => {
-        const query = { ...route.query }
-        if (val) {
-            query.sub = val
-        } else {
-            delete query.sub
-        }
-        router.push({ name: 'settings', query })
-    }
-})
+const activeMobileSubPage = computed(() => route.query.sub || null)
 const isTransitioning = ref(false)
+let navigationTimer = null
+
+const finishNavigation = (multiplier = 2 / 3) => {
+    clearTimeout(navigationTimer)
+    navigationTimer = setTimeout(() => {
+        isTransitioning.value = false
+    }, getAppTransitionDuration(multiplier))
+}
+onBeforeUnmount(() => clearTimeout(navigationTimer))
 
 const canGoBackInSettings = () => {
     if (typeof window === 'undefined') return false
@@ -96,28 +79,35 @@ const closeQueryKey = (key, alsoSub = false) => {
 }
 
 const navigateCategory = (page) => {
-    if (isTransitioning.value) return
-    if (page === activeCategoryPage.value) return
+    if (page === activeCategoryPage.value && !activeMobileSubPage.value) return
     isTransitioning.value = true
     if (!page) {
         closeQueryKey('tab', true)
+    } else if (page === activeCategoryPage.value) {
+        const back = window.history.state?.back
+        const previous = back && router.resolve(back)
+        if (previous?.name === 'settings' &&
+            (previous.query.tab || (isDesktop.value ? 'basic' : null)) === page &&
+            !previous.query.sub) {
+            router.back()
+        } else {
+            const query = { ...route.query, tab: page }
+            delete query.sub
+            router.replace({ name: 'settings', query })
+        }
     } else {
         const query = { ...route.query, tab: page }
         delete query.sub
         router.push({ name: 'settings', query })
     }
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
+    finishNavigation(4 / 3)
 }
 
 const closeSubPage = () => {
     if (isTransitioning.value) return
     isTransitioning.value = true
     closeQueryKey('sub')
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
+    finishNavigation()
 }
 
 const navigateSubPage = (page) => {
@@ -129,9 +119,7 @@ const navigateSubPage = (page) => {
     if (page === activeMobileSubPage.value) return
     isTransitioning.value = true
     router.push({ name: 'settings', query: { ...route.query, sub: page } })
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
+    finishNavigation()
 }
 
 const chooseTheme = (themeName) => {
@@ -143,9 +131,7 @@ const chooseTransitionSpeed = (speed) => {
     isTransitioning.value = true
     setTransitionSpeed(speed)
     closeQueryKey('sub')
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
+    finishNavigation()
 }
 
 const chooseNotificationDuration = (duration) => {
@@ -153,9 +139,7 @@ const chooseNotificationDuration = (duration) => {
     isTransitioning.value = true
     preferences.setNotificationDuration(duration)
     closeQueryKey('sub')
-    setTimeout(() => {
-        isTransitioning.value = false
-    }, 350)
+    finishNavigation()
 }
 
 const currentThemeLabel = computed(() => {
@@ -195,10 +179,21 @@ const toggleBackVideo = () => {
 
 const sliderProgress = (value, min, max) => `${getSettingsSliderProgress(value, min, max)}%`
 
+let backgroundSaveTimer = null
 const commitBackgroundSettings = () => {
-    preferences.saveStateToLocalStorage()
+    clearTimeout(backgroundSaveTimer)
+    backgroundSaveTimer = null
     preferences.syncWithDatabase()
 }
+
+const scheduleBackgroundSettings = () => {
+    clearTimeout(backgroundSaveTimer)
+    backgroundSaveTimer = setTimeout(commitBackgroundSettings, 250)
+}
+
+onBeforeUnmount(() => {
+    if (backgroundSaveTimer !== null) commitBackgroundSettings()
+})
 
 const itemsPerPageInput = computed({
     get: () => preferences.itemsPerPage || 100,
@@ -236,9 +231,10 @@ import CustomColorPickerModal from '@/features/settings/components/CustomColorPi
 const normalizeColorHex = normalizeSettingsColorHex
 
 const themeWaveColorHex = computed(() => {
-    themeStore.currentTheme
+    themeStore.displayedTheme
     if (typeof window === 'undefined') return DEFAULT_ACCENT
-    const raw = window.getComputedStyle(document.documentElement).getPropertyValue('--main-color')
+    const style = window.getComputedStyle(document.documentElement)
+    const raw = style.getPropertyValue('--theme-wave-color') || style.getPropertyValue('--main-color')
     return normalizeColorHex(raw, DEFAULT_ACCENT)
 })
 
@@ -252,6 +248,7 @@ const isWaveColorCustom = computed(() => preferences.bgWaveColorType === 'custom
 
 const openCustomColorPicker = () => {
     modalStore.openModal('Цвет волн', CustomColorPickerModal, {
+        modalWidth: '560px',
         initialColor: waveColorValue.value,
         onSelect: (newColor) => {
             const normalized = String(newColor || '').trim()
@@ -291,49 +288,51 @@ const basicSettings = computed(() => [
         type: 'picker',
         label: 'Тема оформления',
         value: currentThemeLabel.value,
-        description: 'Выберите визуальный стиль интерфейса',
+        description: 'Цветовая схема сайта',
         action: () => navigateSubPage('theme')
+    },
+    {
+        type: 'switch',
+        label: 'Компактное меню',
+        checked: preferences.isCompactRightMenuEnabled,
+        description: 'Иконки в свёрнутом меню на ПК',
+        action: () => preferences.setAndPersistSetting(
+            'isCompactRightMenuEnabled', !preferences.isCompactRightMenuEnabled
+        )
     },
     {
         type: 'picker',
         label: 'Анимации и эффекты',
         value: currentTransitionSpeedLabel.value,
-        description: 'Выберите скорость анимации интерфейса',
+        description: 'Скорость переходов',
         action: () => navigateSubPage('animations')
     },
     {
         type: 'switch',
         label: 'Время в шапке',
         checked: !isHeadersControls.value,
-        description: !isHeadersControls.value
-            ? 'Скрыть верхнюю панель с датой и временем (Отображается)'
-            : 'Отображать верхнюю панель с датой и временем (Скрыто)',
+        description: 'Дата и время в шапке',
         action: toggleHeaders
     },
     {
         type: 'switch',
         label: 'Курсор KiberOne',
         checked: isCustomCursorEnabled.value,
-        description: isCustomCursorEnabled.value
-            ? 'Отключить красивый фирменный курсор (Включен)'
-            : 'Включить красивый фирменный курсор (Отключен)',
+        description: 'Фирменный круглый курсор',
         action: toggleCursor
     },
     {
         type: 'switch',
         label: 'Умный календарь',
         checked: !isDatepickerToggle.value,
-        description: !isDatepickerToggle.value
-            ? 'Скрыть плавающий календарь (Отображается)'
-            : 'Отображать плавающий календарь(Скрыт)',
+        description: 'Плавающий календарь',
         action: toggleDatepicker
     },
     {
         type: 'number',
         label: 'Записей на страницу',
         value: itemsPerPageInput.value,
-        description:
-            'Количество элементов на странице в списках (ученики, группы, восстановительные)',
+        description: 'Количество строк в списках',
         min: 5,
         max: 500,
         step: itemsPerPageStep.value,
@@ -344,7 +343,7 @@ const basicSettings = computed(() => [
     {
         type: 'slider',
         label: 'Скругления',
-        description: 'Глобально меняет скругления элементов на сайте',
+        description: 'Радиус углов интерфейса',
         compact: true,
         value: preferences.uiRadius,
         min: 0,
@@ -363,7 +362,7 @@ const basicSettings = computed(() => [
     {
         type: 'number',
         label: 'Размер интерфейса, %',
-        description: 'Глобально меняет шрифты, отступы и элементы на сайте',
+        description: 'Масштаб всего сайта',
         value: preferences.uiScale,
         min: 75,
         max: 125,
@@ -381,9 +380,8 @@ const basicSettings = computed(() => [
     {
         type: 'button',
         label: 'Сбросить оформление',
-        description: 'Восстановить тему и параметры оформления по умолчанию',
+        description: 'Вернуть оформление по умолчанию',
         buttonText: 'Сбросить оформление',
-        icon: 'refresh',
         action: resetTheme
     }
 ])
@@ -416,7 +414,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveSpeed) - 0.22) > 0.001,
         update: (val) => {
             preferences.bgWaveSpeed = val
-            commitBackgroundSettings()
+            scheduleBackgroundSettings()
         },
         reset: () => {
             preferences.bgWaveSpeed = 0.22
@@ -437,7 +435,7 @@ const bgSliders = computed(() => [
             Number(preferences.bgWaveOuterLines) !== WAVE_DEFAULT_OUTER_LINES,
         update: (val) => {
             applyWaveDensity(val)
-            commitBackgroundSettings()
+            scheduleBackgroundSettings()
         },
         reset: () => {
             applyWaveDensity(WAVE_DEFAULT_INNER_LINES)
@@ -456,7 +454,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveWarp) - 0.26) > 0.001,
         update: (val) => {
             preferences.bgWaveWarp = val
-            commitBackgroundSettings()
+            scheduleBackgroundSettings()
         },
         reset: () => {
             preferences.bgWaveWarp = 0.26
@@ -475,7 +473,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveBrightness) - 1.0) > 0.001,
         update: (val) => {
             preferences.bgWaveBrightness = val
-            commitBackgroundSettings()
+            scheduleBackgroundSettings()
         },
         reset: () => {
             preferences.bgWaveBrightness = 1.0
@@ -497,7 +495,7 @@ const refractionSliders = computed(() => [
         isChanged: Number(preferences.bgRefractionRadius) !== 165,
         update: (val) => {
             preferences.bgRefractionRadius = val
-            commitBackgroundSettings()
+            scheduleBackgroundSettings()
         },
         reset: () => {
             preferences.bgRefractionRadius = 165
@@ -510,9 +508,8 @@ const bgButtons = computed(() => [
     {
         type: 'button',
         label: 'Сбросить фон',
-        description: 'Восстановить параметры интерактивного фона по умолчанию',
+        description: 'Вернуть фон по умолчанию',
         buttonText: 'Сбросить фон',
-        icon: 'refresh',
         action: () => preferences.resetBackgroundSettings()
     }
 ])
@@ -637,6 +634,7 @@ onMounted(async () => {
                                             :resettable="slider.isChanged"
                                             @reset="slider.reset"
                                             @update:value="slider.update"
+                                            @change="commitBackgroundSettings"
                                             :progress-style="{ '--progress': slider.progress }"
                                         />
 
@@ -683,6 +681,7 @@ onMounted(async () => {
                                                 :resettable="slider.isChanged"
                                                 @reset="slider.reset"
                                                 @update:value="slider.update"
+                                                @change="commitBackgroundSettings"
                                                 :progress-style="{ '--progress': slider.progress }"
                                             />
                                         </div>

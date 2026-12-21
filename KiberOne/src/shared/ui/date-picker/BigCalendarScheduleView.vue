@@ -223,7 +223,7 @@ const formattedDate = (birthdate) => {
     align-items: center;
     justify-content: center;
     border-radius: var(--ui-pill-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-10);
     font-weight: 700;
@@ -242,7 +242,7 @@ const formattedDate = (birthdate) => {
         box-shadow var(--app-transition-speed);
 }
 .schedule-task:hover {
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     box-shadow:
         inset 0 0 0 1px var(--blue__white-mutted-4),
         inset 3px 0 0 0 var(--schedule-accent);
@@ -253,7 +253,7 @@ const formattedDate = (birthdate) => {
 .schedule-task__time {
     padding: var(--padding-2) var(--padding-8);
     border-radius: var(--ui-pill-radius);
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;
@@ -277,8 +277,8 @@ const formattedDate = (birthdate) => {
     background-image: repeating-linear-gradient(
         var(--transparent) 0px,
         var(--transparent) 23px,
-        var(--blue__white-mutted-1) 23px,
-        var(--blue__white-mutted-1) 24px
+        var(--border-color-card) 23px,
+        var(--border-color-card) 24px
     );
     background-position: 0 4px;
 }

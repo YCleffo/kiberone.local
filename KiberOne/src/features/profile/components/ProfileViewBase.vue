@@ -337,7 +337,7 @@ const editField = (field, value) => {
     height: var(--control-height-small);
     flex: 0 0 var(--control-height-small);
     border-radius: 100%;
-    background: var(--main-color-mutted-1);
+    background: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-11);
     font-weight: 700;

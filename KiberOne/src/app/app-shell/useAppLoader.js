@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 
 export function useAppLoader() {
     const loading = ref(true)
@@ -27,9 +28,15 @@ export function useAppLoader() {
     }
 
     onMounted(() => {
-        const duration = 500
+        const duration = getAppTransitionDuration()
+        if (!duration) {
+            progress.value = 100
+            loading.value = false
+            isLoaded.value = true
+            return
+        }
         const interval = 20
-        const steps = duration / interval
+        const steps = Math.max(1, Math.ceil(duration / interval))
         let currentStep = 0
 
         progressTimer = setInterval(() => {
@@ -39,16 +46,12 @@ export function useAppLoader() {
             if (currentStep >= steps) {
                 clearInterval(progressTimer)
                 progressTimer = null
+                loading.value = false
+                fadeIn.value = true
                 scheduleLoaderTimeout(() => {
-                    loading.value = false
-                    scheduleLoaderTimeout(() => {
-                        fadeIn.value = true
-                        scheduleLoaderTimeout(() => {
-                            fadeIn.value = false
-                            isLoaded.value = true
-                        }, 600)
-                    }, 50)
-                }, 500)
+                    fadeIn.value = false
+                    isLoaded.value = true
+                }, getAppTransitionDuration(2 / 3))
             }
         }, interval)
     })

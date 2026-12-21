@@ -6,18 +6,11 @@
     flex-direction: column;
 }
 
-.tooltip {
-    position: absolute;
-    background-color: var(--main-color-mutted-7);
-    box-shadow: 0 0 0 2px var(--white);
-    backdrop-filter: blur(2px);
-    color: var(--white);
+.calendar-event-tooltip {
     padding: var(--padding-12) var(--padding-24);
     font-size: var(--font-size-14);
-    border-radius: var(--ui-radius);
-    z-index: 1000;
-    pointer-events: none;
-    white-space: nowrap;
+    max-height: calc(calc(100vh / var(--ui-scale, 1)) - 16px);
+    overflow: hidden;
 }
 
 :deep(.has-event:not(.selected))::after {
@@ -31,7 +24,7 @@
     transform: translate(-50%, -50%);
     z-index: 99;
     border-radius: 100%;
-    box-shadow: 0 0 0 2px var(--white);
+    box-shadow: 0 0 0 2px var(--interactive-color);
     pointer-events: none;
 }
 
@@ -56,7 +49,7 @@
     cursor: pointer;
     padding: 0;
     background: var(--transparent);
-    color: var(--white);
+    color: var(--text-primary);
 }
 
 .header-title button,
@@ -66,7 +59,7 @@
 .decade-title {
     background: var(--transparent);
     padding: 0;
-    color: var(--white);
+    color: var(--text-primary);
     font-size: var(--font-size-20);
     font-family: inherit;
     cursor: pointer;
@@ -79,8 +72,9 @@
     border-radius: var(--ui-radius);
     display: flex;
     flex-direction: column;
-    background-color: var(--interactive-color);
-    color: var(--white);
+    background-color: var(--surface-primary);
+    box-shadow: inset 0 0 0 1px var(--border-color-card);
+    color: var(--text-primary);
     width: 426px;
     max-width: 100%;
     padding: var(--padding-24);
@@ -96,7 +90,7 @@
 .datepicker :deep(.day),
 .datepicker :deep(.weekday),
 .datepicker :deep(.day .day__number) {
-    color: var(--white);
+    color: var(--text-primary);
 }
 
 .calendar-picker-panel {
@@ -188,88 +182,88 @@
 }
 
 .datepicker :deep(.day.selected .day__cell) {
-    color: var(--white);
-    background-color: var(--calendar-range-bg, var(--white-mutted-25));
+    color: var(--text-primary);
+    background-color: var(--calendar-range-bg, var(--surface-selected));
     border-radius: 0;
     box-shadow:
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset;
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset;
 }
 
 .datepicker :deep(.day.selected.is-row-intermediate .day__cell),
 .datepicker :deep(.day.selected.intermediate:not(.is-row-start):not(.is-row-end) .day__cell) {
     border-radius: 0 !important;
     box-shadow:
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.selected.is-row-start:not(.is-row-end) .day__cell) {
     border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
     box-shadow:
-        2px 0 0 0 var(--white) inset,
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        2px 0 0 0 var(--interactive-color) inset,
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.selected.is-row-end:not(.is-row-start) .day__cell) {
     border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
     box-shadow:
-        -2px 0 0 0 var(--white) inset,
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        -2px 0 0 0 var(--interactive-color) inset,
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.selected.is-row-start.is-row-end .day__cell),
 .datepicker :deep(.day.selected.range-start.range-end .day__cell) {
     border-radius: var(--ui-radius) !important;
-    box-shadow: 0 0 0 2px var(--white) inset !important;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.today:not(.selected) .day__cell) {
-    background-color: var(--red) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
     border-radius: var(--ui-radius) !important;
-    box-shadow: 0 0 0 2px var(--white);
-    color: var(--white) !important;
+    box-shadow: 0 0 0 2px var(--interactive-color);
+    color: var(--text-primary) !important;
 }
 
 .datepicker :deep(.day.today.selected .day__cell) {
-    background-color: var(--red) !important;
-    color: var(--white) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
+    color: var(--text-primary) !important;
 }
 
 .datepicker :deep(.day.today.selected.is-row-start:not(.is-row-end) .day__cell) {
-    background-color: var(--red) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
     border-radius: var(--ui-radius) 0 0 var(--ui-radius) !important;
     box-shadow:
-        2px 0 0 0 var(--white) inset,
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        2px 0 0 0 var(--interactive-color) inset,
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.today.selected.is-row-end:not(.is-row-start) .day__cell) {
-    background-color: var(--red) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
     border-radius: 0 var(--ui-radius) var(--ui-radius) 0 !important;
     box-shadow:
-        -2px 0 0 0 var(--white) inset,
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        -2px 0 0 0 var(--interactive-color) inset,
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.today.selected.is-row-start.is-row-end .day__cell),
 .datepicker :deep(.day.today.selected.range-start.range-end .day__cell) {
-    background-color: var(--red) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
     border-radius: var(--ui-radius) !important;
-    box-shadow: 0 0 0 2px var(--white) inset !important;
+    box-shadow: 0 0 0 2px var(--interactive-color) inset !important;
 }
 
 .datepicker :deep(.day.today.selected.is-row-intermediate .day__cell),
 .datepicker :deep(.day.today.selected.intermediate:not(.is-row-start):not(.is-row-end) .day__cell) {
-    background-color: var(--red) !important;
+    background-color: color-mix(in srgb, var(--text-primary) 16%, var(--surface-primary)) !important;
     border-radius: 0 !important;
     box-shadow:
-        0 2px 0 0 var(--white) inset,
-        0 -2px 0 0 var(--white) inset !important;
+        0 2px 0 0 var(--interactive-color) inset,
+        0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
 @media (max-width: 1440px) {
@@ -279,10 +273,6 @@
 }
 
 @media (max-width: 1040px) {
-    .tooltip {
-        display: none;
-    }
-
     :deep(.has-event)::after {
         width: 100%;
         border-radius: var(--ui-radius);
@@ -410,8 +400,8 @@
     border: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    background: var(--white-mutted-2) !important;
-    color: var(--white) !important;
+    background: var(--surface-control) !important;
+    color: var(--text-primary) !important;
     font-size: var(--font-size-18) !important;
     line-height: 1 !important;
     cursor: pointer;
@@ -420,11 +410,11 @@
 }
 
 .datepicker :deep(.calendar-picker-panel > .header .header-bar button:hover) {
-    background: var(--white-mutted-3) !important;
+    background: var(--surface-selected) !important;
 }
 
 .datepicker :deep(.calendar-picker-panel > .header .header-bar button:active) {
-    background: var(--white-mutted-4) !important;
+    background: var(--surface-selected) !important;
 }
 
 .datepicker :deep(.calendar-picker-panel > .header .header-bar .header-title > :first-child button),
@@ -450,7 +440,7 @@
     justify-content: center !important;
     flex: 1 1 auto !important;
     height: 46px !important;
-    background: var(--white-mutted-2) !important;
+    background: var(--surface-control) !important;
     border-radius: 0;
     font-size: var(--font-size-18) !important;
     font-weight: 700;
@@ -528,7 +518,7 @@
     top: 50%;
     transform: translate(-50%, -50%) scale(0.6);
     border-radius: 100%;
-    background: var(--white-mutted-2);
+    background: var(--surface-control);
     opacity: 0;
     pointer-events: none;
     z-index: 0;

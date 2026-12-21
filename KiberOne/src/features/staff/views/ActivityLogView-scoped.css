@@ -238,7 +238,7 @@
     max-width: 100%;
     padding: var(--padding-3) var(--padding-8);
     border-radius: var(--ui-radius);
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-10);
     font-weight: 600;

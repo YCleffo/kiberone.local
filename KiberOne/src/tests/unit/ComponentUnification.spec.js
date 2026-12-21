@@ -1,4 +1,4 @@
-import { effectScope, ref, nextTick } from 'vue'
+import { effectScope, ref, nextTick, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,9 @@ import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue
 import AppFloatingPopover from '@/shared/ui/navigation/menus/AppFloatingPopover.vue'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
+import AppFormDialog from '@/shared/ui/feedback/dialogs/AppFormDialog.vue'
+import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
 import AppGlobalModalsHost from '@/app/app-shell/AppGlobalModalsHost.vue'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import Cropper from 'cropperjs'
@@ -23,6 +26,10 @@ vi.mock('cropperjs', () => ({
             rotate: vi.fn(),
             reset: vi.fn(),
             rotateTo: vi.fn(),
+            zoom: vi.fn(),
+            scaleX: vi.fn(),
+            scaleY: vi.fn(),
+            getData: vi.fn(() => ({ scaleX: 1, scaleY: 1 })),
             getCroppedCanvas: vi.fn(() => 'canvas')
         }
     })
@@ -105,6 +112,27 @@ describe('unified components', () => {
         backdrop.dispatchEvent(new Event('pointerdown', { bubbles: true }))
         backdrop.click()
         expect(wrapper.emitted('cancel')).toHaveLength(1)
+        wrapper.unmount()
+    })
+
+    it('keeps external dialog actions associated with their original form', async () => {
+        const submit = vi.fn()
+        const wrapper = mount(AppFormDialog, {
+            props: { title: 'Редактирование' },
+            slots: {
+                default: () => h(AppForm, { onSubmit: submit }, {
+                    default: () => h(AppFormActions)
+                })
+            },
+            attachTo: document.body
+        })
+        await nextTick()
+        const button = document.querySelector('.app-dialog-surface__footer button[type="submit"]')
+        expect(button).not.toBeNull()
+        expect(button.closest('.modal-content')).toBeNull()
+        expect(button.form).toBe(document.querySelector('.modal-content form'))
+        button.click()
+        expect(submit).toHaveBeenCalledTimes(1)
         wrapper.unmount()
     })
 
@@ -194,6 +222,12 @@ describe('unified components', () => {
         expect(first.getCroppedCanvas).toHaveBeenCalledWith({ width: 660, height: 660 })
         crop.rotate(90)
         expect(first.rotate).toHaveBeenCalledWith(90)
+        crop.flip('horizontal')
+        crop.flip('vertical')
+        crop.zoom(0.1)
+        expect(first.scaleX).toHaveBeenCalledWith(-1)
+        expect(first.scaleY).toHaveBeenCalledWith(-1)
+        expect(first.zoom).toHaveBeenCalledWith(0.1)
         crop.init()
         expect(first.destroy).toHaveBeenCalledTimes(1)
         const second = Cropper.mock.results.at(-1).value

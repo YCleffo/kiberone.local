@@ -5,6 +5,7 @@ import { useGroupsStore } from '@/features/staff/public/groups.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
+import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
 import {
     PROFILE_IMAGE_PRESETS,
@@ -38,6 +39,7 @@ export function useProfileEditor({ props, emit }) {
     }
 
     const imageUrl = ref(null)
+    let uploadVersion = 0
     const croppedImage = ref(null)
     const imageRef = ref(null)
     const {
@@ -45,6 +47,9 @@ export function useProfileEditor({ props, emit }) {
         destroy: disposeCropper,
         getCroppedCanvas,
         rotate,
+        zoom,
+        flip,
+        isReady: isCropperReady,
         reset: resetCropper
     } = useImageCropper(imageRef, { outputSize: 660 })
 
@@ -248,6 +253,7 @@ export function useProfileEditor({ props, emit }) {
     }
 
     const resetFields = () => {
+        uploadVersion += 1
         newValue.value = props.initialValue
         oldPassword.value = ''
         newPassword.value = ''
@@ -313,6 +319,7 @@ export function useProfileEditor({ props, emit }) {
     const handleFileUpload = (event) => {
         const file = event.target.files[0]
         if (!file) return
+        const requestVersion = ++uploadVersion
 
         avatarValidationError.value = ''
 
@@ -335,6 +342,12 @@ export function useProfileEditor({ props, emit }) {
         const tempUrl = URL.createObjectURL(file)
         const img = new Image()
         img.onload = () => {
+            if (requestVersion !== uploadVersion) {
+                URL.revokeObjectURL(tempUrl)
+                return
+            }
+            disposeCropper()
+            applyPreset(presets[0])
             if (imageUrl.value && imageUrl.value.startsWith('blob:')) {
                 URL.revokeObjectURL(imageUrl.value)
             }
@@ -343,6 +356,7 @@ export function useProfileEditor({ props, emit }) {
         }
         img.onerror = () => {
             URL.revokeObjectURL(tempUrl)
+            if (requestVersion !== uploadVersion) return
             avatarValidationError.value = 'Файл поврежден или не является допустимым изображением.'
             event.target.value = ''
         }
@@ -360,6 +374,7 @@ export function useProfileEditor({ props, emit }) {
             filteredCanvas.width = 660
             filteredCanvas.height = 660
             const ctx = filteredCanvas.getContext('2d')
+            if (!ctx) throw new Error('Не удалось создать изображение')
 
             // 3. Set context filter
             ctx.filter = `brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturation.value}%) sepia(${sepia.value}%) blur(${blur.value}px)`
@@ -375,11 +390,14 @@ export function useProfileEditor({ props, emit }) {
             }
 
             const blob = await new Promise((resolve) => filteredCanvas.toBlob(resolve, 'image/png'))
-            if (!blob || imageUrl.value !== sourceUrl) return
+            if (imageUrl.value !== sourceUrl) return
+            if (!blob) throw new Error('Не удалось обработать изображение')
 
             croppedImage.value = filteredCanvas.toDataURL('image/png')
             avatar.value = new File([blob], 'avatar.png', { type: 'image/png' })
             endCrop()
+        } catch (error) {
+            useErrorModalStore().openErrorModal(error.message || 'Не удалось обработать изображение')
         } finally {
             isBlobGenerating.value = false
         }
@@ -404,6 +422,7 @@ export function useProfileEditor({ props, emit }) {
     }
 
     onBeforeUnmount(() => {
+        uploadVersion += 1
         destroyCropper()
         // Final cleanup of any remaining blob URLs
         if (imageUrl.value && imageUrl.value.startsWith('blob:')) {
@@ -505,6 +524,9 @@ export function useProfileEditor({ props, emit }) {
         applyPreset,
         filterStyle,
         rotateImage,
+        zoomImage: zoom,
+        flipImage: flip,
+        isCropperReady,
         resetEditor,
         selectedRole,
         roleOptions,

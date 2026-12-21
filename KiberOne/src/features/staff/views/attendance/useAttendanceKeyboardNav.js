@@ -71,7 +71,7 @@ export function useAttendanceKeyboardNav({
     }
 
     const ensureVisible = (inputElement) => {
-        const grid = document.querySelector('.table__grid')
+        const grid = document.querySelector('.table__grid .app-data-table')
         if (!grid) return
         const containerRect = grid.getBoundingClientRect()
         const inputRect = inputElement.getBoundingClientRect()

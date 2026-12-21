@@ -1,6 +1,7 @@
 <script setup>
 import { getDialogPortalTarget } from '@/shared/lib/composables/useDialogLayer.js'
 import AppFormDialog from '@/shared/ui/feedback/dialogs/AppFormDialog.vue'
+import ImageCropControls from '@/shared/media/ImageCropControls.vue'
 import { useProfileEditor } from '../composables/useProfileEditor.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppEmailCodeInput from '@/shared/ui/forms/fields/AppEmailCodeInput.vue'
@@ -83,6 +84,9 @@ const {
     applyPreset,
     filterStyle,
     rotateImage,
+    zoomImage,
+    flipImage,
+    isCropperReady,
     resetEditor,
     selectedRole,
     roleOptions,
@@ -333,7 +337,7 @@ defineExpose({
                         >
                             <div class="crop-editor-layout">
                                 <div class="crop-editor-preview-pane">
-                                    <div class="cropper-container">
+                                    <div class="avatar-crop-stage">
                                         <img
                                             ref="imageRef"
                                             :src="imageUrl"
@@ -342,66 +346,18 @@ defineExpose({
                                         />
                                     </div>
 
-                                    <div class="f faic fjcc g12">
-                                        <AppButton
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            class="pointer f faic fjcc g6 rotate-btn"
-                                            @click="rotateImage(-90)"
-                                            title="Повернуть против часовой"
-                                        >
-                                            <svg
-                                                width="18"
-                                                height="18"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            >
-                                                <path
-                                                    d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
-                                                />
-                                                <path d="M3 3v5h5" />
-                                            </svg>
-                                            <span>-90°</span>
-                                        </AppButton>
-                                        <AppButton
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            class="pointer f faic fjcc g6 rotate-btn"
-                                            @click="rotateImage(90)"
-                                            title="Повернуть по часовой"
-                                        >
-                                            <svg
-                                                width="18"
-                                                height="18"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            >
-                                                <path
-                                                    d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
-                                                />
-                                                <path d="M21 3v5h-5" />
-                                            </svg>
-                                            <span>+90°</span>
-                                        </AppButton>
-                                    </div>
+                                    <ImageCropControls
+                                        :disabled="!isCropperReady || isBlobGenerating"
+                                        @rotate="rotateImage"
+                                        @flip="flipImage"
+                                        @zoom="zoomImage"
+                                    />
                                 </div>
 
                                 <div class="crop-editor-side-panel scrollbar">
-                                    <h4>Редактирование</h4>
-
                                     <div class="f fdc g12 editor-section-divider">
                                         <span class="editor-section-title"
-                                            >Фильтры (Пресеты)</span
+                                            >Фильтры</span
                                         >
                                         <div class="presets-grid">
                                             <AppButton
@@ -412,8 +368,8 @@ defineExpose({
                                                 class="pointer preset-btn"
                                                 :variant="
                                                     activePreset === preset.name
-                                                        ? 'outline'
-                                                        : 'primary'
+                                                        ? 'primary'
+                                                        : 'outline'
                                                 "
                                                 @click="applyPreset(preset)"
                                             >
@@ -531,24 +487,29 @@ defineExpose({
                                         </div>
                                     </div>
 
-                                    <div class="f fdc g12">
-                                        <AppButton
-                                            variant="primary"
-                                            class="w-100 h-55 f-s-16"
-                                            @click="cropImage"
-                                        >
-                                            Обрезать
-                                        </AppButton>
-                                        <AppButton
-                                            variant="danger"
-                                            class="w-100 h-55 f-s-16"
-                                            @click="resetEditor"
-                                        >
-                                            Сбросить
-                                        </AppButton>
-                                    </div>
                                 </div>
                             </div>
+                            <template #actions>
+                                <div class="f faic g12 w-100">
+                                    <AppButton
+                                        variant="outline"
+                                        class="w-100 h-44"
+                                        :disabled="!isCropperReady || isBlobGenerating"
+                                        @click="resetEditor"
+                                    >
+                                        Сбросить
+                                    </AppButton>
+                                    <AppButton
+                                        variant="primary"
+                                        class="w-100 h-44"
+                                        :loading="isBlobGenerating"
+                                        :disabled="!isCropperReady"
+                                        @click="cropImage"
+                                    >
+                                        Применить
+                                    </AppButton>
+                                </div>
+                            </template>
                         </AppFormDialog>
                     </transition>
                 </teleport>
@@ -567,17 +528,12 @@ defineExpose({
             />
         </template>
 
-        <div v-if="btnVisible && !embedded" class="f fdc g6 sticky__bottom w-100">
-            <AppButton
-                type="submit"
-                variant="primary"
-                :disabled="isBlobGenerating"
-                :loading="isSubmitting"
-                class="w-100 h-55 f-s-16"
-            >
-                Сохранить
-            </AppButton>
-        </div>
+        <AppFormActions
+            v-if="btnVisible && !embedded"
+            :disabled="isBlobGenerating"
+            :loading="isSubmitting"
+            height="44"
+        />
     </component>
 </template>
 <style scoped src="./ProfileEditorCore-scoped.css"></style>

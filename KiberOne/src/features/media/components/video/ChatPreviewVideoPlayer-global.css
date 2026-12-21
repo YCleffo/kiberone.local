@@ -1,7 +1,7 @@
 .chat-video-player {
     --cpv-bg: var(--surface-primary);
     --cpv-bg-soft: var(--transparent__gray);
-    --cpv-bg-soft-2: var(--blue__white-mutted-1);
+    --cpv-bg-soft-2: var(--surface-control);
     --video-range-played-color: var(--interactive-color);
     --video-range-unplayed-color: var(--blue__white-mutted-2);
     --video-range-buffered-color: var(--blue__white-mutted-3);

@@ -249,6 +249,13 @@ for (const file of sourceFiles.filter((candidate) => candidate.endsWith('.vue'))
             ) {
                 errors.push(`${relative}:${line}: padding должен использовать токены --padding-*`)
             }
+            if (
+                /^(?:animation|transition)(?:-[\w-]+)?$/.test(declaration.prop) &&
+                (hardcodedDurationPattern.test(declaration.value) ||
+                    hardcodedEasingPattern.test(declaration.value))
+            ) {
+                errors.push(`${relative}:${line}: motion duration, delay, and easing must use tokens from tokens.css`)
+            }
             if (hardcodedColorPattern.test(declaration.value)) {
                 errors.push(`${relative}:${line}: цвет текста должен использовать токен из tokens.css`)
             }

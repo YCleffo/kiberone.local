@@ -12,7 +12,6 @@ import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
-import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     mode: {
@@ -208,34 +207,13 @@ const handleDelete = async () => {
             />
         </div>
 
-        <div class="f faic fjcsb g12 w-100 m_t_12">
-            <AppButton
-                v-if="isEditMode"
-                type="button"
-                variant="danger"
-                class="h-44 px-20"
-                @click="handleDelete"
-            >
-                Удалить
-            </AppButton>
-            <div class="f faic g12 m-l-auto">
-                <AppButton
-                    type="button"
-                    variant="outline"
-                    class="h-44 px-20"
-                    @click="modalStore.closeModal()"
-                >
-                    Отмена
-                </AppButton>
-                <AppButton
-                    type="submit"
-                    variant="primary"
-                    class="h-44 px-24"
-                    :disabled="isSubmitting || !moduleName.trim()"
-                >
-                    {{ isEditMode ? 'Сохранить' : 'Создать' }}
-                </AppButton>
-            </div>
-        </div>
+        <AppFormActions
+            :submit-text="isEditMode ? 'Сохранить' : 'Создать'"
+            :delete-text="isEditMode ? 'Удалить' : ''"
+            :disabled="isSubmitting || !moduleName.trim()"
+            :loading="isSubmitting"
+            height="44"
+            @delete="handleDelete"
+        />
     </AppForm>
 </template>

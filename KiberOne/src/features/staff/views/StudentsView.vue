@@ -167,6 +167,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
             :empty="paginatedData.length === 0"
             empty-title="Ученики не найдены"
             @header-click="onStudentHeaderClick"
+            clickable-rows
             @row-click="openStudentRowMenu"
             @row-contextmenu="openStudentActionsMenu"
         >
@@ -221,7 +222,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                         :title="`${row.first_name} ${row.last_name}`"
                         @click="openViewStudent(row)"
                     >
-                        <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" :size="30" aria-hidden="true" />
+                        <AppAvatar :src="row.avatar || ''" :name="row.first_name + ' ' + row.last_name" size="table" aria-hidden="true" />
                         <span class="text-truncate">{{ row.first_name + ' ' + row.last_name }}</span>
                     </AppButton>
                     <span

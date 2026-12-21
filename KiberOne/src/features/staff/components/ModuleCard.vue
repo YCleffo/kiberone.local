@@ -219,7 +219,7 @@ const formatDate = (dateString) => {
     height: 32px;
     flex: 0 0 32px;
     border-radius: 100%;
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--interactive-color);
     font-size: var(--font-size-12);
     font-weight: 700;
@@ -286,7 +286,7 @@ const formatDate = (dateString) => {
     align-items: center;
     padding: var(--padding-3) var(--padding-8);
     border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     color: var(--blue__white-mutted-7);
     font-size: var(--font-size-11);
     line-height: 1.2;
@@ -296,7 +296,7 @@ const formatDate = (dateString) => {
 .module-progress-track {
     height: 6px;
     border-radius: var(--ui-pill-radius);
-    background-color: var(--main-color-mutted-1);
+    background-color: var(--surface-control);
     overflow: hidden;
 }
 

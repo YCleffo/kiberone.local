@@ -1,4 +1,5 @@
 <script setup>
+import AppDialogActions from '@/shared/ui/actions/AppDialogActions.vue'
 import { generateParentInvite } from '@/app/services/accountApi.js'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -448,7 +449,7 @@ onMounted(async () => {
             <AppButton variant="secondary" size="sm" @click="handleCopyInviteCode">Копировать</AppButton>
             <span v-if="inviteCopyFeedback" role="status">{{ inviteCopyFeedback }}</span>
         </div>
-        <div class="f faic fjce g12 w-100 app-form-actions student-form-actions sticky__bottom">
+        <AppDialogActions v-slot="{ formId }" class="f faic fjce g12 w-100 app-form-actions student-form-actions sticky__bottom">
             <AppButton
                 v-if="isEditMode"
                 variant="secondary"
@@ -473,6 +474,7 @@ onMounted(async () => {
             />
             <AppButton
                 type="submit"
+                :form="formId"
                 variant="primary"
                 icon-only
                 icon="check"
@@ -481,7 +483,7 @@ onMounted(async () => {
                 :aria-label="isEditMode ? 'Сохранить' : 'Добавить'"
                 :hint-u="isEditMode ? 'Сохранить' : 'Добавить'"
             />
-        </div>
+        </AppDialogActions>
     </AppForm>
 </template>
 <style scoped>

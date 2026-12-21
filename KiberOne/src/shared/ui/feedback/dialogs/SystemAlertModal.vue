@@ -19,37 +19,39 @@
             <slot name="message">{{ message }}</slot>
         </p>
 
-        <slot name="actions">
-            <div v-if="showConfirm || showCancel" class="app-dialog-actions">
+        <template #footer>
+            <slot name="actions">
+                <div v-if="showConfirm || showCancel" class="app-dialog-actions">
+                    <AppButton
+                        v-if="showCancel"
+                        variant="danger"
+                        class="h-44 w-100"
+                        block
+                        @click="emit('cancel')"
+                    >
+                        {{ cancelText }}
+                    </AppButton>
+                    <AppButton
+                        v-if="showConfirm"
+                        variant="primary"
+                        class="h-44 w-100"
+                        block
+                        @click="emit('confirm')"
+                    >
+                        {{ confirmText }}
+                    </AppButton>
+                </div>
                 <AppButton
-                    v-if="showCancel"
+                    v-else-if="showClose"
                     variant="danger"
                     class="h-44 w-100"
                     block
-                    @click="emit('cancel')"
+                    @click="emit('close')"
                 >
-                    {{ cancelText }}
+                    {{ closeText }}
                 </AppButton>
-                <AppButton
-                    v-if="showConfirm"
-                    variant="primary"
-                    class="h-44 w-100"
-                    block
-                    @click="emit('confirm')"
-                >
-                    {{ confirmText }}
-                </AppButton>
-            </div>
-            <AppButton
-                v-else-if="showClose"
-                variant="danger"
-                class="h-44 w-100"
-                block
-                @click="emit('close')"
-            >
-                {{ closeText }}
-            </AppButton>
-        </slot>
+            </slot>
+        </template>
     </AppDialogSurface>
 </template>
 

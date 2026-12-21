@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import OverlayHeader from '@/shared/ui/navigation/controls/OverlayHeader.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppScrollTrack from '@/shared/ui/display/AppScrollTrack.vue'
 
 const props = defineProps({
     title: {
@@ -26,7 +27,8 @@ const props = defineProps({
     }
 })
 
-const emit = defineEmits(['select', 'close'])
+const emit = defineEmits(['select', 'close', 'preview'])
+const scrollTarget = ref(null)
 const optionGroups = computed(() =>
     props.groups.length ? props.groups : [{ title: props.sectionTitle, options: props.options }]
 )
@@ -42,57 +44,71 @@ const isOptionActive = (option, value) => {
 <template>
     <div class="mobile-settings-overlay choice-picker-overlay">
         <OverlayHeader :title="title" @back="emit('close')" />
-        <div class="overlay-content scrollbar">
-            <section
-                v-for="group in optionGroups"
-                :key="group.title"
-                class="choice-picker-group"
-                :aria-label="group.title || undefined"
-            >
-                <h3
-                    v-if="group.title"
-                    class="u__s"
-                    :class="groups.length ? 'choice-picker-group__title' : 'overlay-section-title'"
+        <div class="choice-picker-scroll-frame">
+            <div ref="scrollTarget" class="overlay-content scrollbar scrollbar--hidden">
+                <section
+                    v-for="group in optionGroups"
+                    :key="group.title"
+                    class="choice-picker-group"
+                    :aria-label="group.title || undefined"
                 >
-                    {{ group.title }}
-                </h3>
-                <div class="overlay-list">
-                    <div
-                        v-for="option in group.options.filter(isOptionVisible)"
-                        :key="String(option.value)"
-                        class="overlay-item f faic fjcsb pointer u__s"
-                        :class="{ active: isOptionActive(option, modelValue) }"
-                        @click="emit('select', option.value)"
+                    <h3
+                        v-if="group.title"
+                        class="u__s"
+                        :class="groups.length ? 'choice-picker-group__title' : 'overlay-section-title'"
                     >
-                        <div v-if="option.preview || option.icon" class="item-left f faic g12">
-                            <span
-                                v-if="option.preview"
-                                class="choice-theme-preview"
-                                :style="{
-                                    '--theme-preview-background': option.preview.background,
-                                    '--theme-preview-accent': option.preview.accent
-                                }"
-                                aria-hidden="true"
+                        {{ group.title }}
+                    </h3>
+                    <div class="overlay-list">
+                        <div
+                            v-for="option in group.options.filter(isOptionVisible)"
+                            :key="String(option.value)"
+                            class="overlay-item f faic fjcsb pointer u__s"
+                            :class="{ active: isOptionActive(option, modelValue) }"
+                            @click="emit('select', option.value)"
+                            @pointerenter="emit('preview', option.value, $event)"
+                            @pointerleave="emit('preview', null, $event)"
+                        >
+                            <div v-if="option.preview || option.icon" class="item-left f faic g12">
+                                <span
+                                    v-if="option.preview"
+                                    class="choice-theme-preview"
+                                    :style="{
+                                        '--theme-preview-background': option.preview.background,
+                                        '--theme-preview-accent': option.preview.accent,
+                                        '--theme-preview-secondary': option.preview.secondary || option.preview.accent
+                                    }"
+                                    aria-hidden="true"
+                                />
+                                <AppIcon v-else :name="option.icon" />
+                                <span>{{ option.label }}</span>
+                            </div>
+                            <span v-else>{{ option.label }}</span>
+                            <AppIcon
+                                v-if="isOptionActive(option, modelValue)"
+                                name="checkbox-check"
+                                class="check-icon"
                             />
-                            <AppIcon v-else :name="option.icon" />
-                            <span>{{ option.label }}</span>
                         </div>
-                        <span v-else>{{ option.label }}</span>
-                        <AppIcon
-                            v-if="isOptionActive(option, modelValue)"
-                            name="checkbox-check"
-                            class="check-icon"
-                        />
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <slot />
+                <slot />
+            </div>
+            <AppScrollTrack :target="scrollTarget" label="Прокрутка вариантов" />
         </div>
     </div>
 </template>
 
 <style scoped>
+.choice-picker-scroll-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+}
+
 .choice-picker-group {
     display: flex;
     flex-direction: column;
@@ -125,6 +141,10 @@ const isOptionActive = (option, value) => {
     width: 12px;
     height: 12px;
     border-radius: 100%;
-    background: var(--theme-preview-accent, var(--accent-color));
+    background: linear-gradient(
+        90deg,
+        var(--theme-preview-accent, var(--accent-color)) 50%,
+        var(--theme-preview-secondary, var(--accent-color)) 50%
+    );
 }
 </style>
