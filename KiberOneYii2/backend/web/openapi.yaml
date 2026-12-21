@@ -779,6 +779,155 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /chats/calls:
+    get:
+      tags:
+      - Chat
+      summary: Получить состояние звонка и сигналы WebRTC
+      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
+        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
+        `api/v1/chat/call/index`.'
+      operationId: getChatsCalls
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: chat-participant
+      x-controller-action: api/v1/chat/call/index
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      parameters:
+      - name: client
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{32}$
+      - name: call_id
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 0 — текущий или входящий звонок.
+      - name: after
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: ID последнего полученного сигнала.
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Chat
+      summary: Начать аудио- или видеозвонок
+      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
+        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
+        `api/v1/chat/call/create`.'
+      operationId: postChatsCalls
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: chat-participant
+      x-controller-action: api/v1/chat/call/create
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallStartRequest'
+      responses:
+        201:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /chats/calls/action:
+    post:
+      tags:
+      - Chat
+      summary: Ответить, отклонить, завершить звонок или передать сигнал WebRTC
+      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
+        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
+        `api/v1/chat/call/update`.'
+      operationId: postChatsCallsAction
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: chat-participant
+      x-controller-action: api/v1/chat/call/update
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallActionRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /chats/delete:
     post:
       tags:
@@ -11281,6 +11430,121 @@ components:
           type: integer
           nullable: true
       additionalProperties: true
+    CallStartRequest:
+      type: object
+      required:
+      - chat_id
+      - kind
+      - client
+      properties:
+        chat_id:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum:
+          - audio
+          - video
+        client:
+          type: string
+          pattern: ^[a-f0-9]{32}$
+    CallActionRequest:
+      type: object
+      required:
+      - call_id
+      - client
+      - operation
+      properties:
+        call_id:
+          type: integer
+          minimum: 1
+        client:
+          type: string
+          pattern: ^[a-f0-9]{32}$
+        operation:
+          type: string
+          enum:
+          - accept
+          - decline
+          - end
+          - signal
+        signal_key:
+          type: string
+          pattern: ^[a-f0-9]{32}$
+          description: Обязателен для signal.
+        kind:
+          type: string
+          enum:
+          - offer
+          - answer
+          - candidate
+          description: Обязателен для signal.
+        payload:
+          type: object
+          additionalProperties: true
+          description: Обязательный для signal объект SDP или ICE candidate.
+    CallResponse:
+      allOf:
+      - $ref: '#/components/schemas/GenericSuccess'
+      - type: object
+        properties:
+          data:
+            type: object
+            required:
+            - call
+            - signals
+            properties:
+              call:
+                type: object
+                nullable: true
+                properties:
+                  id:
+                    type: integer
+                  chat_id:
+                    type: integer
+                  peer_id:
+                    type: integer
+                  direction:
+                    type: string
+                    enum:
+                    - incoming
+                    - outgoing
+                  kind:
+                    type: string
+                    enum:
+                    - audio
+                    - video
+                  state:
+                    type: string
+                    enum:
+                    - ringing
+                    - accepted
+                    - declined
+                    - ended
+                    - missed
+                  owned:
+                    type: boolean
+              signals:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    kind:
+                      type: string
+                      enum:
+                      - offer
+                      - answer
+                      - candidate
+                    payload:
+                      type: object
+                      additionalProperties: true
+              ice_servers:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
     TaskUpsertRequest:
       type: object
       properties:

@@ -33,10 +33,18 @@ describe('pointer tooltip positioning', () => {
     })
 
     it('shows and removes an explicit tooltip without timers', async () => {
-        const wrapper = mount(AppTooltip, { props: { text: 'Hint' }, attachTo: document.body })
+        const wrapper = mount(AppTooltip, {
+            props: { text: 'Hint' },
+            slots: { default: '<span style="cursor: help">?</span>' },
+            attachTo: document.body
+        })
         try {
             await wrapper.trigger('mouseenter', { clientX: 50, clientY: 50 })
             expect(document.body.querySelector('.app-tooltip')?.textContent.trim()).toBe('Hint')
+            const positioner = document.body.querySelector('.app-tooltip-positioner')
+            const initialPosition = positioner.style.transform
+            await wrapper.get('span').trigger('mousemove', { clientX: 50, clientY: 50 })
+            expect(positioner.style.transform).toBe(initialPosition)
             await wrapper.trigger('mouseleave')
             await nextTick()
             expect(document.body.querySelector('.app-tooltip')).toBeNull()
@@ -75,13 +83,13 @@ describe('pointer tooltip positioning', () => {
         expect(position.y).toBeGreaterThanOrEqual(8)
     })
 
-    it('reserves horizontal space for decorated native cursors independently of interface zoom', () => {
+    it('keeps the same offset for all cursor styles at any interface scale', () => {
         const size = { offsetWidth: 100, offsetHeight: 30 }
         for (const cursor of ['help', 'not-allowed', 'progress', 'wait', 'copy']) {
             const viewport = { zoom: 1.25, width: 800, height: 600 }
             const point = { clientX: 250, clientY: 250, cursor }
             const position = getPointerTooltipPosition(point, size, viewport)
-            expect(position.x * viewport.zoom - point.clientX).toBeCloseTo(32)
+            expect(position.x * viewport.zoom - point.clientX).toBeCloseTo(12.5)
             expect(position.y * viewport.zoom - point.clientY).toBeCloseTo(12.5)
         }
         const edge = getPointerTooltipPosition(
@@ -89,7 +97,7 @@ describe('pointer tooltip positioning', () => {
             size,
             { zoom: 1, width: 400, height: 300 }
         )
-        expect(edge).toEqual({ x: 263, y: 255 })
+        expect(edge).toEqual({ x: 285, y: 255 })
     })
 
     it('updates the positioner independently of the surface opacity during movement', () => {

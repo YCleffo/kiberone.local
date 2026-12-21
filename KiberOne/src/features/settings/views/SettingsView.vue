@@ -625,6 +625,7 @@ onMounted(async () => {
                                             v-for="slider in bgSliders"
                                             :key="slider.key"
                                             type="slider"
+                                            compact
                                             :label="slider.label"
                                             :value="slider.value"
                                             :min="slider.min"
@@ -667,11 +668,12 @@ onMounted(async () => {
                                             "
                                         />
 
-                                        <div v-if="preferences.bgRefractionEnabled">
+                                        <div v-if="preferences.bgRefractionEnabled" class="f fdc g6">
                                             <SettingsRow
                                                 v-for="slider in refractionSliders"
                                                 :key="slider.key"
                                                 type="slider"
+                                                compact
                                                 :label="slider.label"
                                                 :value="slider.value"
                                                 :min="slider.min"

@@ -114,6 +114,7 @@ $adminOrTutorTargets = [
 ];
 
 $create201Targets = [
+    'api/v1/chat/call/create' => true,
     'api/v1/parent/registration/register' => true,
     'api/v1/staff/group-modules/create-lesson' => true,
     'api/v1/staff/groups/create' => true,
@@ -533,6 +534,9 @@ $summaries = [
     'DELETE /students/me/typing-results/{id}' => 'Удалить один результат тренажёра печати',
     'DELETE /students/me/typing-results' => 'Очистить результаты тренажёра печати',
     'PATCH /chats/messages/{id}' => 'Редактировать сообщение чата',
+    'GET /chats/calls' => 'Получить состояние звонка и сигналы WebRTC',
+    'POST /chats/calls' => 'Начать аудио- или видеозвонок',
+    'POST /chats/calls/action' => 'Ответить, отклонить, завершить звонок или передать сигнал WebRTC',
     'POST /chats/messages/update' => 'Редактировать сообщение чата',
     'PATCH /chats/{id}' => 'Обновить групповой чат',
     'POST /chats/update' => 'Обновить групповой чат',
@@ -550,6 +554,11 @@ $summaries = [
 ];
 
 $queryParams = [
+    'GET /chats/calls' => [
+        ['name' => 'client', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$']],
+        ['name' => 'call_id', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 0, 'default' => 0], 'description' => '0 — текущий или входящий звонок.'],
+        ['name' => 'after', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 0, 'default' => 0], 'description' => 'ID последнего полученного сигнала.'],
+    ],
     'GET /staff/tasks/birthdays' => [
         ['name' => 'start_date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date'], 'description' => 'Начало диапазона (YYYY-MM-DD или DD.MM.YYYY)'],
         ['name' => 'end_date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date'], 'description' => 'Конец диапазона (YYYY-MM-DD или DD.MM.YYYY)'],
@@ -677,6 +686,8 @@ $requestSchemas = [
     'PATCH /staff/trainer-notes/{id}' => ['#/components/schemas/TrainerNoteWriteRequest', false],
     'POST /staff/trainer-notes/{id}/update' => ['#/components/schemas/TrainerNoteWriteRequest', false],
     'PATCH /chats/messages/{id}' => ['#/components/schemas/MessageUpdateRequest', true],
+    'POST /chats/calls' => ['#/components/schemas/CallStartRequest', true],
+    'POST /chats/calls/action' => ['#/components/schemas/CallActionRequest', true],
     'POST /chats/messages/update' => ['#/components/schemas/MessageUpdateRequest', true],
     'PATCH /chats/{id}' => ['#/components/schemas/ChatUpdateRequest', false],
     'POST /chats/update' => ['#/components/schemas/ChatUpdateRequest', false],
@@ -724,6 +735,9 @@ $successSchemas = [
     'PATCH /staff/trainer-notes/{id}' => 'TrainerNoteResponse',
     'POST /staff/trainer-notes/{id}/update' => 'TrainerNoteResponse',
     'PATCH /chats/messages/{id}' => 'GenericSuccess',
+    'GET /chats/calls' => 'CallResponse',
+    'POST /chats/calls' => 'CallResponse',
+    'POST /chats/calls/action' => 'CallResponse',
     'POST /chats/messages/update' => 'GenericSuccess',
     'PATCH /chats/{id}' => 'GenericSuccess',
     'POST /chats/update' => 'GenericSuccess',
@@ -1051,6 +1065,53 @@ $schemas = [
             'icon_asset_id' => ['type' => 'integer', 'nullable' => true],
         ],
         'additionalProperties' => true,
+    ],
+    'CallStartRequest' => [
+        'type' => 'object',
+        'required' => ['chat_id', 'kind', 'client'],
+        'properties' => [
+            'chat_id' => ['type' => 'integer', 'minimum' => 1],
+            'kind' => ['type' => 'string', 'enum' => ['audio', 'video']],
+            'client' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$'],
+        ],
+    ],
+    'CallActionRequest' => [
+        'type' => 'object',
+        'required' => ['call_id', 'client', 'operation'],
+        'properties' => [
+            'call_id' => ['type' => 'integer', 'minimum' => 1],
+            'client' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$'],
+            'operation' => ['type' => 'string', 'enum' => ['accept', 'decline', 'end', 'signal']],
+            'signal_key' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$', 'description' => 'Обязателен для signal.'],
+            'kind' => ['type' => 'string', 'enum' => ['offer', 'answer', 'candidate'], 'description' => 'Обязателен для signal.'],
+            'payload' => ['type' => 'object', 'additionalProperties' => true, 'description' => 'Обязательный для signal объект SDP или ICE candidate.'],
+        ],
+    ],
+    'CallResponse' => [
+        'allOf' => [
+            ['$ref' => '#/components/schemas/GenericSuccess'],
+            ['type' => 'object', 'properties' => ['data' => [
+                'type' => 'object',
+                'required' => ['call', 'signals'],
+                'properties' => [
+                    'call' => ['type' => 'object', 'nullable' => true, 'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'chat_id' => ['type' => 'integer'],
+                        'peer_id' => ['type' => 'integer'],
+                        'direction' => ['type' => 'string', 'enum' => ['incoming', 'outgoing']],
+                        'kind' => ['type' => 'string', 'enum' => ['audio', 'video']],
+                        'state' => ['type' => 'string', 'enum' => ['ringing', 'accepted', 'declined', 'ended', 'missed']],
+                        'owned' => ['type' => 'boolean'],
+                    ]],
+                    'signals' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'kind' => ['type' => 'string', 'enum' => ['offer', 'answer', 'candidate']],
+                        'payload' => ['type' => 'object', 'additionalProperties' => true],
+                    ]]],
+                    'ice_servers' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => true]],
+                ],
+            ]]],
+        ],
     ],
     'TaskUpsertRequest' => [
         'type' => 'object',
@@ -1662,13 +1723,13 @@ foreach ($operations as $op) {
         if (preg_match('/\{[^}]+\}/', $path)) {
             $responses['404'] = $errorRef('NotFound');
         }
-        if ($key === 'POST /cps-results') {
+        if (in_array($key, ['POST /cps-results', 'POST /chats/calls', 'POST /chats/calls/action'], true)) {
             $responses['409'] = $errorRef('Conflict');
         }
-        if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) || preg_match('/\{[^}]+\}/', $path)) {
+        if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) || preg_match('/\{[^}]+\}/', $path) || $key === 'GET /chats/calls') {
             $responses['422'] = $errorRef('ValidationError');
         }
-        if (str_contains($target, 'auth/login') || str_contains($target, 'restore-password') || str_contains($target, 'password-reset/confirm')) {
+        if (str_contains($target, 'auth/login') || str_contains($target, 'restore-password') || str_contains($target, 'password-reset/confirm') || $key === 'POST /chats/calls') {
             $responses['429'] = $errorRef('TooManyRequests');
         }
     }

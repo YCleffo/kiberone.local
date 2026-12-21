@@ -1,8 +1,6 @@
 import { getUiScale } from '@/shared/lib/uiScale.js'
 import { onBeforeUnmount, watch } from 'vue'
 
-const compactCursors = new Set(['', 'auto', 'default', 'pointer', 'text', 'vertical-text', 'none'])
-
 export function getTooltipAnchor(element) {
     const rect = element.getBoundingClientRect()
     return { clientX: rect.left + rect.width / 2, clientY: rect.bottom }
@@ -20,18 +18,15 @@ export function getPointerTooltipPosition(point, element, viewport = getTooltipV
     const width = element?.offsetWidth || 0
     const height = element?.offsetHeight || 0
     const margin = 8
-    // Native help, forbidden and progress cursors have decorations beyond the hotspot.
-    // The operating-system cursor does not follow the site's interface zoom.
-    const gapY = 10
-    const gapX = compactCursors.has(point.cursor || '') ? 10 : Math.max(10, 32 / zoom)
-    const leftSpace = x - gapX - margin
-    const rightSpace = viewportWidth - margin - x - gapX
-    const bottomSpace = viewportHeight - margin - y - gapY
-    const topSpace = y - gapY - margin
+    const gap = 10
+    const leftSpace = x - gap - margin
+    const rightSpace = viewportWidth - margin - x - gap
+    const bottomSpace = viewportHeight - margin - y - gap
+    const topSpace = y - gap - margin
     const placeLeft = rightSpace < width && (leftSpace >= width || leftSpace > rightSpace)
     const placeBelow = bottomSpace >= height || (topSpace < height && bottomSpace >= topSpace)
-    const left = placeLeft ? x - gapX - width : x + gapX
-    const top = placeBelow ? y + gapY : y - gapY - height
+    const left = placeLeft ? x - gap - width : x + gap
+    const top = placeBelow ? y + gap : y - gap - height
 
     return {
         x: Math.max(margin, Math.min(left, viewportWidth - width - margin)),
@@ -47,8 +42,6 @@ export function usePointerTooltipPosition(elementRef) {
     let size = null
     let viewport = null
     let observer = null
-    let cursorTarget = null
-    let cursor = ''
 
     function render() {
         if (!positioner || !point || !size || !viewport) return
@@ -64,12 +57,7 @@ export function usePointerTooltipPosition(elementRef) {
     }
 
     function move(pointValue) {
-        const target = pointValue.target instanceof Element ? pointValue.target : null
-        if (target !== cursorTarget) {
-            cursorTarget = target
-            cursor = target ? getComputedStyle(target).cursor : ''
-        }
-        point = { clientX: pointValue.clientX, clientY: pointValue.clientY, cursor }
+        point = { clientX: pointValue.clientX, clientY: pointValue.clientY }
         render()
     }
 
@@ -86,15 +74,6 @@ export function usePointerTooltipPosition(elementRef) {
         if (!next) return
         element = next
         positioner = next.parentElement
-        // A mouseenter on a wrapper may target the wrapper instead of its help icon.
-        if (point && cursorTarget) {
-            const hitTarget = document.elementFromPoint?.(point.clientX, point.clientY)
-            if (hitTarget) {
-                cursorTarget = hitTarget
-                cursor = getComputedStyle(hitTarget).cursor
-                point.cursor = cursor
-            }
-        }
         measure()
         if (typeof ResizeObserver !== 'undefined') {
             observer = new ResizeObserver(measure)

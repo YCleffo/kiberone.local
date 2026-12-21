@@ -137,12 +137,13 @@
     --shadow-focus-ring: 0 0 0 2px var(--surface-primary), 0 0 0 4px var(--focus-ring-color);
     --shadow-elevation-medium: 0 12px 36px var(--shadow-medium);
     --shadow-elevation-large: 0 24px 60px var(--shadow-strong);
-    --control-height-xxs: 32px;
-    --control-height-xs: 36px;
-    --control-height-small: 40px;
-    --control-height-medium: 44px;
-    --control-height-standard: 48px;
-    --control-height-large: 55px;
+    --control-height-min: calc(var(--ui-radius) * 2);
+    --control-height-xxs: max(32px, var(--control-height-min));
+    --control-height-xs: max(36px, var(--control-height-min));
+    --control-height-small: max(40px, var(--control-height-min));
+    --control-height-medium: max(44px, var(--control-height-min));
+    --control-height-standard: max(48px, var(--control-height-min));
+    --control-height-large: max(55px, var(--control-height-min));
     --control-padding-inline: var(--padding-24);
     --control-gap: var(--gap-6);
     --blur-small: 2px;
@@ -336,7 +337,7 @@
     --avatar-size-lg: 56px;
 
     --nav-box-width: 292px;
-    --compact-right-menu-width: 76px;
+    --compact-right-menu-width: calc(var(--control-height-medium) + var(--padding-12) * 2);
     --compact-right-menu-offset: 0px;
     --nav-shadow-width: 80px;
     --nav-shadow-mobile-height: 60px;

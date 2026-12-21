@@ -11,8 +11,9 @@
 }
 
 .settings-row {
-    min-height: 52px !important;
-    padding: var(--padding-6) var(--padding-14) !important;
+    min-height: var(--control-height-medium) !important;
+    padding: var(--padding-2) var(--padding-14) !important;
+    flex-shrink: 0;
     border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary) !important;
     box-shadow: var(--shadow-outline-surface) !important;
@@ -200,7 +201,7 @@
     display: flex !important;
     flex: 0 0 auto !important;
     flex-direction: column !important;
-    gap: var(--gap-8) !important;
+    gap: var(--gap-6) !important;
     width: 100%;
 }
 
@@ -209,11 +210,12 @@
     flex: 0 0 auto !important;
     align-items: center !important;
     width: 100%;
-    min-height: 52px !important;
+    height: var(--control-height-medium) !important;
+    min-height: var(--control-height-medium) !important;
     gap: var(--gap-10);
     background-color: var(--surface-primary) !important;
     border-radius: var(--ui-radius) !important;
-    padding: var(--padding-10) var(--padding-14) !important;
+    padding: var(--padding-2) var(--padding-14) !important;
     overflow: hidden;
     cursor: pointer !important;
     transition:
@@ -431,8 +433,15 @@
     }
 }
 
+@media (max-width: 1440px) {
+    .main-settings-container {
+        padding-block: var(--padding-12);
+    }
+}
+
 @media (max-width: 768px) {
     .main-settings-container {
+        padding-block: 0;
         position: relative !important;
         overflow: hidden !important;
         height: 100% !important;
@@ -456,7 +465,7 @@
     }
 
     .mobile-settings-menu {
-        padding: var(--padding-4) 0 !important;
+        padding: 0 !important;
     }
 
     .mobile-only-picker-link {
@@ -467,7 +476,7 @@
     }
 
     .settings-row {
-        padding: var(--padding-6) var(--padding-12) !important;
+        padding: var(--padding-2) var(--padding-12) !important;
         cursor: pointer;
     }
 

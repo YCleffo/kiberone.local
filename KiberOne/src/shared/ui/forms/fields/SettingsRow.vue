@@ -265,7 +265,7 @@ const getContrastColor = (hexColor) => {
 </template>
 <style scoped>
 .custom-color-row-trigger {
-    padding: var(--padding-6) var(--padding-6);
+    padding: var(--padding-2) var(--padding-6);
     border-radius: var(--ui-radius);
     transition: background-color var(--motion-duration-standard);
 }
@@ -304,6 +304,11 @@ const getContrastColor = (hexColor) => {
     min-width: 0;
 }
 
+.settings-label-row .tooltip-container,
+.settings-help-icon {
+    cursor: default;
+}
+
 .settings-help-icon {
     display: inline-flex;
     align-items: center;
@@ -317,7 +322,6 @@ const getContrastColor = (hexColor) => {
     font-size: var(--font-size-11);
     font-weight: 700;
     line-height: 1;
-    cursor: help;
     transition:
         background-color var(--motion-duration-quick),
         color var(--motion-duration-quick),
@@ -330,24 +334,21 @@ const getContrastColor = (hexColor) => {
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-7);
 }
 
-#app .settings-row :deep(.app-number-input .input),
-#app .settings-row :deep(.app-number-input--controlled),
-#app .settings-row :deep(.app-number-input__step) {
-    height: 40px !important;
-    min-height: 40px !important;
+.settings-row :deep(.app-number-input) {
+    --number-control-height: calc(var(--control-height-medium) - var(--padding-4));
 }
 
-#app .settings-row :deep(.app-number-input__step) {
-    width: 40px !important;
-    flex: 0 0 40px !important;
+.settings-row :deep(.app-number-input--controlled) {
+    --ui-radius: var(--settings-inner-radius);
 }
 
 .settings-row :deep(.btn:not(.settings-reset-icon-btn)) {
-    height: 40px !important;
-    min-height: 40px !important;
+    height: calc(var(--control-height-medium) - var(--padding-4)) !important;
+    min-height: calc(var(--control-height-medium) - var(--padding-4)) !important;
 }
 
 .settings-row {
+    --settings-inner-radius: max(0px, calc(var(--ui-radius) - var(--padding-2)));
     position: relative !important;
     display: flex !important;
     flex-direction: row !important;
@@ -431,6 +432,16 @@ const getContrastColor = (hexColor) => {
 }
 
 @media (max-width: 768px) {
+    .settings-row.slider-row-layout--compact {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: var(--padding-6) !important;
+    }
+
+    .settings-row.slider-row-layout--compact .slider-container {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
     .settings-row--tabs {
         flex-wrap: wrap;
     }
