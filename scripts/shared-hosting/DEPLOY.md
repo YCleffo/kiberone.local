@@ -150,31 +150,18 @@ tar -xzf backups/kiberone-private-media-YYYYmmdd-HHMMSS.tar.gz -C backend/runtim
 
 ## Обновление существующего размещения
 
-```sh
-node scripts/update-shared-hosting.mjs
+```powershell
+npm run host
 ```
 
-Скрипт собирает `_bundles/kiberone-update-*/KiberOne-shared-hosting-update.tar.gz` и экспортирует `database-update.sql` (рядом с архивом и в корне архива). В отличие от первичной сборки, архив обновления не содержит `.env`, `backend|common|console/config/{main-local,params-local}.php`, `runtime/`, `uploads/`, `private-media/` и `backups/` — при распаковке поверх существующего каталога сайта ключи, локальные конфиги и пользовательские данные сохраняются.
+Скрипт собирает архив, передаёт его через SCP/SFTP, сверяет SHA-256, создаёт резервную копию БД, распаковывает обновление и применяет миграции по SSH. Проверьте конфигурацию `scripts/.env.ssh` командой `npm run host -- -t`. Шаблон настроек — `scripts/.env.ssh.example`, нужны PuTTY `pscp` и `plink`.
 
-`database-update.sql` безопасно импортировать в существующую БД через phpMyAdmin: скрипт создаёт недостающие таблицы (`CREATE TABLE IF NOT EXISTS`), добавляет недостающие колонки, индексы и внешние ключи, а недостающие строки вставляет через `INSERT IGNORE`. Существующие строки не изменяются и не удаляются; `DROP`, `DELETE`, `UPDATE`, `REPLACE` и `TRUNCATE` в файле отсутствуют (проверяется при сборке). Полный дамп `database.sql` из `build-shared-hosting.mjs` по-прежнему предназначен только для новой/пустой БД и заменяет данные.
-
-Перед обновлением сделайте резервную копию. Распакуйте архив выше `public_html` в корень существующего сайта, импортируйте `database-update.sql` в текущую БД (если нужно добавить недостающие данные), затем на сервере выполните:
-
-```sh
-cd ~/example.com/KiberOneYii2
-php yii maintenance/backup
-php yii migrate --interactive=0
-php yii project/schema-check
-php yii maintenance/health-check
-```
-
-Миграции (`php yii migrate --interactive=0`) применяют штатные изменения схемы и данных и также не заменяют пользовательские данные. Если в `.env.example` появились новые ключи, добавьте их в серверный `KiberOneYii2/.env` вручную — сам `.env` в архив не входит. Node.js на сервере не нужен.
-
+Для повторной отправки готового пакета используйте `npm run host -- -l`. Для локальной сборки без развёртывания используйте `npm run host -- -b`. Флаг `-d` собирает локальный пакет с `database-update.sql`; импортируется отдельно при необходимости. Обычное обновление сохраняет серверные конфиги, `.env`, рабочие каталоги и пользовательские данные.
 ## Сборка
 
 ```sh
 npm ci --prefix KiberOne
-node scripts/build-shared-hosting.mjs
+npm run host -- -i -d
 ```
 
-Для установленного пакета нужны Node.js 24, PHP 8.3, Composer 2 и `tar`. Для проверки сборки без MySQL задайте `SKIP_DATABASE_EXPORT=1`. Результат появляется в `_bundles/kiberone-shared-*`. В пакет автоматически попадают контроллеры `console/controllers` (включая `MaintenanceController`), шаблоны `.htaccess`, `backend-index.php`, `.env.example`, `DEPLOY.md`, а также `KiberOneYii2/scripts/backup.sh` и `cron.example`, а `database.sql` экспортируется из локальной БД (для экспорта нужен `mysqldump` в `PATH`).
+Для установленного пакета нужны Node.js 24, PHP 8.3, Composer 2 и `tar`. Для обновления хостинга нужны PuTTY `pscp` и `plink`. Для сборки без MySQL достаточно `npm run host -- -i`. Результат появляется в `_bundles/kiberone-shared-*`. В пакет автоматически попадают контроллеры `console/controllers` (включая `MaintenanceController`), шаблоны `.htaccess`, `backend-index.php`, `.env.example`, `DEPLOY.md`, а также `KiberOneYii2/scripts/backup.sh` и `cron.example`, а с флагом `-d` файл `database.sql` экспортируется из локальной БД (для экспорта нужен `mysqldump` в `PATH`).

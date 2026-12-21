@@ -17,6 +17,7 @@ final class SchemaCheckService
         'group_modules' => ['group_id', 'module_id', 'position', 'status'],
         'lessons' => ['group_module_id', 'lesson_number', 'status'],
         'mafia_games' => ['id', 'group_id', 'host_id', 'game_key', 'revision', 'state_json', 'created_at', 'updated_at'],
+        'mafia_host_games' => ['host_id', 'game_key', 'revision', 'state_json', 'updated_at'],
         'attendance' => ['lesson_id', 'student_id', 'status', 'cyberon'],
         'typing_records' => ['attendance_id', 'trainer_id'],
         'student_typing_results' => [
@@ -55,6 +56,9 @@ final class SchemaCheckService
     ];
 
     private const REQUIRED_FOREIGN_KEYS = [
+        'mafia_host_games' => [
+            'fk_mafia_host_games_host' => ['host_id', 'admins', 'CASCADE'],
+        ],
         'mafia_games' => [
             'fk_mafia_games_group' => ['group_id', 'groups', 'CASCADE'],
             'fk_mafia_games_host' => ['host_id', 'admins', 'CASCADE'],

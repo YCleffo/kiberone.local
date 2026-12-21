@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppContentFullscreen from '@/shared/ui/actions/AppContentFullscreen.vue'
 
 const route = useRoute()
 const modalStore = useModalStore()
@@ -258,6 +259,7 @@ onUnmounted(() => {
                 @focusin="handleFloatingTooltipOver"
                 @focusout="handleFloatingTooltipOut"
             >
+                <AppContentFullscreen class="floating-action-btn content-fullscreen-btn" />
                 <AppButton
                     class="floating-action-btn scroll-top-btn"
                     :class="{
@@ -414,6 +416,14 @@ body.has-floating-pagination .activity-panel__scroll {
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
+}
+
+.app-floating-actions .content-fullscreen-btn {
+    color: var(--white);
+}
+
+body.app-content-fullscreen .app-floating-actions .menu-toggle-btn {
+    display: none !important;
 }
 
 .app-floating-actions .btn__pin__right {

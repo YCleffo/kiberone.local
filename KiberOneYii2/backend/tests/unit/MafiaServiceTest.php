@@ -84,4 +84,27 @@ final class MafiaServiceTest extends TestCase
         $this->expectException(ForbiddenHttpException::class);
         $service->state($this->studentContextFor($outsider), (int)$group->id);
     }
+
+    public function testHostedPartyBelongsToItsHost(): void
+    {
+        $host = $this->staffContextFor($this->createAdmin('tutor'));
+        $other = $this->staffContextFor($this->createAdmin('tutor'));
+        $service = new MafiaService();
+        $game = $service->hostedAction($host, [
+            'action' => 'create',
+            'players' => ['Guest A', 'Guest B', 'Guest C', 'Guest D'],
+            'role_plan' => ['mafia' => 1, 'doctor' => 0, 'sheriff' => 0],
+        ])['game'];
+        self::assertSame('night_mafia', $game['phase']);
+        self::assertNull($service->hostedState($other)['game']);
+        self::assertSame($game['game_key'], $service->hostedState($host)['game']['game_key']);
+        $voter = $game['host_voters'][0];
+        $request = ['game_key' => $game['game_key'], 'step' => $game['step'], 'revision' => $game['revision']];
+        $vote = $service->hostedAction($host, $request + [
+            'action' => 'vote', 'voter_id' => $voter['id'], 'target_id' => $voter['targets'][0]
+        ])['game'];
+        self::assertSame(1, $vote['progress']['submitted']);
+        $this->expectException(ConflictHttpException::class);
+        $service->hostedAction($host, $request + ['action' => 'advance']);
+    }
 }

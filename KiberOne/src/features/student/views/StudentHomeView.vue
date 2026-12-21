@@ -124,17 +124,15 @@ onMounted(() => {
 <template>
     <main class="main f" :class="[{ full__screen: modalStore.isFullScreen === true }]">
         <div class="student-diary scrollbar w-100">
-            <header class="student-diary__header f faic fjcsb g12">
-                <h1>Мой дневник</h1>
+            <div v-if="!guideOpen" class="student-diary__header f faic fjce g12">
                 <AppButton
-                    v-if="!guideOpen"
                     variant="outline"
                     size="sm"
                     @click="guideOpen = true"
                 >
                     Как пользоваться
                 </AppButton>
-            </header>
+            </div>
 
             <section v-if="guideOpen" class="student-guide" aria-labelledby="student-guide-title">
                 <div class="student-guide__header f faic fjcsb g12">
@@ -252,11 +250,6 @@ onMounted(() => {
 
 .student-diary__header {
     flex-wrap: wrap;
-}
-
-.student-diary__header h1 {
-    font-size: var(--font-size-28);
-    font-weight: 700;
 }
 
 .student-diary__section-title,

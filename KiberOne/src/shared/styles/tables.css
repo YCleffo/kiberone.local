@@ -12,6 +12,7 @@
 
 .app-data-table__row {
     display: grid;
+    flex-shrink: 0;
     grid-template-columns: var(--data-table-columns, minmax(120px, 1fr));
     align-items: stretch;
     min-height: 58px;
@@ -21,13 +22,22 @@
 }
 
 .app-data-table__row--head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
     min-height: var(--control-height-large);
     background: var(--surface-primary);
     color: var(--text-secondary);
     font-weight: 700;
+}
+
+.app-data-table--sticky > .app-data-table__row--head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.app-data-table__details {
+    grid-column: 1 / -1;
+    min-width: 0;
+    background: var(--surface-subtle);
 }
 
 .app-data-table__cell {
@@ -165,4 +175,55 @@
 .app-data-table__state strong {
     color: var(--text-primary);
     font-size: var(--font-size-16);
+}
+
+.app-data-table--compact > .app-data-table__row {
+    min-height: 38px;
+}
+
+.app-data-table--compact > .app-data-table__row > .app-data-table__cell {
+    padding: var(--padding-8) var(--padding-10);
+}
+
+@media (max-width: 768px) {
+    .app-data-table--stacked-mobile {
+        min-width: 0;
+    }
+
+    .app-data-table--stacked-mobile > .app-data-table__row--head {
+        display: none;
+    }
+
+    .app-data-table--stacked-mobile > .app-data-table__row {
+        display: block;
+        min-width: 0;
+        min-height: 0;
+        padding: var(--padding-6) var(--padding-12);
+        box-shadow: inset 0 -1px 0 var(--divider-color);
+    }
+
+    .app-data-table--stacked-mobile > .app-data-table__row:last-child {
+        box-shadow: none;
+    }
+
+    .app-data-table--stacked-mobile > .app-data-table__row > .app-data-table__cell {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--gap-12);
+        padding: var(--padding-6) 0;
+        box-shadow: none;
+        text-align: right;
+        white-space: normal;
+    }
+
+    .app-data-table--stacked-mobile > .app-data-table__row > .app-data-table__cell::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        max-width: 45%;
+        text-align: left;
+        font-size: var(--font-size-11);
+        font-weight: 700;
+        color: var(--text-secondary);
+    }
 }

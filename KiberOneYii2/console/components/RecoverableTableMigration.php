@@ -11,7 +11,7 @@ use yii\helpers\ArrayHelper;
  */
 abstract class RecoverableTableMigration extends Migration
 {
-    protected function ensureTable(string $table, array $columns, array $indexes, array $foreignKeys): void
+    protected function ensureTable(string $table, array $columns, array $indexes, array $foreignKeys, array $primaryKey = ['id']): void
     {
         $schema = $this->db->getSchema();
         $tableSchema = $schema->getTableSchema($table, true);
@@ -25,7 +25,7 @@ abstract class RecoverableTableMigration extends Migration
         }
 
         $missing = array_diff(array_keys($columns), array_keys($tableSchema->columns));
-        if ($missing !== [] || $tableSchema->primaryKey !== ['id']) {
+        if ($missing !== [] || $tableSchema->primaryKey !== $primaryKey) {
             throw new RuntimeException(
                 'Несовместимая структура таблицы ' . $tableSchema->name
                 . ($missing === [] ? ': отсутствует ожидаемый первичный ключ.'

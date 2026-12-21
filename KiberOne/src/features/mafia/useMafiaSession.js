@@ -18,6 +18,7 @@ export function useMafiaSession() {
         advance: 'Ход завершён'
     }
     const isStaff = computed(() => auth.account?.actor_type === 'staff')
+    const hosted = computed(() => isStaff.value && route.query.mode === 'host')
     const snapshot = ref(null)
     const loading = ref(true)
     const pollError = ref('')
@@ -39,7 +40,8 @@ export function useMafiaSession() {
 
     function requestParams() {
         if (!isStaff.value) return {}
-        if (route.query.choose === '1') return { list_only: 1 }
+        if (hosted.value) return { mode: 'host' }
+        if (route.query.choose === '1' || !route.query.group) return { list_only: 1 }
         const groupId = Number(route.query.group || group.value?.id || 0)
         return groupId > 0 ? { group_id: groupId } : {}
     }
@@ -75,7 +77,7 @@ export function useMafiaSession() {
     }
 
     async function act(action, fields = {}) {
-        if (pending.value || !group.value || pollError.value) return false
+        if (pending.value || (!group.value && !hosted.value) || pollError.value) return false
         const requestGeneration = generation
         const currentGame = game.value
         clearTimeout(timer)
@@ -85,7 +87,7 @@ export function useMafiaSession() {
         actionError.value = ''
         try {
             const response = await api.post(apiConfig.mafiaAction, {
-                group_id: group.value.id,
+                ...(hosted.value ? { mode: 'host', revision: currentGame?.revision } : { group_id: group.value.id }),
                 game_key: currentGame?.game_key,
                 step: currentGame?.step,
                 action,
@@ -115,6 +117,7 @@ export function useMafiaSession() {
 
     const chooseGroup = id => router.replace({ name: 'mafia', query: { group: String(id) } })
     const chooseAnotherGroup = () => router.replace({ name: 'mafia', query: { choose: '1' } })
+    const chooseHosted = () => router.replace({ name: 'mafia', query: { mode: 'host' } })
 
     function restartPolling() {
         generation += 1
@@ -132,7 +135,7 @@ export function useMafiaSession() {
         if (!document.hidden) void refresh()
     }
 
-    watch(() => [route.query.group, route.query.choose, auth.account?.id], restartPolling)
+    watch(() => [route.query.group, route.query.choose, route.query.mode, auth.account?.id], restartPolling)
     onMounted(() => {
         document.addEventListener('visibilitychange', onVisibilityChange)
         void refresh()
@@ -144,5 +147,5 @@ export function useMafiaSession() {
         document.removeEventListener('visibilitychange', onVisibilityChange)
     })
 
-    return { isStaff, snapshot, group, game, loading, pollError, actionError, pending, act, refresh, chooseGroup, chooseAnotherGroup }
+    return { isStaff, hosted, snapshot, group, game, loading, pollError, actionError, pending, act, refresh, chooseGroup, chooseAnotherGroup, chooseHosted }
 }

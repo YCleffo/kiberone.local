@@ -127,7 +127,7 @@ describe('ActivityLogView.vue', () => {
         expect(detailsButton.find('.icon-eye').exists()).toBe(true)
 
         // Click row to expand
-        const rowMain = wrapper.find('.activity-row-main')
+        const rowMain = wrapper.find('.activity-data-table .app-data-table__row.is-clickable')
         expect(rowMain.exists()).toBe(true)
         await rowMain.trigger('click')
 

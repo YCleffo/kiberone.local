@@ -1,8 +1,9 @@
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { installProductionDependencies } from './shared-hosting/composer.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const frontend = join(root, 'KiberOne')
@@ -123,10 +124,7 @@ join(webRoot, 'backend', 'assets'), join(webRoot, 'backend', 'uploads')]) {
     mkdirSync(writable, { recursive: true })
 }
 
-execSync('composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader', {
-    cwd: yiiRoot,
-    stdio: 'inherit'
-})
+installProductionDependencies(yiiRoot)
 
 const database = join(output, 'database.sql')
 if (process.env.SKIP_DATABASE_EXPORT === '1') {
@@ -144,3 +142,5 @@ execFileSync('tar', [
 })
 console.log(`Shared hosting package: ${archive}`)
 console.log(`Database import: ${database}`)
+
+export { output, archive, database }

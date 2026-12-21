@@ -9,6 +9,8 @@ const props = defineProps({ game: { type: Object, required: true }, busy: Boolea
 const emit = defineEmits(['act'])
 const confirm = useConfirm()
 const roleVisible = ref(false)
+const hostRolesVisible = ref(false)
+const selectedVoter = ref(null)
 const night = computed(() => isNightPhase(props.game.phase))
 const finished = computed(() => ['ended', 'cancelled'].includes(props.game.phase))
 const meta = computed(() => phaseMeta[props.game.phase] || ['', '', ''])
@@ -19,16 +21,27 @@ const playerName = id => playerMap.value.get(Number(id))?.name || 'Пропус�
 const hasBallots = computed(() => (props.game.progress?.total || 0) > 0)
 const voteLimitReached = computed(() => !hasBallots.value || props.game.progress.submitted === props.game.progress.total)
 const phaseTitle = computed(() => waitingForRole.value ? 'Город спит' : meta.value[0])
-const isTarget = id => props.game.can_vote && props.game.targets.includes(id)
+const hostVoters = computed(() => props.game.host_voters || [])
+const votingPlayer = computed(() => hostVoters.value.find(voter => voter.id === selectedVoter.value))
+const hostVote = computed(() => props.game.ballots?.find(ballot => ballot.voter === selectedVoter.value)?.target ?? null)
+const canChoose = computed(() => props.game.can_vote || Boolean(votingPlayer.value))
+const currentVote = computed(() => props.game.hosted ? hostVote.value : props.game.my_vote)
+const isTarget = id => (props.game.can_vote && props.game.targets.includes(id)) || Boolean(votingPlayer.value?.targets.includes(id))
 const activeNightRole = computed(() => night.value && props.game.can_vote)
 const revealRole = computed(() => roleVisible.value || activeNightRole.value || finished.value)
-const visibleRole = player => player.role && (props.game.is_host || !player.alive || revealRole.value)
+const visibleRole = player => player.role && (props.game.is_host
+    ? (!props.game.hosted || hostRolesVisible.value || !player.alive || finished.value)
+    : !player.alive || revealRole.value)
 
 function choosePlayer(id) {
-    if (!props.busy && isTarget(id)) emit('act', 'vote', { target_id: id })
+    if (props.busy || (id !== 0 && !isTarget(id))) return
+    if (props.game.hosted && votingPlayer.value) {
+        emit('act', 'vote', { voter_id: selectedVoter.value, target_id: id })
+    } else if (props.game.can_vote) emit('act', 'vote', { target_id: id })
 }
 
 watch(() => props.game.game_key, () => { roleVisible.value = false })
+watch(() => props.game.step, () => { selectedVoter.value = null }, { immediate: true })
 
 async function advance() {
     if (!voteLimitReached.value) {
@@ -49,7 +62,7 @@ async function advance() {
             <div class="mafia-phase-heading">
                 <span class="mafia-phase-symbol" aria-hidden="true">{{ night ? '☾' : finished ? '✓' : '☀' }}</span>
                 <div>
-                    <span class="mafia-phase-kicker">{{ night ? `Ночь ${game.night}` : game.day ? `День ${game.day}` : 'Мафия' }}</span>
+                    <span v-if="night || game.day" class="mafia-phase-kicker">{{ night ? `Ночь ${game.night}` : `День ${game.day}` }}</span>
                     <h2>{{ phaseTitle }}</h2>
                     <p v-if="game.is_host && game.phase === 'night_end'">Решения ночи записаны. Результат появится после пробуждения города.</p>
                     <p v-else-if="waitingForRole && game.my_alive">Ожидай своего хода или начала дня.</p>
@@ -102,36 +115,57 @@ async function advance() {
 
         <section class="mafia-panel">
             <header class="mafia-section-head">
-                <div><h2>{{ game.can_vote ? 'Твой выбор' : 'Игроки' }}</h2>
+                <div>
+                    <span v-if="game.can_vote">Твой выбор</span>
                     <p v-if="game.can_vote">{{ game.my_vote === null ? 'Нажми на карточку игрока. Выбор можно изменить до завершения хода.' : 'Выбор принят. Дождись завершения хода.' }}</p>
+                    <AppButton v-if="game.hosted && !finished" variant="secondary" @click="hostRolesVisible = !hostRolesVisible">
+                        {{ hostRolesVisible ? 'Скрыть роли' : 'Показать роли' }}
+                    </AppButton>
                 </div>
                 <span v-if="game.progress && hasBallots" class="mafia-progress-text" role="status">{{ game.progress.submitted }} из {{ game.progress.total }} проголосовали</span>
             </header>
+            <template v-if="hostVoters.length">
+                <span>Чей голос учитываем?</span>
+                <div class="mafia-actions">
+                    <AppButton v-for="voter in hostVoters" :key="voter.id" :variant="selectedVoter === voter.id ? 'primary' : 'secondary'"
+                        :disabled="busy" @click="selectedVoter = voter.id">
+                        {{ playerName(voter.id) }}{{ game.ballots.some(ballot => ballot.voter === voter.id) ? ' ✓' : '' }}
+                    </AppButton>
+                </div>
+                <span v-if="votingPlayer">Выберите игрока или пропустите ход.</span>
+            </template>
             <div v-if="hasBallots" class="mafia-progress" role="progressbar" :aria-valuemin="0" :aria-valuemax="game.progress.total" :aria-valuenow="game.progress.submitted" aria-label="Проголосовали">
                 <div :style="{ width: game.progress.submitted / game.progress.total * 100 + '%' }" />
             </div>
             <div class="mafia-roster">
                 <component :is="isTarget(player.id) ? AppButton : 'article'" v-for="player in game.players" :key="player.id"
-                    class="mafia-person mafia-player" :class="{ 'mafia-person-selected': game.can_vote && game.my_vote === player.id, 'mafia-person-out': !player.alive }"
+                    class="mafia-person mafia-player" :class="{ 'mafia-person-selected': canChoose && currentVote === player.id, 'mafia-person-out': !player.alive }"
                     :disabled="isTarget(player.id) ? busy : undefined"
-                    :aria-pressed="isTarget(player.id) ? game.my_vote === player.id : undefined"
+                    :aria-pressed="isTarget(player.id) ? currentVote === player.id : undefined"
                     @click="choosePlayer(player.id)">
                     <AppAvatar :name="player.name" size="md" />
                     <div class="mafia-person-copy">
                         <strong>{{ player.name }}</strong>
                         <span v-if="visibleRole(player)" :class="`mafia-role-${player.role}`">{{ roleLabels[player.role] }}</span>
                         <span v-if="!player.alive">Выбыл</span>
-                        <span v-else-if="game.can_vote && game.my_vote === player.id">Выбрано ✓</span>
+                        <span v-else-if="canChoose && currentVote === player.id">Выбрано ✓</span>
                     </div>
                 </component>
             </div>
-            <AppButton v-if="game.can_vote" :variant="game.my_vote === 0 ? 'primary' : 'outline'" :disabled="busy" @click="emit('act', 'vote', { target_id: 0 })">
-                {{ game.my_vote === 0 ? 'Ход пропущен' : 'Пропустить ход' }}
+            <AppButton v-if="canChoose" :variant="currentVote === 0 ? 'primary' : 'outline'" :disabled="busy" @click="choosePlayer(0)">
+                {{ currentVote === 0 ? 'Ход пропущен' : 'Пропустить ход' }}
             </AppButton>
         </section>
 
+        <section v-if="game.hosted && hostRolesVisible && game.host_checks?.length" class="mafia-panel mafia-private-check">
+            <span>Проверка шерифа</span>
+            <div v-for="check in game.host_checks" :key="`${check.night}-${check.name}`">
+                Ночь {{ check.night }} · {{ check.name }} — {{ check.mafia ? 'мафия' : 'не мафия' }}
+            </div>
+        </section>
+
         <section v-if="game.is_host && !finished && (game.ballots?.length || (night && (game.night_actions?.attack || game.night_actions?.protect)))" class="mafia-panel mafia-host">
-            <h2>Решения игроков</h2>
+            <strong>Решения игроков</strong>
             <template v-if="night && game.night_actions">
                 <div v-if="game.night_actions.attack" class="mafia-host-line">
                     <span>Цель мафии</span><strong>{{ playerName(game.night_actions.attack) }}</strong>

@@ -58,14 +58,18 @@ const getChangeRows = (event) => {
     )
 }
 
-const activityColumns = [
-    { key: 'time', label: 'Время' },
-    { key: 'actor', label: 'Инициатор' },
-    { key: 'action', label: 'Категория' },
-    { key: 'summary', label: 'Что сделано' },
-    { key: 'subject', label: 'Объект' },
-    { key: 'result', label: 'Статус' }
-]
+const activityColumns = computed(() => [
+    { key: 'time', label: 'Время', width: 120 },
+    { key: 'actor', label: 'Инициатор', minWidth: 160 },
+    { key: 'action', label: 'Категория', minWidth: 160 },
+    { key: 'summary', label: 'Что сделано', minWidth: 180, width: '2fr' },
+    { key: 'subject', label: 'Объект', minWidth: 130 },
+    { key: 'result', label: 'Статус', width: 110 }
+].map(column => ({
+    ...column,
+    sortable: true,
+    ariaSort: sortKey.value === column.key ? (sortDirection.value === 'asc' ? 'ascending' : 'descending') : 'none'
+})).concat({ key: 'details', label: 'Детали', width: 84, align: 'center' }))
 
 const sortedLogs = computed(() => auditStore.logs || [])
 
@@ -254,25 +258,13 @@ onMounted(() => {
                     </AppButton>
                 </div>
 
-                <template v-else>
-                    <div class="activity-table-header">
-                        <AppButton
-                            v-for="column in activityColumns"
-                            :key="column.key"
-                            type="button"
-                            class="activity-th f faic g4"
-                            :class="{ 'is-active': sortKey === column.key }"
-                            :aria-sort="
-                                sortKey === column.key
-                                    ? sortDirection === 'asc'
-                                        ? 'ascending'
-                                        : 'descending'
-                                    : 'none'
-                            "
-                            @click="toggleSort(column.key)"
-                        >
+                <AppDataTable v-else class="activity-data-table" :columns="activityColumns" :rows="sortedLogs"
+                    :expanded-row-key="expandedEventId" clickable-rows stack-on-mobile
+                    @row-click="event => toggleExpand(event.id)"
+                    @header-click="column => column.sortable && toggleSort(column.key)">
+                    <template #header="{ column }">
                             <span>{{ column.label }}</span>
-                            <span class="app-data-table__sort-mark app-data-table__sort-mark--hint" aria-hidden="true">
+                            <span v-if="column.sortable" class="app-data-table__sort-mark app-data-table__sort-mark--hint" aria-hidden="true">
                                 {{
                                     sortKey === column.key
                                         ? sortDirection === 'asc'
@@ -281,22 +273,14 @@ onMounted(() => {
                                         : '↕'
                                 }}
                             </span>
-                        </AppButton>
-                        <span class="activity-th activity-th--static text-right">Детали</span>
-                    </div>
-
-                    <div
-                        v-for="event in sortedLogs"
-                        :key="event.id"
-                        class="activity-row f fdc"
-                        :class="{ 'activity-row--expanded': expandedEventId === event.id }"
-                    >
-                        <div class="activity-row-main pointer" @click="toggleExpand(event.id)">
+                    </template>
+                    <template #cell-time="{ row: event }">
                             <div class="activity-cell-time f fdc">
                                 <strong class="time-main">{{ event.formatted_time }}</strong>
                                 <small class="channel-badge">{{ event.channel }}</small>
                             </div>
-
+                    </template>
+                    <template #cell-actor="{ row: event }">
                             <div class="activity-cell-actor f faic g8">
                                 <AppAvatar
                                     :src="event.actor?.avatar || ''"
@@ -312,7 +296,8 @@ onMounted(() => {
                                     }}</small>
                                 </div>
                             </div>
-
+                    </template>
+                    <template #cell-action="{ row: event }">
                             <div class="activity-cell-action f fdc g4">
                                 <AppBadge
                                     :variant="categoryBadgeVariant(event.category)"
@@ -323,7 +308,8 @@ onMounted(() => {
                                 </AppBadge>
                                 <code class="action-raw">{{ event.action }}</code>
                             </div>
-
+                    </template>
+                    <template #cell-summary="{ row: event }">
                             <div class="activity-cell-summary f fdc g2">
                                 <span class="summary-text">{{ event.summary }}</span>
                                 <small v-if="event.route" class="route-hint">
@@ -331,20 +317,23 @@ onMounted(() => {
                                     }}{{ event.route }}
                                 </small>
                             </div>
-
+                    </template>
+                    <template #cell-subject="{ row: event }">
                             <div class="activity-cell-subject">
                                 <span v-if="event.subject_type" class="subject-tag">
                                     {{ event.subject_type }} #{{ event.subject_id }}
                                 </span>
                                 <span v-else class="activity-dash">—</span>
                             </div>
-
+                    </template>
+                    <template #cell-result="{ row: event }">
                             <div class="activity-cell-result">
                                 <AppBadge :variant="resultBadgeVariant(event.result)" size="sm">
                                     {{ resultLabel(event.result) }}
                                 </AppBadge>
                             </div>
-
+                    </template>
+                    <template #cell-details="{ row: event }">
                             <div class="activity-cell-actions text-right">
                                 <AppButton
                                     type="button"
@@ -376,9 +365,9 @@ onMounted(() => {
                                     />
                                 </AppButton>
                             </div>
-                        </div>
-
-                        <div v-if="expandedEventId === event.id" class="activity-row-details">
+                    </template>
+                    <template #row-details="{ row: event }">
+                        <div class="activity-row-details">
                             <div class="details-grid">
                                 <AppCard variant="outline" padding="sm" class="detail-card">
                                     <template #header>
@@ -515,8 +504,8 @@ onMounted(() => {
                                 </AppCard>
                             </div>
                         </div>
-                    </div>
-                </template>
+                    </template>
+                </AppDataTable>
             </div>
 
         </section>

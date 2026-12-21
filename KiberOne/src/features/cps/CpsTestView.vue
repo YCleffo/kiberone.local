@@ -80,20 +80,18 @@ function preventRepeatedKey(event) {
 
 <template>
     <div class="cps-page f fdc g16">
-        <header class="cps-page-header f faic fjcsb g12 fw">
-            <h1>Тест скорости кликов</h1>
+        <div class="cps-page-header f faic fjcsb g12 fw">
+            <AppTabs
+                v-model="activeTab"
+                :items="tabs"
+                :disabled="running"
+                variant="pills"
+                aria-label="Разделы теста CPS"
+            />
             <AppButton to="/typing" variant="outline" size="sm" icon="keyboard" :icon-size="20" class="cps-back-to-typing" aria-label="Тренажёр печати" title="Тренажёр печати">
                 <span class="cps-back-label">Тренажёр печати</span>
             </AppButton>
-        </header>
-
-        <AppTabs
-            v-model="activeTab"
-            :items="tabs"
-            :disabled="running"
-            variant="pills"
-            aria-label="Разделы теста CPS"
-        />
+        </div>
 
         <div v-if="failure" class="cps-status f faic fjcsb g12 fw" role="status">
             <span>{{ failure }}</span>
@@ -266,14 +264,8 @@ function preventRepeatedKey(event) {
     gap: var(--gap-16);
 }
 
-.cps-page h1,
 .cps-page h2 {
     margin: 0;
-}
-
-.cps-page h1 {
-    font-size: var(--font-size-24);
-    font-weight: 600;
 }
 
 .cps-page h2 {
@@ -450,10 +442,6 @@ function preventRepeatedKey(event) {
 @media (max-width: 540px) {
     .cps-panel {
         padding: var(--padding-10);
-    }
-
-    .cps-page h1 {
-        font-size: var(--font-size-18);
     }
 
     .cps-back-label {

@@ -177,15 +177,15 @@ onBeforeUnmount(() => {
 <template>
     <div class="f fdc g12 u__s chat__list">
         <div class="f fjcsb faic relative">
-            <h1 class="chat-list-title f faic g6">
-                Чаты
+            <div class="f faic g6">
                 <span
                     v-if="chatStore.unreadChatsCount > 0"
                     class="chat-list-unread-count f faic fjcc"
+                    :aria-label="`Непрочитанные чаты: ${chatStore.unreadChatsCount}`"
                 >
                     {{ chatStore.unreadChatsCount }}
                 </span>
-            </h1>
+            </div>
             <AppButton
                 variant="secondary"
                 size="sm"

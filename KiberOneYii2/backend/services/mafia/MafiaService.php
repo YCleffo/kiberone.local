@@ -22,6 +22,108 @@ use yii\web\NotFoundHttpException;
 final class MafiaService
 {
     private const TABLE = '{{%mafia_games}}';
+    private const HOST_TABLE = '{{%mafia_host_games}}';
+
+    public function hostedState(AuthContext $context): array
+    {
+        $this->assertHostActor($context);
+        return $this->hostedSnapshot($context, $this->findHostedGame($context->actorId));
+    }
+
+    public function hostedAction(AuthContext $context, array $body): array
+    {
+        $this->assertHostActor($context);
+        return Yii::$app->db->transaction(function () use ($context, $body): array {
+            $host = $context->actorId;
+            LockedQuery::all((new Query())->select('id')->from(Admins::tableName())->where(['id' => $host]), Yii::$app->db);
+            $row = $this->findHostedGame($host, true);
+            $game = $row === null ? null : $this->decodeGame($row);
+            $action = $body['action'] ?? null;
+            if ($action === 'create') {
+                if ($game !== null && !$game->isFinished()) {
+                    throw new ConflictHttpException('Завершите текущую партию.');
+                }
+                if ($row !== null && ($body['game_key'] ?? null) !== $row['game_key']) {
+                    throw new ConflictHttpException('Состояние игры изменилось. Обновите страницу.');
+                }
+                $names = $body['players'] ?? null;
+                if (!is_array($names) || !array_is_list($names) || count($names) < 4 || count($names) > MafiaGame::MAX_PLAYERS) {
+                    throw new BadRequestHttpException('Выберите от 4 до 25 игроков.');
+                }
+                $roster = [];
+                foreach ($names as $index => $name) {
+                    if (!is_string($name) || trim($name) === '' || mb_strlen($name) > 160) {
+                        throw new BadRequestHttpException('Введите имя каждого игрока.');
+                    }
+                    $id = $index + 1;
+                    $roster[$id] = ['id' => $id, 'name' => trim($name)];
+                }
+                $plan = $body['role_plan'] ?? null;
+                if (!is_array($plan)) {
+                    throw new BadRequestHttpException('Укажите состав ролей.');
+                }
+                $game = MafiaGame::lobby();
+                $game->startHosted($roster, $plan);
+                $values = ['game_key' => bin2hex(random_bytes(16)), 'state_json' => new JsonExpression($game->state()),
+                    'revision' => (int)($row['revision'] ?? 0) + 1, 'updated_at' => new Expression('CURRENT_TIMESTAMP')];
+                $command = Yii::$app->db->createCommand();
+                if ($row === null) {
+                    $command->insert(self::HOST_TABLE, ['host_id' => $host] + $values)->execute();
+                } else {
+                    $command->update(self::HOST_TABLE, $values, ['host_id' => $host])->execute();
+                }
+            } else {
+                if ($row === null || $game === null || ($body['game_key'] ?? null) !== $row['game_key']
+                    || $this->integer($body['step'] ?? -1) !== $game->state()['step']
+                    || $this->integer($body['revision'] ?? 0) !== (int)$row['revision']) {
+                    throw new ConflictHttpException('Состояние игры изменилось. Обновите страницу.');
+                }
+                match ($action) {
+                    'vote' => $game->vote($this->integer($body['voter_id'] ?? 0), $this->integer($body['target_id'] ?? -1)),
+                    'advance' => $game->advance(),
+                    'cancel' => $game->cancel(),
+                    default => throw new BadRequestHttpException('Неизвестное действие игры.'),
+                };
+                Yii::$app->db->createCommand()->update(self::HOST_TABLE, [
+                    'state_json' => new JsonExpression($game->state()),
+                    'revision' => (int)$row['revision'] + 1,
+                    'updated_at' => new Expression('CURRENT_TIMESTAMP'),
+                ], ['host_id' => $host])->execute();
+            }
+            return $this->hostedSnapshot($context, $this->findHostedGame($host, true));
+        });
+    }
+
+    private function assertHostActor(AuthContext $context): void
+    {
+        $this->assertActor($context);
+        if (!$context->isStaff()) {
+            throw new ForbiddenHttpException('Очная игра доступна ведущему.');
+        }
+    }
+
+    private function findHostedGame(int $host, bool $lock = false): ?array
+    {
+        $query = (new Query())->from(self::HOST_TABLE)->where(['host_id' => $host]);
+        $row = $lock ? (LockedQuery::all($query, Yii::$app->db)[0] ?? false) : $query->one();
+        return $row === false ? null : $row;
+    }
+
+    private function hostedSnapshot(AuthContext $context, ?array $row): array
+    {
+        $view = null;
+        if ($row !== null) {
+            $game = $this->decodeGame($row);
+            $view = $game->view(null, true, $game->state()['players']) + [
+                'game_key' => $row['game_key'],
+                'revision' => (int)$row['revision'],
+                'host_name' => trim($context->actor->first_name . ' ' . $context->actor->last_name),
+                'is_host' => true,
+                'can_cancel' => !$game->isFinished(),
+            ];
+        }
+        return ['group' => null, 'game' => $view, 'can_create' => true, 'hosted' => true];
+    }
 
     public function state(AuthContext $context, int $requestedGroup = 0, bool $listOnly = false): array
     {

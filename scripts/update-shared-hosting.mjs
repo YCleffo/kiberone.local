@@ -1,8 +1,9 @@
-import { execFileSync, execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { installProductionDependencies } from './shared-hosting/composer.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const frontend = join(root, 'KiberOne')
@@ -122,10 +123,7 @@ if (existsSync(frontendFonts)) {
     }
 }
 
-execSync('composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader', {
-    cwd: yiiRoot,
-    stdio: 'inherit'
-})
+installProductionDependencies(yiiRoot)
 
 const database = join(output, 'database-update.sql')
 if (process.env.SKIP_DATABASE_EXPORT === '1') {
@@ -194,3 +192,5 @@ if (existsSync(database)) {
 console.log('Preserved on server (not in archive): .env, config/main-local.php, config/params-local.php, runtime/, uploads/, private-media/, backups/')
 console.log('Apply over the existing site root, then import database-update.sql into the current database (missing tables/columns/rows are added, existing data is kept).')
 console.log('After import run on the server: cd KiberOneYii2 && php yii migrate --interactive=0 && php yii project/schema-check')
+
+export { output, archive, database }

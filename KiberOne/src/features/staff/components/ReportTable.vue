@@ -87,6 +87,8 @@ const getRowKey = (row, index) => {
             :columns="tableColumns"
             :rows="sortedRows"
             :row-key="getRowKey"
+            compact
+            stack-on-mobile
             @header-click="toggleSort"
         >
             <template #header="{ column }">
@@ -111,96 +113,13 @@ const getRowKey = (row, index) => {
     overflow-x: auto;
 }
 
-.report-table {
-    width: 100%;
-    min-width: 520px;
-    color: var(--interactive-color);
-    font-size: var(--font-size-13);
-}
-
-.report-table :deep(.app-data-table__row) {
-    min-height: 38px;
-}
-
-.report-table :deep(.app-data-table__cell) {
-    padding: var(--padding-8) var(--padding-10);
-    text-align: left;
-    vertical-align: middle;
-    white-space: nowrap;
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-}
-
-.report-table :deep(.app-data-table__cell--head) {
-    font-size: var(--font-size-10);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--blue__white-mutted-6);
-    box-shadow: inset 0 -1px 0 var(--divider-color);
-    user-select: none;
-}
-
-.report-table :deep(.app-data-table__cell.is-sortable) {
-    cursor: pointer;
-    transition: color var(--app-transition-speed) var(--motion-ease-standard);
-}
-
 .report-table :deep(.app-data-table__cell.is-active) {
     color: var(--interactive-color);
-}
-
-.report-table :deep(.app-data-table__row:last-child .app-data-table__cell) {
-    box-shadow: none;
 }
 
 @media (max-width: 768px) {
     .report-table-wrap {
         overflow: visible;
-    }
-
-    .report-table {
-        min-width: 0;
-        font-size: var(--font-size-12);
-    }
-
-    .report-table :deep(.app-data-table__row--head) {
-        display: none;
-    }
-
-    .report-table :deep(.app-data-table__row) {
-        display: block;
-        min-width: 0;
-        min-height: 0;
-        padding: var(--padding-6) 0;
-        box-shadow: inset 0 -1px 0 var(--divider-color);
-    }
-
-    .report-table :deep(.app-data-table__row:last-child) {
-        box-shadow: none;
-    }
-
-    .report-table :deep(.app-data-table__cell) {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: var(--gap-12);
-        padding: var(--padding-3) 0;
-        box-shadow: none;
-        text-align: right;
-        overflow-wrap: anywhere;
-        white-space: normal;
-    }
-
-    .report-table :deep(.app-data-table__cell::before) {
-        content: attr(data-label);
-        flex: 0 0 auto;
-        max-width: 45%;
-        text-align: left;
-        font-size: var(--font-size-10);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: var(--blue__white-mutted-6);
     }
 
     .report-table :deep(.app-data-table__row .app-data-table__cell:first-child) {
@@ -210,9 +129,4 @@ const getRowKey = (row, index) => {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .report-table :deep(.app-data-table__cell.is-sortable) {
-        transition: none;
-    }
-}
 </style>

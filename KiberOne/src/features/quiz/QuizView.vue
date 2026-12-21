@@ -6,6 +6,7 @@ import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
+import GameParticipantPicker from '@/features/games/public/GameParticipantPicker.vue'
 import { createQuiz, quizAges, validateQuiz } from './quizQuestions.js'
 
 const auth = useAuthStore()
@@ -19,7 +20,17 @@ const editGroup = ref(0)
 const editQuestion = ref(0)
 const activeCell = ref(null)
 const answers = ref({})
-const score = ref(0)
+const setup = ref(canEdit.value)
+const teams = ref([
+    { id: 1, name: 'Команда 1', members: [] },
+    { id: 2, name: 'Команда 2', members: [] }
+])
+const teamMode = ref(true)
+const editingTeam = ref(null)
+const questionRevealed = ref(false)
+const questionTeam = ref(null)
+const answeringTeam = ref(null)
+let nextTeamId = 3
 const feedback = ref('')
 const questionHeading = ref(null)
 const importInput = ref(null)
@@ -31,6 +42,16 @@ const cellId = (group, question) => group * 5 + question
 const isSuper = (group, question) => cellId(group, question) === 24
 const points = (group, question) => isSuper(group, question) ? 1000 : (question + 1) * 100
 const completed = computed(() => Object.keys(answers.value).length)
+const teamPlay = computed(() => canEdit.value && teamMode.value)
+const score = computed(() => Object.values(answers.value).reduce((sum, answer) => sum + (answer.correct ? answer.points : 0), 0))
+const teamScores = computed(() => teams.value.map(team => ({
+    ...team,
+    score: Object.values(answers.value).reduce((sum, answer) => sum + (answer.correct && answer.teamId === team.id ? answer.points : 0), 0)
+})))
+const validTeams = computed(() => teams.value.length >= 2 && teams.value.every(team => team.name.trim()) &&
+    new Set(teams.value.map(team => team.name.trim().toLowerCase())).size === teams.value.length)
+const teamName = id => teams.value.find(team => team.id === id)?.name || 'Все команды'
+const winningTeams = computed(() => teamScores.value.filter(team => team.score === Math.max(...teamScores.value.map(item => item.score))))
 const superUnlocked = computed(() => completed.value >= 24)
 const correctCount = computed(() => Object.values(answers.value).filter(answer => answer.correct).length)
 const currentQuestion = computed(() => {
@@ -56,11 +77,29 @@ function loadQuiz() {
 function resetGame() {
     activeCell.value = null
     answers.value = {}
-    score.value = 0
+    questionRevealed.value = false
+    questionTeam.value = null
+    answeringTeam.value = null
+}
+
+function addTeam() {
+    teams.value.push({ id: nextTeamId, name: `Команда ${nextTeamId}`, members: [] })
+    nextTeamId++
+}
+
+function removeTeam(id) {
+    teams.value = teams.value.filter(team => team.id !== id)
+    if (editingTeam.value === id) editingTeam.value = null
+}
+
+function startGame() {
+    if (teamPlay.value && !validTeams.value) return
+    setup.value = false
+    editingTeam.value = null
 }
 
 async function confirmRestart() {
-    return completed.value === 0 || await confirm({
+    return (completed.value === 0 && !activeCell.value) || await confirm({
         title: 'Начать новую игру?',
         message: 'Набранные баллы и ответы будут сброшены.',
         confirmText: 'Начать'
@@ -77,7 +116,7 @@ async function changeAge(value) {
 async function restart() {
     if (await confirmRestart()) {
         resetGame()
-        toast.addToast({ message: 'Новая игра начата' })
+        setup.value = canEdit.value
     }
 }
 
@@ -85,16 +124,26 @@ async function openQuestion(group, question) {
     const id = cellId(group, question)
     if (answers.value[id] || (id === 24 && !superUnlocked.value)) return
     activeCell.value = { group, question, id }
+    questionRevealed.value = !canEdit.value
+    questionTeam.value = null
+    answeringTeam.value = null
+    await nextTick()
+    questionHeading.value?.focus()
+}
+
+async function revealQuestion() {
+    questionRevealed.value = true
+    answeringTeam.value = questionTeam.value
     await nextTick()
     questionHeading.value?.focus()
 }
 
 function answerQuestion(option) {
-    if (!activeCell.value || currentAnswer.value) return
+    if (!activeCell.value || currentAnswer.value || !questionRevealed.value) return
+    if (teamPlay.value && option !== null && answeringTeam.value === null) return
     const { id, group, question } = activeCell.value
     const correct = option === currentQuestion.value.correct
-    answers.value[id] = { option, correct }
-    if (correct) score.value += points(group, question)
+    answers.value[id] = { option, correct, teamId: option === null ? null : answeringTeam.value, points: points(group, question) }
 }
 
 async function returnToBoard() {
@@ -183,12 +232,8 @@ loadQuiz()
 
 <template>
     <section class="quiz-view">
-        <header class="quiz-header">
-            <div>
-                <h1>Квиз</h1>
-                <p>24 вопроса и суперигра</p>
-            </div>
-            <div v-if="!draft" class="quiz-age" aria-label="Возраст">
+        <div class="quiz-header">
+            <div v-if="!draft && !activeCell" class="quiz-age" aria-label="Возраст">
                 <AppButton
                     v-for="item in quizAges" :key="item.value"
                     :variant="age === item.value ? 'primary' : 'outline'"
@@ -196,12 +241,19 @@ loadQuiz()
                     @click="changeAge(item.value)"
                 >{{ item.label }}</AppButton>
             </div>
-            <div v-else class="quiz-editor-age">{{ quizAges.find(item => item.value === age).label }}</div>
-        </header>
+            <div v-else-if="draft" class="quiz-editor-age">{{ quizAges.find(item => item.value === age).label }}</div>
+            <div v-else class="quiz-actions">
+                <AppButton variant="secondary" @click="returnToBoard">← К полю</AppButton>
+                <span>{{ isSuper(activeCell.group, activeCell.question) ? 'Суперигра' : groups[activeCell.group].title }} · {{ points(activeCell.group, activeCell.question) }} баллов</span>
+            </div>
+            <div class="quiz-actions">
+                <AppButton v-if="canEdit && !draft && !activeCell" variant="outline" @click="editQuiz">Конструктор</AppButton>
+                <AppButton v-if="!draft && !setup && !activeCell" variant="outline" @click="restart">Новая игра</AppButton>
+            </div>
+        </div>
 
         <template v-if="draft">
             <div class="quiz-editor-toolbar">
-                <h2>Конструктор вопросов</h2>
                 <div class="quiz-actions">
                     <AppButton variant="outline" @click="restoreDefaults">Стандартные вопросы</AppButton>
                     <AppButton variant="outline" @click="importInput?.click()">Загрузить JSON</AppButton>
@@ -247,21 +299,60 @@ loadQuiz()
             </div>
         </template>
 
+        <div v-else-if="setup" class="quiz-setup f fdc g24">
+            <div class="quiz-actions" aria-label="Формат игры">
+                <AppButton :variant="teamMode ? 'primary' : 'secondary'" @click="teamMode = true">Команды</AppButton>
+                <AppButton :variant="!teamMode ? 'primary' : 'secondary'" @click="teamMode = false">Без команд</AppButton>
+            </div>
+            <template v-if="teamMode">
+                <div class="quiz-team-grid">
+                    <div v-for="team in teams" :key="team.id" class="quiz-team f fdc g12">
+                        <div class="f faic g12">
+                            <AppInput v-model="team.name" aria-label="Название команды" placeholder="Название команды" />
+                            <AppButton v-if="teams.length > 2" variant="ghost" icon="trash" icon-only aria-label="Удалить команду" @click="removeTeam(team.id)" />
+                        </div>
+                        <span v-if="team.members.length">{{ team.members.map(person => person.name).join(', ') }}</span>
+                        <AppButton variant="secondary" @click="editingTeam = editingTeam === team.id ? null : team.id">
+                            {{ editingTeam === team.id ? 'Готово' : 'Выбрать учеников' }} · {{ team.members.length }}
+                        </AppButton>
+                    </div>
+                    <AppButton variant="outline" icon="plus" @click="addTeam">Добавить команду</AppButton>
+                </div>
+                <GameParticipantPicker v-if="editingTeam" :key="editingTeam"
+                    v-model="teams.find(team => team.id === editingTeam).members"
+                    :excluded-ids="teams.filter(team => team.id !== editingTeam).flatMap(team => team.members.map(person => person.id))" />
+            </template>
+            <div><AppButton variant="primary" :disabled="teamPlay && !validTeams" @click="startGame">Начать игру</AppButton></div>
+        </div>
+
         <template v-else>
             <div class="quiz-scorebar">
-                <div><span>Баллы</span><strong>{{ score }}</strong></div>
+                <template v-if="teamPlay">
+                    <div v-for="team in teamScores" :key="team.id" :class="{ 'quiz-current-team': activeCell && questionTeam === team.id }">
+                        <span>{{ team.name }}</span><strong>{{ team.score }}</strong>
+                    </div>
+                </template>
+                <div v-else><span>Баллы</span><strong>{{ score }}</strong></div>
                 <div><span>Сыграно</span><strong>{{ completed }} / 25</strong></div>
                 <div><span>Верные ответы</span><strong>{{ correctCount }}</strong></div>
-                <div class="quiz-actions">
-                    <AppButton v-if="canEdit" variant="outline" @click="editQuiz">Конструктор</AppButton>
-                    <AppButton variant="outline" @click="restart">Новая игра</AppButton>
-                </div>
             </div>
 
             <div v-if="activeCell && currentQuestion" class="quiz-question">
-                <AppButton variant="outline" @click="returnToBoard">← К полю</AppButton>
-                <p class="quiz-question-category">{{ isSuper(activeCell.group, activeCell.question) ? 'Суперигра' : groups[activeCell.group].title }} · {{ points(activeCell.group, activeCell.question) }} баллов</p>
+                <template v-if="!questionRevealed">
+                    <p ref="questionHeading" tabindex="-1" v-if="teamPlay">Кому показать вопрос?</p>
+                    <div v-if="teamPlay" class="quiz-actions">
+                        <AppButton :variant="questionTeam === null ? 'primary' : 'secondary'" @click="questionTeam = null">Всем командам</AppButton>
+                        <AppButton v-for="team in teams" :key="team.id" :variant="questionTeam === team.id ? 'primary' : 'secondary'" @click="questionTeam = team.id">{{ team.name }}</AppButton>
+                    </div>
+                    <AppButton variant="primary" @click="revealQuestion">Показать вопрос</AppButton>
+                </template>
+                <template v-else>
+                <p v-if="teamPlay" class="quiz-question-team">{{ teamName(questionTeam) }}</p>
                 <h2 ref="questionHeading" tabindex="-1">{{ currentQuestion.text }}</h2>
+                <div v-if="teamPlay && !currentAnswer" class="quiz-actions" aria-label="Какая команда ответила">
+                    <span>Кто ответил первым?</span>
+                    <AppButton v-for="team in teams" :key="team.id" :variant="answeringTeam === team.id ? 'primary' : 'secondary'" @click="answeringTeam = team.id">{{ team.name }}</AppButton>
+                </div>
                 <div class="quiz-options">
                     <AppButton
                         v-for="(option, index) in currentQuestion.options" :key="index"
@@ -270,7 +361,7 @@ loadQuiz()
                             'quiz-option-correct': currentAnswer && index === currentQuestion.correct,
                             'quiz-option-wrong': currentAnswer && index === currentAnswer.option && !currentAnswer.correct
                         }"
-                        :disabled="Boolean(currentAnswer)"
+                        :disabled="Boolean(currentAnswer) || (teamPlay && answeringTeam === null)"
                         @click="answerQuestion(index)"
                     >
                         <span class="quiz-option-letter">{{ ['А', 'Б', 'В', 'Г'][index] }}</span>
@@ -278,15 +369,19 @@ loadQuiz()
                     </AppButton>
                 </div>
                 <div v-if="currentAnswer" class="quiz-result" role="status">
-                    <h3>{{ currentAnswer.correct ? 'Правильно!' : 'Хорошая попытка!' }}</h3>
+                    <strong>{{ currentAnswer.correct ? 'Правильно!' : currentAnswer.option === null ? 'Вопрос пропущен' : 'Хорошая попытка!' }}</strong>
+                    <p v-if="teamPlay && currentAnswer.teamId">{{ teamName(currentAnswer.teamId) }} · {{ currentAnswer.correct ? '+' + currentAnswer.points : '0' }} баллов</p>
                     <p v-if="!currentAnswer.correct">Правильный ответ — {{ currentQuestion.options[currentQuestion.correct] }}</p>
                     <AppButton variant="primary" @click="returnToBoard">{{ completed === 25 ? 'Итоги игры' : 'К игровому полю' }}</AppButton>
                 </div>
+                <AppButton v-else-if="canEdit" variant="outline" @click="answerQuestion(null)">Никто не ответил</AppButton>
+                </template>
             </div>
 
             <div v-else ref="board" class="quiz-board">
                 <div v-if="completed === 25" class="quiz-finish" role="status">
-                    <h2>Игра завершена!</h2>
+                    <strong>Игра завершена!</strong>
+                    <p v-if="teamPlay">Победители: {{ winningTeams.map(team => team.name).join(', ') }}</p>
                     <p>{{ score }} баллов · {{ correctCount }} правильных ответов из 25</p>
                     <AppButton variant="primary" @click="restart">Сыграть ещё раз</AppButton>
                 </div>
@@ -307,7 +402,7 @@ loadQuiz()
                     >
                         <template v-if="answers[cellId(gi, qi)]">
                             <span>{{ answers[cellId(gi, qi)].correct ? '✓' : '×' }}</span>
-                            <small>{{ answers[cellId(gi, qi)].correct ? 'Верно' : 'Ответ дан' }}</small>
+                            <small>{{ answers[cellId(gi, qi)].teamId ? teamName(answers[cellId(gi, qi)].teamId) : answers[cellId(gi, qi)].correct ? 'Верно' : 'Ответ дан' }}</small>
                         </template>
                         <template v-else-if="isSuper(gi, qi)">
                             <span>★</span>

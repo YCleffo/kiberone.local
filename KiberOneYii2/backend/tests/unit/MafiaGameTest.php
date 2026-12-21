@@ -91,6 +91,32 @@ final class MafiaGameTest extends TestCase
         $game->vote($roles['citizen'][0], $roles['mafia'][0]);
     }
 
+    public function testHostedGameSupportsGuestsAndOptionalNightRoles(): void
+    {
+        $roster = [];
+        for ($id = 1; $id <= 4; $id++) {
+            $roster[$id] = ['id' => $id, 'name' => 'Guest ' . $id];
+        }
+        $game = MafiaGame::lobby();
+        $game->startHosted($roster, ['mafia' => 1, 'doctor' => 0, 'sheriff' => 0]);
+        $view = $game->view(null, true, $roster);
+        self::assertTrue($view['hosted']);
+        self::assertSame(['mafia' => 1, 'doctor' => 0, 'sheriff' => 0, 'citizen' => 3], $view['role_plan']);
+        self::assertCount(1, $view['host_voters']);
+        $mafia = $view['host_voters'][0]['id'];
+        $citizen = $view['host_voters'][0]['targets'][0];
+        $game->vote($mafia, $citizen);
+        $game->advance();
+        self::assertSame('night_end', $game->phase());
+        $game->advance();
+        $game->advance();
+        foreach ($game->view(null, true, $roster)['host_voters'] as $voter) {
+            $game->vote($voter['id'], $voter['id'] === $mafia ? 0 : $mafia);
+        }
+        $game->advance();
+        self::assertSame('citizens', $game->view(null, true, $roster)['winner']);
+    }
+
     private function startedGame(): array
     {
         $roster = [];

@@ -95,6 +95,31 @@ final class MafiaGame
         if ($plan === []) {
             throw new ConflictHttpException('Для начала нужны от 6 до 25 готовых игроков.');
         }
+        $this->deal($roster, $ids, $plan);
+    }
+
+    public function startHosted(array $roster, array $plan): void
+    {
+        $this->requirePhase('lobby');
+        $count = count($roster);
+        $mafia = $plan['mafia'] ?? 0;
+        $doctor = $plan['doctor'] ?? 0;
+        $sheriff = $plan['sheriff'] ?? 0;
+        if ($count < 4 || $count > self::MAX_PLAYERS
+            || !is_int($mafia) || $mafia < 1 || $mafia * 2 >= $count
+            || !in_array($doctor, [0, 1], true) || !in_array($sheriff, [0, 1], true)
+            || $mafia + $doctor + $sheriff >= $count) {
+            throw new BadRequestHttpException('Проверьте состав игроков и ролей.');
+        }
+        $plan = ['mafia' => $mafia, 'doctor' => $doctor, 'sheriff' => $sheriff,
+            'citizen' => $count - $mafia - $doctor - $sheriff];
+        $this->state['hosted'] = true;
+        $this->state['role_plan'] = $plan;
+        $this->deal($roster, array_keys($roster), $plan);
+    }
+
+    private function deal(array $roster, array $ids, array $plan): void
+    {
         $roles = [];
         foreach ($plan as $role => $count) {
             $roles = array_merge($roles, array_fill(0, $count, $role));
@@ -240,6 +265,16 @@ final class MafiaGame
                 'attack' => $this->state['attack'],
                 'protect' => $this->state['protect'],
             ];
+            if (!empty($this->state['hosted'])) {
+                $view['hosted'] = true;
+                $view['min_players'] = 4;
+                $view['role_plan'] = $this->state['role_plan'];
+                $view['host_voters'] = [];
+                foreach ($eligible as $voter) {
+                    $view['host_voters'][] = ['id' => $voter, 'targets' => $this->targetsFor($voter)];
+                }
+                $view['host_checks'] = array_values($this->state['checks']);
+            }
         }
         return $view;
     }

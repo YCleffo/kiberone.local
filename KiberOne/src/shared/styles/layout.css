@@ -123,6 +123,30 @@
     border-radius: 0 0 var(--ui-radius) var(--ui-radius);
 }
 
+body.app-content-fullscreen #app__cont {
+    transform: none !important;
+}
+
+body.app-content-fullscreen .app__container__menu {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    background: var(--surface-primary);
+}
+
+body.app-content-fullscreen .app__container__menu > .main {
+    border-radius: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+body.app-content-fullscreen :is(#header__app, .nav__mobile, .nav__mobile__head, .left__menu, .right__menu, .theme-canvas-background) {
+    display: none !important;
+}
+
 .nav,
 .nav__mobile {
     --nav-link-size: 80px;

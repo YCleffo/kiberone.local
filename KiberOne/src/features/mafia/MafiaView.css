@@ -6,14 +6,12 @@
     min-width: 0;
     padding: var(--padding-24);
     color: var(--text-primary);
+    overflow: auto;
+    padding-bottom: calc(var(--control-height-medium) + var(--padding-24));
 }
 
-.mafia-view h1, .mafia-view h2, .mafia-view h3, .mafia-view p {
+.mafia-view h2, .mafia-view h3, .mafia-view p {
     margin: 0;
-}
-
-.mafia-view h1 {
-    font-size: clamp(26px, 4vw, 40px);
 }
 
 .mafia-view h2 {
@@ -40,6 +38,59 @@
     justify-content: space-between;
 }
 
+.mafia-header {
+    justify-content: flex-end;
+}
+
+.mafia-header .mafia-group-label {
+    margin-right: auto;
+}
+
+.mafia-format-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--gap-12);
+}
+
+.mafia-format {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-12);
+    min-height: 84px;
+    height: auto;
+    justify-content: flex-start;
+    padding: var(--padding-24);
+    text-align: left;
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+}
+
+.mafia-format:hover, .mafia-format-active, .mafia-group-tile:hover {
+    background: var(--surface-selected);
+}
+
+.mafia-format strong {
+    font-size: var(--font-size-16);
+    font-weight: 600;
+}
+
+.mafia-format span {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap-6);
+    white-space: normal;
+}
+
+.mafia-format small {
+    color: var(--text-secondary);
+}
+
+.mafia-count-field {
+    max-width: 140px;
+}
+
 .mafia-group-label {
     margin-top: var(--padding-6);
     color: var(--text-secondary);
@@ -57,7 +108,6 @@
     padding: var(--padding-24);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--border-control);
     min-width: 0;
 }
 
@@ -91,9 +141,13 @@
     padding: var(--padding-12);
     gap: var(--gap-12);
     border-radius: var(--ui-radius);
-    box-shadow: inset 0 0 0 1px var(--border-control);
     background: var(--surface-subtle);
     color: var(--text-primary);
+}
+
+.mafia-group-tile {
+    min-height: var(--control-height-medium);
+    justify-content: center;
 }
 
 .mafia-person-copy {
@@ -273,6 +327,10 @@
 @media (max-width: 768px) {
     .mafia-view, .mafia-panel {
         padding: var(--padding-12);
+    }
+
+    .mafia-view {
+        padding-bottom: calc(var(--control-height-medium) + var(--padding-12));
     }
 
     .mafia-view, .mafia-round {

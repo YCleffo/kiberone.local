@@ -14,7 +14,10 @@ const props = defineProps({
     clickableRows: { type: Boolean, default: false },
     rowClass: { type: [String, Array, Object, Function], default: '' },
     headerRowClass: { type: [String, Array, Object], default: '' },
-    stickyHeader: { type: Boolean, default: true }
+    stickyHeader: { type: Boolean, default: true },
+    compact: { type: Boolean, default: false },
+    stackOnMobile: { type: Boolean, default: false },
+    expandedRowKey: { type: [String, Number], default: null }
 })
 
 defineEmits(['header-click', 'row-click', 'row-contextmenu'])
@@ -108,7 +111,12 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
 <template>
     <div
         class="app-data-table scrollbar"
-        :class="{ 'app-data-table--sticky': stickyHeader }"
+        role="table"
+        :class="{
+            'app-data-table--sticky': stickyHeader,
+            'app-data-table--compact': compact,
+            'app-data-table--stacked-mobile': stackOnMobile
+        }"
         :style="{
             '--data-table-columns': templateColumns,
             '--data-table-min-width': `${tableMinWidth}px`
@@ -159,9 +167,8 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
         </div>
 
         <template v-else>
+            <template v-for="(row, rowIndex) in rows" :key="getRowKey(row, rowIndex)">
             <div
-                v-for="(row, rowIndex) in rows"
-                :key="getRowKey(row, rowIndex)"
                 class="app-data-table__row"
                 :class="[
                     getRowClass(row, rowIndex),
@@ -193,6 +200,12 @@ const isEmpty = computed(() => props.empty || props.rows.length === 0)
                     </slot>
                 </div>
             </div>
+            <div v-if="$slots['row-details'] && expandedRowKey === getRowKey(row, rowIndex)" class="app-data-table__row app-data-table__row--details" role="row">
+                <div class="app-data-table__details" role="cell" :aria-colspan="columns.length">
+                    <slot name="row-details" :row="row" :index="rowIndex" />
+                </div>
+            </div>
+            </template>
         </template>
 
         <slot name="footer" />

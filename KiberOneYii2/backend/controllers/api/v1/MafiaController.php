@@ -26,6 +26,9 @@ final class MafiaController extends BaseApiController
             return $this->fail('validation_error', 'Некорректная группа.', 400);
         }
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        if (Yii::$app->request->get('mode') === 'host') {
+            return $this->success((new MafiaService())->hostedState($context));
+        }
         return $this->success((new MafiaService())->state(
             $context, $group, Yii::$app->request->get('list_only') === '1'
         ));
@@ -38,6 +41,10 @@ final class MafiaController extends BaseApiController
             return $this->fail('forbidden', 'Требуется авторизация.', 403);
         }
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
-        return $this->success((new MafiaService())->action($context, $this->requestBody()));
+        $body = $this->requestBody();
+        $service = new MafiaService();
+        return $this->success(($body['mode'] ?? null) === 'host'
+            ? $service->hostedAction($context, $body)
+            : $service->action($context, $body));
     }
 }

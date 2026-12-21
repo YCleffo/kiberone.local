@@ -19,7 +19,6 @@ const orderedPlayers = computed(() => [...props.game.players].sort((a, b) => Num
         <section class="mafia-panel mafia-lobby-main">
             <header class="mafia-section-head">
                 <div>
-                    <h2>Лобби</h2>
                     <p>{{ game.is_host ? 'Ученики открывают раздел «Мафия» в своём кабинете и подтверждают готовность.' : 'Подтверди участие, когда будешь готов к игре.' }}</p>
                 </div>
                 <div class="mafia-counter" aria-live="polite">
@@ -48,7 +47,7 @@ const orderedPlayers = computed(() => [...props.game.players].sort((a, b) => Num
             </div>
         </section>
         <aside class="mafia-panel mafia-lobby-side">
-            <h2>Состав ролей</h2>
+            <strong>Состав ролей</strong>
             <p v-if="!Object.keys(game.role_plan).length">Роли будут розданы автоматически, когда наберётся минимум 6 игроков.</p>
             <div v-else class="mafia-role-plan">
                 <div v-for="(count, role) in game.role_plan" :key="role">
