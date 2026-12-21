@@ -518,7 +518,6 @@ const bgButtons = computed(() => [
 ])
 
 onMounted(async () => {
-    themeStore.applyTheme()
     await privacySettingsStore.load()
 })
 </script>
@@ -529,12 +528,11 @@ onMounted(async () => {
         :class="[
             { height__on__time: isHeadersControls },
             { full__screen: isFullscreen },
-            { 'right-menu-open': modalStore.isMenuOpenRight }
+            { 'shell-menu-open': modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft }
         ]"
     >
         <div
             class="settings-content-wrapper relative f-g-1 scrollbar"
-            :class="{ 'scrollbar--hidden': modalStore.isMenuOpenRight }"
         >
             <div
                 class="settings-split-view"
@@ -543,7 +541,6 @@ onMounted(async () => {
                 <aside class="settings-master">
                     <div
                         class="settings-master-scroll scrollbar"
-                        :class="{ 'scrollbar--hidden': modalStore.isMenuOpenRight }"
                     >
                         <AppTabs
                             :model-value="activeCategoryPage"
@@ -576,7 +573,6 @@ onMounted(async () => {
                             <div
                                 :key="activeCategoryPage || 'empty'"
                                 class="settings-tab-content scrollbar"
-                                :class="{ 'scrollbar--hidden': modalStore.isMenuOpenRight }"
                             >
                                 <div v-if="activeCategoryPage === 'basic'">
                                     <div class="overlay-section-title u__s">

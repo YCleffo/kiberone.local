@@ -6,7 +6,7 @@ import router from './app/router'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { configureHttpClient } from '@/shared/lib/http/axios.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { configureUiPreferencesPersistence } from '@/app/stores/interface/uiPreferencesStore.js'
+import { configureUiPreferencesPersistence, useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
@@ -80,6 +80,8 @@ const bootstrap = async () => {
 
     const pinia = createPinia()
     app.use(pinia)
+    useUiPreferencesStore(pinia).loadStateFromLocalStorage()
+    useThemeStore(pinia).applyTheme()
     configureUiPreferencesPersistence((settings, options) =>
         useUserStore(pinia).saveSettings(settings, options)
     )
@@ -130,8 +132,6 @@ const bootstrap = async () => {
         window.haptic = haptic
     }
 
-    const themeStore = useThemeStore()
-    themeStore.applyTheme()
     const authStore = useAuthStore()
     const userStore = useUserStore()
     const parentStore = useParentStore()

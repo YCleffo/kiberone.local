@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useThemeStore, AVAILABLE_THEMES } from '@/app/stores/themeStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { configureUiPreferencesPersistence } from '@/app/stores/interface/uiPreferencesStore.js'
+import { configureUiPreferencesPersistence, useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import api from '@/shared/lib/http/axios.js'
@@ -145,8 +145,61 @@ describe('Theme System Enhanced & Corner Modernization Tests', () => {
             expect(themeStore.currentTheme).toBe('dark')
             expect(JSON.parse(authStore.account.settings).theme).toBe('dark')
 
+            api.get.mockResolvedValue({
+                data: { data: { account: { actor_type: 'staff', id: 7, role: 'Суперадмин', settings: { theme: 'light' } } } }
+            })
+            await userStore.refreshCurrentUser()
+            expect(themeStore.currentTheme).toBe('dark')
+
             resolveRequest({ data: { success: true } })
             await savePromise
+        })
+
+        it('restores account appearance over stale browser values before rendering', async () => {
+            localStorage.setItem('uiRadius', '4')
+            localStorage.setItem('uiScale', '75')
+            localStorage.setItem('transitionSpeed', JSON.stringify('slow'))
+            const preferences = useUiPreferencesStore()
+            preferences.loadStateFromLocalStorage()
+            const auth = useAuthStore()
+            auth.setSession({ token: 'test-token' })
+            api.get.mockResolvedValue({
+                data: {
+                    success: true,
+                    data: { account: {
+                        id: 7,
+                        actor_type: 'staff',
+                        role: 'admin',
+                        settings: { theme: 'hanok', uiRadius: 24, uiScale: 110, transitionSpeed: 'fast', itemsPerPage: 25 }
+                    } }
+                }
+            })
+
+            await expect(auth.validateStoredSession()).resolves.toBe(true)
+            expect(preferences.uiRadius).toBe(24)
+            expect(preferences.uiScale).toBe(110)
+            expect(preferences.itemsPerPage).toBe(25)
+            expect(document.documentElement.style.getPropertyValue('--ui-radius')).toBe('24px')
+            expect(document.documentElement.style.getPropertyValue('--ui-scale')).toBe('1.1')
+            expect(document.documentElement.style.getPropertyValue('--app-transition-speed')).toBe('0.15s')
+            expect(localStorage.getItem('uiRadius')).toBe('24')
+            expect(useThemeStore().currentTheme).toBe('hanok')
+
+            const persist = vi.fn()
+            configureUiPreferencesPersistence(persist)
+            preferences.setUiRadius(16)
+            useUserStore().syncFromAuthSession()
+            expect(preferences.uiRadius).toBe(16)
+        })
+
+        it('loads the settings of the new account without retaining missing settings from the previous one', () => {
+            const auth = useAuthStore()
+            const preferences = useUiPreferencesStore()
+            auth.setSession({ account: { id: 1, actor_type: 'staff', settings: { uiRadius: 24, uiScale: 125, theme: 'hanok' } }, validated: true })
+            auth.setSession({ account: { id: 2, actor_type: 'parent', settings: { uiRadius: 6 } }, validated: true })
+            expect(preferences.uiRadius).toBe(6)
+            expect(preferences.uiScale).toBe(100)
+            expect(useThemeStore().currentTheme).toBe('light')
         })
     })
 

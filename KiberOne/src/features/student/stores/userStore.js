@@ -15,20 +15,6 @@ import {
     isTotpRelatedResponse,
     readTotpErrorMessage
 } from '@/shared/lib/twoFactor.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
-
-const applyUserModalSettings = (settings) => {
-    if (!settings) return
-    if (settings.theme) {
-        useThemeStore().setTheme(settings.theme)
-    }
-    import('@/app/stores/interface/uiPreferencesStore.js')
-        .then(({ useUiPreferencesStore }) => {
-            useUiPreferencesStore().loadSettingsFromObject(settings)
-        })
-        .catch(() => {})
-}
-
 const showUserSuccessToast = async (...args) => {
     const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
     const [title, message, duration] = args
@@ -63,11 +49,7 @@ export const useUserStore = defineStore('user', () => {
     const applyApiSession = (apiSession) => {
         const apiToken = apiSession.token || null
         authStore.setSession({ account: apiSession.account, token: apiToken, validated: true })
-        const userData = user.value
-
-        applyUserModalSettings(userData.settings)
-
-        return userData
+        return user.value
     }
 
     const loginWithLink = async (token) => {
@@ -199,7 +181,6 @@ export const useUserStore = defineStore('user', () => {
             resetLocalState()
             return false
         }
-        applyUserModalSettings(user.value.settings)
         return true
     }
 
@@ -207,7 +188,10 @@ export const useUserStore = defineStore('user', () => {
     const getUser = () => user.value
 
     const refreshCurrentUser = async () => {
-        const isValid = await authStore.validateStoredSession({ force: true })
+        const isValid = await authStore.validateStoredSession({
+            force: true,
+            preserveSettings: isSavingSettings || pendingSettingsPayload !== null
+        })
         if (!isValid) {
             if (!authStore.account) {
                 resetLocalState()

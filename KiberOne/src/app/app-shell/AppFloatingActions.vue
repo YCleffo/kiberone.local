@@ -259,7 +259,7 @@ onUnmounted(() => {
                 @focusin="handleFloatingTooltipOver"
                 @focusout="handleFloatingTooltipOut"
             >
-                <AppContentFullscreen class="floating-action-btn content-fullscreen-btn" />
+                <AppContentFullscreen v-if="route.meta.contentFullscreen" class="floating-action-btn content-fullscreen-btn" />
                 <AppButton
                     class="floating-action-btn scroll-top-btn"
                     :class="{

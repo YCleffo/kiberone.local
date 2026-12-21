@@ -15,8 +15,6 @@ const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
     useProfileSessions('ученика')
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 
-modalStore.loadStateFromLocalStorage()
-
 const { first_name, last_name, avatars, email, lastVisit, isOnline, formattedDateRu } =
     useUserProfileState({ userStore, modalStore })
 

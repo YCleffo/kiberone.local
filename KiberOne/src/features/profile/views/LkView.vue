@@ -21,8 +21,6 @@ const { activeSessionsCount, handleProfileKeyDown, loadSessionsCount } =
 
 const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
 
-modalStore.loadStateFromLocalStorage()
-
 const {
     first_name,
     last_name,

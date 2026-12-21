@@ -181,7 +181,6 @@ export function useAttendanceView() {
     const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 
     const attendanceValues = ref([])
-    modalStore.loadStateFromLocalStorage()
 
     const currentFocus = ref({ row: 0, column: 0 })
     const currentTime = ref('')

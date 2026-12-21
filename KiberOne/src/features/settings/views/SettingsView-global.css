@@ -7,6 +7,7 @@
 .settings-content-wrapper {
     min-height: 0;
     overflow: hidden;
+    container: settings-content / inline-size;
 }
 
 .settings-row {
@@ -143,13 +144,18 @@
     position: relative;
 }
 
-.main-settings-container.right-menu-open .settings-detail {
-    display: none !important;
-}
+@container settings-content (max-width: 860px) {
+    .main-settings-container.shell-menu-open .settings-detail {
+        display: none;
+    }
 
-.main-settings-container.right-menu-open .settings-master {
-    width: 100% !important;
-    flex: 1 1 auto;
+    .main-settings-container.shell-menu-open .settings-master {
+        width: 100% !important;
+        flex: 1 1 auto;
+        transform: none !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
 }
 
 .settings-master {

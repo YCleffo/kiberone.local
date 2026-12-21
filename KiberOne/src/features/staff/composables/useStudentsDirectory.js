@@ -39,7 +39,6 @@ export function useStudentsDirectory() {
     const modalStore = useModalStore()
     const authStore = useAuthStore()
     const menuStore = useContextMenuStore()
-    modalStore.loadStateFromLocalStorage()
     const studentSortOptions = [
         { key: 'name', label: 'Имя', icon: 'students' },
         { key: 'group', label: 'Группа', icon: 'group' },

@@ -82,10 +82,10 @@ export const useThemeStore = defineStore('theme', () => {
         watchSystemThemeChanges()
     }
 
-    const resetTheme = () => {
+    const resetTheme = ({ sync = true } = {}) => {
         localStorage.removeItem('theme')
         detectSystemTheme()
-        notifyThemeChanged()
+        if (sync) notifyThemeChanged()
     }
 
     const updateSystemTheme = (event) => {

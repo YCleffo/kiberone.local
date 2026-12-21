@@ -167,28 +167,28 @@ const routes = [
         name: 'quiz',
         component: QuizView,
         beforeEnter: authGuard,
-        meta: { title: 'Квиз', shellHeader: false }
+        meta: { title: 'Квиз', shellHeader: false, contentFullscreen: true }
     },
     {
         path: '/mafia',
         name: 'mafia',
         component: MafiaView,
         beforeEnter: authGuard,
-        meta: { title: 'Мафия', shellHeader: false }
+        meta: { title: 'Мафия', shellHeader: false, contentFullscreen: true }
     },
     {
         path: '/typing',
         name: 'typing',
         component: TypingTrainerView,
         beforeEnter: authGuard,
-        meta: { title: 'Тренажёр печати', shellHeader: false }
+        meta: { title: 'Тренажёр печати', shellHeader: false, contentFullscreen: true }
     },
     {
         path: '/cps',
         name: 'cps',
         component: CpsTestView,
         beforeEnter: authGuard,
-        meta: { title: 'Тест скорости кликов', shellHeader: false }
+        meta: { title: 'Тест скорости кликов', shellHeader: false, contentFullscreen: true }
     },
     {
         path: '/',

@@ -16,7 +16,7 @@ const isMobileTrue = computed(() => width.value <= 1040)
 const chatStore = useChatStore()
 const currentChat = computed(() => chatStore.currentChat)
 const modalStore = useModalStore()
-const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
+const isShellMenuOpen = computed(() => modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft)
 const route = useRoute()
 const router = useRouter()
 const errorModalStore = useErrorModalStore()
@@ -101,7 +101,7 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
         <p v-if="connectionInterrupted" class="chat-connection-notice" role="status">
             Чат временно не обновляется. Повторим попытку автоматически.
         </p>
-        <div class="chat__view" :class="{ open: isMenuOpenRight, 'has-current-chat': currentChat }">
+        <div class="chat__view" :class="{ open: isShellMenuOpen, 'has-current-chat': currentChat }">
             <template v-if="isMobileTrue">
                 <ChatList v-if="!currentChat" />
                 <ChatView v-else />
@@ -122,6 +122,7 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
     height: 100%;
     min-width: 0;
     min-height: 0;
+    container: messenger-content / inline-size;
 }
 
 .chat-connection-notice {
@@ -140,8 +141,8 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
     }
 }
 
-@media (max-width: 1440px) {
-    .chat__view.open.has-current-chat {
+@container messenger-content (max-width: 860px) {
+    .chat__view.open {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -151,6 +152,10 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
     }
 
     .chat__view.open.has-current-chat .chat__list {
+        display: none;
+    }
+
+    .chat__view.open:not(.has-current-chat) .chat__window {
         display: none;
     }
 }

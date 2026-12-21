@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
+import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 import {
     LEGACY_AUTH_LOCAL_STORAGE_KEYS,
@@ -172,6 +173,9 @@ export const useAuthStore = defineStore('auth', () => {
                 : []
         selectedChildId.value =
             account.value?.actor_type === 'parent' ? selectChildId(children.value, childId) : null
+        if (validated && account.value && Object.prototype.hasOwnProperty.call(account.value, 'settings')) {
+            useUiPreferencesStore().loadAccountSettings(account.value.settings)
+        }
         hasValidatedSession.value = validated
         if (validated && account.value)
             writePresentationState(account.value, children.value, selectedChildId.value)
@@ -262,7 +266,7 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
-    const validateStoredSession = async ({ force = false } = {}) => {
+    const validateStoredSession = async ({ force = false, preserveSettings = false } = {}) => {
         if (logoutPromise) return false
         if (validationPromise) return validationPromise
         if (!hasValidatedSession.value) {
@@ -287,6 +291,7 @@ export const useAuthStore = defineStore('auth', () => {
         sessionValidationError.value = null
 
         const revision = sessionRevision
+        const settingsAtRequest = account.value?.settings
         validationPromise = (async () => {
             try {
                 const response = await api.get(apiConfig.authMeV1, { skipUnauthorizedLogout: true })
@@ -296,6 +301,13 @@ export const useAuthStore = defineStore('auth', () => {
 
                 if (!normalizedAccount) {
                     throw new Error('API session response has no account')
+                }
+
+                if (account.value?.actor_type === normalizedAccount.actor_type &&
+                    account.value?.id === normalizedAccount.id &&
+                    account.value?.settings !== undefined &&
+                    (preserveSettings || account.value.settings !== settingsAtRequest)) {
+                    normalizedAccount.settings = account.value.settings
                 }
 
                 const childrenData = Array.isArray(normalizedAccount.children)

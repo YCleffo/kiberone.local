@@ -18,7 +18,6 @@ const preferences = useUiPreferencesStore()
 const { taskStore, deleteTask, editTask, openAddTaskModal, openViewTaskModal } =
     useStaffCalendarActions()
 useSearchTarget('task_id', () => taskStore.tasks, openViewTaskModal)
-modalStore.loadStateFromLocalStorage()
 const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 const calendarSelection = ref({ dates: [], startDate: null, endDate: null })
 const getSelectedDates = computed(() => calendarSelection.value.dates)

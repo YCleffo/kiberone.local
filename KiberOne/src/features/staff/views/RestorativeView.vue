@@ -169,7 +169,6 @@ const formattedDate = (birthdate) => {
     return null
 }
 
-modalStore.loadStateFromLocalStorage()
 
 const restorativeColumns = [
     { key: 'restorative', label: '', width: '52px', align: 'center' },

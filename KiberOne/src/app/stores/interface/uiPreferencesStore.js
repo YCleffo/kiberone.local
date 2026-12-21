@@ -285,6 +285,7 @@ export const uiPreferenceActions = {
                 return
             }
         }
+        if (!settings || typeof settings !== 'object') return
 
         const hasRadiusSetting = Object.prototype.hasOwnProperty.call(settings, 'uiRadius')
         const legacyPx =
@@ -317,10 +318,28 @@ export const uiPreferenceActions = {
             themeStore.setTheme(settings.theme)
         }
 
-        if (settings.transitionSpeed) {
-            this.applyTransitionSpeed(settings.transitionSpeed)
-        }
+        this.applyTransitionSpeed(this.transitionSpeed || 'normal')
         this.applyUiShapeSettings()
+    },
+
+    loadAccountSettings(settings) {
+        let payload = settings
+        if (typeof payload === 'string') {
+            try {
+                payload = JSON.parse(payload)
+            } catch {
+                payload = {}
+            }
+        }
+        if (!payload || typeof payload !== 'object') payload = {}
+
+        const defaults = createDefaultUiPreferences()
+        DATABASE_SETTING_KEYS.forEach(key => {
+            this[key] = defaults[key]
+        })
+        if (!payload.theme) useThemeStore().resetTheme({ sync: false })
+        this.loadSettingsFromObject(payload)
+        this.saveStateToLocalStorage()
     },
 
     saveStateToLocalStorage() {
@@ -400,42 +419,44 @@ export const uiPreferenceActions = {
     }
 }
 
+const createDefaultUiPreferences = () => ({
+    isDatepickerToggle: true,
+    calendarViewMode: 'calendar',
+    isBackVideo: true,
+    isHeadersControls: null,
+    isHeadersControlsMobile: null,
+    isCustomCursorEnabled: true,
+    transitionSpeed: 'normal',
+    uiRadius: UI_SHAPE_BASE_PX,
+    uiScale: UI_SCALE_DEFAULT,
+    isNotificationSoundEnabled: false,
+    isHapticsEnabled: true,
+    isHapticAudioEnabled: false,
+    notificationDuration: 3000,
+    bgAudioReactive: false,
+    bgSensitivity: 1.2,
+    bgVisBassShake: true,
+    bgVisBassIntensity: 10,
+    bgWaveSpeed: 0.22,
+    bgWaveInnerLines: 41,
+    bgWaveOuterLines: 16,
+    bgWaveWarp: 0.26,
+    bgWaveRotation: -37,
+    bgWaveEdgeFade: 0,
+    bgWaveColorCycle: '#ffffff',
+    bgWaveColorType: 'theme',
+    bgWaveCustomColor: DEFAULT_ACCENT,
+    bgWaveBrightness: 1.0,
+    bgRefractionEnabled: true,
+    bgRefractionRadius: 165,
+    bgRefractionStrength: 0.2,
+    bgRefractionFalloff: 1.5,
+    bgRefractionSmooth: 0.03,
+    itemsPerPage: 100
+})
+
 export const useUiPreferencesStore = defineStore('uiPreferences', {
-    state: () => ({
-        isDatepickerToggle: true,
-        calendarViewMode: 'calendar',
-        isBackVideo: true,
-        isHeadersControls: null,
-        isHeadersControlsMobile: null,
-        isCustomCursorEnabled: true,
-        transitionSpeed: 'normal',
-        uiRadius: UI_SHAPE_BASE_PX,
-        uiScale: UI_SCALE_DEFAULT,
-        isNotificationSoundEnabled: false,
-        isHapticsEnabled: true,
-        isHapticAudioEnabled: false,
-        notificationDuration: 3000,
-        bgAudioReactive: false,
-        bgSensitivity: 1.2,
-        bgVisBassShake: true,
-        bgVisBassIntensity: 10,
-        bgWaveSpeed: 0.22,
-        bgWaveInnerLines: 41,
-        bgWaveOuterLines: 16,
-        bgWaveWarp: 0.26,
-        bgWaveRotation: -37,
-        bgWaveEdgeFade: 0,
-        bgWaveColorCycle: '#ffffff',
-        bgWaveColorType: 'theme',
-        bgWaveCustomColor: DEFAULT_ACCENT,
-        bgWaveBrightness: 1.0,
-        bgRefractionEnabled: true,
-        bgRefractionRadius: 165,
-        bgRefractionStrength: 0.2,
-        bgRefractionFalloff: 1.5,
-        bgRefractionSmooth: 0.03,
-        itemsPerPage: 100
-    }),
+    state: createDefaultUiPreferences,
     getters: {
         resolvedHeadersControls: (state) => {
             const isMobileDevice = typeof window !== 'undefined' && window.innerWidth <= 1040

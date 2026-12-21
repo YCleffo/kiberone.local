@@ -6,7 +6,6 @@ import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
@@ -23,7 +22,6 @@ export function useAppShell({ props }) {
     const modalStore = useModalStore()
     const errorModalStore = useErrorModalStore()
     const confirmApi = useConfirm()
-    const themeStore = useThemeStore()
     const userStore = useUserStore()
     const parentStore = useParentStore()
     const studentDirectoryStore = useStudentDirectoryStore()
@@ -322,11 +320,6 @@ export function useAppShell({ props }) {
     onMounted(() => {
         document.addEventListener('keydown', handleKeyDown)
         document.addEventListener('click', handleOutsideClick)
-        themeStore.applyTheme()
-
-        if (isTutor.value) {
-            modalStore.loadStateFromLocalStorage()
-        }
         mediaQuery.addEventListener('change', handleScreenChange)
         if (mediaQuery.matches) {
             closeRightMenu()
