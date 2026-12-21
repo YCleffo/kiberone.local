@@ -15,6 +15,9 @@ final class MigrateController extends \yii\console\controllers\MigrateController
     /** @var array{type:string,name:string}|resource|null */
     private $lockHandle;
 
+    /**
+     * @param \yii\base\Action $action
+     */
     public function beforeAction($action): bool
     {
         if (!parent::beforeAction($action)) {
@@ -36,6 +39,11 @@ final class MigrateController extends \yii\console\controllers\MigrateController
         return true;
     }
 
+    /**
+     * @param string $id
+     * @param array $params
+     * @return mixed
+     */
     public function runAction($id, $params = [])
     {
         try {

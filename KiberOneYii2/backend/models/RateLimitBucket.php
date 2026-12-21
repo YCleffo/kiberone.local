@@ -16,17 +16,17 @@ use yii\db\ActiveRecord;
  */
 class RateLimitBucket extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'rate_limit_bucket';
     }
 
-    public static function primaryKey()
+    public static function primaryKey(): array
     {
         return ['bucket_key'];
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['bucket_key', 'bucket_name', 'window_started_at', 'expires_at'], 'required'],

@@ -76,7 +76,7 @@ final class CpsResultsTest extends TestCase
             'target' => 10, 'clicks' => 10, 'elapsed_ms' => 1000,
         ]);
         $fastest = $controller->actionSave();
-        $clickBest = array_values(array_filter($fastest['data']['best'], static fn ($row) => $row['mode'] === 'clicks'))[0];
+        $clickBest = array_values(array_filter($fastest['data']['best'], static fn (array $row): bool => $row['mode'] === 'clicks'))[0];
         self::assertSame(1000, $clickBest['elapsed_ms']);
 
         $this->setApiAuthContext($this->staffContextFor($staff));
@@ -90,7 +90,7 @@ final class CpsResultsTest extends TestCase
 
         $this->setApiAuthContext($this->studentContextFor($student));
         $afterDelete = $controller->actionDelete($fastest['data']['record']['id']);
-        $clickBest = array_values(array_filter($afterDelete['data']['best'], static fn ($row) => $row['mode'] === 'clicks'))[0];
+        $clickBest = array_values(array_filter($afterDelete['data']['best'], static fn (array $row): bool => $row['mode'] === 'clicks'))[0];
         self::assertSame(2000, $clickBest['elapsed_ms']);
         self::assertSame([], $controller->actionClear()['data']['records']);
 

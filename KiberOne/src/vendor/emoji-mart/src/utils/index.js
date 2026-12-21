@@ -1,26 +1,12 @@
-import stringFromCodePoint from '../polyfills/stringFromCodePoint'
-
 function unifiedToNative(unified) {
-    var unicodes = unified.split('-'),
-        codePoints = unicodes.map((u) => `0x${u}`)
-
-    return stringFromCodePoint.apply(null, codePoints)
-}
-
-function uniq(arr) {
-    return arr.reduce((acc, item) => {
-        if (acc.indexOf(item) === -1) {
-            acc.push(item)
-        }
-        return acc
-    }, [])
-}
-
-function intersect(a, b) {
-    const uniqA = uniq(a)
-    const uniqB = uniq(b)
-
-    return uniqA.filter((item) => uniqB.indexOf(item) >= 0)
+    if (typeof unified !== 'string' || !/^[0-9a-f]{1,6}(?:-[0-9a-f]{1,6})*$/i.test(unified)) {
+        return ''
+    }
+    const codePoints = unified.split('-').map((code) => Number.parseInt(code, 16))
+    if (codePoints.some((code) => code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff))) {
+        return ''
+    }
+    return String.fromCodePoint(...codePoints)
 }
 
 function deepMerge(a, b) {
@@ -44,4 +30,4 @@ function deepMerge(a, b) {
     return o
 }
 
-export { uniq, intersect, deepMerge, unifiedToNative }
+export { deepMerge, unifiedToNative }

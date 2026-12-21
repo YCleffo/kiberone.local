@@ -87,6 +87,9 @@ const mocks = vi.hoisted(() => {
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => mocks.chatStore
 }))
+vi.mock('@/features/chat/stores/callStore.js', () => ({
+    useCallStore: () => ({ busy: false, call: null, start: vi.fn() })
+}))
 
 vi.mock('@/shared/ui/navigation/stores/contextMenuStore.js', () => ({
     useContextMenuStore: () => mocks.menuStore

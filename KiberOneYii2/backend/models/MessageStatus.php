@@ -24,7 +24,7 @@ class MessageStatus extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'message_status';
     }
@@ -32,7 +32,7 @@ class MessageStatus extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['message_id', 'user_id', 'read_at'], 'required'],
@@ -47,7 +47,7 @@ class MessageStatus extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => 'ID',

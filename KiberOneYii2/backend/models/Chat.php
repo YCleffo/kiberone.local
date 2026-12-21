@@ -34,12 +34,12 @@ class Chat extends \yii\db\ActiveRecord
 
     private bool $encryptionKeyEnvelopePrepared = false;
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'chat';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['created_by', 'created_by_id', 'is_group', 'crypto_version'], 'integer'],
@@ -53,7 +53,7 @@ class Chat extends \yii\db\ActiveRecord
         ];
     }
 
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => 'ID',
@@ -72,12 +72,12 @@ class Chat extends \yii\db\ActiveRecord
         ];
     }
 
-    public function getParticipants()
+    public function getParticipants(): \yii\db\ActiveQuery
     {
         return $this->hasMany(ChatParticipant::class, ['chat_id' => 'id']);
     }
 
-    public function getMessages()
+    public function getMessages(): \yii\db\ActiveQuery
     {
         return $this->hasMany(Message::class, ['chat_id' => 'id']);
     }
@@ -101,6 +101,9 @@ class Chat extends \yii\db\ActiveRecord
         return $this->prepareEncryptionKeyEnvelope();
     }
 
+    /**
+     * @return bool
+     */
     public function beforeValidate()
     {
         if (!parent::beforeValidate()) {
@@ -135,7 +138,7 @@ class Chat extends \yii\db\ActiveRecord
         return true;
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['encryption_key'], $fields['encryption_key_ciphertext'], $fields['encryption_key_kid']);

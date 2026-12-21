@@ -279,7 +279,7 @@ final class StaffApiService
             }
             $newIds = array_diff($ids, $alreadyInGroup);
             if ($newIds !== []) {
-                $rows = array_map(static fn($id) => [
+                $rows = array_map(static fn(int $id): array => [
                     $id, $group_id, $now, StudentGroupMembership::STATUS_ACTIVE,
                 ], $newIds);
                 $db->createCommand()->batchInsert(StudentGroupMembership::tableName(),
@@ -1330,7 +1330,7 @@ final class StaffApiService
 
         $adminGroups = $query->all();
         $groupIds = array_values(array_unique(array_map(
-            static fn ($adminGroup): int => (int)$adminGroup->group_id,
+            static fn (\app\models\AdminGroup $adminGroup): int => (int)$adminGroup->group_id,
             $adminGroups
         )));
         $groupsById = $groupIds === []
@@ -2773,7 +2773,7 @@ final class StaffApiService
         return in_array($role, ['admin', 'tutor', 'assistant', 'superadmin'], true) ? $role : '';
     }
 
-    private function normalizeFlag($value): ?int
+    private function normalizeFlag(mixed $value): ?int
     {
         if (is_bool($value)) {
             return $value ? 1 : 0;

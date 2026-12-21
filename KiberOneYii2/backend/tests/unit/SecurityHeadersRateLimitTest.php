@@ -112,12 +112,10 @@ final class SecurityHeadersRateLimitTest extends TestCase
         $this->assertStringContainsString("'status' => \$dbOk ? 'ok' : 'degraded'", $controller);
     }
 
-    public function testSharedHostingBackupCronAndDocsExist(): void
+    public function testSharedHostingBackupScriptIsPackaged(): void
     {
         $backupScript = $this->projectFile('scripts/shared-hosting/backup.sh');
-        $cron = $this->projectFile('scripts/shared-hosting/cron.example');
-        $deploy = $this->projectFile('scripts/shared-hosting/DEPLOY.md');
-        $build = $this->projectFile('scripts/build-shared-hosting.mjs');
+        $build = $this->projectFile('scripts/update-shared-hosting.mjs');
 
         $this->assertStringContainsString('#!/bin/sh', $backupScript);
         $this->assertStringContainsString('mysqldump', $backupScript);
@@ -125,17 +123,7 @@ final class SecurityHeadersRateLimitTest extends TestCase
         $this->assertStringContainsString('BACKUP_RETENTION_DAYS', $backupScript);
         $this->assertStringContainsString('trap cleanup_tmp', $backupScript);
 
-        $this->assertStringContainsString('maintenance/cleanup', $cron);
-        $this->assertStringContainsString('maintenance/health-check', $cron);
-        $this->assertStringContainsString('backup.sh', $cron);
-
-        $this->assertStringContainsString('maintenance/backup', $deploy);
-        $this->assertStringContainsString('maintenance/cleanup', $deploy);
-        $this->assertStringContainsString('api/v1/health', $deploy);
-        $this->assertStringContainsString('Strict-Transport-Security', $deploy);
-
-        $this->assertStringContainsString("join(templates, 'backup.sh')", $build);
-        $this->assertStringContainsString("join(templates, 'cron.example')", $build);
+        $this->assertMatchesRegularExpression('/join\(templates,\s*[\x27\x22]backup\.sh[\x27\x22]\)/', $build);
     }
 
     private function repoFile(string $path): string

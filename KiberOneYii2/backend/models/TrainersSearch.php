@@ -13,7 +13,7 @@ class TrainersSearch extends Trainers
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'is_active'], 'integer'],
@@ -24,7 +24,7 @@ class TrainersSearch extends Trainers
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function scenarios(): array
     {
         return BaseSearchModel::searchScenarios($this);
     }
@@ -35,6 +35,7 @@ class TrainersSearch extends Trainers
      * @param array $params
      *
      * @return ActiveDataProvider
+     * @param string|null $formName
      */
     public function search($params, $formName = null)
     {

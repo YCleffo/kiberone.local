@@ -8,7 +8,7 @@ use Yii;
 
 class UserController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

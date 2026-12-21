@@ -55,7 +55,7 @@ class ModulesController extends AdminCrudController
             'lessons_count',
             'description:ntext',
             'created_at',
-        ], true, true, true, static function ($action, Module $model): string {
+        ], true, true, true, static function (string $action, Module $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

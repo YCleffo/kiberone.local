@@ -185,7 +185,7 @@ class AuditEventsController extends AdminCrudController
                 },
                 'format' => 'raw',
             ],
-        ], true, false, true, static function ($action, AuditEvent $model): string {
+        ], true, false, true, static function (string $action, AuditEvent $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         }, null, '<div class="f g24">{view}</div>');
     }
@@ -260,6 +260,9 @@ class AuditEventsController extends AdminCrudController
         return ['success' => true, 'items' => $rows];
     }
 
+    /**
+     * @return never
+     */
     public function actionCreate()
     {
         throw new ForbiddenHttpException('Журнал активности доступен только для чтения.');

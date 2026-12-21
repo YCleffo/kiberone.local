@@ -334,7 +334,7 @@ final class MafiaService
         if (!$actor->isAdmin()) {
             $query->andWhere(['id' => AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])]);
         }
-        return array_map(static fn(array $group) => ['id' => (int)$group['id'], 'name' => $group['name']], $query->asArray()->all());
+        return array_map(static fn(array $group): array => ['id' => (int)$group['id'], 'name' => $group['name']], $query->asArray()->all());
     }
 
     private function roster(int $groupId, bool $lock = false): array

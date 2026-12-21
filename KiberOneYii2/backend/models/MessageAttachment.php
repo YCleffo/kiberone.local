@@ -19,12 +19,12 @@ class MessageAttachment extends ActiveRecord
     public const SCENARIO_ATTACH = 'attach';
     public const SCENARIO_SORT = 'sort';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'message_attachment';
     }
 
-    public static function primaryKey()
+    public static function primaryKey(): array
     {
         return ['message_id', 'media_asset_id'];
     }
@@ -35,7 +35,7 @@ class MessageAttachment extends ActiveRecord
         return new MediaAttachmentQuery(static::class);
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['message_id', 'media_asset_id'], 'required'],
@@ -47,7 +47,7 @@ class MessageAttachment extends ActiveRecord
         ];
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
         $scenarios[self::SCENARIO_ATTACH] = ['message_id', 'media_asset_id', 'sort_order', 'created_at'];
@@ -56,12 +56,12 @@ class MessageAttachment extends ActiveRecord
         return $scenarios;
     }
 
-    public function getMessage()
+    public function getMessage(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Message::class, ['id' => 'message_id']);
     }
 
-    public function getMediaAsset()
+    public function getMediaAsset(): \yii\db\ActiveQuery
     {
         return $this->hasOne(MediaAsset::class, ['id' => 'media_asset_id']);
     }

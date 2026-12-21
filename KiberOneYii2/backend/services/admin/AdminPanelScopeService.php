@@ -54,7 +54,7 @@ final class AdminPanelScopeService
             }
         }
 
-        return array_values(array_filter($ids, static fn($id) => (int)$id > 0));
+        return array_values(array_filter($ids, static fn(int $id): bool => (int)$id > 0));
     }
 
     public function scopeQuery(ActiveQuery $query, Admins $actor, string $controllerId): ActiveQuery

@@ -27,12 +27,12 @@ use yii\db\ActiveRecord;
  */
 class AuditEvent extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'audit_event';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['request_id', 'occurred_at', 'channel', 'action', 'result'], 'required'],

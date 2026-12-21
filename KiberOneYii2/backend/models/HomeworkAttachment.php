@@ -38,12 +38,12 @@ class HomeworkAttachment extends ActiveRecord
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_DELETED = 'deleted';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'homework_attachment';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['purpose', 'homework_id', 'uploader_type', 'uploader_id', 'storage_path', 'mime', 'size_bytes', 'checksum_sha256'], 'required'],
@@ -64,17 +64,17 @@ class HomeworkAttachment extends ActiveRecord
         ];
     }
 
-    public function getHomework()
+    public function getHomework(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Homework::class, ['id' => 'homework_id']);
     }
 
-    public function getSubmission()
+    public function getSubmission(): \yii\db\ActiveQuery
     {
         return $this->hasOne(HomeworkSubmission::class, ['id' => 'submission_id']);
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['storage_path'], $fields['checksum_sha256']);

@@ -23,6 +23,7 @@ import { useChatSessionSync } from '@/app/app-shell/useChatSessionSync.js'
 import { useAppGlobalListeners } from '@/app/app-shell/useAppGlobalListeners.js'
 
 const GlobalChatAudioPlayer = defineAsyncComponent(() => import('@/features/chat/components/GlobalChatAudioPlayer.vue'))
+const GlobalCallDialog = defineAsyncComponent(() => import('@/features/chat/components/GlobalCallDialog.vue'))
 
 const route = useRoute()
 const hiddenPages = [
@@ -107,6 +108,7 @@ const appRole = computed(() => {
     </div>
     
     <AppGlobalModalsHost />
+    <GlobalCallDialog v-if="isAuthenticated && !isOnLoginPage" />
     <GlobalToast />
     <AppPointerTooltip />
     <ContextMenu />

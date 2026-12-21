@@ -12,7 +12,7 @@ class RegistrationController extends BaseApiController
 {
     private const CAPTCHA_ERROR_MESSAGE = 'Проверка безопасности не пройдена. Обновите вопрос и попробуйте снова.';
 
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'register' => ['POST', 'OPTIONS'],

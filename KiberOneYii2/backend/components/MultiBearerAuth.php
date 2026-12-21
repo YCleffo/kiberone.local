@@ -29,7 +29,7 @@ class MultiBearerAuth extends HttpBearerAuth
         return null;
     }
 
-    private function authenticateApiSession(\yii\web\User $user, \yii\web\Request $request)
+    private function authenticateApiSession(\yii\web\User $user, \yii\web\Request $request): ?\yii\web\IdentityInterface
     {
         $context = (new ApiSessionResolver())->resolve($request);
         if ($context === null) {

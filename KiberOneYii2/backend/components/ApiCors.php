@@ -52,8 +52,8 @@ final class ApiCors
     private static function originList($value): array
     {
         $origins = is_array($value) ? $value : explode(',', $value);
-        $origins = array_map(static fn($origin) => rtrim(trim((string)$origin), '/'), $origins);
-        $origins = array_filter($origins, static fn($origin) => $origin !== '' && $origin !== '*');
+        $origins = array_map(static fn(mixed $origin): string => rtrim(trim((string)$origin), '/'), $origins);
+        $origins = array_filter($origins, static fn(string $origin): bool => $origin !== '' && $origin !== '*');
 
         return array_values(array_unique($origins));
     }

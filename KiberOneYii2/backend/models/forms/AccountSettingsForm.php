@@ -17,7 +17,7 @@ class AccountSettingsForm extends Model
      */
     public $settings;
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['scope'], 'required'],

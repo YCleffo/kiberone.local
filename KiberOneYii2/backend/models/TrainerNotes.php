@@ -25,7 +25,7 @@ class TrainerNotes extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'trainer_notes';
     }
@@ -33,7 +33,7 @@ class TrainerNotes extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['student_id', 'group_id', 'date', 'admin_id'], 'required'],
@@ -50,7 +50,7 @@ class TrainerNotes extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id'         => 'ID',

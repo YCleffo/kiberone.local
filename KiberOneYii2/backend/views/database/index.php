@@ -10,7 +10,7 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 $this->title = 'База данных — KiberOne Backend';
-$num = static fn($value): string => number_format((int)$value, 0, ',', ' ');
+$num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' ');
 ?>
 <div class="admin-dashboard dashboard-page database-page database-page--index">
     <section class="db-meta-strip">

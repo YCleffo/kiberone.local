@@ -331,7 +331,7 @@ final class AdminDashboardService
         }
     }
 
-    public static function formatBytes($bytes, int $precision = 1): string
+    public static function formatBytes(mixed $bytes, int $precision = 1): string
     {
         if (!is_numeric($bytes) || (float)$bytes <= 0) {
             return '0 Б';

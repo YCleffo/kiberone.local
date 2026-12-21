@@ -399,6 +399,9 @@ final class ChatDirectoryService
     }
 
 
+    /**
+     * @return \yii\db\Connection
+     */
     private static function db()
     {
         $app = Yii::$app;

@@ -227,7 +227,7 @@ final class StaffDomainSerializer
         $userIds = array_values(array_unique($userIds));
         $metricsByUserId = AttendanceRecordsService::metricsForUsers($userIds);
 
-        return array_map(static function ($student) use ($metricsByUserId): array {
+        return array_map(static function (\app\models\Users|array $student) use ($metricsByUserId): array {
             $serialized = self::student($student);
             $uid = (int)($serialized['id'] ?? 0);
             $metrics = $metricsByUserId[$uid] ?? null;

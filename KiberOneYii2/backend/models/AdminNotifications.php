@@ -35,7 +35,7 @@ class AdminNotifications extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'admin_notifications';
     }
@@ -43,7 +43,7 @@ class AdminNotifications extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['type'], 'required'],
@@ -64,7 +64,7 @@ class AdminNotifications extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id'         => 'ID',

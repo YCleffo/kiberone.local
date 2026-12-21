@@ -1,3 +1,5 @@
+import { isAudioFileItem } from '@/shared/media/useFileItems.js'
+
 const MAX_INLINE_TEXT_LENGTH = 120000
 const EXPORT_SHAPE_TOKENS = {
     '--ui-radius': '12px',
@@ -72,6 +74,7 @@ const isImage = (attachment) => {
 }
 
 const isVideo = (attachment) => {
+    if (isAudioFileItem(attachment)) return false
     const mime = String(attachment.mime || attachment.mime_type || '').toLowerCase()
     return (
         mime.startsWith('video/') ||
@@ -84,7 +87,7 @@ const isVideo = (attachment) => {
 const isAudio = (attachment) => {
     const mime = String(attachment.mime || attachment.mime_type || '').toLowerCase()
     return (
-        mime.startsWith('audio/') ||
+        isAudioFileItem(attachment) || mime.startsWith('audio/') ||
         ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(
             getExtension(attachment.name || attachment.url)
         )

@@ -113,6 +113,11 @@
         infinite;
 }
 
+.voice-recording-indicator--paused .voice-recording-indicator__dot {
+    animation: none;
+    opacity: 0.5;
+}
+
 .message__input:active,
 .message__input:focus,
 .message__input:focus-within,

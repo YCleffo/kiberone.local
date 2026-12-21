@@ -11,11 +11,17 @@ use yii\console\ExitCode;
 
 final class CredentialsController extends Controller
 {
+    /** @var bool|string */
     public $all = false;
+    /** @var string */
     public $path = '';
+    /** @var int|string */
     public $length = PasswordGenerator::DEFAULT_LENGTH;
 
-    public function options($actionID)
+    /**
+     * @param string $actionID
+     */
+    public function options($actionID): array
     {
         return array_merge(parent::options($actionID), ['all', 'path', 'length']);
     }

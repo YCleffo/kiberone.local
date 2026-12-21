@@ -20,7 +20,7 @@ class ParentStudent extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'parent_student';
     }
@@ -28,7 +28,7 @@ class ParentStudent extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['parent_id', 'student_id'], 'required'],
@@ -44,7 +44,7 @@ class ParentStudent extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id'         => 'ID',

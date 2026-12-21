@@ -47,6 +47,7 @@ class Alert extends \yii\bootstrap5\Widget
 
     /**
      * {@inheritdoc}
+     * @return void
      */
     public function run()
     {

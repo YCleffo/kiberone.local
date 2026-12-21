@@ -3,12 +3,6 @@ import { onBeforeUnmount, watch } from 'vue'
 
 const compactCursors = new Set(['', 'auto', 'default', 'pointer', 'text', 'vertical-text', 'none'])
 
-export function getTooltipShowDelay() {
-    const value = getComputedStyle(document.documentElement).getPropertyValue('--tooltip-show-delay').trim()
-    const delay = Number.parseFloat(value) * (value.endsWith('ms') ? 1 : 1000)
-    return Number.isFinite(delay) ? Math.max(0, delay) : 100
-}
-
 export function getTooltipAnchor(element) {
     const rect = element.getBoundingClientRect()
     return { clientX: rect.left + rect.width / 2, clientY: rect.bottom }
@@ -110,5 +104,5 @@ export function usePointerTooltipPosition(elementRef) {
     }, { flush: 'sync' })
 
     onBeforeUnmount(disconnect)
-    return { move }
+    return { move, measure }
 }

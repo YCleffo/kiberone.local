@@ -27,7 +27,7 @@ class Message extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'message';
     }
@@ -35,7 +35,7 @@ class Message extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['chat_id', 'sender_id', 'encrypted_text', 'type'], 'required'],
@@ -52,7 +52,7 @@ class Message extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => 'ID',
@@ -85,7 +85,7 @@ class Message extends \yii\db\ActiveRecord
         return $this->hasMany(MessageStatus::class, ['message_id' => 'id']);
     }
 
-    public function getMessageAttachments()
+    public function getMessageAttachments(): \yii\db\ActiveQuery
     {
         return $this->hasMany(MessageAttachment::class, ['message_id' => 'id'])
             ->orderBy(['sort_order' => SORT_ASC, 'media_asset_id' => SORT_ASC]);

@@ -61,7 +61,7 @@ class HomeworkSubmissionsController extends AdminCrudController
             ],
             'content:ntext',
             'status',
-        ], true, false, true, static function ($action, HomeworkSubmission $model): string {
+        ], true, false, true, static function (string $action, HomeworkSubmission $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

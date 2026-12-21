@@ -9,7 +9,7 @@ use yii\web\UploadedFile;
 
 class BulkController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'export-students' => ['GET', 'OPTIONS'],
@@ -21,6 +21,9 @@ class BulkController extends BaseStaffApiController
         ]);
     }
 
+    /**
+     * @return array|string
+     */
     public function actionExportStudents()
     {
         $format = $this->resolveExportFormat();
@@ -42,6 +45,9 @@ class BulkController extends BaseStaffApiController
         );
     }
 
+    /**
+     * @return array|string
+     */
     public function actionExportGroups()
     {
         $format = $this->resolveExportFormat();
@@ -134,7 +140,7 @@ class BulkController extends BaseStaffApiController
         ];
     }
 
-    private function downloadResponse(string $content, string $filename, string $format = 'csv')
+    private function downloadResponse(string $content, string $filename, string $format = 'csv'): string
     {
         $format = strtolower($format) === 'xlsx' ? 'xlsx' : 'csv';
         $response = Yii::$app->response;

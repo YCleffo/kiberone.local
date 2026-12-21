@@ -77,7 +77,7 @@ class AdminGroupController extends AdminCrudController
                 'value' => 'group.name',
                 'label' => 'Группа',
             ],
-        ], true, true, true, static function ($action, AdminGroup $model, $key, $index, $column): string {
+        ], true, true, true, static function (string $action, AdminGroup $model, mixed $key, int $index, \yii\grid\ActionColumn $column): string {
             return Url::toRoute([$action, 'admin_id' => $model->admin_id, 'group_id' => $model->group_id]);
         }, static function (AdminGroup $model): int {
             return (int) $model->admin_id;

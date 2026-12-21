@@ -78,7 +78,7 @@ async function scan(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
         const file = path.join(dir, entry.name)
         if (entry.isDirectory()) {
-            if (!['tests', 'Solar icons'].includes(entry.name)) await scan(file)
+            if (entry.name !== 'tests') await scan(file)
             continue
         }
         if (!/\.(css|vue|js|ts)$/.test(file)) continue

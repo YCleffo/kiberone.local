@@ -748,7 +748,7 @@ final class DatabaseExplorerService
     /**
      * @param array<string, mixed> $column
      */
-    public function formatCellValue($value, array $column): array
+    public function formatCellValue(mixed $value, array $column): array
     {
         if ($value === null) {
             return ['text' => 'NULL', 'is_null' => true, 'truncated' => false];

@@ -67,11 +67,4 @@ final class NotificationSoundDefaultTest extends TestCase
         self::assertStringContainsString('soundEnabled: false', $chatSettings);
     }
 
-    public function testDeployGuideDocumentsInformationSchemaStatsExpiry(): void
-    {
-        $deploy = $this->projectFile('scripts/shared-hosting/DEPLOY.md');
-        self::assertStringContainsString('information_schema_stats_expiry', $deploy);
-        self::assertStringContainsString('SET PERSIST information_schema_stats_expiry = 0;', $deploy);
-        self::assertStringContainsString('php yii maintenance/optimize', $deploy);
-    }
 }

@@ -218,7 +218,7 @@ final class XlsxService
         return $sheetName === '' ? 'Sheet1' : $sheetName;
     }
 
-    private function stringifyValue($value): string
+    private function stringifyValue(mixed $value): string
     {
         if ($value === null) {
             return '';

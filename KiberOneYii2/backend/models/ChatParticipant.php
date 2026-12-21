@@ -30,12 +30,12 @@ class ChatParticipant extends ActiveRecord
     public const ROLE_MODERATOR = 'moderator';
     public const ROLE_MEMBER = 'member';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'chat_participant';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['chat_id', 'participant_type', 'participant_id'], 'required'],
@@ -49,7 +49,7 @@ class ChatParticipant extends ActiveRecord
         ];
     }
 
-    public function getChat()
+    public function getChat(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Chat::class, ['id' => 'chat_id']);
     }

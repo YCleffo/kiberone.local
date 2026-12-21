@@ -15,6 +15,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import ChatIdentityHeader from '@/features/chat/components/ChatIdentityHeader.vue'
+import { useCallStore } from '../stores/callStore.js'
 
 defineProps({
     isMobileTrue: {
@@ -49,6 +50,7 @@ const emit = defineEmits([
 
 const router = useRouter()
 const chatStore = useChatStore()
+const calls = useCallStore()
 const { confirmClearChatHistory, confirmDeleteChat } = useMessageActions()
 const modalStore = useModalStore()
 const toastStore = useToastStore()
@@ -58,6 +60,22 @@ const globalAudioStore = useChatGlobalAudioStore()
 
 const isExportingChatHistory = ref(false)
 const chatPlayerContainerRef = ref(null)
+const preparingCall = ref(false)
+
+const startCall = async (kind) => {
+    if (preparingCall.value || calls.busy || calls.call) return
+    preparingCall.value = true
+    try {
+        let id = chatStore.currentChat?.id
+        if (chatStore.currentChat?.is_draft || String(id).startsWith('draft_')) {
+            id = await chatStore.promoteDraftChatIfNeeded(id)
+            await router.replace({ name: 'chat', params: { chatId: String(id) } })
+        }
+        if (id) await calls.start(id, kind)
+    } catch (error) {
+        errorModalStore.openErrorModal(error.message || 'Не удалось открыть звонок.')
+    } finally { preparingCall.value = false }
+}
 
 const isSelected = computed(() => chatStore.getSelectedMessages)
 
@@ -340,6 +358,18 @@ onMounted(() => {
                     </AppButton>
                 </transition>
                 <div class="f g12 faic">
+                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
+                        type="button" variant="ghost" size="sm" icon-only aria-label="Аудиозвонок"
+                        hint-u="Аудиозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice"
+                        @click="startCall('audio')">
+                        <AppIcon name="call-audio" />
+                    </AppButton>
+                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
+                        type="button" variant="ghost" size="sm" icon-only aria-label="Видеозвонок"
+                        hint-u="Видеозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice"
+                        @click="startCall('video')">
+                        <AppIcon name="attach-video" />
+                    </AppButton>
                     <transition name="k-fade">
                         <div class="chat__search" v-if="isSearchVisible">
                             <AppSearchBar

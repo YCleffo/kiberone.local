@@ -9,8 +9,8 @@ const LEGAL_ROUTE_NAMES = [
     'notifications-consent'
 ]
 
-export const createAuthGuard = (getAuthStore) => async (to) => {
-    const authStore = getAuthStore()
+export const authGuard = async (to) => {
+    const authStore = useAuthStore()
     const isSessionValid = await authStore.validateStoredSession()
 
     if (!isSessionValid || !authStore.account) {
@@ -72,8 +72,6 @@ export const createAuthGuard = (getAuthStore) => async (to) => {
 
     return true
 }
-
-export const authGuard = createAuthGuard(useAuthStore)
 
 export async function resolveAuthenticatedLogin(authStore) {
     const valid = await authStore.validateStoredSession()

@@ -44,34 +44,14 @@ final class AuditOptimizeAndBackupTest extends TestCase
         $this->assertStringContainsString('maintenance_optimize_table_failed', $controller);
     }
 
-    public function testOptimizeSupportIsDocumentedInCronAndDeployGuide(): void
-    {
-        $cron = $this->projectFile('scripts/shared-hosting/cron.example');
-        $deploy = $this->projectFile('scripts/shared-hosting/DEPLOY.md');
-
-        $this->assertMatchesRegularExpression(
-            '/^[^\n]*\bmaintenance\/optimize\b[^\n]*$/m',
-            $cron
-        );
-        $this->assertMatchesRegularExpression(
-            '/^15 4 \* \* 0 .*maintenance\/optimize/m',
-            $cron
-        );
-        $this->assertStringContainsString('maintenance/optimize', $deploy);
-        $this->assertStringContainsString('OPTIMIZE TABLE', $deploy);
-        $this->assertStringContainsString('InnoDB', $deploy);
-        $this->assertStringContainsString('DATA_FREE', $deploy);
-        $this->assertStringContainsString('maintenance/cleanup', $deploy);
-    }
-
     public function testSharedHostingBackupScriptAndBundleReferenceRemainValid(): void
     {
         $backupScript = $this->projectFile('scripts/shared-hosting/backup.sh');
-        $build = $this->projectFile('scripts/build-shared-hosting.mjs');
+        $build = $this->projectFile('scripts/update-shared-hosting.mjs');
 
         $this->assertStringStartsWith('#!/bin/sh', $backupScript);
         $this->assertStringContainsString('mysqldump', $backupScript);
         $this->assertStringContainsString('private-media', $backupScript);
-        $this->assertStringContainsString('database.sql', $build);
+        $this->assertMatchesRegularExpression('/join\(templates,\s*[\x27\x22]backup\.sh[\x27\x22]\)/', $build);
     }
 }

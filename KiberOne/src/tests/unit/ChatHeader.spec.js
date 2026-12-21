@@ -33,6 +33,9 @@ const mocks = {
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => mocks.chatStore
 }))
+vi.mock('@/features/chat/stores/callStore.js', () => ({
+    useCallStore: () => ({ busy: false, call: null, start: vi.fn() })
+}))
 vi.mock('@/app/stores/interface/modalStore.js', () => ({
     useModalStore: () => createModalStoreMock()
 }))

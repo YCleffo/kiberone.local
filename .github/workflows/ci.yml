@@ -227,13 +227,7 @@ jobs:
       - name: Prepare Yii configuration
         id: yii
         run: |
-          cp ../scripts/shared-hosting/config/yii yii
           chmod +x yii
-          cp ../scripts/shared-hosting/config/common/config/params-local.php common/config/params-local.php
-          cp ../scripts/shared-hosting/config/console/config/main-local.php console/config/main-local.php
-          cp ../scripts/shared-hosting/config/console/config/params-local.php console/config/params-local.php
-          cp ../scripts/shared-hosting/config/backend/config/main-local.php backend/config/main-local.php
-          cp ../scripts/shared-hosting/config/backend/config/params-local.php backend/config/params-local.php
           cat > common/config/main-local.php <<'PHP'
           <?php
 

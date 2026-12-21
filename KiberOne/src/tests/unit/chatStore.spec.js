@@ -429,7 +429,7 @@ describe('chatStore tests', () => {
         expect(store.messages[0].read_by_me).toBe(false)
         expect(store.unreadChatsCount).toBe(1)
 
-        api.post.mockResolvedValueOnce({ data: { success: true, data: { message_ids: [10] } } })
+        api.post.mockResolvedValueOnce({ status: 200, headers: {}, data: { success: true, data: { message_ids: [10] } } })
         expect(await store.markMessagesAsRead(5, [10, 11])).toEqual([10])
         expect(store.messages[0].read_by_me).toBe(true)
         expect(store.messages[1].read_by_me).toBe(false)
@@ -500,6 +500,8 @@ describe('chatStore tests', () => {
         await store.setCurrentChat(draftChat)
 
         api.post.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 success: true,
                 data: {
@@ -509,6 +511,8 @@ describe('chatStore tests', () => {
             }
         })
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 success: true,
                 data: {

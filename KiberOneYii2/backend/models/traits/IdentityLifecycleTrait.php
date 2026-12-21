@@ -29,21 +29,36 @@ trait IdentityLifecycleTrait
         return static::findOne($id);
     }
 
+    /**
+     * @return int|string|null
+     */
     public function getId()
     {
         return $this->id;
     }
 
+    /**
+     * @return null
+     */
     public function getAuthKey()
     {
         return null;
     }
 
+    /**
+     * @param string|null $authKey
+     * @return bool
+     */
     public function validateAuthKey($authKey)
     {
         return false;
     }
 
+    /**
+     * @param string $token
+     * @param mixed $type
+     * @return null
+     */
     public static function findIdentityByAccessToken($token, $type = null)
     {
         return null;
@@ -54,6 +69,9 @@ trait IdentityLifecycleTrait
         return static::findOne(['email' => $email]);
     }
 
+    /**
+     * @return string
+     */
     public function getFullName()
     {
         return trim((string)$this->first_name . ' ' . (string)$this->last_name);
@@ -62,6 +80,7 @@ trait IdentityLifecycleTrait
     /**
      * @param string $attribute
      * @param mixed $params
+     * @return void
      */
     public function validatePassword($attribute, $params)
     {
@@ -94,14 +113,14 @@ trait IdentityLifecycleTrait
 
 
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['password']);
         return $fields;
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
 
@@ -109,7 +128,7 @@ trait IdentityLifecycleTrait
             if (isset($scenarios[\yii\base\Model::SCENARIO_DEFAULT])) {
                 $scenarios[\yii\base\Model::SCENARIO_DEFAULT] = array_filter(
                     $scenarios[\yii\base\Model::SCENARIO_DEFAULT],
-                    static fn($value) => $value !== $attribute
+                    static fn(string $value): bool => $value !== $attribute
                 );
             }
         }

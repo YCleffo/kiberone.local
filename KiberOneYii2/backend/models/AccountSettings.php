@@ -26,12 +26,12 @@ class AccountSettings extends ActiveRecord
     public const SCOPE_NOTIFICATIONS = 'notifications';
     public const SCOPE_PRIVACY = 'privacy';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'account_settings';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['actor_type', 'actor_id', 'scope', 'payload_json'], 'required'],
@@ -46,6 +46,10 @@ class AccountSettings extends ActiveRecord
         ];
     }
 
+    /**
+     * @param bool $insert
+     * @return bool
+     */
     public function beforeSave($insert)
     {
         $this->payload_json = $this->normalizePayloadForStorage($this->payload_json);

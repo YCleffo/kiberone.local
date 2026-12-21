@@ -337,7 +337,7 @@ final class EducationalDomainBusinessScenariosTest extends TestCase
 
         // Eligible students for lessonB2 should include our transferred student
         $eligibleB2 = $lessonB2->getEligibleStudentsQuery()->all();
-        $eligibleIdsB2 = array_map(fn($u) => (int)$u->id, $eligibleB2);
+        $eligibleIdsB2 = array_map(fn(\app\models\Users $u): int => (int)$u->id, $eligibleB2);
         $this->assertContains((int)$student->id, $eligibleIdsB2);
 
         // However, a new lesson in Group A must NOT include our student
@@ -351,7 +351,7 @@ final class EducationalDomainBusinessScenariosTest extends TestCase
         $this->assertTrue($lessonA4->save(false));
 
         $eligibleA4 = $lessonA4->getEligibleStudentsQuery()->all();
-        $eligibleIdsA4 = array_map(fn($u) => (int)$u->id, $eligibleA4);
+        $eligibleIdsA4 = array_map(fn(\app\models\Users $u): int => (int)$u->id, $eligibleA4);
         $this->assertNotContains((int)$student->id, $eligibleIdsA4);
     }
 

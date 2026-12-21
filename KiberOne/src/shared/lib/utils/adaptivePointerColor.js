@@ -44,10 +44,3 @@ export const getAdaptivePointerColorFromElement = (element) => {
     }
     return resolveAdaptiveColor(getEffectiveBackgroundColor(element))
 }
-export const getAdaptivePointerColor = (x, y) => {
-    const element = document.elementFromPoint(x, y)
-    if (!element) {
-        return MAIN_COLOR
-    }
-    return getAdaptivePointerColorFromElement(element)
-}

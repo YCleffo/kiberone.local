@@ -29,7 +29,7 @@ class BaseApiController extends Controller
         'api/v1/parent/profile/password',
     ];
 
-    public function behaviors()
+    public function behaviors(): array
     {
         $behaviors = parent::behaviors();
         unset($behaviors['authenticator']);
@@ -54,7 +54,7 @@ class BaseApiController extends Controller
         return $behaviors;
     }
 
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'options' => ['OPTIONS'],

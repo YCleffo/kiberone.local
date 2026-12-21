@@ -13,6 +13,7 @@ use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
 use backend\components\auth\PrincipalResolver;
 use backend\controllers\api\v1\staff\BaseStaffApiController;
+use PHPUnit\Framework\Assert;
 use ReflectionProperty;
 use Yii;
 use yii\db\Transaction;
@@ -142,7 +143,7 @@ trait FunctionalDbTestSupport
         $admin->must_change = 0;
         $admin->online = 0;
 
-        self::assertTrue($admin->save(false), json_encode($admin->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($admin->save(false), json_encode($admin->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $admin;
     }
@@ -159,7 +160,7 @@ trait FunctionalDbTestSupport
         $student->status = 'active';
         $student->contract = 'yes';
 
-        self::assertTrue($student->save(false), json_encode($student->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($student->save(false), json_encode($student->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $student;
     }
@@ -175,7 +176,7 @@ trait FunctionalDbTestSupport
         $parent->password = Yii::$app->security->generatePasswordHash('SecretPassword123!');
         $parent->status = 'active';
 
-        self::assertTrue($parent->save(false), json_encode($parent->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($parent->save(false), json_encode($parent->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $parent;
     }
@@ -187,7 +188,7 @@ trait FunctionalDbTestSupport
         $group->day = 'Понедельник';
         $group->time = '10:00';
 
-        self::assertTrue($group->save(false), json_encode($group->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($group->save(false), json_encode($group->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $group;
     }
@@ -202,7 +203,7 @@ trait FunctionalDbTestSupport
             'left_at' => null,
         ]);
 
-        self::assertTrue($membership->save(false), json_encode($membership->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($membership->save(false), json_encode($membership->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $membership;
     }
@@ -214,7 +215,7 @@ trait FunctionalDbTestSupport
             'student_id' => (int)$student->id,
         ]);
 
-        self::assertTrue($link->save(false), json_encode($link->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($link->save(false), json_encode($link->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $link;
     }
@@ -226,7 +227,7 @@ trait FunctionalDbTestSupport
             'group_id' => (int)$group->id,
         ]);
 
-        self::assertTrue($link->save(false), json_encode($link->getErrors(), JSON_UNESCAPED_UNICODE));
+        Assert::assertTrue($link->save(false), json_encode($link->getErrors(), JSON_UNESCAPED_UNICODE));
 
         return $link;
     }
@@ -287,7 +288,8 @@ trait FunctionalDbTestSupport
     }
 
     /**
-     * @param array<int,string> $names
+     * @param array<string,string> $values
+     * @return array<string,string|false>
      */
     protected function setEnvValues(array $values): array
     {

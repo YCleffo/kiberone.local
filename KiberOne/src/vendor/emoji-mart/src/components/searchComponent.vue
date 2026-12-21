@@ -10,8 +10,7 @@
             aria-autocomplete="list"
             aria-owns="emoji-mart-list"
             aria-label="Поиск эмодзи"
-            aria-describedby="emoji-mart-search-description"
-            @keydown.enter="() => $emit('enter')"
+            @keydown.enter.prevent="$emit('enter')"
             v-model="value"
         />
     </div>

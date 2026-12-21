@@ -19,9 +19,9 @@ require __DIR__ . '/../backend/config/bootstrap.php';
 
 $config = yii\helpers\ArrayHelper::merge(
     require __DIR__ . '/../common/config/main.php',
-    require __DIR__ . '/../common/config/main-local.php',
+    kiberone_load_config(__DIR__ . '/../common/config/main-local.php', 'kiberone_production_common_local_config'),
     require __DIR__ . '/../backend/config/main.php',
-    require __DIR__ . '/../backend/config/main-local.php'
+    kiberone_load_config(__DIR__ . '/../backend/config/main-local.php', 'kiberone_production_backend_local_config')
 );
 
 $app = new yii\web\Application($config);

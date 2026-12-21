@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
+import { getFileItemName, isAudioFileItem } from '@/shared/media/useFileItems.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
 import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
 import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
@@ -82,6 +83,11 @@ const lastMessagePreviewText = computed(() => {
     const text = String(message.text || '').trim()
     if (text) return `${prefix}${text}`
     if (message.media_url && message.media_url !== 'none') {
+        const attachment = message.attachments?.[0]
+        if (attachment && isAudioFileItem(attachment)) {
+            const name = getFileItemName(attachment)
+            return /^голосовое сообщение\.[a-z0-9]+$/i.test(name) ? `${prefix}Голосовое сообщение` : `${prefix}Аудио: ${name}`
+        }
         if (isAudioUrl(message.media_url)) {
             return `${prefix}Аудио: ${getMediaLabel(message.media_url)}`
         }

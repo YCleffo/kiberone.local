@@ -42,6 +42,9 @@ final class HomeworkService
         return Homework::findOne($id);
     }
 
+    /**
+     * @param \app\models\Admins|int|string $actor
+     */
     public function deleteForStaff($actor, int $homeworkId): array
     {
         $homework = Homework::findOne($homeworkId);
@@ -122,6 +125,9 @@ final class HomeworkService
         return ['success' => true, 'message' => 'Задание успешно удалено.'];
     }
 
+    /**
+     * @param \app\models\Admins|int|string $actor
+     */
     public function viewForStaff($actor, int $homeworkId): array
     {
         $homework = Homework::findOne($homeworkId);
@@ -140,6 +146,9 @@ final class HomeworkService
         return ['success' => true, 'homework' => $this->serializeStaffHomework($homework)];
     }
 
+    /**
+     * @param \app\models\Admins|int|string $actor
+     */
     public function updateForStaff($actor, int $homeworkId, array $data, array $uploadedFiles): array
     {
         $homework = Homework::findOne($homeworkId);
@@ -226,6 +235,9 @@ final class HomeworkService
         return ['success' => true, 'homework' => $this->serializeStaffHomework($homework)];
     }
 
+    /**
+     * @param \app\models\Admins|int|string $actor
+     */
     public function deleteSubmissionForStaff($actor, int $submissionId): array
     {
         $submission = HomeworkSubmission::find()
@@ -297,7 +309,7 @@ final class HomeworkService
         return ['success' => true, 'message' => 'Ответ удалён.'];
     }
 
-    private function staffCanManageHomework($actor, Homework $homework): bool
+    private function staffCanManageHomework(\app\models\Admins|int|string $actor, Homework $homework): bool
     {
         $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
         $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
@@ -360,6 +372,9 @@ final class HomeworkService
         return array_map(fn(Homework $homework): array => $this->serializeStaffHomework($homework), $items);
     }
 
+    /**
+     * @param \app\models\Admins|int|string $actor
+     */
     public function createForStaff($actor, array $data, array $uploadedFiles, ?int $authorId = null): array
     {
         $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;

@@ -27,6 +27,8 @@ describe('auditLogStore', () => {
         ]
 
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 data: {
                     items: mockItems,
@@ -51,6 +53,8 @@ describe('auditLogStore', () => {
 
     it('filters by category, result, and search query', async () => {
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 data: {
                     items: [],
@@ -83,6 +87,8 @@ describe('auditLogStore', () => {
 
     it('resets filters and restores page 1', async () => {
         api.get.mockResolvedValue({
+            status: 200,
+            headers: {},
             data: {
                 data: { items: [], total: 0, page: 1, pageSize: 20 }
             }

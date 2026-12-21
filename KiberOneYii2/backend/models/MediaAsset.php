@@ -46,7 +46,7 @@ class MediaAsset extends ActiveRecord
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_DELETED = 'deleted';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'media_asset';
     }
@@ -57,7 +57,7 @@ class MediaAsset extends ActiveRecord
         return new MediaAssetQuery(static::class);
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['owner_type', 'owner_id', 'purpose', 'storage_disk', 'storage_key', 'mime_type', 'size_bytes', 'checksum_sha256'], 'required'],
@@ -89,7 +89,7 @@ class MediaAsset extends ActiveRecord
         ];
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
         $scenarios[self::SCENARIO_UPLOAD] = [
@@ -111,37 +111,37 @@ class MediaAsset extends ActiveRecord
         return $scenarios;
     }
 
-    public function getMessageAttachments()
+    public function getMessageAttachments(): \yii\db\ActiveQuery
     {
         return $this->hasMany(MessageAttachment::class, ['media_asset_id' => 'id']);
     }
 
-    public function getHomeworkMediaAttachments()
+    public function getHomeworkMediaAttachments(): \yii\db\ActiveQuery
     {
         return $this->hasMany(HomeworkMediaAttachment::class, ['media_asset_id' => 'id']);
     }
 
-    public function getHomeworkSubmissionAttachments()
+    public function getHomeworkSubmissionAttachments(): \yii\db\ActiveQuery
     {
         return $this->hasMany(HomeworkSubmissionAttachment::class, ['media_asset_id' => 'id']);
     }
 
-    public function getStaffOwner()
+    public function getStaffOwner(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Admins::class, ['id' => 'owner_id']);
     }
 
-    public function getStudentOwner()
+    public function getStudentOwner(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Users::class, ['id' => 'owner_id']);
     }
 
-    public function getParentOwner()
+    public function getParentOwner(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Parents::class, ['id' => 'owner_id']);
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['storage_key'], $fields['checksum_sha256']);

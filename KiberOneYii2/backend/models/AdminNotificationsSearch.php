@@ -13,7 +13,7 @@ class AdminNotificationsSearch extends AdminNotifications
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'is_read', 'recipient_id'], 'integer'],
@@ -24,7 +24,7 @@ class AdminNotificationsSearch extends AdminNotifications
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function scenarios(): array
     {
         return BaseSearchModel::searchScenarios($this);
     }
@@ -35,6 +35,7 @@ class AdminNotificationsSearch extends AdminNotifications
      * @param array $params
      *
      * @return ActiveDataProvider
+     * @param string|null $formName
      */
     public function search($params, $formName = null)
     {

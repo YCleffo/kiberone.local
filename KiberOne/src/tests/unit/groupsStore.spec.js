@@ -16,12 +16,12 @@ describe('group mutations', () => {
     beforeEach(() => {
         setActivePinia(createPinia())
         vi.resetAllMocks()
-        api.get.mockResolvedValue({ data: { success: true, data: [] } })
+        api.get.mockResolvedValue({ status: 200, headers: {}, data: { success: true, data: [] } })
     })
 
     it('sends the schedule and roster together on create and edit', async () => {
         const groups = useGroupsStore()
-        const created = { data: { success: true, data: { group_id: 4 } } }
+        const created = { status: 200, headers: {}, data: { success: true, data: { group_id: 4 } } }
         api.post.mockResolvedValue(created)
         api.patch.mockResolvedValue(created)
         const payload = { day: 'Пн', time: '16:00', student_ids: [17] }

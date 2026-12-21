@@ -18,6 +18,8 @@ describe('ActivityLogView.vue', () => {
 
     it('renders empty state when no logs exist', async () => {
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 data: {
                     items: [],
@@ -62,6 +64,8 @@ describe('ActivityLogView.vue', () => {
         ]
 
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 data: {
                     items: mockEvents,
@@ -107,6 +111,8 @@ describe('ActivityLogView.vue', () => {
         ]
 
         api.get.mockResolvedValueOnce({
+            status: 200,
+            headers: {},
             data: {
                 data: {
                     items: mockEvents,

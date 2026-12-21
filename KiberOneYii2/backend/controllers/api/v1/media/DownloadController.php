@@ -9,7 +9,7 @@ use backend\services\media\MediaDownloadResponder;
 
 class DownloadController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],
@@ -22,6 +22,9 @@ class DownloadController extends BaseApiController
         return ['index', 'options'];
     }
 
+    /**
+     * @return array|\yii\web\Response
+     */
     public function actionIndex(int $id)
     {
         $asset = MediaAsset::findOne($id);
@@ -33,7 +36,7 @@ class DownloadController extends BaseApiController
             $asset,
             new MediaAssetDownloadAdapter(),
             $this->requestStudentId(),
-            fn(string $code, string $message, int $status, array $details = []) => $this->fail($code, $message, $status, $details)
+            fn(string $code, string $message, int $status, array $details = []): array => $this->fail($code, $message, $status, $details)
         );
     }
 }

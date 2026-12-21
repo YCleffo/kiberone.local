@@ -159,7 +159,7 @@ final class OpenApiContractTest extends TestCase
         self::assertArrayHasKey('responses', $components);
 
         $refs = [];
-        $collect = static function ($value) use (&$collect, &$refs): void {
+        $collect = static function (mixed $value) use (&$collect, &$refs): void {
             if (!is_array($value)) {
                 return;
             }

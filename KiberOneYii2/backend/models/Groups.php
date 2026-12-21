@@ -16,11 +16,9 @@ use yii\web\ConflictHttpException;
  * @property string $day
  * @property string $time
  * @property string $groupName
- * @property list<int> $users Selected student IDs used by the admin form.
  *
  * @property StudentGroupMembership[] $memberships
  * @property StudentGroupMembership[] $activeMemberships
- * @property Users[] $users
  * @property Users[] $students
  * @property Users[] $allStudents
  * @property GroupModule[] $groupModules
@@ -29,6 +27,7 @@ use yii\web\ConflictHttpException;
  */
 class Groups extends ActiveRecord
 {
+    /** @var list<int|string>|int|string Selected student IDs from the admin form. */
     public $users = [];
 
     public static function tableName(): string
@@ -55,6 +54,9 @@ class Groups extends ActiveRecord
         ];
     }
 
+    /**
+     * @return bool
+     */
     public function beforeValidate()
     {
         if (parent::beforeValidate()) {
@@ -76,13 +78,16 @@ class Groups extends ActiveRecord
         ])->queryScalar() !== false;
     }
 
+    /**
+     * @return int|false
+     */
     public function delete()
     {
         if ($this->getIsNewRecord()) {
             return parent::delete();
         }
 
-        return static::getDb()->transaction(function (Connection $db) {
+        return static::getDb()->transaction(function (Connection $db): int|false {
             if (!$this->lockForWrite()) {
                 return 0;
             }

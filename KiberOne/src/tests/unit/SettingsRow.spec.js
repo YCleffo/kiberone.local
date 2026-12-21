@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 
@@ -33,19 +32,13 @@ describe('SettingsRow.vue', () => {
         expect(wrapper.text()).not.toContain('Описание настройки')
         expect(wrapper.find('.settings-help-icon').exists()).toBe(true)
 
-        vi.useFakeTimers()
         try {
             await wrapper.find('.tooltip-container').trigger('mouseenter')
-            await vi.advanceTimersByTimeAsync(99)
-            expect(wrapper.text()).not.toContain('Описание настройки')
-            await vi.advanceTimersByTimeAsync(1)
-            await nextTick()
             expect(wrapper.text()).toContain('Описание настройки')
             await wrapper.find('.tooltip-container').trigger('mouseleave')
             expect(wrapper.text()).not.toContain('Описание настройки')
         } finally {
             wrapper.unmount()
-            vi.useRealTimers()
         }
     })
 

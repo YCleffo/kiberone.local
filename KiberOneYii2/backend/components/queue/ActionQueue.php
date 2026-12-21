@@ -192,7 +192,7 @@ class ActionQueue extends Component implements \Countable
      */
     protected function sortQueue(): void
     {
-        usort($this->queue, function ($a, $b) {
+        usort($this->queue, function (array $a, array $b): int {
             if ($a['priority'] !== $b['priority']) {
                 return $b['priority'] <=> $a['priority'];
             }

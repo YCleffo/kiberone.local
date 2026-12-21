@@ -21,12 +21,12 @@ use yii\db\ActiveRecord;
  */
 class SecurityEvent extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'security_event';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['request_id', 'occurred_at', 'event_type', 'result'], 'required'],

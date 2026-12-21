@@ -65,7 +65,7 @@ class GroupsController extends AdminCrudController
             'name',
             'day',
             'time',
-        ], true, true, true, static function ($action, Groups $model): string {
+        ], true, true, true, static function (string $action, Groups $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }
@@ -146,17 +146,24 @@ class GroupsController extends AdminCrudController
         }
     }
 
+    /**
+     * @return string|\yii\web\Response
+     */
     public function actionCreate()
     {
         return $this->request->isPost
-            ? Groups::getDb()->transaction(fn () => parent::actionCreate())
+            ? Groups::getDb()->transaction(fn (): string|\yii\web\Response => parent::actionCreate())
             : parent::actionCreate();
     }
 
+    /**
+     * @param int|string $id
+     * @return string|\yii\web\Response
+     */
     public function actionUpdate($id)
     {
         return $this->request->isPost
-            ? Groups::getDb()->transaction(fn () => parent::actionUpdate($id))
+            ? Groups::getDb()->transaction(fn (): string|\yii\web\Response => parent::actionUpdate($id))
             : parent::actionUpdate($id);
     }
 
@@ -211,7 +218,7 @@ class GroupsController extends AdminCrudController
             return;
         }
 
-        $selectedUserIds = array_map(static fn ($value): int => is_object($value) ? (int)$value->id : (int)$value, (array)$model->users);
+        $selectedUserIds = array_map(static fn (mixed $value): int => is_object($value) ? (int)$value->id : (int)$value, (array)$model->users);
         $studentIds = Users::find()->select('id')->where(['id' => $selectedUserIds])->column();
         if ($model->lockForWrite()) {
             StudentGroupMembership::replaceGroupRoster((int)$model->id, array_map('intval', $studentIds));

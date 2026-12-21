@@ -21,6 +21,7 @@ use backend\controllers\api\v1\chat\ChatController;
 use backend\controllers\api\v1\chat\MessageController;
 use backend\controllers\api\v1\staff\ParentInvitesController;
 use backend\services\chat\ChatParticipantService;
+use backend\services\chat\CallService;
 use backend\services\chat\ChatService;
 use backend\services\chat\MessageService;
 use backend\services\settings\SettingsService;
@@ -389,6 +390,59 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertSame([], $tutorResponse['invites']);
     }
 
+    public function testCallAuthorizationSignalsAndLifecycle(): void
+    {
+        $admin = $this->createAdmin('admin');
+        $student = $this->createStudent('callstudent');
+        $outsider = $this->createStudent('calloutsider');
+        $caller = ChatParticipantService::ADMIN_CHAT_ID_OFFSET + (int)$admin->id;
+        $callee = (int)$student->id;
+        $created = (new ChatService())->createChat(['is_group' => 0, 'user_ids' => [$callee]], $caller);
+        self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
+        $chatId = (int)$created['chat_id'];
+        $service = new CallService();
+        $callerClient = str_repeat('a', 32);
+        $calleeClient = str_repeat('b', 32);
+        $otherClient = str_repeat('c', 32);
+        $call = $service->start($caller, $chatId, 'video', $callerClient)['call'];
+        $id = $call['id'];
+        self::assertSame('ringing', $call['state']);
+        self::assertSame($id, $service->start($caller, $chatId, 'video', $callerClient)['call']['id']);
+        self::assertSame('incoming', $service->poll($callee, 0, $calleeClient, 0)['call']['direction']);
+        try {
+            $service->poll((int)$outsider->id, $id, $otherClient, 0);
+            self::fail('Outsider received call information');
+        } catch (\yii\web\ForbiddenHttpException) {
+            self::assertTrue(true);
+        }
+        try {
+            $service->start($callee, $chatId, 'audio', $calleeClient);
+            self::fail('Second simultaneous call was created');
+        } catch (\yii\web\ConflictHttpException) {
+            self::assertTrue(true);
+        }
+        self::assertSame('accepted', $service->act($callee, $id, $calleeClient, 'accept', [])['call']['state']);
+        self::assertNull($service->poll($callee, $id, $otherClient, 0)['call']);
+        $signal = ['signal_key' => str_repeat('d', 32), 'kind' => 'offer', 'payload' => ['type' => 'offer', 'sdp' => 'v=0']];
+        $service->act($caller, $id, $callerClient, 'signal', $signal);
+        $service->act($caller, $id, $callerClient, 'signal', $signal);
+        $signals = $service->poll($callee, $id, $calleeClient, 0)['signals'];
+        self::assertCount(1, $signals);
+        self::assertSame($signal['payload'], $signals[0]['payload']);
+        self::assertSame([], $service->poll($callee, $id, $calleeClient, $signals[0]['id'])['signals']);
+        self::assertSame([], $service->poll($caller, $id, $callerClient, 0)['signals']);
+        self::assertSame('ended', $service->act($callee, $id, $calleeClient, 'end', [])['call']['state']);
+        self::assertSame('ended', $service->poll($caller, $id, $callerClient, 0)['call']['state']);
+        self::assertNull($service->poll($caller, 0, $callerClient, 0)['call']);
+        $secondId = $service->start($caller, $chatId, 'audio', $callerClient)['call']['id'];
+        Yii::$app->db->createCommand()->update('{{%chat_call}}', ['created_at' => time() - 60], ['id' => $secondId])->execute();
+        self::assertSame('missed', $service->poll($caller, $secondId, $callerClient, 0)['call']['state']);
+        self::assertNull($service->poll($callee, 0, $calleeClient, 0)['call']);
+        (new SettingsService())->save('student', $callee, SettingsService::SCOPE_PRIVACY, ['allow_messages' => false]);
+        $this->expectException(\yii\web\ForbiddenHttpException::class);
+        $service->start($caller, $chatId, 'audio', $callerClient);
+    }
+
     public function testChatAndMessagesCreateUpdateEditAndDelete(): void
     {
         $this->envBackup = $this->setEnvValues([
@@ -432,12 +486,17 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertFalse($memberUpdate['success']);
         self::assertSame(403, (int)($memberUpdate['_status'] ?? 0));
 
+        $emojiText = 'Привет 👩‍💻 👍🏽 🇺🇳 🩷 1️⃣';
         $sentAdmin = $messageService->sendMessage([
             'chat_id' => $chatId,
-            'encrypted_text' => 'Admin original message',
+            'encrypted_text' => $emojiText,
         ], $adminChatId);
         self::assertTrue($sentAdmin['success'], json_encode($sentAdmin, JSON_UNESCAPED_UNICODE));
         $adminMessageId = (int)$sentAdmin['message']['id'];
+        self::assertSame($emojiText, $sentAdmin['message']['text']);
+        self::assertSame($emojiText, Message::findOne($adminMessageId)->encrypted_text);
+        $receivedMessages = $messageService->listMessages($chatId, (int)$student1->id)['messages'];
+        self::assertSame($emojiText, $receivedMessages[0]['text']);
 
         $sentStudent = $messageService->sendMessage([
             'chat_id' => $chatId,
@@ -461,14 +520,15 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertCount(26, $messageService->messagesAfter($chatId, $adminMessageId, $adminChatId)['messages']);
         self::assertCount(1, $messageService->listMessages($chatId, $adminChatId, 0, 0)['messages']);
 
+        $editedEmojiText = 'Student edited message 🧑🏽‍🚀 🏳️‍🌈';
         $edited = $messageService->updateMessage([
             'message_id' => $studentMessageId,
-            'content' => 'Student edited message',
+            'content' => $editedEmojiText,
         ], (int)$student1->id);
         self::assertTrue($edited['success'], json_encode($edited, JSON_UNESCAPED_UNICODE));
-        self::assertSame('Student edited message', $edited['message']['text']);
+        self::assertSame($editedEmojiText, $edited['message']['text']);
         $messageModel = Message::findOne($studentMessageId);
-        self::assertSame('Student edited message', $messageModel->encrypted_text);
+        self::assertSame($editedEmojiText, $messageModel->encrypted_text);
         self::assertSame('text', $messageModel->type);
 
         $foreignEdit = $messageService->updateMessage([

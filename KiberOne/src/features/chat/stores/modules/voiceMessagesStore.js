@@ -1,163 +1,133 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import schoolConsole from '@/shared/lib/schoolConsole.js'
+import { requestChatMedia } from '../../lib/mediaPermissions.js'
 
 export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', () => {
     const isRecordingVoice = ref(false)
+    const isPausedVoice = ref(false)
     const recordingSeconds = ref(0)
     const isSubmittingVoice = ref(false)
+    const isRequestingVoice = ref(false)
+    let recorder = null
+    let stream = null
+    let timer = null
+    let startedAt = 0
+    let elapsed = 0
+    let chunks = []
+    let generation = 0
+    let pendingStop = null
 
-    let voiceRecorder = null
-    let voiceStream = null
-    let voiceChunks = []
-    let voiceStartedAt = 0
-    let voiceTimer = null
-
-    const getVoiceMimeType = () => {
-        if (typeof MediaRecorder === 'undefined') return ''
-        const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
-        return candidates.find((type) => MediaRecorder.isTypeSupported?.(type)) || ''
-    }
-
-    const stopVoiceStream = () => {
-        if (voiceStream) {
-            voiceStream.getTracks().forEach((track) => track.stop())
-            voiceStream = null
-        }
-    }
-
-    const resetVoiceRecording = () => {
-        isRecordingVoice.value = false
+    const stopTracks = media => media?.getTracks().forEach(track => track.stop())
+    const updateTime = () => { recordingSeconds.value = Math.floor((elapsed + (startedAt ? Date.now() - startedAt : 0)) / 1000) }
+    function reset() {
+        clearInterval(timer)
+        stopTracks(stream)
+        stream = null
+        recorder = null
+        chunks = []
+        startedAt = 0
+        elapsed = 0
         recordingSeconds.value = 0
-        voiceStartedAt = 0
-        if (voiceTimer) {
-            window.clearInterval(voiceTimer)
-            voiceTimer = null
-        }
+        isRecordingVoice.value = false
+        isPausedVoice.value = false
     }
 
-    const startRecording = async () => {
-        const errorModalStore = useErrorModalStore()
-        if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-            errorModalStore.openErrorModal('Запись голосовых сообщений недоступна в этом браузере.')
-            return false
-        }
-
+    async function startRecording() {
+        if (isRecordingVoice.value || isRequestingVoice.value || pendingStop) return false
+        const version = ++generation
+        isRequestingVoice.value = true
         try {
-            const mimeType = getVoiceMimeType()
-            voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true })
-            voiceRecorder = new MediaRecorder(voiceStream, mimeType ? { mimeType } : undefined)
-            voiceChunks = []
-            voiceStartedAt = Date.now()
-            recordingSeconds.value = 0
-            isRecordingVoice.value = true
-
-            voiceRecorder.ondataavailable = (event) => {
-                if (event.data?.size) {
-                    voiceChunks.push(event.data)
-                }
+            if (typeof MediaRecorder === 'undefined') throw new Error('Запись голосовых сообщений недоступна в этом браузере.')
+            const available = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']
+            const mimeType = available.find(type => MediaRecorder.isTypeSupported?.(type))
+            const media = await requestChatMedia()
+            if (version !== generation) { stopTracks(media); return false }
+            stream = media
+            recorder = new MediaRecorder(media, mimeType ? { mimeType } : undefined)
+            const current = recorder
+            recorder.ondataavailable = event => { if (recorder === current && event.data?.size) chunks.push(event.data) }
+            recorder.onstop = () => {
+                if (recorder !== current) return
+                cleanup()
+                useErrorModalStore().openErrorModal('Запись прервана. Проверьте доступ к микрофону.', 0)
             }
-
-            voiceRecorder.start()
-            voiceTimer = window.setInterval(() => {
-                recordingSeconds.value = Math.floor((Date.now() - voiceStartedAt) / 1000)
-            }, 250)
+            recorder.onerror = () => {
+                if (version !== generation) return
+                cleanup()
+                useErrorModalStore().openErrorModal('Запись прервана. Проверьте микрофон.', 0)
+            }
+            recorder.start()
+            startedAt = Date.now()
+            isRecordingVoice.value = true
+            timer = setInterval(updateTime, 250)
             return true
         } catch (error) {
-            voiceRecorder = null
-            stopVoiceStream()
-            resetVoiceRecording()
-            schoolConsole.error('Не удалось начать запись голосового сообщения:', error)
-            const message =
-                error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
-                    ? 'Разрешите сайту доступ к микрофону для записи голосовых сообщений.'
-                    : 'Не удалось начать запись голосового сообщения.'
-            errorModalStore.openErrorModal(message)
+            if (version === generation) {
+                reset()
+                useErrorModalStore().openErrorModal(error.message || 'Не удалось начать запись.', 0)
+            }
             return false
+        } finally {
+            if (version === generation) isRequestingVoice.value = false
         }
     }
 
-    const stopRecording = (save = true) =>
-        new Promise((resolve) => {
-            const recorder = voiceRecorder
-            voiceRecorder = null
+    function togglePause() {
+        if (!recorder || pendingStop) return
+        if (recorder.state === 'recording') {
+            recorder.pause()
+            elapsed += Date.now() - startedAt
+            startedAt = 0
+            isPausedVoice.value = true
+        } else if (recorder.state === 'paused') {
+            recorder.resume()
+            startedAt = Date.now()
+            isPausedVoice.value = false
+        }
+        updateTime()
+    }
 
-            if (!recorder) {
-                stopVoiceStream()
-                resetVoiceRecording()
-                resolve(null)
-                return
+    function stopRecording(save = true) {
+        if (pendingStop) return pendingStop
+        if (!recorder) return Promise.resolve(null)
+        const current = recorder
+        const version = generation
+        isSubmittingVoice.value = true
+        pendingStop = new Promise(resolve => {
+            current.onstop = () => {
+                if (recorder !== current) { resolve(null); return }
+                const recorded = chunks
+                const mime = current.mimeType || recorded[0]?.type || 'audio/webm'
+                reset()
+                if (!save || version !== generation || !recorded.length) { resolve(null); return }
+                const extension = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm'
+                resolve(new File(recorded, `Голосовое сообщение.${extension}`, { type: mime, lastModified: Date.now() }))
             }
-
-            recorder.onstop = () => {
-                stopVoiceStream()
-                const chunks = voiceChunks
-                voiceChunks = []
-                resetVoiceRecording()
-
-                if (!save || !chunks.length) {
-                    resolve(null)
-                    return
-                }
-
-                const mime = recorder.mimeType || getVoiceMimeType() || 'audio/webm'
-                const extension = mime.includes('ogg') ? 'ogg' : 'webm'
-                const file = new File(
-                    [new Blob(chunks, { type: mime })],
-                    `Голосовое сообщение.${extension}`,
-                    {
-                        type: mime,
-                        lastModified: Date.now()
-                    }
-                )
-                resolve(file)
-            }
-
             try {
-                if (recorder.state !== 'inactive') {
-                    recorder.stop()
-                } else {
-                    stopVoiceStream()
-                    resetVoiceRecording()
-                    resolve(null)
-                }
-            } catch (err) {
-                schoolConsole.error('Ошибка остановки записи голосового сообщения:', err)
-                stopVoiceStream()
-                resetVoiceRecording()
-                resolve(null)
-            }
-        })
+                if (current.state !== 'inactive') current.stop()
+                else { reset(); resolve(null) }
+            } catch { reset(); resolve(null) }
+        }).finally(() => { pendingStop = null; isSubmittingVoice.value = false })
+        return pendingStop
+    }
 
-    const cancelRecording = async () => {
+    async function cancelRecording() {
+        ++generation
         await stopRecording(false)
+        isRequestingVoice.value = false
     }
 
-    const cleanup = () => {
-        if (voiceRecorder) {
-            voiceRecorder.onstop = null
-            try {
-                if (voiceRecorder.state !== 'inactive') {
-                    voiceRecorder.stop()
-                }
-            } catch {
-                // ignore cleanup error
-            }
-            voiceRecorder = null
+    function cleanup() {
+        ++generation
+        if (recorder && recorder.state !== 'inactive') {
+            try { recorder.stop() } catch { /* Device already stopped. */ }
         }
-        stopVoiceStream()
-        resetVoiceRecording()
+        reset()
+        isRequestingVoice.value = false
         isSubmittingVoice.value = false
     }
 
-    return {
-        isRecordingVoice,
-        recordingSeconds,
-        isSubmittingVoice,
-        startRecording,
-        stopRecording,
-        cancelRecording,
-        cleanup
-    }
+    return { isRecordingVoice, isPausedVoice, recordingSeconds, isSubmittingVoice, isRequestingVoice,
+        startRecording, togglePause, stopRecording, cancelRecording, cleanup }
 })

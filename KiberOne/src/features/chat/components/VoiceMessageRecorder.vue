@@ -16,6 +16,7 @@ const voiceStore = useChatVoiceMessagesStore()
 
 const isRecordingVoice = computed(() => voiceStore.isRecordingVoice)
 const recordingSeconds = computed(() => voiceStore.recordingSeconds)
+const isPaused = computed(() => voiceStore.isPausedVoice)
 
 const formattedTime = computed(() => {
     const mins = Math.floor(recordingSeconds.value / 60)
@@ -63,9 +64,15 @@ defineExpose({
 </script>
 
 <template>
-    <div v-if="isRecordingVoice" class="voice-recording-indicator f faic g6" role="status">
+    <div v-if="isRecordingVoice" class="voice-recording-indicator f faic g6" :class="{ 'voice-recording-indicator--paused': isPaused }" role="status">
         <span class="voice-recording-indicator__dot" aria-hidden="true" />
         <span>{{ formattedTime }}</span>
+        <AppButton type="button" variant="ghost" size="sm" icon-only
+            :aria-label="isPaused ? 'Продолжить запись' : 'Приостановить запись'"
+            :hint-u="isPaused ? 'Продолжить запись' : 'Пауза'"
+            :disabled="props.disabled || voiceStore.isSubmittingVoice" @click="voiceStore.togglePause">
+            <AppIcon :name="isPaused ? 'play' : 'pause'" :size="16" />
+        </AppButton>
         <AppButton
             type="button"
             variant="ghost"
@@ -87,7 +94,7 @@ defineExpose({
         icon-only
         aria-label="Записать голосовое сообщение"
         hint-u="Голосовое сообщение"
-        :disabled="props.disabled"
+        :disabled="props.disabled || voiceStore.isRequestingVoice || voiceStore.isSubmittingVoice"
         @click="handleToggle"
     >
         <AppIcon name="call-mic" />

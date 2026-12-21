@@ -7,7 +7,7 @@ use Yii;
 
 class PresenceController extends BaseChatApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'last-visit' => ['GET', 'OPTIONS'],

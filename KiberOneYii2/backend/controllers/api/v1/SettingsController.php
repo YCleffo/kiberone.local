@@ -9,7 +9,7 @@ use Yii;
 
 class SettingsController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'view' => ['GET', 'OPTIONS'],

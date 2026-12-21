@@ -761,7 +761,7 @@ try {
             }
         }
         $matchesFixtureNotificationPayload = null;
-        $matchesFixtureNotificationPayload = static function ($value, ?string $key = null) use (
+        $matchesFixtureNotificationPayload = static function (mixed $value, ?string $key = null) use (
             &$matchesFixtureNotificationPayload,
             $fixtureIdFields,
             $fixtureEmails,

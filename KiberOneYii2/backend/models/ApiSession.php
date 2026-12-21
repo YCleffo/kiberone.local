@@ -22,12 +22,12 @@ use yii\db\ActiveQuery;
  */
 class ApiSession extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'api_session';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['actor_type', 'actor_id', 'token_hash', 'created_at', 'expires_at'], 'required'],
@@ -68,7 +68,7 @@ class ApiSession extends ActiveRecord
             ->andWhere(['>', 'expires_at', date('Y-m-d H:i:s')]);
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['token_hash'], $fields['user_agent'], $fields['ip_address'], $fields['user_agent_hash'], $fields['device_snapshot_json'], $fields['ip_hash']);

@@ -26,7 +26,7 @@ class RequestIdProvider extends Component implements BootstrapInterface
         });
 
         if ($app->has('response')) {
-            $app->response->on(Response::EVENT_BEFORE_SEND, function ($event): void {
+            $app->response->on(Response::EVENT_BEFORE_SEND, function (\yii\base\Event $event): void {
                 $event->sender->headers->set($this->headerName, $this->get());
             });
         }

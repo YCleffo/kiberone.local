@@ -38,6 +38,9 @@ final class MediaSecurityRegressionTest extends TestCase
                     public ?object $schema = null;
                     public function __construct() {
                         $this->schema = new class {
+                            /**
+                             * @return \yii\db\TableSchema
+                             */
                             public function getTableSchema(string $name) {
                                 return new \yii\db\TableSchema([
                                     'name' => $name,
@@ -58,11 +61,17 @@ final class MediaSecurityRegressionTest extends TestCase
                             }
                         };
                     }
+                    /**
+                     * @return object|null
+                     */
                     public function getSchema() {
                         return $this->schema;
                     }
                 };
             }
+            /**
+             * @return object|null
+             */
             public function getDb() {
                 return $this->db;
             }

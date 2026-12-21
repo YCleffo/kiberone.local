@@ -90,7 +90,7 @@ final class m261214_200000_remove_removed_feature_remnants extends Migration
         }
     }
 
-    private function decodePayload($raw)
+    private function decodePayload(mixed $raw): mixed
     {
         $decoded = json_decode((string)$raw, true);
         while (is_string($decoded)) {

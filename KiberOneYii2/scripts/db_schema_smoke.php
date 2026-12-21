@@ -26,9 +26,6 @@ require __DIR__ . '/../vendor/yiisoft/yii2/Yii.php';
 if (file_exists(__DIR__ . '/../common/config/bootstrap.php')) {
     require __DIR__ . '/../common/config/bootstrap.php';
 }
-if (file_exists(__DIR__ . '/../console/config/bootstrap.php')) {
-    require __DIR__ . '/../console/config/bootstrap.php';
-}
 
 function envFlag(string $name): bool
 {
@@ -144,10 +141,10 @@ function runOrphanSmoke(yii\db\Connection $db): void
 }
 
 $config = yii\helpers\ArrayHelper::merge(
-    file_exists(__DIR__ . '/../common/config/main.php') ? require __DIR__ . '/../common/config/main.php' : [],
-    file_exists(__DIR__ . '/../common/config/main-local.php') ? require __DIR__ . '/../common/config/main-local.php' : [],
-    file_exists(__DIR__ . '/../console/config/main.php') ? require __DIR__ . '/../console/config/main.php' : [],
-    file_exists(__DIR__ . '/../console/config/main-local.php') ? require __DIR__ . '/../console/config/main-local.php' : []
+    require __DIR__ . '/../common/config/main.php',
+    kiberone_load_config(__DIR__ . '/../common/config/main-local.php', 'kiberone_production_common_local_config'),
+    require __DIR__ . '/../console/config/main.php',
+    kiberone_load_config(__DIR__ . '/../console/config/main-local.php')
 );
 $dbConfig = $config['components']['db'] ?? null;
 if (!is_array($dbConfig)) {

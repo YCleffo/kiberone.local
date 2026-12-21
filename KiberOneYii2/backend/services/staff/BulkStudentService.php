@@ -1477,7 +1477,7 @@ final class BulkStudentService
         return null;
     }
 
-    private function parseIdFilter($value, string $field): array
+    private function parseIdFilter(mixed $value, string $field): array
     {
         if ($value === null || trim((string)$value) === '' || (string)$value === '0') {
             return ['value' => null, 'error' => null];
@@ -1572,7 +1572,7 @@ final class BulkStudentService
         return "\xEF\xBB\xBF" . ($csv === false ? '' : $csv);
     }
 
-    private function firstError($model): string
+    private function firstError(\yii\base\Model $model): string
     {
         $errors = $model->getErrors();
         foreach ($errors as $messages) {
@@ -1584,7 +1584,7 @@ final class BulkStudentService
         return 'проверьте данные.';
     }
 
-    private function toBool($value): bool
+    private function toBool(mixed $value): bool
     {
         if (is_bool($value)) {
             return $value;

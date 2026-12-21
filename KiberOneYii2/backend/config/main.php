@@ -103,7 +103,7 @@ $config = [
                     'logFile'     => '@runtime/logs/app.log',
                     'maxFileSize' => 1024 * 2,
                     'maxLogFiles' => 3,
-                    'prefix'      => function () {
+                    'prefix'      => function (): string {
                         return Yii::$app->has('requestId') ? '[req:' . Yii::$app->requestId->get() . ']' : '[req:-]';
                     },
                 ],
@@ -221,6 +221,9 @@ $config = [
                 'GET api/v1/students/me/progress' => 'api/v1/student/progress/index',
 
                 'GET api/v1/chats' => 'api/v1/chat/chat/index',
+                'GET api/v1/chats/calls' => 'api/v1/chat/call/index',
+                'POST api/v1/chats/calls' => 'api/v1/chat/call/create',
+                'POST api/v1/chats/calls/action' => 'api/v1/chat/call/action',
                 'POST api/v1/chats' => 'api/v1/chat/chat/create',
                 'POST api/v1/chats/delete' => 'api/v1/chat/chat/delete',
                 'POST api/v1/chats/history/clear' => 'api/v1/chat/chat/clear-history',

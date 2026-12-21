@@ -98,21 +98,21 @@ final class PasswordResetService
     private function findActor(string $email, string $accountType): ?array
     {
         $lookups = [
-            PrincipalResolver::ACTOR_STAFF => static function() use ($email) {
+            PrincipalResolver::ACTOR_STAFF => static function() use ($email): ?\app\models\Admins {
                 $dummy = new Admins();
                 if ($dummy->hasAttribute('email_normalized')) {
                     return Admins::find()->where(['email_normalized' => $email])->one();
                 }
                 return Admins::find()->where('LOWER(email) = :email', [':email' => $email])->one();
             },
-            PrincipalResolver::ACTOR_STUDENT => static function() use ($email) {
+            PrincipalResolver::ACTOR_STUDENT => static function() use ($email): ?\app\models\Users {
                 $dummy = new Users();
                 if ($dummy->hasAttribute('email_normalized')) {
                     return Users::find()->where(['email_normalized' => $email])->one();
                 }
                 return Users::find()->where('LOWER(email) = :email', [':email' => $email])->one();
             },
-            PrincipalResolver::ACTOR_PARENT => static function() use ($email) {
+            PrincipalResolver::ACTOR_PARENT => static function() use ($email): ?\app\models\Parents {
                 $dummy = new Parents();
                 if ($dummy->hasAttribute('email_normalized')) {
                     return Parents::find()->where(['email_normalized' => $email])->one();

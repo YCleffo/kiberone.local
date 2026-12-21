@@ -23,7 +23,7 @@ class Tasks extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'tasks';
     }
@@ -31,7 +31,7 @@ class Tasks extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             // [['date', 'time', 'title', 'direction'], 'required'],
@@ -46,7 +46,7 @@ class Tasks extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => 'ИД',
@@ -94,7 +94,7 @@ class Tasks extends \yii\db\ActiveRecord
         }
     }
 
-    public function getAdmin()
+    public function getAdmin(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Admins::class, ['id' => 'admin_id']);
     }

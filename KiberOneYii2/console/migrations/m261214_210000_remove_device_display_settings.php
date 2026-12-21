@@ -63,7 +63,7 @@ final class m261214_210000_remove_device_display_settings extends Migration
         return false;
     }
 
-    private function decodePayload($raw)
+    private function decodePayload(mixed $raw): mixed
     {
         $decoded = json_decode((string)$raw, true);
         while (is_string($decoded)) {

@@ -8,8 +8,12 @@ use yii\console\ExitCode;
 
 final class NotificationsController extends Controller
 {
+    /** @var int|string */
     public $hours = 24;
 
+    /**
+     * @param string $actionID
+     */
     public function options($actionID): array
     {
         return array_merge(parent::options($actionID), ['hours']);

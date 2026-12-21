@@ -27,7 +27,7 @@ class SearchController extends BaseStaffApiController
     private const QUICK_LIMIT = 5;
     private const FULL_LIMIT = 50;
 
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

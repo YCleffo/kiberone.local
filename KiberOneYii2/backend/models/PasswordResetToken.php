@@ -19,12 +19,12 @@ use yii\db\ActiveRecord;
  */
 class PasswordResetToken extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'password_reset_token';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['actor_type', 'actor_id', 'token_hash', 'expires_at'], 'required'],
@@ -36,7 +36,7 @@ class PasswordResetToken extends ActiveRecord
         ];
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['token_hash'], $fields['requested_ip_hash'], $fields['requested_user_agent_hash'], $fields['active_actor_key']);

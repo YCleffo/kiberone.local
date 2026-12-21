@@ -9,7 +9,7 @@ use yii\web\ForbiddenHttpException;
 
 class ProgressController extends BaseParentApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],

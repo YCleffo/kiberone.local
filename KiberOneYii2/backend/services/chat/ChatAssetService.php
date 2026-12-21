@@ -52,7 +52,7 @@ final class ChatAssetService
 
         return [
             'success' => true,
-            'results' => array_map(static fn($row) => [
+            'results' => array_map(static fn(array $row): array => [
                 'message_id' => (int)$row['message_id'],
                 'chat_id' => (int)$row['chat_id'],
                 'created_at' => ApiDateTime::iso($row['created_at']),

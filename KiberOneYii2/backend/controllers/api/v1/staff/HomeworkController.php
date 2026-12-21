@@ -11,7 +11,7 @@ use yii\web\UploadedFile;
 
 class HomeworkController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],

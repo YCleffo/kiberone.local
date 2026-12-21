@@ -7,7 +7,7 @@ use Yii;
 
 class GroupModulesController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'update' => ['PATCH', 'POST', 'OPTIONS'],

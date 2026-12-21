@@ -40,7 +40,7 @@ export function buildMessageRows(messages, now = new Date()) {
     return rows
 }
 
-export function estimateMessageRowHeight(row, width = 720) {
+function estimateMessageRowHeight(row, width = 720) {
     if (row.type === 'day') return row.following ? 72 : 50
 
     const message = row.message

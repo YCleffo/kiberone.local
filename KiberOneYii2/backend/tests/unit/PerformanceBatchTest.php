@@ -102,7 +102,7 @@ final class PerformanceBatchTest extends TestCase
         $data = ['chat_id' => $chatId, 'message_ids' => array_merge($ids, [$ids[0], 999999999])];
         $denied = $service->markAsRead($data, (int)$outsider->id);
         self::assertFalse($denied['success']);
-        $read = $this->withQueryBudget(fn() => $service->markAsRead($data, $adminChatId), 10);
+        $read = $this->withQueryBudget(fn(): array => $service->markAsRead($data, $adminChatId), 10);
         self::assertTrue($read['success']);
         self::assertSame($ids, $read['message_ids']);
         $receiptQuery = MessageStatus::find()->where(['message_id' => $ids, 'user_id' => $adminChatId]);
@@ -114,7 +114,7 @@ final class PerformanceBatchTest extends TestCase
             'is_read' => 1,
         ])->count());
         self::assertSame(0, (int)MessageStatus::findOne($otherReceipt->id)->is_read);
-        self::assertTrue($this->withQueryBudget(fn() => $service->markAsRead($data, $adminChatId), 9)['success']);
+        self::assertTrue($this->withQueryBudget(fn(): array => $service->markAsRead($data, $adminChatId), 9)['success']);
         self::assertSame(25, (int)$receiptQuery->count());
     }
 
@@ -152,7 +152,7 @@ final class PerformanceBatchTest extends TestCase
         ])->count());
 
         $data = ['group_id' => $targetId, 'student_ids' => array_merge($ids, [$ids[0]])];
-        $result = $this->withQueryBudget(fn() => $service->assignStudents($tutor, $data), 12);
+        $result = $this->withQueryBudget(fn(): array => $service->assignStudents($tutor, $data), 12);
         self::assertTrue($result['success'], json_encode($result, JSON_UNESCAPED_UNICODE));
         self::assertSame(8, (int)StudentGroupMembership::find()->where([
             'id' => $oldIds, 'status' => StudentGroupMembership::STATUS_TRANSFERRED,
@@ -161,7 +161,7 @@ final class PerformanceBatchTest extends TestCase
             'student_id' => $ids, 'group_id' => $targetId, 'status' => StudentGroupMembership::STATUS_ACTIVE,
         ]);
         self::assertSame(8, (int)$newQuery->count());
-        self::assertTrue($this->withQueryBudget(fn() => $service->assignStudents($admin, $data), 10)['success']);
+        self::assertTrue($this->withQueryBudget(fn(): array => $service->assignStudents($admin, $data), 10)['success']);
         self::assertSame(8, (int)$newQuery->count());
         self::assertSame(16, (int)StudentGroupMembership::find()->where(['student_id' => $ids])->count());
     }

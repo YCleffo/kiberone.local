@@ -57,6 +57,9 @@ final class DatabaseController extends AdminWebController
         ]);
     }
 
+    /**
+     * @param string|null $table
+     */
     public function actionRows($table = null): string
     {
         $table = $this->service->requireTable($table);
@@ -107,6 +110,10 @@ final class DatabaseController extends AdminWebController
         ]);
     }
 
+    /**
+     * @param string|null $table
+     * @param string|int|null $id
+     */
     public function actionView($table = null, $id = null): string
     {
         $table = $this->service->requireTable($table);
@@ -136,6 +143,9 @@ final class DatabaseController extends AdminWebController
         ]);
     }
 
+    /**
+     * @param string|null $table
+     */
     public function actionStructure($table = null): string
     {
         $table = $this->service->requireTable($table);
@@ -150,6 +160,7 @@ final class DatabaseController extends AdminWebController
 
     /**
      * @return string|Response
+     * @param string|null $table
      */
     public function actionCreate($table = null)
     {
@@ -199,6 +210,8 @@ final class DatabaseController extends AdminWebController
 
     /**
      * @return string|Response
+     * @param string|null $table
+     * @param string|int|null $id
      */
     public function actionUpdate($table = null, $id = null)
     {
@@ -267,6 +280,10 @@ final class DatabaseController extends AdminWebController
         ]);
     }
 
+    /**
+     * @param string|null $table
+     * @param string|int|null $id
+     */
     public function actionDelete($table = null, $id = null): Response
     {
         $table = $this->service->requireTable($table);
@@ -294,6 +311,9 @@ final class DatabaseController extends AdminWebController
         return $this->redirect(['rows', 'table' => $table]);
     }
 
+    /**
+     * @param string|null $table
+     */
     public function actionDeleteMultiple($table = null): Response
     {
         $table = $this->service->requireTable($table);
@@ -330,6 +350,9 @@ final class DatabaseController extends AdminWebController
         return $this->redirect(['rows', 'table' => $table]);
     }
 
+    /**
+     * @param string|null $table
+     */
     public function actionExport($table = null): Response
     {
         $table = $this->service->requireTable($table);

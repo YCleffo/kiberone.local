@@ -29,7 +29,7 @@ class ParentInvites extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'parent_invites';
     }
@@ -37,7 +37,7 @@ class ParentInvites extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['student_id', 'created_by', 'expires_at'], 'required'],
@@ -56,7 +56,7 @@ class ParentInvites extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id'         => 'ID',
@@ -143,7 +143,7 @@ class ParentInvites extends \yii\db\ActiveRecord
         }
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['code'], $fields['token_hash']);

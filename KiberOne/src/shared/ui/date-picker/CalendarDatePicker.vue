@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
-import AppTooltipTransition from '@/shared/ui/feedback/messaging/AppTooltipTransition.vue'
+import AppTooltipPositioner from '@/shared/ui/feedback/messaging/AppTooltipPositioner.vue'
 import { usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
 
 const props = defineProps({
@@ -374,7 +374,7 @@ watch(
                 </template>
                 <template #overlay>
                     <Teleport to="body">
-                        <AppTooltipTransition :visible="tooltip.visible">
+                        <AppTooltipPositioner :visible="tooltip.visible">
                             <div
                                 ref="tooltipRef"
                                 class="tooltip app-tooltip calendar-event-tooltip"
@@ -413,7 +413,7 @@ watch(
                                     </div>
                                 </template>
                             </div>
-                        </AppTooltipTransition>
+                        </AppTooltipPositioner>
                     </Teleport>
                 </template>
             </CalendarPickerPanel>

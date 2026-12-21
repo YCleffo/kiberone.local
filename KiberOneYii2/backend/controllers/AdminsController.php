@@ -97,7 +97,7 @@ class AdminsController extends AdminCrudController
                         return '<span class="not-set">(не задано)</span>';
                     }
 
-                    return implode('<br>', array_map(static fn($group): string => Html::encode($group->name), $groupModels));
+                    return implode('<br>', array_map(static fn(\app\models\Groups $group): string => Html::encode($group->name), $groupModels));
                 },
             ],
             [
@@ -122,7 +122,7 @@ class AdminsController extends AdminCrudController
                     ]), ['class' => 'f faic fjcc']);
                 },
             ],
-        ], true, true, true, static function ($action, Admins $model): string {
+        ], true, true, true, static function (string $action, Admins $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }
@@ -164,7 +164,7 @@ class AdminsController extends AdminCrudController
                         return '<span class="not-set">(не задано)</span>';
                     }
 
-                    return implode('<br>', array_map(static fn($group): string => Html::encode($group->name), $groupModels));
+                    return implode('<br>', array_map(static fn(\app\models\Groups $group): string => Html::encode($group->name), $groupModels));
                 },
             ],
             [
@@ -204,6 +204,9 @@ class AdminsController extends AdminCrudController
         ];
     }
 
+    /**
+     * @return string|\yii\web\Response
+     */
     public function actionCreate()
     {
         $model = new Admins();

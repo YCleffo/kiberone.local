@@ -23,11 +23,14 @@ class UserHint extends Widget
     public $user;
 
 
-    public $linkOptions = [];
+    public array $linkOptions = [];
 
 
-    public $asLink = true;
+    public bool $asLink = true;
 
+    /**
+     * @return string
+     */
     public function run()
     {
         if ($this->user === null && $this->userId !== null) {
@@ -75,6 +78,9 @@ class UserHint extends Widget
         return $content;
     }
 
+    /**
+     * @return void
+     */
     protected function registerAssets()
     {
         $view = $this->getView();

@@ -13,7 +13,7 @@ class TrainerNotesSearch extends TrainerNotes
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'student_id', 'group_id', 'admin_id'], 'integer'],
@@ -24,7 +24,7 @@ class TrainerNotesSearch extends TrainerNotes
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function scenarios(): array
     {
         return BaseSearchModel::searchScenarios($this);
     }

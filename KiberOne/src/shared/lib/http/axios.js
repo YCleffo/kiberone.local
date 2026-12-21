@@ -168,14 +168,3 @@ api.interceptors.response.use(
 )
 
 export default api
-export {
-    isAxiosResponse,
-    isApiEnvelope,
-    unwrapAxiosResponse,
-    unwrapApiEnvelope,
-    unwrapApiData,
-    isSuccessfulResponse,
-    isTimeoutError,
-    isNetworkError,
-    getApiErrorMessage
-} from './apiHelpers.js'

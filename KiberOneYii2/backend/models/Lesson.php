@@ -67,6 +67,9 @@ class Lesson extends ActiveRecord
         ];
     }
 
+    /**
+     * @param bool $insert
+     */
     public function beforeSave($insert): bool
     {
         if (!parent::beforeSave($insert)) {

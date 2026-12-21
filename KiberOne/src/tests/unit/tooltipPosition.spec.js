@@ -1,17 +1,48 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
-import { getPointerTooltipPosition, getTooltipShowDelay, usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import AppPointerTooltip from '@/shared/ui/feedback/messaging/AppPointerTooltip.vue'
+import AppTooltip from '@/shared/ui/feedback/messaging/AppTooltip.vue'
+import { getPointerTooltipPosition, usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
 
 describe('pointer tooltip positioning', () => {
     afterEach(() => {
         document.documentElement.style.removeProperty('--ui-scale')
-        document.documentElement.style.removeProperty('--tooltip-show-delay')
     })
 
-    it('uses the shared short hover delay', () => {
-        document.documentElement.style.setProperty('--tooltip-show-delay', '100ms')
-        expect(getTooltipShowDelay()).toBe(100)
+    it('switches adjacent hints immediately using the same tooltip surface', async () => {
+        const router = createRouter({ history: createMemoryHistory(), routes: [] })
+        const wrapper = mount({
+            components: { AppPointerTooltip },
+            template: '<div><a hint-u="First">A</a><a hint-u="Second">B</a><span>Outside</span><AppPointerTooltip /></div>'
+        }, { attachTo: document.body, global: { plugins: [router] } })
+        try {
+            const links = wrapper.findAll('a')
+            await links[0].trigger('pointerover', { clientX: 100, clientY: 100 })
+            const tooltip = document.body.querySelector('.app-pointer-tooltip')
+            expect(tooltip?.textContent.trim()).toBe('First')
+            await links[1].trigger('pointerover', { clientX: 150, clientY: 100 })
+            expect(document.body.querySelector('.app-pointer-tooltip')).toBe(tooltip)
+            expect(tooltip.textContent.trim()).toBe('Second')
+            await wrapper.get('span').trigger('pointerover')
+            expect(document.body.querySelector('.app-pointer-tooltip')).toBeNull()
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
+    it('shows and removes an explicit tooltip without timers', async () => {
+        const wrapper = mount(AppTooltip, { props: { text: 'Hint' }, attachTo: document.body })
+        try {
+            await wrapper.trigger('mouseenter', { clientX: 50, clientY: 50 })
+            expect(document.body.querySelector('.app-tooltip')?.textContent.trim()).toBe('Hint')
+            await wrapper.trigger('mouseleave')
+            await nextTick()
+            expect(document.body.querySelector('.app-tooltip')).toBeNull()
+        } finally {
+            wrapper.unmount()
+        }
     })
 
     it('follows pointer movement with the same offset', () => {

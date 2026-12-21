@@ -20,7 +20,7 @@ onMounted(load)
 </script>
 
 <template>
-    <Picker v-if="emojiIndex" :data="emojiIndex" set="apple" @select="emit('select', $event)" />
+    <Picker v-if="emojiIndex" :data="emojiIndex" @select="emit('select', $event)" />
     <div v-else class="emoji-picker-loading f fdc faic fjcc g12 p-3" role="status">
         <p>{{ failed ? 'Не удалось загрузить эмодзи' : 'Загрузка эмодзи…' }}</p>
         <AppButton v-if="failed" variant="secondary" @click="load">Повторить</AppButton>

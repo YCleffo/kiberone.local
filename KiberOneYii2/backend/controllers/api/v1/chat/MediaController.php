@@ -8,7 +8,7 @@ use yii\web\UploadedFile;
 
 class MediaController extends BaseChatApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'search' => ['GET', 'OPTIONS'],

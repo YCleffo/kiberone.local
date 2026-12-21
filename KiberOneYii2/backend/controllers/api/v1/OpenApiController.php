@@ -7,7 +7,7 @@ use yii\web\Response;
 
 class OpenApiController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],
@@ -20,6 +20,9 @@ class OpenApiController extends BaseApiController
         return array_merge(parent::publicActions(), ['index']);
     }
 
+    /**
+     * @return array|string
+     */
     public function actionIndex()
     {
         $path = Yii::getAlias('@webroot') . DIRECTORY_SEPARATOR . 'openapi.yaml';

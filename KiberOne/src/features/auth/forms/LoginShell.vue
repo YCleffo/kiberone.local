@@ -6,6 +6,7 @@ import { useUserStore } from '@/features/student/public/user.js'
 import { useParentStore } from '@/features/parent/public/parent.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
+import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 
@@ -112,7 +113,9 @@ const { isLoading: isSubmitting, execute: executeLogin } = useAsyncAction(
         }
     },
     {
-        onError: () => {}
+        onError: (err) => {
+            error.value = getApiErrorMessage(err, 'Не удалось войти. Попробуйте ещё раз.')
+        }
     }
 )
 

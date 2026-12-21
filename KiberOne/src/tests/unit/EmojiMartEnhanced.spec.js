@@ -4,6 +4,8 @@ import allData from '@/vendor/emoji-mart/data/all.json'
 import SkinsComponent from '@/vendor/emoji-mart/src/components/skinsComponent.vue'
 import PickerComponent from '@/vendor/emoji-mart/src/components/PickerComponent.vue'
 import { EmojiIndex } from '@/vendor/emoji-mart/src/utils/emoji-data'
+import { unifiedToNative } from '@/vendor/emoji-mart/src/utils/index'
+import { buildEncryptedMessageText, decryptMessageContent } from '@/features/chat/lib/messagePayload.js'
 
 describe('EmojiMart Enhanced & Optimization Tests', () => {
     const emojiIndex = new EmojiIndex(allData)
@@ -39,6 +41,42 @@ describe('EmojiMart Enhanced & Optimization Tests', () => {
             expect(allData.emojis['skin-tone-6']).toBeDefined()
             expect(allData.emojis.curly_hair).toBeDefined()
             expect(allData.emojis.bald).toBeDefined()
+        })
+
+        it('has a Russian name, Russian keywords and a category for every emoji', () => {
+            const ids = new Set(allData.categories.flatMap((category) => category.emojis))
+            expect(ids.size).toBe(Object.keys(allData.emojis).length)
+            for (const [id, emoji] of Object.entries(allData.emojis)) {
+                expect(ids.has(id)).toBe(true)
+                expect(emoji.a).toMatch(/[а-яё]/i)
+                expect(emoji.j.some((keyword) => /[а-яё]/i.test(keyword))).toBe(true)
+                expect(emojiIndex.emoji(id).native).toBe(unifiedToNative(emoji.b))
+            }
+        })
+    })
+
+    describe('Russian and Unicode search', () => {
+        it('finds full Russian phrases, aliases and ё/е variants', () => {
+            expect(emojiIndex.search('РОЗОВОЕ сердце')[0].id).toBe('pink_heart')
+            expect(emojiIndex.search('осёл')[0].id).toBe('donkey')
+            expect(emojiIndex.search('осел')[0].id).toBe('donkey')
+            expect(emojiIndex.search('thumbsup')[0].native).toBe('👍')
+            expect(emojiIndex.search('розовое сердце лишнееслово')).toEqual([])
+        })
+
+        it('keeps pasted flags, skin tones and joined sequences intact', () => {
+            for (const emoji of ['🇺🇳', '👍🏽', '👩‍💻', '🏳️‍🌈', '1️⃣']) {
+                expect(emojiIndex.search(emoji)[0].native).toBe(emoji)
+            }
+            expect(unifiedToNative('110000')).toBe('')
+            expect(unifiedToNative('D800')).toBe('')
+            expect(unifiedToNative('1F44D-bad-code')).toBe('')
+        })
+
+        it('round-trips Unicode through ordinary and replied message payloads', () => {
+            const text = 'Привет! 👩‍💻 👍🏽 🇺🇳 🩷 1️⃣'
+            expect(decryptMessageContent(buildEncryptedMessageText(text)).text).toBe(text)
+            expect(decryptMessageContent(buildEncryptedMessageText(text, { replyTo: { id: 1, text } })).text).toBe(text)
         })
     })
 
@@ -122,6 +160,17 @@ describe('EmojiMart Enhanced & Optimization Tests', () => {
             expect(localStorage.getItem('kiberone_emoji_skin')).toBe('3')
             expect(wrapper.emitted('skin-change')).toBeTruthy()
             expect(wrapper.emitted('skin-change')[0]).toEqual([3])
+        })
+
+        it('renders searchable emoji as text and selects the exact Unicode sequence', async () => {
+            const wrapper = mount(PickerComponent, { props: { data: emojiIndex } })
+            await wrapper.find('input[type="search"]').setValue('розовое сердце')
+            const result = wrapper.find('.emoji-mart-emoji')
+            expect(result.text()).toBe('🩷')
+            expect(result.find('img').exists()).toBe(false)
+            await result.trigger('click')
+            expect(wrapper.emitted('select')[0][0].native).toBe('🩷')
+            wrapper.unmount()
         })
     })
 })

@@ -39,14 +39,14 @@ class UsersController extends Controller
     /**
      * @inheritDoc
      */
-    public function behaviors()
+    public function behaviors(): array
     {
         return array_merge(
             parent::behaviors(),
             [
                 'access' => [
                     'class' => \yii\filters\AccessControl::class,
-                    'denyCallback' => function () {
+                    'denyCallback' => function (): \yii\web\Response {
                         return Yii::$app->response->redirect(Yii::$app->user->loginUrl);
                     },
                     'rules' => [
@@ -144,7 +144,7 @@ class UsersController extends Controller
                     '/database/export',
                     'table' => 'users',
                     'q' => trim((string)$searchTerm),
-                ], static fn($value): bool => $value !== '' && $value !== null)),
+                ], static fn(mixed $value): bool => $value !== '' && $value !== null)),
             ],
         ]);
     }
@@ -386,6 +386,9 @@ class UsersController extends Controller
         ]);
     }
 
+    /**
+     * @param int|string $id
+     */
     public function actionIssueTemporaryPassword($id): Response
     {
         $this->assertStaffOnly();
@@ -436,6 +439,9 @@ class UsersController extends Controller
         return $this->redirect(['index']);
     }
 
+    /**
+     * @return \yii\web\Response
+     */
     public function actionDeleteMultiple()
     {
         $this->assertStaffOnly();
@@ -539,7 +545,7 @@ class UsersController extends Controller
             ];
         }
 
-        return CrudGridConfig::columns($columns, true, true, true, static function ($action, Users $model): string {
+        return CrudGridConfig::columns($columns, true, true, true, static function (string $action, Users $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

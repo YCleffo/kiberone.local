@@ -7,7 +7,7 @@ use backend\services\parent\ParentChildrenService;
 
 class HomeworkController extends BaseParentApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],

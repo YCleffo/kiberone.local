@@ -12,7 +12,10 @@ class MediaController extends Controller
     public bool $dryRun = true;
     public int $limit = 100;
 
-    public function options($actionID)
+    /**
+     * @param string $actionID
+     */
+    public function options($actionID): array
     {
         return array_merge(parent::options($actionID), ['dryRun', 'limit']);
     }

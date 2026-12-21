@@ -12,7 +12,7 @@
     >
         <slot />
         <Teleport to="body">
-            <AppTooltipTransition :visible="visible">
+            <AppTooltipPositioner :visible="visible">
                 <div
                     ref="tooltipRef"
                     :class="['tooltip', 'app-tooltip', { 'app-tooltip--sm tooltip--sm': size === 'sm' }]"
@@ -20,15 +20,15 @@
                 >
                     {{ text }}
                 </div>
-            </AppTooltipTransition>
+            </AppTooltipPositioner>
         </Teleport>
     </div>
 </template>
 
 <script setup>
-import { ref, onBeforeUnmount } from 'vue'
-import AppTooltipTransition from './AppTooltipTransition.vue'
-import { usePointerTooltipPosition, getTooltipAnchor, getTooltipShowDelay } from '@/shared/lib/tooltipPosition.js'
+import { ref, watch } from 'vue'
+import AppTooltipPositioner from './AppTooltipPositioner.vue'
+import { usePointerTooltipPosition, getTooltipAnchor } from '@/shared/lib/tooltipPosition.js'
 const props = defineProps({
     text: {
         type: String,
@@ -41,42 +41,25 @@ const props = defineProps({
 })
 const visible = ref(false)
 const tooltipRef = ref(null)
-const { move } = usePointerTooltipPosition(tooltipRef)
-let showTimer = null
-let lastPoint = null
+const { move, measure } = usePointerTooltipPosition(tooltipRef)
 const showTooltip = (event) => {
     if (!props.text?.trim() || event.sourceCapabilities?.firesTouchEvents) {
         hideTooltip()
         return
     }
-    lastPoint = event
-    if (visible.value) {
-        move(lastPoint)
-        return
-    }
-    clearTimeout(showTimer)
-    showTimer = setTimeout(() => {
-        showTimer = null
-        if (!lastPoint || !props.text?.trim()) return
-        move(lastPoint)
-        visible.value = true
-    }, getTooltipShowDelay())
+    move(event)
+    visible.value = true
 }
 const showFocusedTooltip = (event) => {
     if (event.target.matches?.(':focus-visible')) void showTooltip(getTooltipAnchor(event.target))
 }
 const hideTooltip = () => {
-    clearTimeout(showTimer)
-    showTimer = null
-    lastPoint = null
     visible.value = false
 }
 const moveTooltip = (event) => {
-    if (showTimer === null && !visible.value) return
-    lastPoint = event
     if (visible.value) move(event)
 }
-onBeforeUnmount(hideTooltip)
+watch(() => props.text, measure, { flush: 'post' })
 </script>
 <style scoped>
 .tooltip-container {

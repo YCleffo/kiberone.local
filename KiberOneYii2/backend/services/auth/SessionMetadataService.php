@@ -102,7 +102,7 @@ final class SessionMetadataService
             $headers?->get('X-Geo-City'),
             $headers?->get('X-Geo-Region'),
             $headers?->get('CF-IPCountry'),
-        ], static fn($value): bool => is_string($value) && trim($value) !== '');
+        ], static fn(mixed $value): bool => is_string($value) && trim($value) !== '');
 
         return $parts ? implode(', ', array_map('trim', $parts)) : 'Местоположение не определено';
     }

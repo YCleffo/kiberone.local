@@ -13,7 +13,7 @@ class ParentStudentSearch extends ParentStudent
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'parent_id', 'student_id'], 'integer'],
@@ -24,7 +24,7 @@ class ParentStudentSearch extends ParentStudent
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function scenarios(): array
     {
         return BaseSearchModel::searchScenarios($this);
     }

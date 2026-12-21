@@ -9,7 +9,7 @@ use yii\db\ActiveQuery;
 
 class NotificationsController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

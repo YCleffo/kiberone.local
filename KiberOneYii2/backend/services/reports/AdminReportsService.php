@@ -201,7 +201,7 @@ final class AdminReportsService
         return $matches[1] . '-' . $matches[2] . '-' . $matches[3];
     }
 
-    private function parsePositiveInt($value, string $field, array &$errors): ?int
+    private function parsePositiveInt(mixed $value, string $field, array &$errors): ?int
     {
         if ($value === null || $value === '' || $value === 0 || $value === '0') {
             return null;

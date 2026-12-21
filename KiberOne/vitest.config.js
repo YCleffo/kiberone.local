@@ -13,6 +13,7 @@ export default defineConfig((configEnv) => {
     return mergeConfig(resolvedViteConfig, {
         test: {
             environment: 'jsdom',
+            cache: false,
             exclude: [...configDefaults.exclude, 'e2e/**'],
             root: fileURLToPath(new URL('./', import.meta.url)),
             execArgv,

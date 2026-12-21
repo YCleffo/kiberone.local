@@ -9,7 +9,7 @@ use Yii;
 
 class ProgressController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],

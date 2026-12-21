@@ -26,7 +26,7 @@ use yii\web\TooManyRequestsHttpException;
 
 class AuthController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'login'      => ['POST', 'OPTIONS'],

@@ -27,7 +27,7 @@ class AuthEmailChallenge extends ActiveRecord
     public const ACTOR_STUDENT = 'student';
     public const ACTOR_PARENT = 'parent';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'auth_email_challenge';
     }
@@ -38,7 +38,7 @@ class AuthEmailChallenge extends ActiveRecord
         return new AuthEmailChallengeQuery(static::class);
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['actor_type', 'actor_id', 'email_normalized', 'code_hash', 'expires_at'], 'required'],
@@ -51,7 +51,7 @@ class AuthEmailChallenge extends ActiveRecord
         ];
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
         $scenarios[self::SCENARIO_CREATE] = [
@@ -69,22 +69,22 @@ class AuthEmailChallenge extends ActiveRecord
         return $scenarios;
     }
 
-    public function getStaff()
+    public function getStaff(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Admins::class, ['id' => 'actor_id']);
     }
 
-    public function getStudent()
+    public function getStudent(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Users::class, ['id' => 'actor_id']);
     }
 
-    public function getParent()
+    public function getParent(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Parents::class, ['id' => 'actor_id']);
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['code_hash'], $fields['request_ip_hash']);

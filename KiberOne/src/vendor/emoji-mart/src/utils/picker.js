@@ -20,6 +20,7 @@ export class PickerView {
     }
 
     onScroll() {
+        if (this.searchEmojis !== null) return
         const scrollElement = this._vm.$refs.scroll
         const scrollTop = scrollElement.scrollTop
 
@@ -85,12 +86,15 @@ export class PickerView {
     }
 
     onSearch(value) {
-        let emojis = this._data.search(value, this.maxSearchResults)
+        let emojis = this._data.search(value, this._vm.maxSearchResults)
         this.searchEmojis = emojis
 
         this.previewEmojiCategoryIdx = 0
-        this.previewEmojiIdx = 0
+        this.previewEmojiIdx = emojis?.length ? 0 : -1
         this.updatePreviewEmoji()
+        this._vm.$nextTick(() => {
+            if (this._vm.$refs.scroll) this._vm.$refs.scroll.scrollTop = 0
+        })
     }
 
     onEmojiEnter(emoji) {
@@ -104,11 +108,11 @@ export class PickerView {
     }
 
     updatePreviewEmoji() {
-        this.previewEmoji =
-            this.filteredCategories[this.previewEmojiCategoryIdx].emojis[this.previewEmojiIdx]
+        this.previewEmoji = this.filteredCategories[this.previewEmojiCategoryIdx]?.emojis[this.previewEmojiIdx] || null
 
         this._vm.$nextTick(() => {
             const scrollEl = this._vm.$refs.scroll
+            if (!scrollEl) return
             const emojiEl = scrollEl.querySelector('.emoji-mart-emoji-selected')
 
             const scrollHeight = scrollEl.offsetTop - scrollEl.offsetHeight

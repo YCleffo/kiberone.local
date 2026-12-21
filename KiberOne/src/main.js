@@ -37,21 +37,6 @@ import viewportKeyboardPlugin from '@/shared/lib/plugins/viewportKeyboardPlugin.
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { installAudioUnlockListeners } from '@/shared/lib/systemAudio.js'
 
-const _suspenseFilter =
-    (orig) =>
-    (...args) => {
-        if (
-            typeof args[0] === 'string' &&
-            args[0].includes('Suspense') &&
-            args[0].includes('experimental')
-        )
-            return
-        orig.apply(console, args)
-    }
-console.warn = _suspenseFilter(console.warn)
-console.info = _suspenseFilter(console.info)
-console.log = _suspenseFilter(console.log)
-
 const bootstrap = async () => {
     const app = createApp(App)
     app.component('AppIcon', AppIcon)
@@ -104,21 +89,11 @@ const bootstrap = async () => {
     app.use(router)
     app.use(viewportKeyboardPlugin)
 
-    app.config.errorHandler = (err, instance, info) => {
-        void instance
-        void info
+    app.config.errorHandler = (err) => {
         const errorModalStore = useErrorModalStore()
         errorModalStore.openErrorModal(
             `Критическая ошибка приложения: ${err.message || 'Неизвестная ошибка'}`
         )
-    }
-
-    app.config.warnHandler = (msg, instance, trace) => {
-        void instance
-        void trace
-        if (typeof msg === 'string' && msg.includes('<Suspense> is an experimental feature')) {
-            return
-        }
     }
 
     app.directive('vibrate', vVibrate)

@@ -225,37 +225,14 @@ for (const [file, dependencies] of fullGraph) {
         .split(/\r\n|\r|\n/u).length
     if (lines > 800) oversizedFiles[from] = lines
 }
-const baselinePath = path.join(projectRoot, 'scripts', 'architecture-baseline.json')
-if (process.argv.includes('--update-architecture-baseline')) {
-    fs.writeFileSync(
-        baselinePath,
-        JSON.stringify(
-            {
-                privateEdges: [...privateEdges].sort(),
-                oversizedFiles: Object.fromEntries(
-                    Object.entries(oversizedFiles).sort(([a], [b]) => a.localeCompare(b))
-                )
-            },
-            null,
-            2
-        ) + '\n'
-    )
-    console.log('Architecture baseline updated.')
-} else {
-    const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
-    const allowedEdges = new Set(baseline.privateEdges)
-    const violations = [...privateEdges].filter((edge) => !allowedEdges.has(edge))
-    for (const [file, lines] of Object.entries(oversizedFiles)) {
-        const allowed = baseline.oversizedFiles[file] ?? 800
-        if (lines > allowed) violations.push(`${file}: ${lines} lines (limit ${allowed})`)
-    }
-    if (violations.length) {
-        console.error('Architecture regressions:\n' + violations.join('\n'))
-        process.exit(1)
-    }
-    console.log(
-        `Architecture: ${privateEdges.size} existing private dependencies, ${Object.keys(oversizedFiles).length} existing oversized modules; no new violations.`
-    )
+const violations = [...privateEdges]
+for (const [file, lines] of Object.entries(oversizedFiles)) {
+    violations.push(`${file}: ${lines} lines (limit 800)`)
 }
+if (violations.length) {
+    console.error('Architecture regressions:\n' + violations.join('\n'))
+    process.exit(1)
+}
+console.log('Architecture: no private dependencies or oversized modules.')
 
 console.log('Import resolution check passed.')

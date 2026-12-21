@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Yii console bootstrap file.
+ */
+
+require __DIR__ . '/common/config/env.php';
+
+kiberone_env_bootstrap();
+
+$debug = filter_var(getenv('YII_DEBUG') ?: 'false', FILTER_VALIDATE_BOOLEAN);
+defined('YII_DEBUG') or define('YII_DEBUG', $debug);
+defined('YII_ENV') or define('YII_ENV', getenv('YII_ENV') ?: 'prod');
+
+require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/vendor/yiisoft/yii2/Yii.php';
+require __DIR__ . '/common/config/bootstrap.php';
+
+$config = yii\helpers\ArrayHelper::merge(
+    require __DIR__ . '/common/config/main.php',
+    kiberone_load_config(__DIR__ . '/common/config/main-local.php', 'kiberone_production_common_local_config'),
+    require __DIR__ . '/console/config/main.php',
+    kiberone_load_config(__DIR__ . '/console/config/main-local.php')
+);
+
+$application = new yii\console\Application($config);
+$exitCode = $application->run();
+exit($exitCode);

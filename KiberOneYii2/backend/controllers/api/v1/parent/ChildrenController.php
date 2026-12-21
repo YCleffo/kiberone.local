@@ -8,7 +8,7 @@ use Yii;
 
 class ChildrenController extends BaseParentApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return [
             'index' => ['GET', 'OPTIONS'],

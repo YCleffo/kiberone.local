@@ -23,7 +23,7 @@ class LoginForm extends Model
      */
     private $_user = false;
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['email'], 'trim'],
@@ -33,7 +33,7 @@ class LoginForm extends Model
         ];
     }
 
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'email' => 'Электронная почта',
@@ -41,6 +41,9 @@ class LoginForm extends Model
         ];
     }
 
+    /**
+     * @return void
+     */
     public function validatePassword()
     {
         if (!$this->hasErrors()) {
@@ -61,6 +64,9 @@ class LoginForm extends Model
         }
     }
 
+    /**
+     * @return bool
+     */
     public function login()
     {
         if ($this->validate()) {

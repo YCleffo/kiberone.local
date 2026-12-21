@@ -19,12 +19,12 @@ class HomeworkMediaAttachment extends ActiveRecord
     public const SCENARIO_ATTACH = 'attach';
     public const SCENARIO_SORT = 'sort';
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'homework_media_attachment';
     }
 
-    public static function primaryKey()
+    public static function primaryKey(): array
     {
         return ['homework_id', 'media_asset_id'];
     }
@@ -35,7 +35,7 @@ class HomeworkMediaAttachment extends ActiveRecord
         return new MediaAttachmentQuery(static::class);
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['homework_id', 'media_asset_id'], 'required'],
@@ -47,7 +47,7 @@ class HomeworkMediaAttachment extends ActiveRecord
         ];
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
         $scenarios[self::SCENARIO_ATTACH] = ['homework_id', 'media_asset_id', 'sort_order', 'created_at'];
@@ -56,12 +56,12 @@ class HomeworkMediaAttachment extends ActiveRecord
         return $scenarios;
     }
 
-    public function getHomework()
+    public function getHomework(): \yii\db\ActiveQuery
     {
         return $this->hasOne(Homework::class, ['id' => 'homework_id']);
     }
 
-    public function getMediaAsset()
+    public function getMediaAsset(): \yii\db\ActiveQuery
     {
         return $this->hasOne(MediaAsset::class, ['id' => 'media_asset_id']);
     }

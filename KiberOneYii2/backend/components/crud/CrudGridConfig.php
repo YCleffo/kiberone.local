@@ -21,7 +21,7 @@ class CrudGridConfig
 
     public static function checkboxColumn(?Closure $valueCallback = null): array
     {
-        $resolveValue = static function ($model) use ($valueCallback) {
+        $resolveValue = static function (object|array $model) use ($valueCallback): mixed {
             if ($valueCallback !== null) {
                 return $valueCallback($model);
             }
@@ -33,10 +33,10 @@ class CrudGridConfig
             'class' => CheckboxColumn::class,
             'headerOptions' => ['class' => 'checkbox-column grid-checkbox'],
             'contentOptions' => ['class' => 'checkbox-column grid-checkbox'],
-            'checkboxOptions' => static function ($model) use ($resolveValue): array {
+            'checkboxOptions' => static function (object|array $model) use ($resolveValue): array {
                 return ['value' => $resolveValue($model)];
             },
-            'content' => static function ($model) use ($resolveValue): string {
+            'content' => static function (object|array $model) use ($resolveValue): string {
                 return Html::tag(
                     'label',
                     Html::checkbox('selection[]', false, [

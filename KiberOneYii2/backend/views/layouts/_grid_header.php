@@ -31,7 +31,7 @@ if (!isset($dataProvider)) {
     $dataProvider = null;
 }
 
-$hasMeaningfulValue = function ($value) use (&$hasMeaningfulValue) {
+$hasMeaningfulValue = function (mixed $value) use (&$hasMeaningfulValue): bool {
     if (is_array($value)) {
         foreach ($value as $nestedValue) {
             if ($hasMeaningfulValue($nestedValue)) {

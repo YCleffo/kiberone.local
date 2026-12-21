@@ -34,15 +34,21 @@ const {
 
 const preferences = useUiPreferencesStore()
 const { width } = useWindowSize()
-const isCompactRightMenuVisible = computed(() =>
+const usesCompactRightMenu = computed(() =>
     preferences.isCompactRightMenuEnabled &&
     width.value > 768 &&
-    !isMenuOpenRight.value &&
     !isFullscreen.value &&
     !isMobileHeadMenuOpen.value &&
     isAuthenticated.value &&
     !isOnLoginPage.value
 )
+const isCompactRightMenuVisible = computed(() => usesCompactRightMenu.value && !isMenuOpenRight.value)
+const rightMenuAction = computed(() => {
+    if (usesCompactRightMenu.value) {
+        return isMenuOpenRight.value ? 'Свернуть меню' : 'Развернуть меню'
+    }
+    return isMenuOpenRight.value ? 'Закрыть меню' : 'Открыть меню'
+})
 
 </script>
 
@@ -449,9 +455,15 @@ const isCompactRightMenuVisible = computed(() =>
                     </div>
                     <div
                         @click="openRightMenu"
+                        @keydown.enter.prevent="openRightMenu"
+                        @keydown.space.prevent="openRightMenu"
+                        role="button"
+                        tabindex="0"
+                        :aria-expanded="isMenuOpenRight"
+                        :aria-label="`${userName}: ${rightMenuAction}`"
                         :class="[
-                            'nav__right__box relative pointer pointer',
-                            { open: isMenuOpenRight },
+                            'nav__right__box relative pointer',
+                            { open: isMenuOpenRight, 'compact-menu': usesCompactRightMenu },
                             isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
                         ]"
                         class="interactive-text"
@@ -475,7 +487,7 @@ const isCompactRightMenuVisible = computed(() =>
                         <span class="nav-user-name pointer f fdc">
                             <span>{{ userName }}</span>
                         </span>
-                        <div class="pointer">
+                        <div class="pointer" :title="rightMenuAction">
                             <AppIcon name="arrow-down" />
                         </div>
                     </div>
@@ -489,6 +501,10 @@ const isCompactRightMenuVisible = computed(() =>
                 { open: isMenuOpenRight && isAuthenticated && !isOnLoginPage },
                 { open__left: isMenuOpenLeft && isAuthenticated && !isOnLoginPage },
                 { open__both: areBothMenusOpen && isAuthenticated && !isOnLoginPage },
+                {
+                    'has-right-menu': width > 768 && !isFullscreen && isAuthenticated && !isOnLoginPage &&
+                        (isCompactRightMenuVisible || isMenuOpenRight)
+                },
                 { guest__page: isGuestLayout }
             ]"
         >

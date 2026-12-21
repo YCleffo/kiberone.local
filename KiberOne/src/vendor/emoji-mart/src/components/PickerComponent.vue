@@ -193,6 +193,12 @@ export default {
             this.view.onScroll()
         },
         onAnchorClick(category) {
+            if (this.isSearching) {
+                this.$refs.search?.clear()
+                this.view.onSearch('')
+                this.$nextTick(() => this.view.onAnchorClick(category))
+                return
+            }
             this.view.onAnchorClick(category)
         },
         onSearch(value) {
@@ -208,7 +214,7 @@ export default {
             if (!this.view.previewEmoji) {
                 return
             }
-            this.$emit('select', this.view.previewEmoji)
+            this.$emit('select', this.view.previewEmoji.getSkin(this.activeSkin))
             // frequently.add(this.view.previewEmoji)
         },
         onEmojiClick(emoji) {

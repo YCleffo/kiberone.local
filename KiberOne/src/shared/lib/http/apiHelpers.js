@@ -218,39 +218,7 @@ export function unwrapApiEnvelope(payload, fallback = {}) {
  * @returns {any} Unwrapped data or fallback
  */
 export function unwrapApiData(responseOrPayload, fallback = {}) {
-    if (responseOrPayload === null || responseOrPayload === undefined) {
-        return fallback
-    }
-
-    if (typeof responseOrPayload !== 'object') {
-        return responseOrPayload
-    }
-
-    // Step 1: Unwrap Axios response if input is an Axios response or test mock wrapper
-    let current = responseOrPayload
-    if (isAxiosResponse(current)) {
-        current = current.data
-        if (current === null || current === undefined) {
-            return fallback
-        }
-    } else if (
-        // Unit test mock pattern for Axios: plain object whose ONLY key is 'data'
-        // and whose value is an object or array (not a primitive)
-        'data' in current &&
-        !Array.isArray(current) &&
-        Object.keys(current).length === 1 &&
-        typeof current.data === 'object' &&
-        current.data !== null
-    ) {
-        current = current.data
-    }
-
-    // Step 2: Unwrap API envelope if resulting payload is a recognized envelope
-    if (isApiEnvelope(current)) {
-        current = current.data
-    }
-
-    return current !== null && current !== undefined ? current : fallback
+    return unwrapApiEnvelope(unwrapAxiosResponse(responseOrPayload, null), fallback)
 }
 
 /**

@@ -1,21 +1,19 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AppTooltipTransition from './AppTooltipTransition.vue'
-import { usePointerTooltipPosition, getTooltipAnchor, getTooltipShowDelay } from '@/shared/lib/tooltipPosition.js'
+import AppTooltipPositioner from './AppTooltipPositioner.vue'
+import { usePointerTooltipPosition, getTooltipAnchor } from '@/shared/lib/tooltipPosition.js'
 
 const tooltip = ref(null)
 const text = ref('')
 const visible = ref(false)
-const { move } = usePointerTooltipPosition(tooltip)
+const { move, measure } = usePointerTooltipPosition(tooltip)
 const route = useRoute()
 let activeTarget = null
 let activeLabel = ''
 let lastPointerTarget = null
 let nativeTitleTarget = null
 let nativeTitle = ''
-let lastPoint = null
-let showTimer = null
 
 function restoreTitle() {
     if (nativeTitleTarget && !nativeTitleTarget.hasAttribute('title')) {
@@ -38,13 +36,10 @@ function suppressNativeTitle(target) {
 }
 
 function hideVisual() {
-    clearTimeout(showTimer)
-    showTimer = null
     visible.value = false
     activeTarget = null
     activeLabel = ''
     lastPointerTarget = null
-    lastPoint = null
 }
 
 function hide() {
@@ -71,32 +66,17 @@ function show(target, point) {
         (candidate === nativeTitleTarget ? nativeTitle : candidate?.getAttribute('title')) ||
         candidate?.getAttribute('aria-label') || '').trim()
     if (!candidate || !label || document.body.classList.contains('typing-pointer-guard')) {
-        if (activeTarget || visible.value || showTimer !== null) hideVisual()
+        if (activeTarget || visible.value) hideVisual()
         lastPointerTarget = target
         return
     }
-    const changed = activeTarget !== candidate || activeLabel !== label
-    lastPoint = point
-    if (!changed) {
-        if (visible.value) move(point)
-        return
-    }
-
-    clearTimeout(showTimer)
-    visible.value = false
-    activeTarget = candidate
-    activeLabel = label
-    showTimer = setTimeout(() => {
-        showTimer = null
-        if (activeTarget !== candidate || !candidate.isConnected || findTarget(candidate) !== candidate ||
-            document.body.classList.contains('typing-pointer-guard')) {
-            hideVisual()
-            return
-        }
+    if (activeTarget !== candidate || activeLabel !== label) {
+        activeTarget = candidate
+        activeLabel = label
         text.value = label
-        move(lastPoint)
-        visible.value = true
-    }, getTooltipShowDelay())
+    }
+    move(point)
+    visible.value = true
 }
 
 function onPointer(event) {
@@ -119,6 +99,7 @@ function onKeydown(event) {
     if (event.key === 'Escape') hideVisual()
 }
 
+watch(text, measure, { flush: 'post' })
 watch(() => route.fullPath, hide)
 
 onMounted(() => {
@@ -151,7 +132,7 @@ onBeforeUnmount(() => {
 
 <template>
     <Teleport to="body">
-        <AppTooltipTransition :visible="visible">
+        <AppTooltipPositioner :visible="visible">
             <div
                 ref="tooltip"
                 class="app-tooltip app-tooltip--sm app-pointer-tooltip"
@@ -159,6 +140,6 @@ onBeforeUnmount(() => {
             >
                 {{ text }}
             </div>
-        </AppTooltipTransition>
+        </AppTooltipPositioner>
     </Teleport>
 </template>

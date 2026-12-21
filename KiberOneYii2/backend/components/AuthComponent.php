@@ -68,6 +68,7 @@ class AuthComponent extends Component
     /**
      * Require the user to have the 'admin' role
      * @throws ForbiddenHttpException
+     * @return void
      */
     public static function requireAdmin()
     {
@@ -79,6 +80,7 @@ class AuthComponent extends Component
     /**
      * Require the user to have the 'tutor' or 'admin' role
      * @throws ForbiddenHttpException
+     * @return void
      */
     public static function requireTutor()
     {
@@ -90,6 +92,7 @@ class AuthComponent extends Component
     /**
      * Require the user to have the 'assistant', 'tutor', or 'admin' role
      * @throws ForbiddenHttpException
+     * @return void
      */
     public static function requireAssistant()
     {
@@ -102,6 +105,7 @@ class AuthComponent extends Component
      * Require the user to have one of the specified roles
      * @param array $roles
      * @throws ForbiddenHttpException
+     * @return void
      */
     public static function requireRoles($roles)
     {
@@ -110,7 +114,7 @@ class AuthComponent extends Component
             throw new ForbiddenHttpException('У вас нет прав для выполнения этого действия.');
         }
         $userEngRole = Role::forStaff($user);
-        $engRoles = array_map(function($r) {
+        $engRoles = array_map(function(?string $r): string {
             return Role::normalize($r);
         }, $roles);
         if ($userEngRole === 'superadmin') {

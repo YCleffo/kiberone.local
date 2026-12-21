@@ -5,7 +5,7 @@ import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { usePointerTooltipPosition } from '@/shared/lib/tooltipPosition.js'
-import AppTooltipTransition from '@/shared/ui/feedback/messaging/AppTooltipTransition.vue'
+import AppTooltipPositioner from '@/shared/ui/feedback/messaging/AppTooltipPositioner.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
 import { useAttendanceStore } from '@/features/staff/public/attendance.js'
@@ -649,7 +649,7 @@ onMounted(async () => {
                     </svg>
 
                     <Teleport to="body">
-                        <AppTooltipTransition :visible="Boolean(hoveredPoint)">
+                        <AppTooltipPositioner :visible="Boolean(hoveredPoint)">
                             <div
                                 ref="chartTooltipRef"
                                 class="chart-tooltip app-tooltip app-tooltip--sm"
@@ -664,7 +664,7 @@ onMounted(async () => {
                                     {{ hoveredPoint.accuracy !== null ? hoveredPoint.accuracy + '%' : '—' }}
                                 </div>
                             </div>
-                        </AppTooltipTransition>
+                        </AppTooltipPositioner>
                     </Teleport>
                 </div>
             </div>

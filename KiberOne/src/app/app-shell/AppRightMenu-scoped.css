@@ -17,6 +17,8 @@
     gap: var(--gap-6);
     width: var(--nav-box-width);
     pointer-events: auto;
+    border-bottom-left-radius: 0;
+    box-shadow: inset 1px 0 0 var(--border-color-card);
 }
 
 .right__menu.open {

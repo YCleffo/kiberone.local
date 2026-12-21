@@ -15,6 +15,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'keydown-enter'])
 
 const editor = ref(null)
+let lastEditorRange = null
 const normalizedModelValue = computed(() =>
     String(props.modelValue ?? '')
         .replace(/\u00A0/g, ' ')
@@ -36,24 +37,18 @@ const onEditorKeyDown = (event) => {
     }
 }
 
+const containsRange = (range) =>
+    Boolean(range && editor.value?.contains(range.startContainer) && editor.value?.contains(range.endContainer))
+
+const rememberSelection = () => {
+    const selection = window.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+    if (containsRange(range)) lastEditorRange = range.cloneRange()
+}
+
 const handlePaste = (event) => {
     event.preventDefault()
-    const text = event.clipboardData.getData('text/plain')
-
-    const selection = window.getSelection()
-    if (!selection.rangeCount) return
-    const range = selection.getRangeAt(0)
-    range.deleteContents()
-
-    const textNode = document.createTextNode(text)
-    range.insertNode(textNode)
-
-    range.setStartAfter(textNode)
-    range.collapse(true)
-    selection.removeAllRanges()
-    selection.addRange(range)
-
-    updateContent()
+    insertText(event.clipboardData?.getData('text/plain') || '')
 }
 
 const keepFocus = () => {
@@ -65,32 +60,44 @@ const keepFocus = () => {
 const clear = () => {
     if (editor.value) {
         editor.value.innerHTML = ''
+        lastEditorRange = null
     }
 }
 
 const insertText = (text) => {
-    if (!editor.value) return
-    editor.value.focus()
+    if (!editor.value || !text) return
+
+    if (editor.value.childNodes.length === 1 && editor.value.firstChild.nodeName === 'BR') {
+        clear()
+    }
 
     const selection = window.getSelection()
-    if (!selection.rangeCount) {
-        editor.value.innerText += text
+    let range = selection?.rangeCount ? selection.getRangeAt(0) : null
+    if (!containsRange(range)) range = lastEditorRange
+    if (!containsRange(range)) {
+        range = document.createRange()
+        range.selectNodeContents(editor.value)
+        range.collapse(false)
     } else {
-        const range = selection.getRangeAt(0)
-        range.deleteContents()
-        const textNode = document.createTextNode(text)
-        range.insertNode(textNode)
-        range.setStartAfter(textNode)
-        range.collapse(true)
-        selection.removeAllRanges()
-        selection.addRange(range)
+        range = range.cloneRange()
     }
+
+    editor.value.focus()
+    range.deleteContents()
+    const textNode = document.createTextNode(text)
+    range.insertNode(textNode)
+    range.setStartAfter(textNode)
+    range.collapse(true)
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    lastEditorRange = range.cloneRange()
     updateContent()
 }
 
 const setInnerText = (text) => {
     if (editor.value) {
         editor.value.innerText = text
+        lastEditorRange = null
     }
 }
 
@@ -98,7 +105,7 @@ watch(
     () => props.modelValue,
     (newVal) => {
         if (editor.value && editor.value.innerText !== newVal) {
-            editor.value.innerText = newVal
+            setInnerText(newVal)
         }
     }
 )
@@ -135,10 +142,12 @@ const handleGlobalKeydown = (e) => {
 
 onMounted(() => {
     window.addEventListener('keydown', handleGlobalKeydown, true)
+    document.addEventListener('selectionchange', rememberSelection)
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', handleGlobalKeydown, true)
+    document.removeEventListener('selectionchange', rememberSelection)
 })
 </script>
 

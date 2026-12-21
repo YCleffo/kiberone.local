@@ -167,7 +167,7 @@ class CrudForm extends Widget
     {
         return $field->radioList($config['items'] ?? [], [
             'class' => $config['listClass'] ?? 'f g6',
-            'item' => function ($index, $label, $name, $checked, $value) use ($attribute): string {
+            'item' => function (int $index, string|int $label, string $name, bool $checked, int|string $value) use ($attribute): string {
                 $id = Html::getInputId($this->model, $attribute) . '_' . $index;
 
                 return Html::radio($name, $checked, [
@@ -199,7 +199,7 @@ class CrudForm extends Widget
 
         $input .= $form->field($this->model, $attribute)->checkboxList($config['items'] ?? [], [
             'class' => $config['listClass'] ?? 'f fw-w g6',
-            'item' => function ($index, $label, $name, $checked, $value) use ($attribute, $itemClass): string {
+            'item' => function (int $index, string|int $label, string $name, bool $checked, int|string $value) use ($attribute, $itemClass): string {
                 $id = Html::getInputId($this->model, $attribute) . '_' . $index;
 
                 return Html::checkbox($name, $checked, [

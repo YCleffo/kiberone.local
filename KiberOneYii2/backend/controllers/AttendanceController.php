@@ -138,7 +138,7 @@ class AttendanceController extends AdminCrudController
             ];
         }
 
-        return CrudGridConfig::columns($columns, true, true, true, static function ($action, Attendance $model): string {
+        return CrudGridConfig::columns($columns, true, true, true, static function (string $action, Attendance $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

@@ -18,8 +18,8 @@ $schema = $dashboard['schema'];
 
 $this->title = 'Обзор — KiberOne';
 
-$num = static fn($value): string => number_format((int)$value, 0, ',', ' ');
-$bytes = static fn($value, int $precision = 1): string => AdminDashboardService::formatBytes($value, $precision);
+$num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' ');
+$bytes = static fn(mixed $value, int $precision = 1): string => AdminDashboardService::formatBytes($value, $precision);
 $duration = static fn(?int $seconds): string => AdminDashboardService::formatDuration($seconds);
 $time = static function (?int $timestamp): string {
     return $timestamp ? date('d.m.Y H:i', (int)$timestamp) : '—';

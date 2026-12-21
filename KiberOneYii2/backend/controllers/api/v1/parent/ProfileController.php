@@ -8,7 +8,7 @@ use yii\web\UploadedFile;
 
 class ProfileController extends BaseParentApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

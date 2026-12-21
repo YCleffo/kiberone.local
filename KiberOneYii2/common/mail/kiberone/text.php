@@ -41,4 +41,4 @@ if (!empty($footerText)) {
     $lines[] = $footerText;
 }
 
-echo implode("\n\n", array_filter($lines, static fn ($line) => trim((string) $line) !== ''));
+echo implode("\n\n", array_filter($lines, static fn (string $line): bool => trim((string) $line) !== ''));

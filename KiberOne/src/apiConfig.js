@@ -127,6 +127,8 @@ export default {
     saveStudentSettings: apiV1Url('/students/me/settings'),
 
     getChats: apiV1Url('/chats'),
+    chatCalls: apiV1Url('/chats/calls'),
+    chatCallAction: apiV1Url('/chats/calls/action'),
     addChat: apiV1Url('/chats'),
     deleteChat: apiV1Url('/chats/delete'),
     clearChatHistory: apiV1Url('/chats/history/clear'),

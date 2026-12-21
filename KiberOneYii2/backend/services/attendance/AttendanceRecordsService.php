@@ -12,7 +12,7 @@ use yii\db\Query;
 
 final class AttendanceRecordsService
 {
-    private $query;
+    private AttendanceRecordsQuery $query;
 
     public function __construct()
     {

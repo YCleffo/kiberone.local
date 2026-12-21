@@ -573,7 +573,7 @@ final class StudentProgressService
         ];
     }
 
-    private function boolValue($value): bool
+    private function boolValue(mixed $value): bool
     {
         if (is_bool($value)) {
             return $value;

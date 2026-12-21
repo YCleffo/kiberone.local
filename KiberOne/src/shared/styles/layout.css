@@ -160,13 +160,7 @@ body.app-content-fullscreen :is(#header__app, .nav__mobile, .nav__mobile__head, 
 }
 
 body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
-    --compact-right-menu-offset: calc(var(--compact-right-menu-width) + var(--gap-24));
-}
-
-@media (max-width: 1440px) {
-    body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
-        --compact-right-menu-offset: calc(var(--compact-right-menu-width) + var(--gap-12));
-    }
+    --compact-right-menu-offset: var(--compact-right-menu-width);
 }
 
 .nav,

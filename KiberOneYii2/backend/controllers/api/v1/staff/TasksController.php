@@ -7,7 +7,7 @@ use Yii;
 
 class TasksController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

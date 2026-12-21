@@ -19,7 +19,7 @@ class AdminGroup extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'admin_group';
     }
@@ -27,7 +27,7 @@ class AdminGroup extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['admin_id', 'group_id'], 'required'],
@@ -41,7 +41,7 @@ class AdminGroup extends \yii\db\ActiveRecord
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'admin_id' => 'Администратор',

@@ -376,7 +376,7 @@ final class MessageService
             return $this->fail('Доступ к чату запрещен.', 403);
         }
 
-        $messageIds = array_values(array_unique(array_filter(array_map('intval', $messageIds), static fn($id) => $id > 0)));
+        $messageIds = array_values(array_unique(array_filter(array_map('intval', $messageIds), static fn(int $id): bool => $id > 0)));
         if ($messageIds === []) {
             return $this->fail('Некорректный формат message_ids');
         }
@@ -413,7 +413,7 @@ final class MessageService
             }
             $missingIds = array_diff($validMessageIds, array_column($receipts, 'message_id'));
             if ($missingIds !== []) {
-                $rows = array_map(static fn($id) => array_merge([$id, $actor_chat_user_id], array_values($attributes)), $missingIds);
+                $rows = array_map(static fn(int $id): array => array_merge([$id, $actor_chat_user_id], array_values($attributes)), $missingIds);
                 $db->createCommand()->batchInsert(
                     MessageStatus::tableName(),
                     array_merge(['message_id', 'user_id'], array_keys($attributes)),
@@ -440,7 +440,7 @@ final class MessageService
             return $this->fail('Доступ к чату запрещен.', 403);
         }
 
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($id) => $id > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
         if ($ids === []) {
             return $this->fail('Требуются message_ids');
         }
@@ -461,7 +461,7 @@ final class MessageService
             return $this->fail($exception->getMessage(), 403);
         }
 
-        $deleteIds = array_map(static fn(Message $message) => (int)$message->id, $messages);
+        $deleteIds = array_map(static fn(Message $message): int => (int)$message->id, $messages);
         $transaction = Yii::$app->db->beginTransaction();
         try {
             Yii::$app->db->createCommand()->delete('message_status', ['message_id' => $deleteIds])->execute();
@@ -520,7 +520,7 @@ final class MessageService
      */
     private function serializeMessages(array $messages, int $actor_chat_user_id): array
     {
-        return array_map(fn(Message $message) => $this->serializeMessage($message, $actor_chat_user_id), $messages);
+        return array_map(fn(Message $message): array => $this->serializeMessage($message, $actor_chat_user_id), $messages);
     }
 
     /**

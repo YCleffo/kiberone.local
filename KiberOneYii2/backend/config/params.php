@@ -40,7 +40,6 @@ $cookieDomainEnv = static function (string $name, string $publicDomain): string 
 };
 
 return [
-    'adminEmail' => 'admin@example.com',
     'frontendUrl' => $frontendUrl,
     'app.publicDomain' => $publicDomain,
     'app.sharedHosting' => $sharedHosting,

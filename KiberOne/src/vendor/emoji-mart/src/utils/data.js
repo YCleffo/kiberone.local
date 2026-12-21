@@ -2,10 +2,6 @@ const mapping = {
     name: 'a',
     unified: 'b',
     non_qualified: 'c',
-    has_img_apple: 'd',
-    has_img_google: 'e',
-    has_img_twitter: 'f',
-    has_img_facebook: 'h',
     keywords: 'j',
     emoticons: 'l',
     text: 'm',
@@ -13,35 +9,26 @@ const mapping = {
     added_in: 'o'
 }
 
+const normalizeSearch = (value) =>
+    String(value ?? '').normalize('NFKC').toLocaleLowerCase('ru-RU').replaceAll('ё', 'е').trim()
+
+const searchWords = (value) => normalizeSearch(value).split(/[\s,|_-]+/u).filter(Boolean)
+
 const buildSearch = (emoji) => {
-    const search = []
+    const phrases = [emoji.name, ...(emoji.short_names || []), ...(emoji.keywords || []), ...(emoji.emoticons || [])]
+        .map(normalizeSearch)
+        .filter(Boolean)
 
-    var addToSearch = (strings, split) => {
-        if (!strings) {
-            return
-        }
-
-        ;(Array.isArray(strings) ? strings : [strings]).forEach((string) => {
-            ;(split ? string.split(/[-|_|\s]+/) : [string]).forEach((s) => {
-                s = s.toLowerCase()
-
-                if (search.indexOf(s) == -1) {
-                    search.push(s)
-                }
-            })
-        })
-    }
-
-    addToSearch(emoji.short_names, true)
-    addToSearch(emoji.name, true)
-    addToSearch(emoji.keywords, false)
-    addToSearch(emoji.emoticons, false)
-
-    return search.join(',')
+    return [...new Set(phrases.flatMap((phrase) => [phrase, ...searchWords(phrase)]))]
 }
 
 const uncompress = (data) => {
     const newEmojis = {}
+    const aliasesById = new Map()
+    for (const [alias, id] of Object.entries(data.aliases || {})) {
+        if (!aliasesById.has(id)) aliasesById.set(id, [])
+        aliasesById.get(id).push(alias)
+    }
     for (let id in data.emojis) {
         let emoji = data.emojis[id]
         let updatedEmoji = { ...emoji }
@@ -50,8 +37,8 @@ const uncompress = (data) => {
             updatedEmoji[key] = emoji[oldKey]
             delete updatedEmoji[oldKey]
         }
-        if (!updatedEmoji.short_names) updatedEmoji.short_names = []
-        updatedEmoji.short_names.unshift(id)
+        updatedEmoji.id = id
+        updatedEmoji.short_names = [...new Set([id, ...(updatedEmoji.short_names || []), ...(aliasesById.get(id) || [])])]
         updatedEmoji.text = updatedEmoji.text || ''
         updatedEmoji.added_in = Number(updatedEmoji.added_in || 6).toFixed(1)
         updatedEmoji.search = buildSearch(updatedEmoji)
@@ -64,4 +51,4 @@ const uncompress = (data) => {
     return newData
 }
 
-export { buildSearch, uncompress }
+export { buildSearch, normalizeSearch, searchWords, uncompress }

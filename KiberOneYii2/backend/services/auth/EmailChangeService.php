@@ -295,7 +295,7 @@ final class EmailChangeService
         return false;
     }
 
-    private function resolveActor(string $actorType, int $actorId)
+    private function resolveActor(string $actorType, int $actorId): \app\models\Admins|\app\models\Users|\app\models\Parents|null
     {
         return (new PrincipalResolver())->resolveActor($actorType, $actorId);
     }

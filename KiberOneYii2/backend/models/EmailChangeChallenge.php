@@ -22,12 +22,12 @@ use yii\db\ActiveRecord;
  */
 class EmailChangeChallenge extends ActiveRecord
 {
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'email_change_challenge';
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['actor_type', 'actor_id', 'new_email_normalized', 'code_hash', 'expires_at'], 'required'],
@@ -41,7 +41,7 @@ class EmailChangeChallenge extends ActiveRecord
         ];
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['code_hash'], $fields['requested_ip_hash'], $fields['active_actor_key']);

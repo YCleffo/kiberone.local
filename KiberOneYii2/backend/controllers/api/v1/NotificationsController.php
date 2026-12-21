@@ -7,7 +7,7 @@ use Yii;
 
 class NotificationsController extends BaseApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

@@ -10,6 +10,7 @@ import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
+import { unifiedToNative } from '@/vendor/emoji-mart/src/utils/index.js'
 
 // Subcomponents
 import AttachedFilesList from '@/shared/media/AttachedFilesList.vue'
@@ -20,6 +21,7 @@ import MessageEditor from './MessageEditor.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import EmojiPickerWrapper from '@/features/chat/components/EmojiPickerWrapper.vue'
 import VoiceMessageRecorder from './VoiceMessageRecorder.vue'
+import { useCallStore } from '../stores/callStore.js'
 
 const props = defineProps({
     replyTo: Object
@@ -32,6 +34,7 @@ const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)
 
 const chatStore = useChatStore()
+const calls = useCallStore()
 const errorModalStore = useErrorModalStore()
 
 const editingMessage = computed(() => chatStore.editingMessage)
@@ -43,6 +46,7 @@ const showAttachmentMenu = ref(false)
 const attachments = ref([])
 const voiceRecorderRef = ref(null)
 const isRecordingVoice = computed(() => chatStore.isRecordingVoice)
+const isSendingVoice = ref(false)
 
 const hideAttachmentTimeout = ref(null)
 
@@ -130,16 +134,17 @@ const handleVoiceRecorded = async (file) => {
 }
 
 const handleSendButtonClick = async () => {
+    if (isSendingVoice.value || chatStore.isSubmittingVoice) return
     if (isRecordingVoice.value) {
-        let file = null
-        if (voiceRecorderRef.value?.finishAndGetFile) {
-            file = await voiceRecorderRef.value.finishAndGetFile()
-        }
-        if (!file) {
-            file = await chatStore.stopVoiceRecording?.(true)
-        }
-        if (file) {
-            await handleVoiceRecorded(file)
+        isSendingVoice.value = true
+        const chatId = currentChat.value?.id
+        try {
+            const file = voiceRecorderRef.value?.finishAndGetFile
+                ? await voiceRecorderRef.value.finishAndGetFile()
+                : await chatStore.stopVoiceRecording?.(true)
+            if (file && currentChat.value?.id === chatId) await handleVoiceRecorded(file)
+        } finally {
+            isSendingVoice.value = false
         }
         return
     }
@@ -197,6 +202,7 @@ const retryUpload = async (id) => {
 
 // Fire-and-forget: сообщение сразу появляется в чате, файлы грузятся уже в пузыре сообщения
 let isPreparingLatestHistory = false
+let isPromotingDraft = false
 
 const sendMessage = async () => {
     if (isPreparingLatestHistory) return
@@ -256,6 +262,7 @@ const sendMessage = async () => {
     }
 
     if (currentChat.value?.is_draft || String(chatId).startsWith('draft_')) {
+        isPromotingDraft = true
         try {
             chatId = await chatStore.promoteDraftChatIfNeeded(chatId)
             if (router) {
@@ -264,6 +271,8 @@ const sendMessage = async () => {
         } catch (err) {
             errorModalStore.openErrorModal(err.message || 'Ошибка при создании диалога')
             return
+        } finally {
+            isPromotingDraft = false
         }
     }
 
@@ -437,10 +446,13 @@ defineExpose({
 })
 
 const handleGlobalPaste = (event) => {
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], .emoji-picker')) return
     const clipboardData = event.clipboardData || window.clipboardData
-    const pastedText = clipboardData.getData('text/plain')
+    const pastedText = clipboardData?.getData('text/plain')
 
-    if (!pastedText) return
+    if (!pastedText || !editorRef.value) return
 
     event.preventDefault()
     editorRef.value?.insertText(pastedText)
@@ -454,6 +466,8 @@ onMounted(() => {
 watch(
     () => currentChat.value?.id,
     () => {
+        if (isPromotingDraft) return
+        chatStore.cleanupVoiceRecording()
         if (attachments.value.length > 0) {
             attachments.value.forEach(async (a) => {
                 if (a.preview) {
@@ -524,16 +538,8 @@ const handleClickOutside = () => {
     }
 }
 
-const emojiUnifiedToNative = (unified) =>
-    String(unified || '')
-        .split('-')
-        .map((code) => Number.parseInt(code, 16))
-        .filter((code) => Number.isFinite(code))
-        .map((code) => String.fromCodePoint(code))
-        .join('')
-
 const getSelectedEmojiText = (emoji) =>
-    emoji?.native || emoji?.emoji || emoji?.char || emojiUnifiedToNative(emoji?.unified)
+    typeof emoji === 'string' ? emoji : emoji?.native || emoji?.emoji || emoji?.char || unifiedToNative(emoji?.unified)
 
 const toggleEmojiPicker = (event) => {
     event?.stopPropagation?.()
@@ -681,12 +687,12 @@ watch(
                 ref="editorRef"
                 v-model="message"
                 :editing-message="editingMessage"
-                @keydown-enter="sendMessage"
+                @keydown-enter="handleSendButtonClick"
             />
 
             <VoiceMessageRecorder
                 ref="voiceRecorderRef"
-                :disabled="isUploading"
+                :disabled="isUploading || !!calls.call || calls.busy"
                 @recorded="handleVoiceRecorded"
             />
 
@@ -696,6 +702,7 @@ watch(
                 size="sm"
                 icon-only
                 @click="handleSendButtonClick"
+                :disabled="chatStore.isSubmittingVoice || isSendingVoice"
                 :aria-label="
                     isRecordingVoice ? 'Отправить голосовое сообщение' : 'Отправить сообщение'
                 "

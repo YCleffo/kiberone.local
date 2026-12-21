@@ -42,7 +42,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'parents';
     }
@@ -50,7 +50,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['first_name', 'last_name', 'email', 'password'], 'required'],
@@ -72,6 +72,9 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
         ];
     }
 
+    /**
+     * @return bool
+     */
     public function beforeValidate()
     {
         $this->normalizeEmailAttributes();
@@ -82,7 +85,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
     /**
      * {@inheritdoc}
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id'         => 'ID',
@@ -122,11 +125,20 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
 
     // ─── IdentityInterface (нужно для parentUser компонента) ─────────────────
 
+    /**
+     * @param int|string $id
+     * @return static|null
+     */
     public static function findIdentity($id)
     {
         return static::findOne($id);
     }
 
+    /**
+     * @param string $token
+     * @param mixed $type
+     * @return static|null
+     */
     public static function findIdentityByAccessToken($token, $type = null)
     {
         $token = (string)$token;
@@ -141,11 +153,17 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
             ->one();
     }
 
+    /**
+     * @return int|string|null
+     */
     public function getId()
     {
         return $this->id;
     }
 
+    /**
+     * @return string|null
+     */
     public function getAuthKey()
     {
         if ($this->token_revoked_at || !$this->token_hash) {
@@ -175,16 +193,25 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
+    /**
+     * @return bool
+     */
     public function validatePassword(string $password)
     {
         return Yii::$app->security->validatePassword($password, $this->password);
     }
 
+    /**
+     * @return void
+     */
     public function setPassword(string $password)
     {
         $this->password = Yii::$app->security->generatePasswordHash($password);
     }
 
+    /**
+     * @return string
+     */
     public function generateToken()
     {
         $plainToken = Yii::$app->security->generateRandomString();
@@ -211,7 +238,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
         return hash('sha256', $plainToken);
     }
 
-    public function fields()
+    public function fields(): array
     {
         $fields = parent::fields();
         unset($fields['password'], $fields['token'], $fields['token_hash']);
@@ -238,7 +265,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
         return false;
     }
 
-    public function scenarios()
+    public function scenarios(): array
     {
         $scenarios = parent::scenarios();
         $excludeDefault = ['password', 'avatar', 'token', 'token_hash', 'token_revoked_at', 'created_at', 'updated_at'];
@@ -246,7 +273,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
             if (isset($scenarios[self::SCENARIO_DEFAULT])) {
                 $scenarios[self::SCENARIO_DEFAULT] = array_filter(
                     $scenarios[self::SCENARIO_DEFAULT],
-                    fn($val) => $val !== $attr
+                    fn(string $val): bool => $val !== $attr
                 );
             }
         }

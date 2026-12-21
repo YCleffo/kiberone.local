@@ -7,31 +7,28 @@
         }"
     >
         <div class="emoji-mart-category-label">
-            <h3 class="emoji-mart-category-label">{{ i18n.categories[id] }}</h3>
+            <h3>{{ i18n.categories[id] }}</h3>
         </div>
 
         <div v-if="!hasResults" class="f faic fjcc">
             <p>Эмодзи не найдены</p>
         </div>
 
-        <template v-for="emoji in emojiObjects">
+        <template v-else-if="shouldRenderEmojis">
             <button
-                v-if="emoji.canRender"
+                v-for="emoji in emojiObjects"
                 :key="emoji.key"
+                type="button"
                 class="emoji-mart-emoji"
+                :class="{ 'emoji-mart-emoji-selected': id === 'search' && emoji.targetEmoji.id === emojiProps.selectedEmoji?.id }"
                 :aria-label="emoji.ariaLabel"
+                :title="emoji.ariaLabel"
                 @click="onEmojiClick(emoji.targetEmoji)"
             >
-                <img
-                    v-if="shouldShowImages"
-                    :src="`${basePath}/img/emoji/${emoji.unified}.png`"
-                    width="24"
-                    height="24"
-                    loading="lazy"
-                    decoding="async"
-                />
+                <span class="emoji-glyph" aria-hidden="true">{{ emoji.native }}</span>
             </button>
         </template>
+        <div v-else class="emoji-mart-category-placeholder" :style="{ height: placeholderHeight }" aria-hidden="true" />
     </section>
 </template>
 
@@ -47,22 +44,19 @@ const props = defineProps({
     emojiProps: { type: Object, required: true }
 })
 
-const basePath = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '')
 const activeSkin = computed(() => props.emojiProps?.skin || 1)
 
 const emojiObjects = computed(() => {
     const skin = activeSkin.value
     return props.emojis.map((emoji) => {
         const skinned = emoji.getSkin ? emoji.getSkin(skin) : emoji
-        const unified = (skinned.unified || emoji.unified || '').toLowerCase()
         return {
-            key: `${emoji.id || emoji.short_name || 'em'}_${unified}`,
+            key: `${emoji.id}_${skinned.unified}`,
             targetEmoji: skinned,
-            unified,
-            canRender: !!unified,
-            ariaLabel: skinned.short_names ? skinned.short_names.join(', ') : skinned.id || ''
+            native: skinned.native || '',
+            ariaLabel: skinned.name || skinned.short_name || ''
         }
-    })
+    }).filter((emoji) => emoji.native)
 })
 
 const onEmojiClick = (targetEmoji) => {
@@ -74,14 +68,13 @@ const onEmojiClick = (targetEmoji) => {
 const hasResults = computed(() => props.emojis.length > 0)
 
 const categoryVisible = ref(false)
-const categoryLoaded = ref(false)
-const shouldShowImages = computed(() => categoryVisible.value || categoryLoaded.value)
+const shouldRenderEmojis = computed(() => props.id === 'search' || categoryVisible.value)
+const placeholderHeight = computed(() => `${Math.ceil(props.emojis.length / 9) * 36}px`)
 const category = ref(null)
 let observer = null
 
 const markCategoryAsVisible = () => {
     categoryVisible.value = true
-    categoryLoaded.value = true
 }
 
 onMounted(() => {
@@ -128,13 +121,15 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.emoji-mart-category {
-    content-visibility: auto;
-    contain-intrinsic-size: 1px 250px;
+.emoji-mart-category-placeholder {
+    grid-column: 1 / -1;
 }
 
-.emoji-mart-emoji {
-    content-visibility: auto;
-    contain-intrinsic-size: 32px 32px;
+.emoji-glyph {
+    display: block;
+    font-family: var(--kiberone-emoji-font-family);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1;
 }
 </style>

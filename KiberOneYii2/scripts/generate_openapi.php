@@ -294,7 +294,7 @@ function tagFor(string $target, string $path): string
 function makeOperationId(string $method, string $path, array &$used): string
 {
     $parts = preg_split('#[/{}]+#', trim($path, '/'));
-    $parts = array_values(array_filter($parts, static fn($p) => $p !== ''));
+    $parts = array_values(array_filter($parts, static fn(string $p): bool => $p !== ''));
     $camel = '';
     foreach ($parts as $part) {
         $words = preg_split('/[^a-zA-Z0-9]+/', $part, -1, PREG_SPLIT_NO_EMPTY) ?: [];

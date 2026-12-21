@@ -90,7 +90,7 @@ class ParentsController extends AdminCrudController
                 'class' => \yii\grid\ActionColumn::class,
                 'template' => '<div class="f g12 faic">{link} {approve} {reject} {tempPassword} {view} {update} {delete}</div>',
                 'buttons' => [
-                    'approve' => static function ($url, Parents $model): string {
+                    'approve' => static function (string $url, Parents $model): string {
                         if ($model->status === 'active') {
                             return '';
                         }
@@ -102,7 +102,7 @@ class ParentsController extends AdminCrudController
                             'class' => 'btn btn__blue btn-sm pointer',
                         ]);
                     },
-                    'reject' => static function ($url, Parents $model): string {
+                    'reject' => static function (string $url, Parents $model): string {
                         if ($model->status === 'rejected') {
                             return '';
                         }
@@ -114,13 +114,13 @@ class ParentsController extends AdminCrudController
                             'class' => 'btn btn__red btn-sm pointer',
                         ]);
                     },
-                    'link' => static function ($url, Parents $model): string {
+                    'link' => static function (string $url, Parents $model): string {
                         return Html::a('Привязать', ['parent-student/create', 'ParentStudent[parent_id]' => $model->id], [
                             'title' => 'Привязать к ученику',
                             'class' => 'btn btn__blue btn-sm pointer',
                         ]);
                     },
-                    'tempPassword' => function ($url, Parents $model): string {
+                    'tempPassword' => function (string $url, Parents $model): string {
                         $action = $this->temporaryPasswordAction($model);
 
                         return Html::a($action['label'], $action['url'], [
@@ -130,7 +130,7 @@ class ParentsController extends AdminCrudController
                         ]);
                     },
                 ],
-                'urlCreator' => static function ($action, Parents $model, $key, $index, $column): string {
+                'urlCreator' => static function (string $action, Parents $model, mixed $key, int $index, \yii\grid\ActionColumn $column): string {
                     return Url::toRoute([$action, 'id' => $model->id]);
                 },
             ],

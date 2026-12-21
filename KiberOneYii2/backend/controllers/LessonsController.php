@@ -72,7 +72,7 @@ class LessonsController extends AdminCrudController
                 'format' => ['datetime', 'php:d.m.Y H:i'],
             ],
             'status',
-        ], true, true, true, static function ($action, Lesson $model): string {
+        ], true, true, true, static function (string $action, Lesson $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

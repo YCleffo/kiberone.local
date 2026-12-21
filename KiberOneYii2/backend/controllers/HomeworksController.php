@@ -12,6 +12,9 @@ use yii\helpers\Url;
 
 class HomeworksController extends AdminCrudController
 {
+    /**
+     * @return string|\yii\web\Response
+     */
     public function actionCreate()
     {
         if (!$this->request->isPost) {
@@ -127,7 +130,7 @@ class HomeworksController extends AdminCrudController
                 'attribute' => 'deadline_at',
                 'format' => ['datetime', 'php:d.m.Y H:i'],
             ],
-        ], true, true, true, static function ($action, Homework $model): string {
+        ], true, true, true, static function (string $action, Homework $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         }, null, '<div class="f g12 faic">{view} {update} {delete}</div>');
     }

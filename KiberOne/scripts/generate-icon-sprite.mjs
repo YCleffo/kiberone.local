@@ -4,7 +4,7 @@ import process from 'node:process'
 
 const projectRoot = process.cwd()
 const spritePath = path.join(projectRoot, 'src/shared/ui/system/AppIconSprite.vue')
-const solarRoot = process.env.SOLAR_ICONS_DIR || path.join(projectRoot, 'src/shared/Solar icons')
+const solarRoot = process.env.SOLAR_ICONS_DIR || path.join(projectRoot, 'src/assets/icons')
 
 if (!fs.existsSync(solarRoot)) {
     throw new Error(`Solar icons directory not found: ${solarRoot}`)
@@ -201,12 +201,11 @@ const symbols = []
 const usedNames = new Set()
 
 for (const [name, solarPath] of Object.entries(ICON_MAP)) {
-    const sourcePath = path.join(
-        solarRoot,
-        solarPath.split('/')[0],
-        'Linear',
-        `${solarPath.split('/')[1]}.svg`
-    )
+    const [category, filename] = solarPath.split('/')
+    const flatPath = path.join(solarRoot, `${filename}.svg`)
+    const sourcePath = fs.existsSync(flatPath)
+        ? flatPath
+        : path.join(solarRoot, category, 'Linear', `${filename}.svg`)
     if (!fs.existsSync(sourcePath)) {
         missingSources.push(`${name} -> ${solarPath} (${sourcePath})`)
         continue

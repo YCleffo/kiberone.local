@@ -45,7 +45,7 @@ class Admins extends ActiveRecord implements IdentityInterface
 
     private const DEFAULT_SUPERADMIN_IDS = [1];
 
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'admins';
     }
@@ -61,7 +61,7 @@ class Admins extends ActiveRecord implements IdentityInterface
      */
     public $avatarFile;
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['birthdate', 'last_visit'], 'safe'],
@@ -80,6 +80,9 @@ class Admins extends ActiveRecord implements IdentityInterface
         ];
     }
 
+    /**
+     * @return bool
+     */
     public function beforeValidate()
     {
         $this->normalizeEmailAttributes();
@@ -87,13 +90,13 @@ class Admins extends ActiveRecord implements IdentityInterface
         return parent::beforeValidate();
     }
 
-    public function getGroups()
+    public function getGroups(): \yii\db\ActiveQuery
     {
         return $this->hasMany(Groups::class, ['id' => 'group_id'])
             ->viaTable('admin_group', ['admin_id' => 'id']);
     }
 
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => 'ИД',
@@ -145,6 +148,9 @@ class Admins extends ActiveRecord implements IdentityInterface
         return false;
     }
 
+    /**
+     * @return bool
+     */
     public function beforeDelete()
     {
         if ($this->isSuperAdmin()) {

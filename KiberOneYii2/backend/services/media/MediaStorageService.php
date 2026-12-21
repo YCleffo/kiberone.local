@@ -27,6 +27,7 @@ final class MediaStorageService
         'audio/mpeg' => 'mp3',
         'audio/mp4' => 'm4a',
         'audio/ogg' => 'ogg',
+        'audio/webm' => 'webm',
         'audio/wav' => 'wav',
         'application/pdf' => 'pdf',
         'text/plain' => 'txt',

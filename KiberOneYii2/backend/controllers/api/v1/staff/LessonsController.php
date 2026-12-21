@@ -8,7 +8,7 @@ use Yii;
 
 class LessonsController extends BaseStaffApiController
 {
-    public function verbs()
+    public function verbs(): array
     {
         return array_merge(parent::verbs(), [
             'index' => ['GET', 'OPTIONS'],

@@ -47,7 +47,7 @@ class AdminWebController extends Controller
     /** @var AdminPanelScopeService|null */
     private $adminPanelScope;
 
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             'audit' => [

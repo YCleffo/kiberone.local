@@ -7,12 +7,11 @@
 1. Выполнить миграции (рекомендуется, создаст и историю миграций):
 
 ```sh
-cd KiberOneYii2
-php yii migrate --interactive=0
-php yii project/schema-check
+php KiberOneYii2/yii migrate --interactive=0
+php KiberOneYii2/yii project/schema-check
 ```
 
-2. Импортировать `console/schema/kiberone_baseline.sql` через phpMyAdmin, затем при необходимости выполнить `php yii migrate --interactive=0`.
+2. Импортировать `KiberOneYii2/console/schema/kiberone_baseline.sql` через phpMyAdmin, затем при необходимости выполнить `php KiberOneYii2/yii migrate --interactive=0`.
 
 ## Управление из админки
 
@@ -27,7 +26,7 @@ MySQL выполняет операции DDL с неявным коммитом
 - Миграции добавляют недостающие таблицы, колонки и индексы, а отдельные миграции преобразуют данные, например настройки аккаунтов и нормализованные электронные адреса.
 - Устаревшие таблицы из `m261214_180000_drop_storage_device_calls` и `m261214_190000_cleanup_legacy_tables_and_indexes` удаляются только если они пустые. Если в таблице есть строки, она переименовывается в `<имя>_backup_<дата_время>` и данные сохраняются.
 - Неизвестные таблицы, не перечисленные в миграциях, не затрагиваются.
-- Перед применением на рабочей БД рекомендуется сделать резервную копию (`php yii maintenance/backup` или дамп из панели хостинга).
+- Перед применением на рабочей БД рекомендуется сделать резервную копию (`php KiberOneYii2/yii maintenance/backup` или дамп из панели хостинга).
 
 ## Состав миграций
 

@@ -13,7 +13,7 @@ class ParentInvitesSearch extends ParentInvites
     /**
      * {@inheritdoc}
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['id', 'student_id', 'created_by', 'used_by'], 'integer'],
@@ -24,7 +24,7 @@ class ParentInvitesSearch extends ParentInvites
     /**
      * {@inheritdoc}
      */
-    public function scenarios()
+    public function scenarios(): array
     {
         return BaseSearchModel::searchScenarios($this);
     }
@@ -35,6 +35,7 @@ class ParentInvitesSearch extends ParentInvites
      * @param array $params
      *
      * @return ActiveDataProvider
+     * @param string|null $formName
      */
     public function search($params, $formName = null)
     {

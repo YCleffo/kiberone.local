@@ -41,6 +41,9 @@ class SecurityEventsController extends AdminWebController
         return true;
     }
 
+    /**
+     * @return array|string
+     */
     public function actionIndex()
     {
         $query = $this->filteredQuery();
@@ -90,6 +93,9 @@ class SecurityEventsController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return array|string
+     */
     public function actionView(int $id)
     {
         $row = (new Query())->from('{{%security_event}}')->where(['id' => $id])->one();
@@ -114,16 +120,25 @@ class SecurityEventsController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return never
+     */
     public function actionCreate()
     {
         throw new ForbiddenHttpException('События безопасности доступны только для чтения.');
     }
 
+    /**
+     * @return never
+     */
     public function actionUpdate(int $id)
     {
         throw new ForbiddenHttpException('События безопасности доступны только для чтения.');
     }
 
+    /**
+     * @return never
+     */
     public function actionDelete(int $id)
     {
         throw new ForbiddenHttpException('События безопасности доступны только для чтения.');
@@ -187,7 +202,7 @@ class SecurityEventsController extends AdminWebController
                 },
                 'format' => 'raw',
             ],
-        ], true, false, true, static function ($action, array $model): string {
+        ], true, false, true, static function (string $action, array $model): string {
             return Url::toRoute([$action, 'id' => $model['id']]);
         }, null, '<div class="f g24">{view}</div>');
     }

@@ -19,7 +19,7 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 $this->title = 'Таблица ' . $table . ' — База данных';
-$num = static fn($value): string => number_format((int)$value, 0, ',', ' ');
+$num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' ');
 
 $persistParams = array_filter([
     'table' => $table,
@@ -28,7 +28,7 @@ $persistParams = array_filter([
     'pageSize' => $pageSize,
     'sort' => $sort,
     'dir' => $dir,
-], static fn($value): bool => $value !== '' && $value !== null);
+], static fn(mixed $value): bool => $value !== '' && $value !== null);
 
 $pageUrl = static fn(int $pageNumber): string => Url::to(array_merge(
     ['/database/rows'],
@@ -51,7 +51,7 @@ $exportUrl = Url::to(array_merge(
         'column' => $searchColumn,
         'sort' => $sort,
         'dir' => $dir,
-    ], static fn($value): bool => $value !== '' && $value !== null)
+    ], static fn(mixed $value): bool => $value !== '' && $value !== null)
 ));
 
 $hasPk = $pk !== [];

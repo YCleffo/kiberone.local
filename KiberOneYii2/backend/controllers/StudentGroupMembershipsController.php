@@ -69,7 +69,7 @@ class StudentGroupMembershipsController extends AdminCrudController
             'status',
             'joined_at',
             'left_at',
-        ], true, true, true, static function ($action, StudentGroupMembership $model): string {
+        ], true, true, true, static function (string $action, StudentGroupMembership $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
     }

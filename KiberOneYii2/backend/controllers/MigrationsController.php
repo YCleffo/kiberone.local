@@ -9,7 +9,7 @@ use yii\filters\VerbFilter;
 
 final class MigrationsController extends AdminWebController
 {
-    public function behaviors()
+    public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
             'verbs' => [
@@ -22,6 +22,9 @@ final class MigrationsController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return string
+     */
     public function actionIndex()
     {
         $service = new DatabaseMigrationService();
@@ -42,6 +45,9 @@ final class MigrationsController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return \yii\web\Response
+     */
     public function actionApply()
     {
         @set_time_limit(0);
@@ -59,6 +65,9 @@ final class MigrationsController extends AdminWebController
         return $this->redirect(['/migrations']);
     }
 
+    /**
+     * @return \yii\web\Response
+     */
     public function actionRollback()
     {
         @set_time_limit(0);

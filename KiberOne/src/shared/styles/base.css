@@ -53,14 +53,12 @@ a {
     text-decoration: none;
 }
 
-:where(
-    a[href], button, summary, select,
+:where(a[href], button, summary, select,
     input[type='button'], input[type='submit'], input[type='reset'],
     input[type='checkbox'], input[type='radio'], input[type='range'], input[type='file'],
     [role='button'], [role='link'], [role='tab'], [role='menuitem'],
     [role='checkbox'], [role='radio'], [role='switch'], [role='option'], [role='combobox'],
-    [role='slider']
-):where(:not(:disabled, [aria-disabled='true'], .is-disabled, .disabled)) {
+    [role='slider']):where(:not(:disabled, [aria-disabled='true'], .is-disabled, .disabled)) {
     cursor: pointer;
 }
 
@@ -68,10 +66,6 @@ a {
     :where(a[href]:not(.btn, .nav__link, .nav__link__a, .phone-nav-link, [aria-disabled='true'])):hover {
         text-decoration: underline;
         text-underline-offset: 3px;
-    }
-
-    :where(button:not(.btn), [role='button']:not(.btn)):where(:not(:disabled, .is-disabled, [aria-disabled='true'], .nav__link, .app-tabs__item, .app-select-trigger)):hover {
-        background-image: linear-gradient(var(--control-hover-overlay), var(--control-hover-overlay));
     }
 
     .content__menu__item:not(.is-disabled):hover {
@@ -383,7 +377,7 @@ hr {
     white-space: nowrap;
 }
 
-.content__menu__item + .content__menu__item {
+.content__menu__item+.content__menu__item {
     box-shadow: inset 0 1px 0 var(--border__line);
 }
 
@@ -494,25 +488,25 @@ button[aria-disabled='true'],
 }
 
 
-.close__btn:active .close__btn__cross, 
+.close__btn:active .close__btn__cross,
 .close__btn:focus-visible .close__btn__cross {
     transform: translate(-50%, -50%) rotate(180deg);
 }
 
-.radio__check input[type='radio']:checked + span,
-.checkbox__check input[type='checkbox']:checked + span {
+.radio__check input[type='radio']:checked+span,
+.checkbox__check input[type='checkbox']:checked+span {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--text-on-accent);
 }
 
-.checkbox__check input[type='checkbox']:checked + span {
+.checkbox__check input[type='checkbox']:checked+span {
     background-color: var(--red-bridge) !important;
 }
 
-.radio__check input[type='radio']:checked + span::after,
-.checkbox__check input[type='checkbox']:checked + span::after {
+.radio__check input[type='radio']:checked+span::after,
+.checkbox__check input[type='checkbox']:checked+span::after {
     width: 9px;
     height: 15px;
     display: block;
@@ -658,9 +652,6 @@ button[aria-disabled='true'],
 .app-tooltip {
     position: relative;
     width: max-content;
-    will-change: opacity;
-    animation-duration: var(--tooltip-fade-duration);
-    animation-timing-function: var(--motion-ease-linear);
     background: var(--surface-primary);
     color: var(--text-primary);
     box-shadow: 0 0 0 2px var(--interactive-color), 0 2px 8px var(--black-mutted-4);
@@ -1005,27 +996,32 @@ label {
     min-width: 32px;
     min-height: 32px;
 }
+
 .app-avatar--md {
     width: 44px;
     height: 44px;
     min-width: 44px;
     min-height: 44px;
 }
+
 .app-avatar--table {
     width: var(--avatar-size-md);
     height: var(--avatar-size-md);
     min-width: var(--avatar-size-md);
     min-height: var(--avatar-size-md);
 }
+
 .app-avatar--lg {
     width: 64px;
     height: 64px;
     min-width: 64px;
     min-height: 64px;
 }
+
 .app-avatar--rounded {
     border-radius: var(--ui-radius);
 }
+
 .app-avatar--square {
     border-radius: var(--ui-radius);
 }

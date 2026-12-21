@@ -6,7 +6,7 @@ use yii\validators\Validator;
 
 class PasswordStrengthValidator extends Validator
 {
-    public $min = 8;
+    public int $min = 8;
 
     /**
      * @param \yii\base\Model $model

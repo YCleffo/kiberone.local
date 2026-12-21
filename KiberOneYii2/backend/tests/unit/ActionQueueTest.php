@@ -27,15 +27,15 @@ final class ActionQueueTest extends TestCase
     public function testFifoOrder(): void
     {
         $log = [];
-        $this->queue->push(function () use (&$log) {
+        $this->queue->push(function () use (&$log): int {
             $log[] = 'task 1';
             return 1;
         });
-        $this->queue->push(function () use (&$log) {
+        $this->queue->push(function () use (&$log): int {
             $log[] = 'task 2';
             return 2;
         });
-        $this->queue->push(function () use (&$log) {
+        $this->queue->push(function () use (&$log): int {
             $log[] = 'task 3';
             return 3;
         });
@@ -55,15 +55,15 @@ final class ActionQueueTest extends TestCase
     public function testPriorityOrdering(): void
     {
         $order = [];
-        $this->queue->push(function () use (&$order) {
+        $this->queue->push(function () use (&$order): void {
             $order[] = 'low';
         }, null, 0);
 
-        $this->queue->push(function () use (&$order) {
+        $this->queue->push(function () use (&$order): void {
             $order[] = 'high';
         }, null, 10);
 
-        $this->queue->push(function () use (&$order) {
+        $this->queue->push(function () use (&$order): void {
             $order[] = 'medium';
         }, null, 5);
 
@@ -75,11 +75,11 @@ final class ActionQueueTest extends TestCase
     public function testDeduplicationByKey(): void
     {
         $executed = [];
-        $id1 = $this->queue->push(function () use (&$executed) {
+        $id1 = $this->queue->push(function () use (&$executed): void {
             $executed[] = 'first';
         }, 'unique-key');
 
-        $id2 = $this->queue->push(function () use (&$executed) {
+        $id2 = $this->queue->push(function () use (&$executed): void {
             $executed[] = 'duplicate';
         }, 'unique-key');
 
@@ -94,11 +94,11 @@ final class ActionQueueTest extends TestCase
     public function testReplaceIfExists(): void
     {
         $executed = [];
-        $this->queue->push(function () use (&$executed) {
+        $this->queue->push(function () use (&$executed): void {
             $executed[] = 'first';
         }, 'replace-key');
 
-        $this->queue->push(function () use (&$executed) {
+        $this->queue->push(function () use (&$executed): void {
             $executed[] = 'replaced';
         }, 'replace-key', 0, true);
 
@@ -109,8 +109,8 @@ final class ActionQueueTest extends TestCase
 
     public function testRemoveAndClear(): void
     {
-        $id = $this->queue->push(fn() => 'job 1', 'job-key');
-        $this->queue->push(fn() => 'job 2');
+        $id = $this->queue->push(fn(): string => 'job 1', 'job-key');
+        $this->queue->push(fn(): string => 'job 2');
 
         $this->assertTrue($this->queue->remove('job-key'));
         $this->assertSame(1, $this->queue->count());
@@ -122,13 +122,13 @@ final class ActionQueueTest extends TestCase
 
     public function testRunAllCatchesExceptions(): void
     {
-        $this->queue->push(function () {
+        $this->queue->push(function (): string {
             return 'success 1';
         });
-        $this->queue->push(function () {
+        $this->queue->push(function (): never {
             throw new Exception('Something went wrong');
         });
-        $this->queue->push(function () {
+        $this->queue->push(function (): string {
             return 'success 2';
         });
 
@@ -148,13 +148,13 @@ final class ActionQueueTest extends TestCase
 
     public function testRunAllStopsOnErrorWhenRequested(): void
     {
-        $this->queue->push(function () {
+        $this->queue->push(function (): string {
             return 'step 1';
         });
-        $this->queue->push(function () {
+        $this->queue->push(function (): never {
             throw new Exception('Fatal error in step 2');
         });
-        $this->queue->push(function () {
+        $this->queue->push(function (): string {
             return 'step 3';
         });
 

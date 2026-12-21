@@ -18,7 +18,7 @@ use yii\filters\AccessControl;
 
 class PagesController extends AdminWebController
 {
-    public function behaviors()
+    public function behaviors(): array
     {
         return array_merge(
             parent::behaviors(),
@@ -32,7 +32,7 @@ class PagesController extends AdminWebController
                             'roles' => ['@'],
                         ],
                     ],
-                    'denyCallback' => function ($rule, $action) {
+                    'denyCallback' => function (?\yii\filters\AccessRule $rule, \yii\base\Action $action): \yii\web\Response {
                         return Yii::$app->response->redirect(['/pages/login']);
                     },
                 ],
@@ -47,6 +47,9 @@ class PagesController extends AdminWebController
             ]
         );
     }
+    /**
+     * @return string
+     */
     public function actionIndex()
     {
         $identity = Yii::$app->user->identity;
@@ -59,6 +62,9 @@ class PagesController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return string|\yii\web\Response
+     */
     public function actionSettings()
     {
         $admin = Admins::findOne(Yii::$app->user->id);
@@ -101,6 +107,9 @@ class PagesController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return array
+     */
     public function actionSaveSettings()
     {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
@@ -143,6 +152,9 @@ class PagesController extends AdminWebController
         }
     }
 
+    /**
+     * @return string|\yii\web\Response
+     */
     public function actionLogin()
     {
         $model = new LoginForm();
@@ -156,6 +168,9 @@ class PagesController extends AdminWebController
         ]);
     }
 
+    /**
+     * @return \yii\web\Response
+     */
     public function actionLogout()
     {
         Yii::$app->user->logout();

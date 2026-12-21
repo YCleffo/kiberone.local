@@ -29,7 +29,7 @@ class ChangePasswordForm extends Model
         parent::__construct($config);
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             [['newPassword'], 'required'],
@@ -37,13 +37,16 @@ class ChangePasswordForm extends Model
         ];
     }
 
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'newPassword' => 'Новый пароль',
         ];
     }
 
+    /**
+     * @return bool
+     */
     public function changePassword()
     {
         if (!$this->validate()) {

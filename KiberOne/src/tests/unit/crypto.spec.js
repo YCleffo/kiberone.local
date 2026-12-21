@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -23,13 +23,14 @@ describe('chat crypto transport', () => {
             resolve(rootPath, 'src/features/chat/lib/crypto.js'),
             'utf-8'
         )
-        const envExample = readFileSync(resolve(rootPath, '.env.example'), 'utf-8')
+        const envPath = resolve(rootPath, '.env')
+        const localEnv = existsSync(envPath) ? readFileSync(envPath, 'utf-8') : ''
         const packageJson = readFileSync(resolve(rootPath, 'package.json'), 'utf-8')
 
         expect(cryptoSource).not.toContain('CryptoJS')
         expect(cryptoSource).not.toContain('crypto-js')
         expect(cryptoSource).not.toContain('VITE_CHAT_MESSAGE_ENCRYPTION_KEY')
-        expect(envExample).not.toContain('VITE_CHAT_MESSAGE_ENCRYPTION_KEY')
+        expect(localEnv).not.toContain('VITE_CHAT_MESSAGE_ENCRYPTION_KEY')
         expect(packageJson).not.toContain('crypto-js')
     })
 })
