@@ -119,7 +119,7 @@ final class ApiHttpBoundaryTest extends TestCase
         foreach ($this->send($routes) as $result) {
             $diagnostic = $result['path'] . ' body=' . (is_array($result['body'])
                 ? json_encode($result['body'], JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)
-                : substr((string)($result['raw'] ?? ''), 0, 800));
+                : substr((string)($result['raw'] ?? ''), 0, 6000));
             self::assertGreaterThanOrEqual(200, $result['status'], $diagnostic);
             self::assertLessThan(500, $result['status'], $diagnostic);
             if ($result['target'] === 'api/v1/media/download') self::assertSame(404, $result['status']);
