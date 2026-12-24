@@ -33,15 +33,15 @@ final class ApiHttpBoundaryTest extends TestCase
         foreach (['YII_ENV', 'YII_DEBUG'] as $name) self::$environment[$name] = getenv($name);
         $web = dirname(__DIR__, 2) . '/web';
         putenv('YII_ENV=dev');
-        // Отладка включена, чтобы тела 5xx несли трассировку исключения: без неё CI-логи
-        // показывают лишь общий envelope и первопричину internal error не видно.
-        putenv('YII_DEBUG=1');
+        putenv('YII_DEBUG=0');
         for ($i = 0; $i < 4; $i++) {
             do {
                 $port = random_int(20000, 47000);
             } while (in_array($port, self::$ports, true));
             $log = tempnam(sys_get_temp_dir(), 'kiberone-http-test-');
-            $process = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $web, $web . '/index.php'],
+            // Роутер задаётся относительным путём при cwd=web: абсолютный путь на
+            // php -S Linux ломает SCRIPT_NAME, и Yii не выводит pathInfo (500 на всех роутах).
+            $process = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $web, 'index.php'],
                 [0 => ['pipe', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $pipes, $web, null, ['bypass_shell' => true]);
             if (!is_resource($process)) throw new RuntimeException('Unable to start test HTTP server.');
             fclose($pipes[0]);

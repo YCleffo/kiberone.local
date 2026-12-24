@@ -429,24 +429,7 @@ $config = [
     ],
     'on beforeRequest' => static function (): void {
         $request = Yii::$app->request;
-        try {
-            $path = trim((string) $request->pathInfo, '/');
-        } catch (\yii\base\InvalidConfigException) {
-            // Под php -S с абсолютным путём роутера Yii не всегда выводит pathInfo;
-            // для guard-проверок достаточно пути из REQUEST_URI с вырезанным baseUrl.
-            Yii::warning('pathinfo_fallback', [
-                'request_uri' => $_SERVER['REQUEST_URI'] ?? null,
-                'script_name' => $_SERVER['SCRIPT_NAME'] ?? null,
-                'script_filename' => $_SERVER['SCRIPT_FILENAME'] ?? null,
-                'php_self' => $_SERVER['PHP_SELF'] ?? null,
-                'base_url' => $request->getBaseUrl(),
-            ]);
-            $path = trim((string) parse_url((string) $request->getUrl(), PHP_URL_PATH), '/');
-            $baseUrl = trim((string) $request->getBaseUrl(), '/');
-            if ($baseUrl !== '' && strpos($path, $baseUrl) === 0) {
-                $path = trim(substr($path, strlen($baseUrl)), '/');
-            }
-        }
+        $path = trim((string) $request->pathInfo, '/');
         $routeFromQuery = trim((string) $request->get('r', ''), '/');
         $isApiPath = (bool) preg_match('~^api(/|$)~', $path);
         $isApiQueryRoute = (bool) preg_match('~^api(/|$)~', $routeFromQuery);
