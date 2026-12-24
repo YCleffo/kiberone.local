@@ -61,9 +61,11 @@ function kiberone_production_backend_local_config(): array
 {
     $adminUrl = (string)(getenv('KIBERONE_ADMIN_BASE_URL') ?: '');
     $adminPath = parse_url($adminUrl, PHP_URL_PATH);
+    // Поддомен админки с путём (например /backend) задаёт baseUrl; при пустом пути
+    // приложение живёт в корне, а подпуть detect'ится из SCRIPT_NAME в web/index.php.
     $baseUrl = is_string($adminPath) && trim($adminPath, '/') !== ''
         ? '/' . trim($adminPath, '/')
-        : '/backend';
+        : '';
 
     return [
         'components' => [
