@@ -119,7 +119,19 @@ final class ApiHttpBoundaryTest extends TestCase
         foreach ($this->send($routes) as $result) {
             $diagnostic = $result['path'] . ' body=' . (is_array($result['body'])
                 ? json_encode($result['body'], JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)
-                : substr((string)($result['raw'] ?? ''), 0, 6000));
+                : substr((string)($result['raw'] ?? ''), 0, 2000));
+            if ($result['status'] >= 500) {
+                // Тело debug-страницы утоплено в CSS; полная трассировка есть в журнале сервера.
+                $runtime = getenv('KIBERONE_TEST_RUNTIME_PATH');
+                $logFile = $runtime ? $runtime . '/logs/app.log' : '';
+                if ($logFile !== '' && is_file($logFile)) {
+                    $handle = fopen($logFile, 'rb');
+                    $size = (int)filesize($logFile);
+                    fseek($handle, max(0, $size - 6000));
+                    $diagnostic .= "\nserver-log=" . stream_get_contents($handle);
+                    fclose($handle);
+                }
+            }
             self::assertGreaterThanOrEqual(200, $result['status'], $diagnostic);
             self::assertLessThan(500, $result['status'], $diagnostic);
             if ($result['target'] === 'api/v1/media/download') self::assertSame(404, $result['status']);
