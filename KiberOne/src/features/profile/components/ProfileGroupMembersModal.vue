@@ -95,7 +95,7 @@ onMounted(async () => {
             class="profile-group-search"
         >
             <template #actions>
-                <span class="profile-group-count">{{ members.length }}</span>
+                <span class="profile-group-count if faic fjcc">{{ members.length }}</span>
             </template>
         </AppSearchBar>
 
@@ -174,9 +174,6 @@ onMounted(async () => {
 }
 
 .profile-group-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     min-width: 34px;
     min-height: 30px;
     padding: 0 var(--padding-12);

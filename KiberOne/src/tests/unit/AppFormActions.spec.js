@@ -19,7 +19,7 @@ describe('AppFormActions.vue', () => {
         expect(buttons.length).toBe(1)
         expect(buttons[0].text()).toBe('Сохранить')
         expect(buttons[0].attributes('type')).toBe('submit')
-        expect(buttons[0].classes()).toContain('h-80')
+        expect(buttons[0].props('size')).toBe('lg')
     })
 
     it('renders cancel and delete buttons when texts are provided', () => {
@@ -77,7 +77,7 @@ describe('AppFormActions.vue', () => {
         expect(buttons[2].props('loading')).toBe(true) // submit
     })
 
-    it('applies the 44px height without a legacy font-size class', () => {
+    it('applies medium size without a legacy font-size class', () => {
         const wrapper = mount(AppFormActions, {
             props: {
                 height: 44,
@@ -89,7 +89,7 @@ describe('AppFormActions.vue', () => {
 
         const buttons = wrapper.findAllComponents(AppButton)
         buttons.forEach((btn) => {
-            expect(btn.classes()).toContain('h-44')
+            expect(btn.props('size')).toBe('md')
             expect(btn.classes()).not.toContain('btn__smal-14')
         })
     })

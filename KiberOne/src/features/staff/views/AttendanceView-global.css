@@ -18,12 +18,8 @@
     min-height: 0;
 }
 
-.full__screen__attendance {
-    justify-content: center;
-}
-
 .mobile__group__dropdown .dropdown__open {
-    border-radius: var(--ui-radius) !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     overflow: hidden;
 }
@@ -40,66 +36,21 @@
 }
 
 .attendance-quick-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-6);
-    justify-content: flex-end;
     margin-left: 0;
     margin-right: 0;
     flex-shrink: 0;
-}
-
-.quick-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--font-size-16);
-    font-weight: bold;
-    cursor: pointer;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
-    box-shadow: 0 0 0 2px var(--transparent) inset;
-    background-color: var(--transparent);
-}
-
-.quick-btn-present {
-    color: var(--status-success) !important;
-    box-shadow: 0 0 0 2px var(--status-success) inset !important;
-}
-
-.quick-btn-present.active {
-    background-color: var(--status-success) !important;
-    color: var(--white) !important;
-}
-
-.quick-btn-absent {
-    color: var(--status-danger) !important;
-    box-shadow: 0 0 0 2px var(--status-danger) inset !important;
-}
-
-.quick-btn-absent.active {
-    background-color: var(--status-danger) !important;
-    color: var(--white) !important;
 }
 
 .module-control-card {
     background-color: var(--surface-primary);
     border-radius: var(--ui-radius);
     padding: var(--padding-12) var(--padding-24);
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: var(--gap-12);
     box-shadow: 0 4px 12px var(--main-color-mutted-1);
 }
 
 .module-section {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: var(--gap-12);
     flex-grow: 1;
 }
 
@@ -168,37 +119,14 @@
 }
 
 .new-module-form {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: var(--gap-12);
     flex-grow: 1;
     width: 100%;
 }
 
-.form-actions {
-    display: flex;
-    gap: var(--gap-6);
-}
-
-.lesson-section {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-12);
-}
-
-.lesson-counter {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-6);
-}
-
 .absolute-module-control {
-    --floating-popover-bottom: 48px;
-    --floating-popover-z-index: 1050;
     width: 450px;
     max-width: calc(94vw / var(--ui-scale, 1));
-    --floating-popover-shadow: 0 -8px 32px var(--main-color-mutted-2);
 }
 
 .module-opener-floating {
@@ -261,10 +189,10 @@
 
 .attendance-top-dropdown__button {
     min-width: 0;
+    height: var(--control-height-medium);
     padding-inline: var(--padding-16);
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
     justify-items: stretch;
     column-gap: var(--gap-12);
     font-size: var(--font-size-14);
@@ -324,126 +252,6 @@
     max-height: none;
     overflow: visible;
     padding-right: 0;
-}
-
-.attendance-top-dropdown__scroll {
-    max-height: min(486px, calc(60dvh / var(--ui-scale, 1)));
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-right: var(--padding-6);
-}
-
-.attendance-top-dropdown__item {
-    width: 100%;
-    min-height: 44px;
-    padding: var(--padding-6) var(--padding-12);
-    color: var(--text-primary) !important;
-    background: var(--transparent);
-    border-radius: var(--ui-radius);
-    box-shadow: none;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard),
-        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.attendance-top-dropdown__item.active {
-    background: var(--surface-selected);
-    color: var(--interactive-color) !important;
-}
-
-.attendance-top-dropdown__meta {
-    color: var(--text-secondary);
-}
-
-.attendance-top-dropdown__item span:first-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.attendance-top-dropdown__meta {
-    flex-shrink: 0;
-    font-size: var(--font-size-13);
-    white-space: nowrap;
-}
-
-.attendance-floating-select {
-    position: relative;
-    pointer-events: auto;
-}
-
-.attendance-floating-popover {
-    --floating-popover-bottom: 50px;
-    width: min(430px, calc(94vw / var(--ui-scale, 1)));
-    padding: var(--padding-6);
-    color: var(--text-primary);
-    --floating-popover-shadow: var(--shadow-elevation-medium), inset 0 0 0 1px var(--main-color-mutted-4);
-}
-
-.attendance-floating-popover--groups {
-    width: min(360px, calc(94vw / var(--ui-scale, 1)));
-}
-
-.attendance-floating-popover--calendar {
-    width: min(520px, calc(94vw / var(--ui-scale, 1)));
-}
-
-.attendance-floating-popover__head {
-    min-height: 32px;
-    padding: var(--padding-6) var(--padding-8);
-    color: var(--text-primary);
-    font-size: var(--font-size-13);
-    font-weight: 700;
-}
-
-.attendance-floating-group-list {
-    max-height: min(340px, calc(48dvh / var(--ui-scale, 1)));
-    overflow-y: auto !important;
-    overflow-x: hidden;
-    padding-right: var(--padding-6);
-}
-
-.attendance-floating-group-option {
-    width: 100%;
-    min-height: 44px;
-    padding: var(--padding-8) var(--padding-12);
-    border-radius: var(--ui-radius);
-    color: var(--text-primary);
-    background: var(--transparent);
-    box-shadow: none;
-    transition:
-        background-color var(--app-transition-speed) var(--motion-ease-standard),
-        color var(--app-transition-speed) var(--motion-ease-standard),
-        box-shadow var(--app-transition-speed) var(--motion-ease-standard);
-}
-
-.attendance-floating-group-option.active {
-    color: var(--interactive-color);
-    background: var(--surface-selected);
-    box-shadow: none;
-}
-
-.attendance-floating-group-option span:first-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 700;
-}
-
-.attendance-floating-group-option span:last-child {
-    flex-shrink: 0;
-    font-size: var(--font-size-13);
-    opacity: 0.86;
-    white-space: nowrap;
-}
-
-.attendance-floating-empty {
-    min-height: 90px;
-    color: var(--text-secondary);
-    font-weight: 700;
 }
 
 .attendance-selected-date {
@@ -584,7 +392,6 @@
     min-height: 0;
     max-height: none;
     overflow: hidden;
-    box-shadow: none !important;
 }
 
 .attendance__page .table__grid__row {
@@ -701,7 +508,6 @@
 }
 
 .attendance__page .input,
-.attendance__page .attendance-trainer-select .select-label,
 .attendance__page .dropdown-student-name,
 .attendance__page .dropdown__menu__iteam {
     color: var(--text-primary);
@@ -717,7 +523,6 @@
 }
 
 .attendance-value-cell,
-.attendance-trainer-cell,
 .attendance-typing-cell {
     padding: 0;
 }
@@ -736,17 +541,6 @@
 
 .attendance-value-cell .input,
 .attendance-typing-cell .input,
-.attendance-trainer-cell .attendance-trainer-select,
-.attendance-trainer-cell .attendance-trainer-select .select-header {
-    gap: var(--gap-6);
-    width: 100%;
-    height: 100%;
-    min-width: 100%;
-    min-height: 0;
-    border-radius: 0;
-    font-size: var(--font-size-14);
-}
-
 .attendance-value-cell .app-number-input,
 .attendance-typing-cell .app-number-input {
     padding: var(--padding-5) var(--padding-8);
@@ -780,18 +574,8 @@
     outline: none !important;
 }
 
-.attendance-trainer-cell .attendance-trainer-select .select-header {
-    color: var(--attendance-main-color);
-    box-shadow: none;
-}
 
-.attendance-trainer-cell .attendance-trainer-select .select-header.active {
-    box-shadow: inset 0 0 0 2px var(--attendance-main-color);
-}
 
-.attendance-trainer-cell .attendance-trainer-select .select-icon .icon {
-    color: var(--attendance-main-color) !important;
-}
 
 .attendance-typing-column {
     line-height: 1.2;
@@ -814,9 +598,6 @@
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .attendance-selection-cell .attendance-selection-check {
@@ -827,14 +608,6 @@
     width: 24px;
     height: 24px;
     flex: 0 0 24px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mobile__group__dropdown .dropdown__button > .f:last-child {
-    align-items: center;
-    gap: var(--gap-6);
 }
 
 .mobile__group__dropdown .dropdown__button > .f:last-child .chevron-icon,
@@ -878,9 +651,6 @@
 }
 
 .student-name-cell {
-    display: flex !important;
-    align-items: center;
-    justify-content: space-between;
     position: relative;
     padding-right: var(--padding-24) !important;
     overflow: hidden;
@@ -907,29 +677,6 @@
 
     .attendance-top-dropdown {
         width: 100%;
-    }
-
-    .attendance-top-dropdown__item,
-    .attendance-floating-group-option {
-        align-items: center;
-        flex-direction: row;
-    }
-
-    .attendance-top-dropdown__meta,
-    .attendance-floating-group-option span:last-child {
-        white-space: nowrap;
-    }
-
-    .attendance-floating-popover {
-        right: -46px;
-        width: calc(94vw / var(--ui-scale, 1));
-        max-height: calc(75dvh / var(--ui-scale, 1));
-    }
-
-    .attendance-floating-popover--calendar .attendance-floating-calendar-body {
-        max-height: min(430px, calc(58dvh / var(--ui-scale, 1)));
-        overflow-y: auto;
-        padding-right: var(--padding-6);
     }
 }
 
@@ -1049,8 +796,6 @@
     }
 
     .absolute-module-control {
-        --floating-popover-left: 0;
-        --floating-popover-right: 0;
         width: auto;
         max-width: none;
     }

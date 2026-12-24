@@ -8,7 +8,6 @@ import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -36,28 +35,13 @@ const props = defineProps({
 
 const modalStore = useModalStore()
 const lessonsStore = useLessonsStore()
-const attendanceStore = useAttendanceStore()
 const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
 
 const isSaving = ref(false)
 const isRescheduling = ref(false)
 const isCancelling = ref(false)
-const tutorId = ref(props.lesson?.tutor_id ? String(props.lesson.tutor_id) : '')
 const cancelReason = ref('')
-
-const trainerOptions = computed(() =>
-    (attendanceStore.trainers || [])
-        .map((trainer) => ({
-            value: String(trainer.id ?? trainer.user_id ?? trainer.value ?? ''),
-            label:
-                trainer.name ||
-                [trainer.first_name, trainer.last_name].filter(Boolean).join(' ').trim() ||
-                trainer.title ||
-                `Преподаватель ${trainer.id}`
-        }))
-        .filter((option) => option.value)
-)
 
 const startsAt = ref(props.mode === 'edit' ? formatSchoolDateTimeForPicker(props.lesson?.starts_at) : '')
 const endsAt = ref(props.mode === 'edit' ? formatSchoolDateTimeForPicker(props.lesson?.ends_at) : '')
@@ -74,9 +58,6 @@ const groupModuleId = computed(() => props.groupModuleId || props.lesson?.group_
 onMounted(() => {
     if (props.mode === 'create' && !startsAt.value) {
         startsAt.value = formatSchoolDateTimeForPicker(new Date()).slice(0, 13) + ':00'
-    }
-    if (props.mode === 'edit') {
-        attendanceStore.loadTrainers?.().catch(() => {})
     }
 })
 
@@ -121,7 +102,6 @@ const reschedule = async () => {
                     starts_at: formatSchoolDateTimeForRequest(startsAt.value),
                     ends_at: endsAt.value ? formatSchoolDateTimeForRequest(endsAt.value) : null
                 }
-                if (tutorId.value) payload.tutor_id = Number(tutorId.value)
                 const result = await lessonsStore.rescheduleLesson(
                     props.lesson.id,
                     payload,
@@ -243,18 +223,6 @@ const submit = async () => {
                 :searchable="false"
             />
 
-            <AppSelect
-                v-if="mode === 'edit' && trainerOptions.length > 0"
-                id="lesson-tutor"
-                v-model="tutorId"
-                name="tutor_id"
-                label="Преподаватель (необязательно)"
-                placeholder="Оставить текущего"
-                :options="trainerOptions"
-                :searchable="false"
-                :clearable="true"
-            />
-
             <p v-if="mode === 'edit'" class="lesson-preserve-note">
                 При переносе занятия посещаемость и домашние задания сохраняются.
             </p>
@@ -274,7 +242,8 @@ const submit = async () => {
         <AppDialogActions class="f faic g8 fw-w">
             <AppButton
                 variant="primary"
-                class="h-45 px-20 f-g-1"
+                size="md"
+                class="px-20 f-g-1"
                 :disabled="isSaving || isRescheduling || isCancelling"
                 @click="submit"
             >
@@ -283,7 +252,8 @@ const submit = async () => {
             <AppButton
                 v-if="mode === 'edit'"
                 variant="secondary"
-                class="h-45 px-20 f-g-1"
+                size="md"
+                class="px-20 f-g-1"
                 :loading="isRescheduling"
                 :disabled="isSaving || isRescheduling || isCancelling"
                 @click="reschedule"
@@ -293,7 +263,8 @@ const submit = async () => {
             <AppButton
                 v-if="mode === 'edit'"
                 variant="danger"
-                class="h-45 px-20 f-g-1"
+                size="md"
+                class="px-20 f-g-1"
                 :loading="isCancelling"
                 :disabled="isSaving || isRescheduling || isCancelling"
                 @click="cancelLesson"

@@ -52,7 +52,7 @@ function findTarget(target) {
     if (target.closest('[data-app-tooltip], .dropdown__open, .app-select.is-open, [aria-expanded="true"], .app-tooltip')) return null
     const candidate = target.closest('[hint-u]') ||
         (nativeTitleTarget?.contains(target) ? nativeTitleTarget : target.closest('[title]')) ||
-        target.closest('#app-floating-actions [aria-label]')
+        target.closest('#app-quick-actions [aria-label]')
     if (!candidate || candidate.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled, #app-floating-pagination')) return null
     return candidate
 }

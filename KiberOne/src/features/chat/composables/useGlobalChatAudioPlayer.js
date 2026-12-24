@@ -8,6 +8,7 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { getMediaFileName, normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
 import { parseMediaTrackName } from '@/shared/media/mediaHelpers.js'
+import { getMessageFileItems, isVoiceFileItem } from '@/shared/media/useFileItems.js'
 
 export function useGlobalChatAudioPlayer() {
     const playerStore = useChatGlobalAudioStore()
@@ -71,6 +72,9 @@ export function useGlobalChatAudioPlayer() {
                 (msg) =>
                     msg.media_url &&
                     msg.media_url !== 'none' &&
+                    !getMessageFileItems(msg).some((item) =>
+                        isVoiceFileItem(item) && item.url === normalizeMediaUrl(msg.media_url)
+                    ) &&
                     /\.(mp3|wav|ogg|m4a|aac)($|\?)/i.test(normalizeMediaUrl(msg.media_url))
             )
             .map((msg) => ({
@@ -84,10 +88,12 @@ export function useGlobalChatAudioPlayer() {
         return audioTracks.value.findIndex((track) => track.id === playerStore.trackId)
     })
     const hasPrevTrack = computed(() => {
+        if (playerStore.isVoiceTrack) return false
         if (playerStore.repeatMode === 'all' && audioTracks.value.length > 1) return true
         return currentTrackIndex.value > 0
     })
     const hasNextTrack = computed(() => {
+        if (playerStore.isVoiceTrack) return false
         if (playerStore.repeatMode === 'all' && audioTracks.value.length > 1) return true
         return (
             currentTrackIndex.value !== -1 && currentTrackIndex.value < audioTracks.value.length - 1
@@ -138,12 +144,12 @@ export function useGlobalChatAudioPlayer() {
         playerStore.setPlaybackRate(rate)
     }
 
-    const effectivePlaybackRate = computed(() => {
-        const rate = Number(playerStore.playbackRate || 1)
-        const semitone = Number(playerStore.pitchSemitone || 0)
-        const factor = Math.pow(2, semitone / 12)
-        return Math.max(0.25, Math.min(4, rate * factor))
-    })
+    const applyPlaybackTransform = () => {
+        const audio = audioRef.value
+        if (!audio) return
+        audio.preservesPitch = Number(playerStore.pitchSemitone || 0) === 0
+        audio.playbackRate = playerStore.effectivePlaybackRate
+    }
 
     const sourceCandidates = computed(() => {
         const raw = String(playerStore.src || '').trim()
@@ -232,20 +238,7 @@ export function useGlobalChatAudioPlayer() {
         const eqProcessingEnabled = Boolean(playerStore.eqEnabled)
         const eqBandsEnabled = eqProcessingEnabled && Boolean(playerStore.eqBandsEnabled)
         const eqDynamicsEnabled = eqProcessingEnabled && Boolean(playerStore.eqDynamicsEnabled)
-        const normalizeEnabled = eqProcessingEnabled && Boolean(playerStore.eqNormalizeEnabled)
-
-        const safetyCompensationDb =
-            eqProcessingEnabled && eqDynamicsEnabled
-                ? Number(playerStore.eqSafetyCompensationDb || 0)
-                : 0
-        const normalizeCompensationDb = normalizeEnabled
-            ? Number(playerStore.eqCurrentCompensationDb || 0) -
-              Number(playerStore.eqSafetyCompensationDb || 0)
-            : 0
-        const preampDb = eqProcessingEnabled
-            ? Number(playerStore.eqPreampDb || 0) + safetyCompensationDb + normalizeCompensationDb
-            : 0
-        preamp.gain.value = dbToGain(preampDb)
+        preamp.gain.value = dbToGain(playerStore.eqTargetLoudnessDb)
 
         for (let index = 0; index < bands.length; index += 1) {
             const node = bands[index]
@@ -254,11 +247,12 @@ export function useGlobalChatAudioPlayer() {
         }
 
         if (eqDynamicsEnabled) {
-            compressor.threshold.value = -24
-            compressor.knee.value = 30
-            compressor.ratio.value = 12
-            compressor.attack.value = 0.003
-            compressor.release.value = 0.25
+            const settings = playerStore.compressorSettings
+            compressor.threshold.value = settings.threshold
+            compressor.knee.value = settings.knee
+            compressor.ratio.value = settings.ratio
+            compressor.attack.value = settings.attack / 1000
+            compressor.release.value = settings.release / 1000
         } else {
             compressor.threshold.value = 0
             compressor.knee.value = 0
@@ -427,7 +421,7 @@ export function useGlobalChatAudioPlayer() {
         try {
             await ensureAudioGraph()
             applyVolume()
-            audioRef.value.playbackRate = effectivePlaybackRate.value
+            applyPlaybackTransform()
             await audioRef.value.play()
             window.dispatchEvent(new CustomEvent('chat-audio-play', { detail: { playerId } }))
         } catch (error) {
@@ -444,23 +438,42 @@ export function useGlobalChatAudioPlayer() {
         else pauseAudio()
     }
 
+    const applySeekRequest = () => {
+        const request = playerStore.seekRequest
+        const audio = audioRef.value
+        if (!request || !audio || !playerStore.isVisible || request.trackId !== playerStore.trackId) return
+        if (audio.readyState < 1 || (audio.currentSrc && audio.currentSrc !== audio.src)) return
+        const duration = Number.isFinite(audio.duration) && audio.duration > 0
+            ? audio.duration
+            : playerStore.duration
+        if (!duration || duration <= 0) return
+        const time = request.fraction * duration
+        try {
+            audio.currentTime = time
+        } catch {
+            return
+        }
+        playerStore.setCurrentTime(time)
+        playerStore.completeSeekRequest(request)
+        syncGlobalAudioState()
+    }
+
     const onLoadedMetadata = () => {
-        if (!audioRef.value) return
+        if (!audioRef.value || !playerStore.isVisible) return
         playerStore.setDuration(audioRef.value.duration || 0)
+        applySeekRequest()
     }
 
     const onTimeUpdate = () => {
-        if (!audioRef.value || isSeeking.value) return
+        if (!audioRef.value || !playerStore.isVisible || isSeeking.value || playerStore.seekRequest) return
         playerStore.setCurrentTime(audioRef.value.currentTime || 0)
         playerStore.setRealtimeCompressionDb(Number(dynamicsNodeRef.value?.reduction || 0))
         syncGlobalAudioState()
     }
 
     const onSeek = (event) => {
-        if (!audioRef.value) return
-        const nextTime = Number(event.target.value || 0)
-        playerStore.setCurrentTime(nextTime)
-        audioRef.value.currentTime = nextTime
+        if (!playerStore.duration) return
+        playerStore.requestSeekFraction(Number(event.target.value || 0) / playerStore.duration)
     }
 
     const onPlay = () => {
@@ -473,6 +486,10 @@ export function useGlobalChatAudioPlayer() {
     }
 
     const onEnded = () => {
+        if (playerStore.isVoiceTrack) {
+            playerStore.close()
+            return
+        }
         if (playerStore.repeatMode === 'one') {
             playAudio()
         } else if (
@@ -505,18 +522,16 @@ export function useGlobalChatAudioPlayer() {
     }
 
     watch(
-        () => userStore.user?.settings,
-        (settings) => {
+        () => [userStore.user?.id, userStore.user?.settings],
+        ([, settings]) => {
             playerStore.initFromUserSettings(settings)
         },
         { immediate: true }
     )
 
     watch(
-        () => effectivePlaybackRate.value,
-        (value) => {
-            if (audioRef.value) audioRef.value.playbackRate = value
-        }
+        () => [playerStore.effectivePlaybackRate, playerStore.pitchSemitone],
+        applyPlaybackTransform
     )
 
     watch(
@@ -524,6 +539,7 @@ export function useGlobalChatAudioPlayer() {
             playerStore.eqEnabled,
             playerStore.eqBandsEnabled,
             playerStore.eqDynamicsEnabled,
+            playerStore.compressorSettings,
             playerStore.eqNormalizeEnabled,
             playerStore.eqPreampDb,
             playerStore.eqCurrentCompensationDb,
@@ -558,6 +574,12 @@ export function useGlobalChatAudioPlayer() {
         () => {
             pauseAudio()
         }
+    )
+
+    watch(
+        () => [playerStore.seekRequest, playerStore.duration],
+        applySeekRequest,
+        { flush: 'post' }
     )
 
     watch(
@@ -600,7 +622,8 @@ export function useGlobalChatAudioPlayer() {
         if (!(target instanceof Element)) return
         if (
             target.closest('.chat-global-player-eq-popover') ||
-            target.closest('.audio-eq-toggle')
+            target.closest('.audio-eq-toggle') ||
+            target.closest('.app-dialog-surface')
         ) {
             return
         }

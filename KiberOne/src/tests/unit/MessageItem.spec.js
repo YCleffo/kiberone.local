@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import MessageItem from '@/features/chat/components/MessageItem.vue'
 import { ref } from 'vue'
+import { buildMessageReference, describeMessageReference, getMessageReferenceAuthor } from '@/features/chat/lib/messagePayload.js'
 
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => ({
@@ -22,6 +23,50 @@ vi.mock('@/features/chat/components/MessageMediaTile.vue', () => ({
 }))
 
 describe('MessageItem.vue', () => {
+    it('replies on double click of a text bubble', async () => {
+        const message = { id: 46, direction: 'to', text: 'Reply target', attachments: [] }
+        const wrapper = mount(MessageItem, { props: { message } })
+        await wrapper.get('.message__item__content__text').trigger('dblclick')
+        expect(wrapper.emitted('reply-to-message')).toEqual([[message]])
+        wrapper.unmount()
+    })
+
+    it('keeps reference types and sender names when serializing attachments', () => {
+        const types = [
+            [{ url: '/photo.png' }, 'attach-image', 'Фото'],
+            [{ url: '/clip.mp4' }, 'attach-video', 'Видео'],
+            [{ url: '/song.mp3', name: 'Artist - Song.mp3' }, 'attach-audio', 'Artist — Song'],
+            [{ url: '/voice.webm', name: 'Голосовое сообщение.webm', type: 'voice' }, 'call-mic', 'Голосовое сообщение'],
+            [{ url: '/log.txt' }, 'attach-doc', 'log.txt']
+        ]
+        for (const [file, icon, text] of types) {
+            const reference = buildMessageReference({ id: 7, sender_id: 12, sender_name: 'Sender', attachments: [file] })
+            expect(describeMessageReference(reference)).toEqual({ icon, text })
+            expect(getMessageReferenceAuthor(reference, { type: 'group' })).toBe('Sender')
+        }
+        const album = buildMessageReference({ attachments: [{ url: '/photo.png' }, { url: '/song.mp3' }] })
+        expect(describeMessageReference(album)).toEqual({ icon: 'paperclip', text: 'Вложения · 2' })
+        expect(getMessageReferenceAuthor({ author: 'Вы', chat_id: 5 }, { id: 5, type: 'dialog', name: 'Companion' }, 'from')).toBe('Companion')
+    })
+
+    it('uses the same transparent message layout for standalone music and albums', async () => {
+        const music = { url: '/music.mp3', name: 'music.mp3', type: 'audio/mpeg' }
+        const message = { id: 45, direction: 'to', text: '', attachments: [music] }
+        const wrapper = mount(MessageItem, { props: { message } })
+        expect(wrapper.get('.message__item').classes()).toContain('message__item--media-only')
+
+        await wrapper.setProps({
+            message: {
+                ...message,
+                attachments: [music, { url: '/photo.png', name: 'photo.png', type: 'image/png' }]
+            }
+        })
+        expect(wrapper.get('.message__item').classes()).toContain('message__item--media-only')
+        await wrapper.setProps({ message: { ...message, text: 'Caption' } })
+        expect(wrapper.get('.message__item').classes()).not.toContain('message__item--media-only')
+        wrapper.unmount()
+    })
+
     it('renders message text and metadata correctly', () => {
         const message = {
             id: 42,
@@ -58,6 +103,7 @@ describe('MessageItem.vue', () => {
         await wrapper.vm.$nextTick()
         expect(wrapper.text()).toContain('After')
         expect(wrapper.classes()).toContain('selected')
+        expect(wrapper.find('.message-selection-check input').element.checked).toBe(true)
         expect(wrapper.find('.message__item__content__check').classes()).toContain('read')
         wrapper.unmount()
     })

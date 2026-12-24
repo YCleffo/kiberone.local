@@ -31,6 +31,7 @@ const documents = [
                         v-for="item in documents"
                         :key="item.key"
                         :to="item.route"
+                        class="u__s"
                         :class="{ active: documentKey === item.key }"
                     >
                         {{ item.label }}
@@ -307,7 +308,7 @@ const documents = [
 .legal-page__header p {
     width: fit-content;
     margin: 0;
-    padding: var(--padding-4) var(--padding-10);
+    padding: var(--padding-4) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     color: var(--blue__white-mutted-7);

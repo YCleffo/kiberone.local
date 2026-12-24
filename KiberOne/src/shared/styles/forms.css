@@ -46,8 +46,7 @@
         background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-control));
     }
 
-    .dropdown__menu .dropdown__menu__iteam:not(.active, .is-disabled, [aria-disabled='true']):hover,
-    .dropdown__menu .dropdown__menu__iteam__white:not(.active, .is-disabled, [aria-disabled='true']):hover {
+    .dropdown__menu .dropdown__menu__iteam:not(.active, .is-disabled, [aria-disabled='true']):hover {
         background-color: color-mix(in srgb, var(--text-primary) 7%, var(--surface-raised));
     }
 }
@@ -125,10 +124,6 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
-}
-
-.dropdown .dropdown__menu__iteam.iteam {
-    background-color: var(--surface-raised);
 }
 
 .dropdown__button > svg:nth-last-child(1),
@@ -246,10 +241,6 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
 
 .dropdown__menu .header {
     padding: 0;
-}
-
-.dropdown__menu .dropdown__menu__iteam.paddings {
-    padding: var(--padding-12);
 }
 
 :where(.app-slider) {

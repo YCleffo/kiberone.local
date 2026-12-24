@@ -4,7 +4,11 @@ import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
 import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { useRoute, useRouter } from 'vue-router'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import {
+    DEFAULT_BASS_INTENSITY,
+    normalizeBassIntensity,
+    useUiPreferencesStore
+} from '@/app/stores/interface/uiPreferencesStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useThemeStore } from '@/app/stores/themeStore.js'
 import { DEFAULT_ACCENT, THEME_OPTIONS } from '@/app/theme/palette.js'
@@ -15,7 +19,10 @@ import { NotificationDurationPickerOverlay } from '@/features/notifications/publ
 import NotificationSettingsPanel from '@/features/settings/components/NotificationSettingsPanel.vue'
 import TwoFactorSettingsPanel from '@/features/settings/components/TwoFactorSettingsPanel.vue'
 import { useUserStore } from '@/features/student/public/user.js'
-import { PrivacySettingsPanel, usePrivacySettingsStore } from '@/features/privacy/public/settings.js'
+import {
+    PrivacySettingsPanel,
+    usePrivacySettingsStore
+} from '@/features/privacy/public/settings.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import {
     getSettingsSliderProgress,
@@ -86,9 +93,11 @@ const navigateCategory = (page) => {
     } else if (page === activeCategoryPage.value) {
         const back = window.history.state?.back
         const previous = back && router.resolve(back)
-        if (previous?.name === 'settings' &&
+        if (
+            previous?.name === 'settings' &&
             (previous.query.tab || (isDesktop.value ? 'basic' : null)) === page &&
-            !previous.query.sub) {
+            !previous.query.sub
+        ) {
             router.back()
         } else {
             const query = { ...route.query, tab: page }
@@ -180,19 +189,25 @@ const toggleBackVideo = () => {
 const sliderProgress = (value, min, max) => `${getSettingsSliderProgress(value, min, max)}%`
 
 let backgroundSaveTimer = null
+let sliderSettingsDirty = false
 const commitBackgroundSettings = () => {
     clearTimeout(backgroundSaveTimer)
     backgroundSaveTimer = null
+    sliderSettingsDirty = false
     preferences.syncWithDatabase()
 }
-
-const scheduleBackgroundSettings = () => {
+const markSliderSettingsDirty = () => {
+    sliderSettingsDirty = true
     clearTimeout(backgroundSaveTimer)
-    backgroundSaveTimer = setTimeout(commitBackgroundSettings, 250)
+    backgroundSaveTimer = null
 }
-
+const scheduleBackgroundSettings = () => {
+    if (!sliderSettingsDirty) return
+    clearTimeout(backgroundSaveTimer)
+    backgroundSaveTimer = setTimeout(commitBackgroundSettings, 200)
+}
 onBeforeUnmount(() => {
-    if (backgroundSaveTimer !== null) commitBackgroundSettings()
+    if (sliderSettingsDirty) commitBackgroundSettings()
 })
 
 const itemsPerPageInput = computed({
@@ -234,7 +249,8 @@ const themeWaveColorHex = computed(() => {
     themeStore.displayedTheme
     if (typeof window === 'undefined') return DEFAULT_ACCENT
     const style = window.getComputedStyle(document.documentElement)
-    const raw = style.getPropertyValue('--theme-wave-color') || style.getPropertyValue('--main-color')
+    const raw =
+        style.getPropertyValue('--theme-wave-color') || style.getPropertyValue('--main-color')
     return normalizeColorHex(raw, DEFAULT_ACCENT)
 })
 
@@ -296,9 +312,11 @@ const basicSettings = computed(() => [
         label: 'Компактное меню',
         checked: preferences.isCompactRightMenuEnabled,
         description: 'Иконки в свёрнутом меню на ПК',
-        action: () => preferences.setAndPersistSetting(
-            'isCompactRightMenuEnabled', !preferences.isCompactRightMenuEnabled
-        )
+        action: () =>
+            preferences.setAndPersistSetting(
+                'isCompactRightMenuEnabled',
+                !preferences.isCompactRightMenuEnabled
+            )
     },
     {
         type: 'picker',
@@ -353,10 +371,13 @@ const basicSettings = computed(() => [
         progress: sliderProgress(preferences.uiRadius, 0, 24),
         isChanged: Number(preferences.uiRadius) !== 12,
         updateValue: (val) => {
-            preferences.setUiRadius(val)
+            preferences.setUiRadius(val, { persist: false })
+            markSliderSettingsDirty()
         },
+        change: scheduleBackgroundSettings,
         reset: () => {
-            preferences.setUiRadius(12)
+            preferences.setUiRadius(12, { persist: false })
+            commitBackgroundSettings()
         }
     },
     {
@@ -376,13 +397,6 @@ const basicSettings = computed(() => [
         reset: () => {
             preferences.setUiScale(100)
         }
-    },
-    {
-        type: 'button',
-        label: 'Сбросить оформление',
-        description: 'Вернуть оформление по умолчанию',
-        buttonText: 'Сбросить оформление',
-        action: resetTheme
     }
 ])
 
@@ -414,7 +428,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveSpeed) - 0.22) > 0.001,
         update: (val) => {
             preferences.bgWaveSpeed = val
-            scheduleBackgroundSettings()
+            markSliderSettingsDirty()
         },
         reset: () => {
             preferences.bgWaveSpeed = 0.22
@@ -435,7 +449,7 @@ const bgSliders = computed(() => [
             Number(preferences.bgWaveOuterLines) !== WAVE_DEFAULT_OUTER_LINES,
         update: (val) => {
             applyWaveDensity(val)
-            scheduleBackgroundSettings()
+            markSliderSettingsDirty()
         },
         reset: () => {
             applyWaveDensity(WAVE_DEFAULT_INNER_LINES)
@@ -454,7 +468,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveWarp) - 0.26) > 0.001,
         update: (val) => {
             preferences.bgWaveWarp = val
-            scheduleBackgroundSettings()
+            markSliderSettingsDirty()
         },
         reset: () => {
             preferences.bgWaveWarp = 0.26
@@ -473,7 +487,7 @@ const bgSliders = computed(() => [
         isChanged: Math.abs(Number(preferences.bgWaveBrightness) - 1.0) > 0.001,
         update: (val) => {
             preferences.bgWaveBrightness = val
-            scheduleBackgroundSettings()
+            markSliderSettingsDirty()
         },
         reset: () => {
             preferences.bgWaveBrightness = 1.0
@@ -495,7 +509,7 @@ const refractionSliders = computed(() => [
         isChanged: Number(preferences.bgRefractionRadius) !== 165,
         update: (val) => {
             preferences.bgRefractionRadius = val
-            scheduleBackgroundSettings()
+            markSliderSettingsDirty()
         },
         reset: () => {
             preferences.bgRefractionRadius = 165
@@ -504,15 +518,14 @@ const refractionSliders = computed(() => [
     }
 ])
 
-const bgButtons = computed(() => [
-    {
-        type: 'button',
-        label: 'Сбросить фон',
-        description: 'Вернуть фон по умолчанию',
-        buttonText: 'Сбросить фон',
-        action: () => preferences.resetBackgroundSettings()
-    }
-])
+const updateBassStrength = (value) => {
+    preferences.bgVisBassIntensity = normalizeBassIntensity(value)
+    markSliderSettingsDirty()
+}
+const resetBassStrength = () => {
+    preferences.bgVisBassIntensity = DEFAULT_BASS_INTENSITY
+    commitBackgroundSettings()
+}
 
 onMounted(async () => {
     await privacySettingsStore.load()
@@ -528,17 +541,13 @@ onMounted(async () => {
             { 'shell-menu-open': modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft }
         ]"
     >
-        <div
-            class="settings-content-wrapper relative f-g-1 scrollbar"
-        >
+        <div class="settings-content-wrapper relative f-g-1 scrollbar">
             <div
-                class="settings-split-view"
+                class="settings-split-view f g12"
                 :class="{ 'has-active-category': Boolean(activeCategoryPage) }"
             >
-                <aside class="settings-master">
-                    <div
-                        class="settings-master-scroll scrollbar"
-                    >
+                <aside class="settings-master f fdc">
+                    <div class="settings-master-scroll scrollbar--hidden f fdc">
                         <AppTabs
                             :model-value="activeCategoryPage"
                             :items="categories"
@@ -557,25 +566,25 @@ onMounted(async () => {
                     </div>
                 </aside>
 
-                <div class="settings-detail">
+                <div class="settings-detail f fdc">
                     <OverlayHeader
-                        class="settings-detail-header"
+                        class="settings-detail-header f faic fjcc"
                         :title="activeCategoryTitle"
                         :show-back="!isDesktop"
                         @back="navigateCategory(null)"
                     />
 
-                    <div class="settings-detail-body">
+                    <div class="settings-detail-body f fdc">
                         <Transition name="k-fade" mode="out-in">
                             <div
                                 :key="activeCategoryPage || 'empty'"
-                                class="settings-tab-content scrollbar"
+                                class="settings-tab-content scrollbar--hidden f fdc g12"
                             >
                                 <div v-if="activeCategoryPage === 'basic'">
                                     <div class="overlay-section-title u__s">
                                         Внешний вид и поведение
                                     </div>
-                                    <div class="overlay-list no-box-shadow">
+                                    <div class="overlay-list settings-list">
                                         <SettingsRow
                                             v-for="(setting, idx) in basicSettings"
                                             :key="idx"
@@ -600,15 +609,23 @@ onMounted(async () => {
                                             :icon="setting.icon"
                                             @update:checked="setting.action"
                                             @update:value="setting.updateValue"
+                                            @change="setting.change?.()"
                                             @reset="setting.reset"
                                             @action="setting.action"
                                         />
                                     </div>
+                                    <SettingsRow
+                                        type="button"
+                                        label="Сбросить оформление"
+                                        description="Вернуть оформление по умолчанию"
+                                        class="settings-list-action"
+                                        @action="resetTheme"
+                                    />
                                 </div>
 
                                 <div v-else-if="activeCategoryPage === 'bg'">
                                     <div class="overlay-section-title u__s">Интерактивный фон</div>
-                                    <div class="overlay-list no-box-shadow">
+                                    <div class="overlay-list settings-list">
                                         <SettingsRow
                                             type="switch"
                                             label="Анимированный видеофон"
@@ -635,7 +652,7 @@ onMounted(async () => {
                                             :resettable="slider.isChanged"
                                             @reset="slider.reset"
                                             @update:value="slider.update"
-                                            @change="commitBackgroundSettings"
+                                            @change="scheduleBackgroundSettings"
                                             :progress-style="{ '--progress': slider.progress }"
                                         />
 
@@ -668,7 +685,7 @@ onMounted(async () => {
                                             "
                                         />
 
-                                        <div v-if="preferences.bgRefractionEnabled" class="f fdc g6">
+                                        <template v-if="preferences.bgRefractionEnabled">
                                             <SettingsRow
                                                 v-for="slider in refractionSliders"
                                                 :key="slider.key"
@@ -683,10 +700,10 @@ onMounted(async () => {
                                                 :resettable="slider.isChanged"
                                                 @reset="slider.reset"
                                                 @update:value="slider.update"
-                                                @change="commitBackgroundSettings"
+                                                @change="scheduleBackgroundSettings"
                                                 :progress-style="{ '--progress': slider.progress }"
                                             />
-                                        </div>
+                                        </template>
 
                                         <SettingsRow
                                             type="switch"
@@ -697,18 +714,29 @@ onMounted(async () => {
                                                 preferences.toggleSetting('bgVisBassShake')
                                             "
                                         />
-
                                         <SettingsRow
-                                            v-for="(setting, idx) in bgButtons"
-                                            :key="`bg-btn-${idx}`"
-                                            :type="setting.type"
-                                            :label="setting.label"
-                                            :description="setting.description"
-                                            :button-text="setting.buttonText"
-                                            :icon="setting.icon"
-                                            @action="setting.action"
+                                            v-if="preferences.bgVisBassShake"
+                                            type="slider"
+                                            compact
+                                            label="Сила тряски"
+                                            :value="preferences.bgVisBassIntensity"
+                                            :min="0"
+                                            :max="100"
+                                            :step="1"
+                                            :value-label="`${preferences.bgVisBassIntensity}%`"
+                                            :resettable="preferences.bgVisBassIntensity !== DEFAULT_BASS_INTENSITY"
+                                            @update:value="updateBassStrength"
+                                            @change="scheduleBackgroundSettings"
+                                            @reset="resetBassStrength"
                                         />
                                     </div>
+                                    <SettingsRow
+                                        type="button"
+                                        label="Сбросить фон"
+                                        description="Вернуть фон по умолчанию"
+                                        class="settings-list-action"
+                                        @action="preferences.resetBackgroundSettings()"
+                                    />
                                 </div>
 
                                 <div v-else-if="activeCategoryPage === 'privacy'" class="scrollbar">

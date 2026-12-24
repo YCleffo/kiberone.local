@@ -174,13 +174,14 @@ onMounted(loadSessions)
             <template #actions>
                 <div class="active-sessions-actions f faic g6">
                     <AppButton
-                        class="session-icon-btn f faic fjcc pointer"
+                        variant="secondary"
+                        size="sm"
+                        icon-only
+                        icon="refresh"
                         :disabled="isLoading"
                         title="Обновить"
                         @click="loadSessions"
-                    >
-                        <AppIcon name="refresh" color="currentColor" />
-                    </AppButton>
+                    />
                     <AppButton
                         v-if="hasOtherSessions"
                         variant="danger"
@@ -275,7 +276,7 @@ onMounted(loadSessions)
 .active-sessions-panel {
     width: 100%;
     min-height: 0;
-    padding: var(--padding-20);
+    padding: var(--padding-24);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--interactive-color);
@@ -295,16 +296,6 @@ onMounted(loadSessions)
 
 .active-sessions-actions {
     flex: 0 0 auto;
-}
-
-.session-icon-btn {
-    width: var(--control-height-small);
-    height: var(--control-height-small);
-    flex: 0 0 var(--control-height-small);
-    border-radius: 100%;
-    background: var(--surface-subtle);
-    color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
 .sessions-empty {
@@ -397,13 +388,8 @@ onMounted(loadSessions)
         flex-direction: column;
     }
 
-    .active-sessions-actions,
-    .session-icon-btn {
+    .active-sessions-actions {
         width: 100%;
-    }
-
-    .session-icon-btn {
-        border-radius: var(--ui-radius);
     }
 
     .sessions-list {

@@ -41,7 +41,7 @@ export function buildMessageRows(messages, now = new Date()) {
 }
 
 function estimateMessageRowHeight(row, width = 720) {
-    if (row.type === 'day') return row.following ? 72 : 50
+    if (row.type === 'day') return row.following ? 40 : 34
 
     const message = row.message
     const text = String(message.text || '')
@@ -51,10 +51,10 @@ function estimateMessageRowHeight(row, width = 720) {
     const visualCount = files.filter(isVisualFileItem).length
     const mediaHeight = visualCount ? Math.ceil(visualCount / 2) * 260 + (visualCount === 1 ? 40 : 0) : 0
     return Math.max(
-        42,
-        32 + lines * 20 + mediaHeight + (files.length - visualCount) * 70 +
-            (message.reply_to ? 60 : 0) + (message.forwarded_from ? 64 : 0) +
-            (message._failed ? 40 : 0) + (row.lastInDay ? 0 : 6)
+        28,
+        12 + lines * 20 + mediaHeight + (files.length - visualCount) * 64 +
+            (message.reply_to ? 40 : 0) + (message.forwarded_from ? 40 : 0) +
+            (message._failed ? 40 : 0) + (row.lastInDay ? 0 : 4)
     )
 }
 

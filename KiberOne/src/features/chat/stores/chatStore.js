@@ -113,13 +113,6 @@ export const useChatStore = defineStore('chatStore', () => {
             messagesStore.naturalMediaMeta = val
         }
     })
-    const attachmentSelectionState = computed({
-        get: () => messagesStore.attachmentSelectionState,
-        set: (val) => {
-            messagesStore.attachmentSelectionState = val
-        }
-    })
-
     // participantsStore writable computed values
     const students = computed({
         get: () => participantsStore.students,
@@ -186,7 +179,6 @@ export const useChatStore = defineStore('chatStore', () => {
         hasMoreMessages,
         hasMoreNewMessages,
         naturalMediaMeta,
-        attachmentSelectionState,
         usersLastVisit,
         unreadChatsCount,
         isOnline: computed(() => connectivityStore.isOnline),

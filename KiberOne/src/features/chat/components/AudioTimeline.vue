@@ -11,19 +11,17 @@ defineEmits(['seek', 'interaction-start', 'interaction-end'])
 </script>
 
 <template>
-    <div class="audio-timeline">
-        <AppSlider
-            :id="id"
-            :name="id.replaceAll('-', '_')"
-            :model-value="currentTime"
-            min="0"
-            :max="duration || 0"
-            step="0.1"
-            class="timeline-range"
-            aria-label="Позиция трека"
-            @input="$emit('seek', $event)"
-            @interaction-start="$emit('interaction-start')"
-            @interaction-end="$emit('interaction-end')"
-        />
-    </div>
+    <AppSlider
+        :id="id"
+        :name="id.replaceAll('-', '_')"
+        :model-value="currentTime"
+        min="0"
+        :max="duration || 0"
+        step="0.1"
+        class="timeline-range"
+        aria-label="Позиция трека"
+        @input="$emit('seek', $event)"
+        @interaction-start="$emit('interaction-start')"
+        @interaction-end="$emit('interaction-end')"
+    />
 </template>

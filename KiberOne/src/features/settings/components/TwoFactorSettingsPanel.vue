@@ -213,20 +213,28 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="two-factor-panel f fdc g12" aria-labelledby="two-factor-title">
-        <AppSectionHeader
-            class="two-factor-header"
-            title="Двухфакторная аутентификация"
-            title-id="two-factor-title"
-            size="sm"
-            subtitle="Дополнительная защита входа с помощью приложения-аутентификатора (TOTP)."
-        >
-            <template #actions>
-                <AppBadge :variant="isEnabled ? 'success' : 'default'" class="two-factor-status">
-                    {{ isLoading ? 'Загрузка...' : statusLabel }}
-                </AppBadge>
-            </template>
-        </AppSectionHeader>
+    <section class="two-factor-panel f fdc g6" aria-labelledby="two-factor-title">
+        <div class="overlay-list settings-list">
+            <AppSectionHeader
+                class="two-factor-header"
+                title="Двухфакторная аутентификация"
+                title-id="two-factor-title"
+                size="sm"
+            >
+                <template #actions>
+                    <AppBadge :variant="isEnabled ? 'success' : 'default'" class="two-factor-status">
+                        {{ isLoading ? 'Загрузка...' : statusLabel }}
+                    </AppBadge>
+                </template>
+            </AppSectionHeader>
+            <p v-if="!isLoading" class="two-factor-summary-text f faic">
+                {{
+                    isEnabled
+                        ? 'Для отключения защиты потребуется текущий пароль и код из приложения или резервный код.'
+                        : 'После подключения при входе потребуется 6-значный код из приложения-аутентификатора.'
+                }}
+            </p>
+        </div>
 
         <div v-if="actionError" class="two-factor-alert two-factor-alert--error" role="alert">
             {{ actionError }}
@@ -243,31 +251,25 @@ onMounted(() => {
         </div>
 
         <template v-else>
-            <div v-if="!isEnabled && !setupData" class="f fdc g12">
-                <p class="two-factor-text">
-                    Двухфакторная аутентификация отключена. Подключите её, чтобы при входе
-                    требовался 6-значный код из приложения-аутентификатора.
-                </p>
-                <div class="f faic g12 fw-w">
-                    <AppButton
-                        variant="primary"
-                        class="h-44 px-24"
-                        :loading="isSettingUp"
-                        @click="startSetup"
-                    >
-                        Подключить 2FA
-                    </AppButton>
-                </div>
-            </div>
+            <AppButton
+                v-if="!isEnabled && !setupData"
+                variant="primary"
+                size="md"
+                class="w-100"
+                :loading="isSettingUp"
+                @click="startSetup"
+            >
+                Подключить 2FA
+            </AppButton>
 
-            <div v-if="setupData" class="two-factor-setup f fdc g12">
+            <div v-if="setupData" class="two-factor-setup two-factor-section f fdc g12">
                 <h4 class="two-factor-step-title">Шаг 1. Добавьте аккаунт в приложение</h4>
                 <p class="two-factor-text">
                     Отсканируйте QR-код или введите секретный ключ вручную в приложении Google
                     Authenticator, Authy или аналоге.
                 </p>
 
-                <div class="two-factor-qr-row f faic g24 fw-w">
+                <div class="two-factor-qr-row f falis g24 fw-w">
                     <div v-if="qrComponent" class="two-factor-qr f faic fjcc">
                         <component
                             :is="qrComponent"
@@ -297,7 +299,8 @@ onMounted(() => {
                             <AppButton
                                 v-if="setupData.secret"
                                 variant="secondary"
-                                class="h-36 px-12 f-s-13"
+                                size="md"
+                                class="px-12 f-s-13"
                                 @click="copyText(setupData.secret, 'Секретный ключ скопирован')"
                             >
                                 Копировать ключ
@@ -305,7 +308,8 @@ onMounted(() => {
                             <AppButton
                                 v-if="setupData.otpauthUri"
                                 variant="outline"
-                                class="h-36 px-12 f-s-13"
+                                size="md"
+                                class="px-12 f-s-13"
                                 @click="
                                     copyText(setupData.otpauthUri, 'Ссылка otpauth:// скопирована')
                                 "
@@ -335,7 +339,8 @@ onMounted(() => {
                         <AppButton
                             type="submit"
                             variant="primary"
-                            class="h-44 px-24"
+                            size="md"
+                            class="px-24"
                             :loading="isConfirming"
                             :disabled="isConfirming"
                         >
@@ -343,7 +348,8 @@ onMounted(() => {
                         </AppButton>
                         <AppButton
                             variant="outline"
-                            class="h-44 px-24"
+                            size="md"
+                            class="px-24"
                             :disabled="isConfirming"
                             @click="setupData = null"
                         >
@@ -355,7 +361,7 @@ onMounted(() => {
 
             <div
                 v-if="recoveryCodes.length > 0"
-                class="two-factor-recovery f fdc g12"
+                class="two-factor-recovery two-factor-section f fdc g12"
                 role="region"
                 aria-labelledby="two-factor-recovery-title"
             >
@@ -372,26 +378,20 @@ onMounted(() => {
                     </li>
                 </ul>
                 <div class="f faic g12 fw-w">
-                    <AppButton variant="secondary" class="h-40 px-16" @click="copyRecoveryCodes">
+                    <AppButton variant="secondary" size="md" class="px-16" @click="copyRecoveryCodes">
                         Копировать все коды
                     </AppButton>
-                    <AppButton variant="outline" class="h-40 px-16" @click="recoveryCodes = []">
+                    <AppButton variant="outline" size="md" class="px-16" @click="recoveryCodes = []">
                         Скрыть коды
                     </AppButton>
                 </div>
             </div>
 
-            <div v-if="isEnabled && !setupData" class="two-factor-disable f fdc g12">
-                <p class="two-factor-text">
-                    Двухфакторная аутентификация активна. Для отключения потребуется код из
-                    приложения или резервный код.
-                </p>
-                <div v-if="!showDisableForm" class="f faic g12 fw-w">
-                    <AppButton variant="danger" class="h-44 px-24" @click="enableDisableForm">
-                        Отключить 2FA
-                    </AppButton>
-                </div>
-                <AppForm v-else class="two-factor-form f fdc g12" @submit="disableTwoFactor">
+            <div v-if="isEnabled && !setupData" class="two-factor-disable f fdc g6">
+                <AppButton v-if="!showDisableForm" variant="danger" size="md" class="w-100" @click="enableDisableForm">
+                    Отключить 2FA
+                </AppButton>
+                <AppForm v-else class="two-factor-form two-factor-section f fdc g12" @submit="disableTwoFactor">
                     <AppInput
                         id="two-factor-disable-code"
                         v-model="disableCode"
@@ -418,7 +418,8 @@ onMounted(() => {
                         <AppButton
                             type="submit"
                             variant="danger"
-                            class="h-44 px-24"
+                            size="md"
+                            class="px-24"
                             :loading="isDisabling"
                             :disabled="isDisabling"
                         >
@@ -426,7 +427,8 @@ onMounted(() => {
                         </AppButton>
                         <AppButton
                             variant="outline"
-                            class="h-44 px-24"
+                            size="md"
+                            class="px-24"
                             :disabled="isDisabling"
                             @click="cancelDisable"
                         >
@@ -441,11 +443,34 @@ onMounted(() => {
 
 <style scoped>
 .two-factor-panel {
-    padding: var(--padding-12) var(--padding-14);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
     color: var(--interactive-color);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+}
+
+.two-factor-header,
+.two-factor-summary-text {
+    min-height: var(--control-height-medium);
+    padding: var(--padding-6) var(--padding-16);
+}
+
+.two-factor-header:not(:last-child) {
+    box-shadow: inset 0 -1px 0 var(--divider-color);
+}
+
+.two-factor-summary-text {
+    font-size: var(--font-size-12);
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.two-factor-section {
+    padding: var(--padding-12) var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--surface-control);
+}
+
+.two-factor-setup .two-factor-form {
+    padding-top: var(--padding-12);
+    box-shadow: inset 0 1px 0 var(--divider-color);
 }
 
 .two-factor-text {
@@ -463,7 +488,7 @@ onMounted(() => {
 }
 
 .two-factor-alert {
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
     color: var(--interactive-color);
@@ -480,15 +505,12 @@ onMounted(() => {
     color: var(--status-success-text);
 }
 
-.two-factor-qr-row {
-    align-items: flex-start;
-}
-
 .two-factor-qr {
-    padding: var(--padding-12);
+    width: 220px;
+    max-width: 100%;
+    padding: var(--padding-8);
     border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: inset 0 0 0 1px var(--divider-color);
+    background: var(--white);
 }
 
 .two-factor-qr-image {
@@ -507,9 +529,9 @@ onMounted(() => {
 }
 
 .two-factor-code {
-    padding: var(--padding-6) var(--padding-10);
+    padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--surface-control);
+    background: var(--surface-primary);
     color: var(--interactive-color);
     font-family: monospace;
     font-size: var(--font-size-12);
@@ -527,9 +549,9 @@ onMounted(() => {
 }
 
 .two-factor-recovery-code {
-    padding: var(--padding-6) var(--padding-10);
+    padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    background: var(--surface-control);
+    background: var(--surface-primary);
     color: var(--interactive-color);
     font-family: monospace;
     font-size: var(--font-size-12);

@@ -36,12 +36,12 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
 </script>
 
 <template>
-    <div class="f radio-group-container" :class="[gapClass]" role="radiogroup">
+    <div class="f fw radio-group-container" :class="[gapClass]" role="radiogroup">
         <label
             v-for="option in options"
             :key="option.value"
             :for="option.id || radioId(option.value)"
-            class="btn-radio"
+            class="btn-radio f faic fjcc u__s"
             :class="[option.class, { selected: modelValue === option.value }]"
         >
             <input
@@ -55,7 +55,7 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
                 :aria-label="option.ariaLabel"
                 @change="$emit('update:modelValue', option.value)"
             />
-            <span class="f faic g12 option-content">
+            <span class="f faic fjcc g12 option-content">
                 <slot
                     name="option"
                     :option="option"
@@ -77,7 +77,6 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
 <style scoped>
 .radio-group-container {
     width: 100%;
-    flex-wrap: wrap;
 }
 
 .btn-radio {
@@ -96,9 +95,6 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
         color var(--app-transition-speed) var(--motion-ease-standard),
         opacity var(--app-transition-speed) var(--motion-ease-standard),
         transform var(--app-transition-speed) var(--motion-ease-standard);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     box-sizing: border-box;
     padding: var(--padding-6) var(--padding-12);
     line-height: 1.25;
@@ -122,10 +118,6 @@ const radioId = (value) => `${groupName.value}-${String(value).replace(/[^a-zA-Z
 }
 
 .option-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-12);
     width: 100%;
     min-width: 0;
     line-height: 1.25;

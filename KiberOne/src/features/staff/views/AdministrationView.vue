@@ -1,12 +1,16 @@
 <script setup>
 import { useAdministrationDirectory } from '../composables/useAdministrationDirectory.js'
 import '@/features/staff/styles/staff-layout.css'
+import { onBeforeUnmount, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
@@ -17,7 +21,7 @@ import ActivityLogView from '@/features/staff/views/ActivityLogView.vue'
 import { getRoleLabel, roleMapToDb } from '@/shared/lib/roleLabels.js'
 
 const {
-    modalStore, isFloatingActionsReady, floatingActionsTarget, getAvatarUrl, activeAdminTab,
+    modalStore, getAvatarUrl, activeAdminTab,
     staffColumns, staffTableColumns, isLoading, searchQuery, activeRoleFilter, staffSortKey,
     staffSortDirection, adminSectionTabs, onAdminTabChange, getUserFullName, getInitials,
     hasAvatar, markAvatarFailed, getUserGroups, isStaffOnline, formatStaffLastVisit,
@@ -26,6 +30,40 @@ const {
     openCreateStaffModal, confirmDeleteStaff, openStaffActionsMenu, openStaffRowMenu,
     confirmResetPassword, resetFilters
 } = useAdministrationDirectory()
+
+const router = useRouter()
+const quickActions = useQuickActionsStore()
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'admin-reports',
+        label: 'Отчёты',
+        icon: 'module',
+        order: 10,
+        action: () => router.push('/administration/reports')
+    })
+    quickActions.registerAction({
+        id: 'admin-bulk',
+        label: 'Массовые операции',
+        icon: 'students',
+        order: 20,
+        action: () => router.push('/administration/bulk')
+    })
+    quickActions.registerAction({
+        id: 'admin-add-staff',
+        label: 'Добавить сотрудника',
+        icon: 'user-add',
+        order: 30,
+        hidden: !canCreateStaff.value || activeAdminTab.value !== 'staff',
+        action: openCreateStaffModal
+    })
+})
+
+onBeforeUnmount(() => {
+    quickActions.unregisterAction('admin-reports')
+    quickActions.unregisterAction('admin-bulk')
+    quickActions.unregisterAction('admin-add-staff')
+})
 </script>
 
 <template>
@@ -38,7 +76,7 @@ const {
             { full__screen: modalStore.isFullScreen }
         ]"
     >
-        <header class="admin-top f faic fjcsb g12 fw-w">
+        <header class="admin-top f falis fjcsb g12 fw-w">
             <div class="admin-top__left f faic g12 fw-w min-w-0">
                 <AppTabs
                     :model-value="activeAdminTab"
@@ -84,7 +122,7 @@ const {
                 </span>
             </div>
 
-            <div class="admin-table-wrap">
+            <div class="admin-table-wrap f fdc">
                 <AppDataTable
                     class="admin-table"
                     :columns="staffColumns"
@@ -117,7 +155,7 @@ const {
                             :initials="getInitials(row)"
                             @error="markAvatarFailed('staff', row)"
                         />
-                        <div class="admin-staff-main f fdc">
+                        <div class="admin-staff-main f fdc falis">
                             <AppButton
                                 type="button"
                                 class="admin-profile-link"
@@ -183,55 +221,57 @@ const {
                     <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
                         <strong>Сотрудники не найдены</strong>
                         <span>Попробуйте изменить параметры поиска</span>
-                        <AppButton variant="primary" class="h-44 px-24" @click="resetFilters">
+                        <AppButton variant="primary" size="md" class="px-24" @click="resetFilters">
                             Сбросить фильтры
                         </AppButton>
                     </template>
                 </AppDataTable>
             </div>
 
-            <div class="admin-mobile-list scrollbar f fdc g12">
-                <article
+            <div class="admin-mobile-list scrollbar--hidden f fdc">
+                <AppMobileListItem
                     v-for="user in sortedFilteredStaff"
                     :key="'mob-' + user.id"
-                    class="admin-mobile-card f fdc g12"
+                    compact
                 >
-                    <div class="f faic fjcsb g12">
-                        <div class="f faic g12 min-w-0">
-                            <AppAvatar
-                                size="sm"
-                                :src="hasAvatar('staff', user) ? getAvatarUrl(user.avatar) : ''"
-                                :name="getUserFullName(user)"
-                                :initials="getInitials(user)"
-                                @error="markAvatarFailed('staff', user)"
-                            />
-                            <div class="f fdc min-w-0">
-                                <AppButton
-                                    type="button"
-                                    class="admin-profile-link"
-                                    @click="openStaffProfile(user)"
-                                >
-                                    {{ getUserFullName(user) }}
-                                </AppButton>
-                                <span class="admin-muted text-truncate">{{
-                                    user.email || 'Эл. почта не указана'
-                                }}</span>
+                    <template #header>
+                        <div class="f faic fjcsb g6 min-w-0">
+                            <div class="f faic g12 min-w-0">
+                                <AppAvatar
+                                    size="sm"
+                                    :src="hasAvatar('staff', user) ? getAvatarUrl(user.avatar) : ''"
+                                    :name="getUserFullName(user)"
+                                    :initials="getInitials(user)"
+                                    @error="markAvatarFailed('staff', user)"
+                                />
+                                <div class="f fdc min-w-0">
+                                    <AppButton
+                                        type="button"
+                                        class="admin-profile-link"
+                                        @click.stop="openStaffProfile(user)"
+                                    >
+                                        {{ getUserFullName(user) }}
+                                    </AppButton>
+                                    <span class="admin-muted text-truncate">{{
+                                        user.email || 'Эл. почта не указана'
+                                    }}</span>
+                                </div>
                             </div>
-                        </div>
-                        <AppBadge
-                            :variant="
-                                user.isSuperAdmin
-                                    ? 'primary'
-                                    : roleMapToDb(user.role) === 'admin'
-                                      ? 'danger'
-                                      : roleMapToDb(user.role) === 'tutor'
+                            <AppBadge
+                                :variant="
+                                    user.isSuperAdmin
                                         ? 'primary'
-                                        : 'default'
-                            "
-                        >
-                            {{ user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role) }}
-                        </AppBadge>
-                    </div>
+                                        : roleMapToDb(user.role) === 'admin'
+                                          ? 'danger'
+                                          : roleMapToDb(user.role) === 'tutor'
+                                            ? 'primary'
+                                            : 'default'
+                                "
+                            >
+                                {{ user.isSuperAdmin ? 'Суперадмин' : getRoleLabel(user.role) }}
+                            </AppBadge>
+                        </div>
+                    </template>
                     <div class="f fdc g6">
                         <span class="admin-label">Группы</span>
                         <div class="f fw g6">
@@ -294,44 +334,13 @@ const {
                         </template>
                         <span v-else class="admin-muted w-100">Защищён</span>
                     </div>
-                </article>
+                </AppMobileListItem>
             </div>
         </template>
 
-        <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scrollbar">
+        <div v-else-if="activeAdminTab === 'activity'" class="admin-activity scrollbar f fdc">
             <ActivityLogView />
         </div>
-
-        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-            <AppButton
-                to="/administration/reports"
-                class="floating-action-btn f faic fjcc pointer"
-                title="Отчёты"
-                aria-label="Отчёты"
-                hint-u="Отчёты"
-            >
-                <AppIcon name="module" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                to="/administration/bulk"
-                class="floating-action-btn f faic fjcc pointer"
-                title="Массовые операции"
-                aria-label="Массовые операции"
-                hint-u="Массовые операции"
-            >
-                <AppIcon name="students" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                v-if="canCreateStaff && activeAdminTab === 'staff'"
-                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
-                title="Добавить сотрудника"
-                aria-label="Добавить сотрудника"
-                hint-u="Добавить сотрудника"
-                @click="openCreateStaffModal"
-            >
-                <AppIcon name="user-add" size="24" color="var(--white)" />
-            </AppButton>
-        </Teleport>
     </div>
 </template>
 

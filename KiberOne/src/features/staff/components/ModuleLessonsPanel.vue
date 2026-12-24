@@ -5,6 +5,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -163,6 +164,21 @@ const statusVariant = (status) => {
     return 'warning'
 }
 
+const lessonColumns = [
+    { key: 'selection', label: '', width: 48, align: 'center' },
+    { key: 'lesson', label: 'Занятие', width: '2fr' },
+    { key: 'status', label: 'Статус', width: '150px', align: 'center' },
+    { key: 'actions', label: '', width: '64px', align: 'center' }
+]
+
+const onLessonRowClick = (row, rowIndex, event) => {
+    openLessonRowMenu(row, event)
+}
+
+const onLessonRowContextmenu = (row, rowIndex, event) => {
+    openLessonActionsMenu(row, event)
+}
+
 onMounted(() => {
     loadLessons()
 })
@@ -201,21 +217,8 @@ defineExpose({ reload: () => loadLessons(true) })
             </AppButton>
         </div>
 
-        <AppLoading
-            v-if="isLoading && lessons.length === 0"
-            text="Загрузка занятий..."
-            class="p-16"
-        />
-
-        <div v-else-if="lessons.length === 0" class="empty-lessons f fdc faic fjcc g6 p-16">
-            <span>В этом модуле ещё нет занятий.</span>
-            <span class="f-s-12 text-muted"
-                >Добавьте занятие или создайте его через посещаемость.</span
-            >
-        </div>
-
-        <div v-else class="lesson-list f fdc g12">
-            <div class="lesson-bulk-bar f fdc g12">
+        <div class="lesson-list f fdc g12">
+            <div v-if="lessons.length > 0" class="lesson-bulk-bar f fdc g12">
                 <div class="f faic fjcsb g12 fw-w">
                     <div class="f faic g6">
                         <AppCheckbox
@@ -255,38 +258,52 @@ defineExpose({ reload: () => loadLessons(true) })
                 </div>
             </div>
 
-            <div
-                v-for="lesson in lessons"
-                :key="lesson.id"
-                class="lesson-row f faic fjcsb g12 fw-w pointer"
-                @click="openLessonRowMenu(lesson, $event)"
-                @contextmenu.prevent="openLessonActionsMenu(lesson, $event)"
+            <AppDataTable
+                :columns="lessonColumns"
+                :rows="lessons"
+                row-key="id"
+                :loading="isLoading && lessons.length === 0"
+                loading-text="Загрузка занятий..."
+                :empty="!isLoading && lessons.length === 0"
+                empty-title="В этом модуле ещё нет занятий."
+                empty-description="Добавьте занятие или создайте его через посещаемость."
+                clickable-rows
+                @row-click="onLessonRowClick"
+                @row-contextmenu="onLessonRowContextmenu"
             >
-                <div class="lesson-row__main f faic g12">
+                <template #cell-selection="{ row }">
                     <AppCheckbox
-                        v-if="lesson.status !== 'cancelled'"
-                        :id="`lesson-select-${lesson.id}`"
-                        :name="`lesson_select_${lesson.id}`"
-                        :model-value="isSelected(lesson.id)"
-                        :aria-label="`Выбрать занятие №${lesson.lesson_number}`"
+                        v-if="row.status !== 'cancelled'"
+                        :id="`lesson-select-${row.id}`"
+                        :name="`lesson_select_${row.id}`"
+                        :model-value="isSelected(row.id)"
+                        :aria-label="`Выбрать занятие №${row.lesson_number}`"
                         :disabled="isBulkCancelling"
-                        @update:model-value="(checked) => toggleLesson(lesson.id, checked)"
+                        @update:model-value="(checked) => toggleLesson(row.id, checked)"
                     />
-                    <div class="lesson-number f faic fjcc">{{ lesson.lesson_number }}</div>
-                    <div class="f fdc g4">
-                        <span class="font-weight-700">{{ formatDateTime(lesson.starts_at) }}</span>
-                        <span class="f-s-12 text-muted">
-                            Посещаемость: {{ lesson.present_count || 0 }} /
-                            {{ lesson.attendance_count || 0 }} (нет: {{ lesson.absent_count || 0 }})
-                            • ДЗ: {{ lesson.homework_count || 0 }}
-                        </span>
-                    </div>
-                </div>
+                </template>
 
-                <div class="lesson-row__actions f faic g8 fw-w">
-                    <AppBadge :variant="statusVariant(lesson.status)" class="f-s-12">
-                        {{ statusLabel(lesson.status) }}
+                <template #cell-lesson="{ row }">
+                    <div class="lesson-cell f faic g12">
+                        <div class="lesson-number f faic fjcc">{{ row.lesson_number }}</div>
+                        <div class="f fdc g4">
+                            <span class="font-weight-700">{{ formatDateTime(row.starts_at) }}</span>
+                            <span class="f-s-12 text-muted">
+                                Посещаемость: {{ row.present_count || 0 }} /
+                                {{ row.attendance_count || 0 }} (нет: {{ row.absent_count || 0 }})
+                                • ДЗ: {{ row.homework_count || 0 }}
+                            </span>
+                        </div>
+                    </div>
+                </template>
+
+                <template #cell-status="{ row }">
+                    <AppBadge :variant="statusVariant(row.status)" class="f-s-12">
+                        {{ statusLabel(row.status) }}
                     </AppBadge>
+                </template>
+
+                <template #cell-actions="{ row }">
                     <AppButton
                         type="button"
                         variant="secondary"
@@ -295,13 +312,13 @@ defineExpose({ reload: () => loadLessons(true) })
                         title="Действия занятия"
                         aria-label="Действия занятия"
                         hint-u="Действия занятия"
-                        @click.stop="openLessonActionsMenu(lesson, $event)"
-                        @contextmenu.stop.prevent="openLessonActionsMenu(lesson, $event)"
+                        @click.stop="openLessonActionsMenu(row, $event)"
+                        @contextmenu.stop.prevent="openLessonActionsMenu(row, $event)"
                     >
                         <AppIcon name="dots-horizontal" size="20" />
                     </AppButton>
-                </div>
-            </div>
+                </template>
+            </AppDataTable>
         </div>
     </div>
 </template>
@@ -318,13 +335,6 @@ defineExpose({ reload: () => loadLessons(true) })
     width: 100%;
 }
 
-.lesson-row {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--border__line) inset;
-}
-
 .lesson-number {
     width: 34px;
     height: 34px;
@@ -334,16 +344,6 @@ defineExpose({ reload: () => loadLessons(true) })
     color: var(--text-primary);
     font-weight: 700;
     box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.empty-lessons {
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    text-align: center;
-}
-
-.p-16 {
-    padding: var(--padding-16);
 }
 
 .lesson-bulk-bar {
@@ -361,17 +361,11 @@ defineExpose({ reload: () => loadLessons(true) })
 @media (max-width: 768px) {
     .module-lessons-panel {
         margin-top: var(--padding-4);
-        padding-top: var(--padding-10);
+        padding-top: var(--padding-12);
         gap: var(--gap-8);
     }
 
-    .lesson-row {
-        padding: var(--padding-10);
-        gap: var(--gap-8);
-        align-items: stretch;
-    }
-
-    .lesson-row__main {
+    .lesson-cell {
         align-items: flex-start;
         gap: var(--gap-8);
     }
@@ -382,12 +376,6 @@ defineExpose({ reload: () => loadLessons(true) })
         font-size: var(--font-size-11);
     }
 
-    .lesson-row__actions {
-        width: 100%;
-        gap: var(--gap-6);
-        justify-content: flex-start;
-    }
-
     .lesson-bulk-bar .btn {
         width: 100%;
     }
@@ -396,11 +384,6 @@ defineExpose({ reload: () => loadLessons(true) })
         flex: 1 1 100%;
         min-width: 0;
         width: 100%;
-    }
-
-    .empty-lessons {
-        padding: var(--padding-12);
-        font-size: var(--font-size-12);
     }
 }
 </style>

@@ -24,7 +24,7 @@ const emit = defineEmits(['click'])
         :class="[
             'chat-identity-header f',
             direction === 'column' ? 'fdc faic fjcc g12' : 'faic g6',
-            isInteractive ? 'pointer' : ''
+            isInteractive ? 'pointer u__s' : ''
         ]"
         @click="isInteractive ? emit('click') : null"
     >

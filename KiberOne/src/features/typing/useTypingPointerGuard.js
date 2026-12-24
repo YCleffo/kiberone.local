@@ -7,7 +7,7 @@ const pointerEvents = [
     'click', 'dblclick', 'auxclick', 'contextmenu', 'wheel', 'dragstart', 'selectstart'
 ]
 
-export function useTypingPointerGuard(typing, sessionEpoch) {
+export function useTypingPointerGuard(typing, sessionEpoch, onEscape) {
     const enabled = ref(false)
     const releasedEpoch = ref(null)
     try {
@@ -39,7 +39,8 @@ export function useTypingPointerGuard(typing, sessionEpoch) {
         if (event.key !== 'Escape' || event.isComposing) return
         event.preventDefault()
         event.stopImmediatePropagation()
-        releasedEpoch.value = sessionEpoch.value
+        if (onEscape) onEscape()
+        else releasedEpoch.value = sessionEpoch.value
     }
 
     const listenerOptions = { capture: true, passive: false }

@@ -1,7 +1,8 @@
 .app-data-table-frame {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    position: relative;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -10,14 +11,37 @@
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     color: var(--text-primary);
+    box-shadow: none;
 }
 
-.app-data-table-frame > .app-scroll-track.app-data-table-track-x {
-    grid-area: 2 / 1;
+/* Keep the viewport full height and reserve space after the last scrollable row. */
+.main .app-data-table:not(.app-data-table .app-data-table, .app-table-scroll-region .app-data-table) {
+    padding-block-end: var(--padding-floating-table, 0);
+    scroll-padding-block-end: var(--padding-floating-table, 0);
 }
 
-.app-data-table-frame > .app-scroll-track.app-data-table-track-y {
-    grid-area: 1 / 2;
+/* Pages that scroll several tables reserve space once, at the end of the page. */
+.main .app-table-scroll-region {
+    padding-block-end: max(var(--padding-floating-table, 0), var(--padding-24));
+    scroll-padding-block-end: var(--padding-floating-table, 0);
+}
+
+.main .app-table-scroll-region > :is(.app-data-table-frame, :has(.app-data-table-frame)) {
+    flex-shrink: 0;
+}
+
+.main :is(.staff-directory-mobile-list:not(:has(.students__view)), .scroll__dropdown.students__view, .attendance__mobile, .admin-mobile-list) {
+    padding-block-end: var(--padding-floating-table, 0);
+    scroll-padding-block-end: var(--padding-floating-table, 0);
+}
+
+/* Полосы таблиц — оверлеи поверх контента: геометрию задаёт сам компонент
+   AppScrollTrack (абсолютное позиционирование от краёв), здесь только
+   проявление при наведении и фокусе с клавиатуры. */
+.app-data-table-frame:hover > .app-scroll-track,
+.app-data-table-frame > .app-scroll-track:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .app-data-table {
@@ -30,6 +54,7 @@
     min-height: 0;
     overflow-x: auto;
     overflow-y: auto;
+    isolation: isolate;
     border-radius: 0;
     background: var(--surface-primary);
     color: var(--text-primary);
@@ -60,6 +85,10 @@
     z-index: 3;
 }
 
+.app-data-table--sticky > .app-data-table__row:not(.app-data-table__row--head) {
+    isolation: isolate;
+}
+
 .app-data-table__details {
     grid-column: 1 / -1;
     min-width: 0;
@@ -86,7 +115,7 @@
     min-width: 0;
 }
 
-.app-data-table__row .app-data-table__cell:last-child {
+.app-data-table__row .app-data-table__cell:last-of-type {
     box-shadow: inset 0 -1px 0 0 var(--border-color-card);
 }
 
@@ -94,7 +123,7 @@
     box-shadow: inset -1px 0 0 0 var(--border-color-card);
 }
 
-.app-data-table__row:last-child .app-data-table__cell:last-child {
+.app-data-table__row:last-child .app-data-table__cell:last-of-type {
     box-shadow: none;
 }
 
@@ -208,7 +237,7 @@
 }
 
 .app-data-table--compact > .app-data-table__row > .app-data-table__cell {
-    padding: var(--padding-8) var(--padding-10);
+    padding: var(--padding-8) var(--padding-12);
 }
 
 .app-data-table > .app-data-table__row > .app-data-table__cell--actions {
@@ -218,4 +247,106 @@
 
 .app-data-table__cell--actions > * {
     flex-shrink: 0;
+}
+
+.app-data-table .app-data-table__mobile-toggle,
+.app-data-table .app-data-table__mobile-header {
+    display: none !important;
+}
+
+@media screen and (max-width: 1040px) {
+    .app-data-table-frame {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        background: var(--surface-control);
+    }
+
+    .app-data-table-frame > .app-scroll-track {
+        display: none;
+    }
+
+    .app-data-table {
+        overflow-x: hidden;
+        background: var(--surface-control);
+    }
+
+    .app-data-table > .app-data-table__row {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        min-width: 0;
+        min-height: var(--control-height-medium);
+        background: var(--surface-control);
+        box-shadow: inset 0 -1px 0 var(--divider-color);
+        align-items: center;
+    }
+
+    .app-data-table > .app-data-table__row:last-child {
+        box-shadow: none;
+    }
+
+    .app-data-table > .app-data-table__row--head {
+        position: static;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app-data-table > .app-data-table__row--head:not(.has-mobile-controls) {
+        display: none;
+    }
+
+    .app-data-table .app-data-table__mobile-header {
+        display: flex !important;
+        grid-row: 1;
+        width: 100%;
+        justify-content: space-between;
+        text-transform: none;
+        border-radius: 0;
+        padding-inline: var(--padding-12);
+    }
+
+    .app-data-table .app-data-table__mobile-toggle {
+        display: flex !important;
+        grid-column: 3;
+        grid-row: 1;
+        --icon-button-size: 32px;
+        margin-inline-end: var(--padding-4);
+    }
+
+    .app-data-table > .app-data-table__row > .app-data-table__cell {
+        display: none;
+        box-shadow: none;
+        background: var(--transparent);
+        padding: var(--padding-6) var(--padding-12);
+        overflow-wrap: anywhere;
+        text-align: start;
+    }
+
+    .app-data-table > .app-data-table__row > .app-data-table__cell--summary {
+        display: flex;
+        grid-column: 2;
+        grid-row: 1;
+        min-height: var(--control-height-medium);
+        justify-content: flex-start;
+        font-weight: 500;
+    }
+
+    .app-data-table > .app-data-table__row > .app-data-table__cell--selection {
+        display: flex;
+        grid-column: 1;
+        grid-row: 1;
+        padding-inline-end: 0;
+    }
+
+    .app-data-table > .app-data-table__row.is-mobile-open > .app-data-table__cell:not(.app-data-table__cell--summary, .app-data-table__cell--selection) {
+        display: flex;
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        gap: var(--gap-8);
+        box-shadow: inset 0 1px 0 var(--divider-color);
+        flex-wrap: wrap;
+    }
+
+    .app-data-table > .app-data-table__row.is-mobile-open > .app-data-table__cell[data-label]:not(.app-data-table__cell--summary, .app-data-table__cell--selection, .app-data-table__cell--actions)::before {
+        content: attr(data-label);
+        color: var(--text-secondary);
+        font-size: var(--font-size-12);
+    }
 }

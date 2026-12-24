@@ -8,8 +8,6 @@
     --motion-duration-quick: calc(var(--app-transition-speed) * 8 / 15);
     --motion-duration-standard: calc(var(--app-transition-speed) * 2 / 3);
     --motion-duration-moderate: calc(var(--app-transition-speed) * 5 / 6);
-    --motion-duration-slow: calc(var(--app-transition-speed) * 4 / 3);
-    --motion-duration-slower: calc(var(--app-transition-speed) * 5 / 3);
     --motion-duration-deliberate: calc(var(--app-transition-speed) * 2);
     --motion-duration-ambient: calc(var(--app-transition-speed) * 8 / 3);
     --motion-duration-long: calc(var(--app-transition-speed) * 10 / 3);
@@ -20,17 +18,12 @@
     --motion-ease-out: ease-out;
     --motion-ease-linear: linear;
     --motion-ease-material: cubic-bezier(0.4, 0, 0.2, 1);
-    --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
     --motion-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    --motion-ease-draw: cubic-bezier(0.47, 0, 0.745, 0.715);
-    --motion-ease-natural: cubic-bezier(0.25, 0.1, 0.25, 1);
-    --motion-ease-exit-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     --motion-ease-balanced: cubic-bezier(0.45, 0.05, 0.55, 0.95);
     --motion-ease-responsive: cubic-bezier(0.2, 0.9, 0.2, 1);
     --motion-ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
     --motion-ease-quint-out: cubic-bezier(0.25, 1, 0.5, 1);
     --motion-ease-quad-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    --motion-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
     --motion-ease-back-out: cubic-bezier(0.34, 1.56, 0.64, 1);
     --motion-delay-none: 0s;
     --white: #ffffff;
@@ -105,7 +98,6 @@
     --grid-columns: 1;
     --main-color-site: var(--main-color);
     --blue: var(--main-color);
-    --bg-body: var(--main-color);
     --surface-page: var(--main-color);
     --surface-primary: var(--white__gray);
     --surface-raised: var(--white__gray);
@@ -132,13 +124,11 @@
     --shadow-soft: rgba(0, 0, 0, 0.08);
     --shadow-medium: rgba(0, 0, 0, 0.18);
     --shadow-strong: rgba(0, 0, 0, 0.4);
-    --shadow-outline-main: inset 0 0 0 1px var(--main-color);
     --shadow-outline-surface: inset 0 0 0 1px var(--blue__white-mutted-2);
     --shadow-focus-ring: 0 0 0 2px var(--surface-primary), 0 0 0 4px var(--focus-ring-color);
     --shadow-elevation-medium: 0 12px 36px var(--shadow-medium);
     --shadow-elevation-large: 0 24px 60px var(--shadow-strong);
     --control-height-min: calc(var(--ui-radius) * 2);
-    --control-height-xxs: max(32px, var(--control-height-min));
     --control-height-xs: max(36px, var(--control-height-min));
     --control-height-small: max(40px, var(--control-height-min));
     --control-height-medium: max(44px, var(--control-height-min));
@@ -146,7 +136,6 @@
     --control-height-large: max(55px, var(--control-height-min));
     --control-padding-inline: var(--padding-24);
     --control-gap: var(--gap-6);
-    --blur-small: 2px;
     --surface-neutral-disabled: #e0e0e0;
     --surface-midnight: #07152f;
     --surface-midnight-overlay: rgba(4, 10, 24, 0.72);
@@ -206,6 +195,7 @@
     --code-text-muted: #94a3b8;
     --code-accent: #7dd3fc;
     --ui-radius: 12px;
+    --ui-message-radius: min(var(--ui-radius), 16px);
     --ui-close-frame-radius: 12px;
     --ui-pill-radius: 9999px;
     --padding-1: 1px;
@@ -219,15 +209,8 @@
     --padding-9: 9px;
     --padding-10: 10px;
     --padding-12: 12px;
-    --padding-14: 14px;
-    --padding-15: 15px;
     --padding-16: 16px;
-    --padding-18: 18px;
-    --padding-20: 20px;
-    --padding-22: 22px;
     --padding-24: 24px;
-    --padding-26: 26px;
-    --padding-28: 28px;
     --padding-30: 30px;
     --padding-32: 32px;
     --padding-34: 34px;
@@ -248,10 +231,8 @@
     --padding-em-1: 1em;
     --gap-24: 24px;
     --gap-12: 12px;
-    --gap-5: 5px;
     --gap-6: 6px;
     --gap-8: 8px;
-    --gap-10: 10px;
     --gap-16: 16px;
     --status-success: #20d981;
     --status-success-mutted-2: rgba(32, 217, 129, 0.18);
@@ -340,16 +321,13 @@
     --compact-right-menu-width: calc(var(--control-height-medium) + var(--padding-12) * 2);
     --compact-right-menu-offset: 0px;
     --nav-shadow-width: 80px;
-    --nav-shadow-mobile-height: 60px;
 
     --textarea-min-height-field: 140px;
     --textarea-min-height-sm: 160px;
     --textarea-min-height-md: 180px;
 
-    --popup-min-width: 200px;
     --popup-max-width: 320px;
 
-    --divider-thickness: 1px;
     --scrollbar-size: 10px;
 
     --badge-size-sm: 20px;

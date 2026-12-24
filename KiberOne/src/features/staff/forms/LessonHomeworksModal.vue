@@ -5,6 +5,7 @@ import { onMounted, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
+import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useHomeworkStore } from '@/features/homework/public/homework.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -137,6 +138,20 @@ const openHomeworkRowMenu = (homework, event) => {
     openHomeworkActionsMenu(homework, event)
 }
 
+const homeworkColumns = [
+    { key: 'homework', label: 'Домашнее задание', width: '2fr' },
+    { key: 'stats', label: 'Ответы', width: 'minmax(220px, 1fr)' },
+    { key: 'actions', label: '', width: '64px', align: 'center' }
+]
+
+const onHomeworkRowClick = (row, rowIndex, event) => {
+    openHomeworkRowMenu(row, event)
+}
+
+const onHomeworkRowContextmenu = (row, rowIndex, event) => {
+    openHomeworkActionsMenu(row, event)
+}
+
 const formatDeadline = (value) => formatSchoolDateTime(value, 'Без дедлайна')
 
 onMounted(() => {
@@ -161,65 +176,61 @@ onMounted(() => {
             </AppButton>
         </div>
 
-        <AppLoading v-if="isLoading" text="Загрузка..." class="p-16" />
-
-        <div v-else-if="homeworks.length === 0" class="f fdc faic fjcc g6 p-16 text-muted">
-            <span>Для этого занятия ещё нет домашних заданий.</span>
-            <span class="f-s-12">Создайте ДЗ, чтобы оно появилось у учеников группы.</span>
-        </div>
-
-        <div v-else class="f fdc g8">
-            <div
-                v-for="hw in homeworks"
-                :key="hw.id"
-                class="hw-row f fdc g8 pointer"
-                @click="openHomeworkRowMenu(hw, $event)"
-                @contextmenu.prevent="openHomeworkActionsMenu(hw, $event)"
-            >
+        <AppDataTable
+            :columns="homeworkColumns"
+            :rows="homeworks"
+            row-key="id"
+            :loading="isLoading"
+            loading-text="Загрузка..."
+            :empty="!isLoading && homeworks.length === 0"
+            empty-title="Для этого занятия ещё нет домашних заданий."
+            empty-description="Создайте ДЗ, чтобы оно появилось у учеников группы."
+            clickable-rows
+            @row-click="onHomeworkRowClick"
+            @row-contextmenu="onHomeworkRowContextmenu"
+        >
+            <template #cell-homework="{ row }">
                 <div class="f faic fjcsb g12 fw-w">
                     <div class="f fdc g4">
-                        <strong>{{ hw.title }}</strong>
+                        <strong>{{ row.title }}</strong>
                         <span class="f-s-12 text-muted"
-                            >Дедлайн: {{ formatDeadline(hw.deadline_at) }}</span
+                            >Дедлайн: {{ formatDeadline(row.deadline_at) }}</span
                         >
                     </div>
-                    <AppBadge variant="default" class="f-s-12">ID {{ hw.id }}</AppBadge>
+                    <AppBadge variant="default" class="f-s-12">ID {{ row.id }}</AppBadge>
                 </div>
+            </template>
+
+            <template #cell-stats="{ row }">
                 <div class="f faic fw-w g12 f-s-12 text-muted">
-                    <span>Назначено: {{ hw.assigned_count }}</span>
-                    <span>Ответов: {{ hw.submissions_count }}</span>
-                    <span>Принято: {{ hw.accepted_count }}</span>
-                    <span>На проверке: {{ hw.pending_count }}</span>
+                    <span>Назначено: {{ row.assigned_count }}</span>
+                    <span>Ответов: {{ row.submissions_count }}</span>
+                    <span>Принято: {{ row.accepted_count }}</span>
+                    <span>На проверке: {{ row.pending_count }}</span>
                 </div>
-                <div class="f faic g8 fw-w">
-                    <AppButton
-                        type="button"
-                        variant="secondary"
-                        icon-only
-                        class="row-actions-btn"
-                        title="Действия задания"
-                        aria-label="Действия задания"
-                        hint-u="Действия задания"
-                        @click.stop="openHomeworkActionsMenu(hw, $event)"
-                        @contextmenu.stop.prevent="openHomeworkActionsMenu(hw, $event)"
-                    >
-                        <AppIcon name="dots-horizontal" size="20" />
-                    </AppButton>
-                </div>
-            </div>
-        </div>
+            </template>
+
+            <template #cell-actions="{ row }">
+                <AppButton
+                    type="button"
+                    variant="secondary"
+                    icon-only
+                    class="row-actions-btn"
+                    title="Действия задания"
+                    aria-label="Действия задания"
+                    hint-u="Действия задания"
+                    @click.stop="openHomeworkActionsMenu(row, $event)"
+                    @contextmenu.stop.prevent="openHomeworkActionsMenu(row, $event)"
+                >
+                    <AppIcon name="dots-horizontal" size="20" />
+                </AppButton>
+            </template>
+        </AppDataTable>
     </div>
 </template>
 
 <style scoped>
 .p-16 {
     padding: var(--padding-16);
-}
-
-.hw-row {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    box-shadow: 0 0 0 1px var(--border__line) inset;
 }
 </style>

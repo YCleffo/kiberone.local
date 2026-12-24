@@ -748,7 +748,7 @@ onUnmounted(() => {
 <template>
     <div
         ref="rootRef"
-        class="canvas-range-base"
+        class="canvas-range-base u__s"
         :class="{
             'is-disabled': disabled,
             'is-dragging': dragging,

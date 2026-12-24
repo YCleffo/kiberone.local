@@ -29,7 +29,7 @@ const viewBox = computed(() => (qr.value ? getQrViewBox(qr.value.size) : '0 0 1 
 </script>
 
 <template>
-    <div class="app-qr-code" role="img" :aria-label="label">
+    <div class="app-qr-code f faic fjcc" role="img" :aria-label="label">
         <svg
             v-if="qr"
             class="app-qr-code__svg"
@@ -51,9 +51,6 @@ const viewBox = computed(() => (qr.value ? getQrViewBox(qr.value.size) : '0 0 1 
     width: 100%;
     max-width: 220px;
     aspect-ratio: 1 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     border-radius: var(--ui-radius);
     overflow: hidden;
     background: var(--white);

@@ -107,11 +107,12 @@ const handleConfirmedDelete = () => {
     emit('delete')
 }
 
-const computedButtonClass = computed(() => {
-    if (props.height === 44 || props.height === '44' || props.size === 'small') {
-        return 'w-100 h-44'
+const computedButtonMetrics = computed(() => {
+    const isSmall = props.height === 44 || props.height === '44' || props.size === 'small'
+    return {
+        size: isSmall ? 'md' : 'lg',
+        class: isSmall ? 'w-100' : 'f-s-16 w-100'
     }
-    return 'f-s-16 h-80 w-100'
 })
 </script>
 
@@ -127,7 +128,8 @@ const computedButtonClass = computed(() => {
                 v-if="deleteText"
                 type="button"
                 :variant="deleteVariant"
-                :class="computedButtonClass"
+                :size="computedButtonMetrics.size"
+                :class="computedButtonMetrics.class"
                 :disabled="loading || disabledDelete"
                 @click="handleDeleteClick"
             >
@@ -138,7 +140,8 @@ const computedButtonClass = computed(() => {
                 v-if="cancelText"
                 type="button"
                 :variant="cancelVariant"
-                :class="computedButtonClass"
+                :size="computedButtonMetrics.size"
+                :class="computedButtonMetrics.class"
                 :disabled="loading || disabledCancel"
                 @click="emit('cancel')"
             >
@@ -150,7 +153,8 @@ const computedButtonClass = computed(() => {
                 :type="submitType"
                 :form="formId"
                 :variant="submitVariant"
-                :class="computedButtonClass"
+                :size="computedButtonMetrics.size"
+                :class="computedButtonMetrics.class"
                 :loading="loading"
                 :disabled="disabled"
                 @click="emit('submit')"

@@ -33,7 +33,7 @@ defineProps({
 
 <template>
     <span
-        class="app-badge"
+        class="app-badge if faic fjcc g4"
         :class="[
             `app-badge--${variant}`,
             `app-badge--${size}`,
@@ -68,10 +68,6 @@ defineProps({
 
 <style scoped>
 .app-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-4);
     max-width: 100%;
     padding: var(--padding-2) var(--padding-8);
     border-radius: var(--ui-pill-radius);
@@ -96,7 +92,7 @@ defineProps({
 }
 
 .app-badge--lg {
-    padding: var(--padding-4) var(--padding-10);
+    padding: var(--padding-4) var(--padding-12);
     font-size: var(--font-size-12);
 }
 

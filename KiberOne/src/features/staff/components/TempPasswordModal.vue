@@ -96,7 +96,7 @@ const close = () => {
             <AppButton
                 type="button"
                 variant="secondary"
-                class="h-44"
+                size="md"
                 :aria-label="
                     copiedField === 'all'
                         ? 'Логин и пароль скопированы'

@@ -1,0 +1,174 @@
+/* Общие примитивы экранов игр: контейнер, сетка лобби, заголовок этапа, панель,
+   карточки, ошибки, пустые состояния. Импортируется корневыми view каждой игры
+   и тренажёра (MafiaView, GarticView, QuizView, TypingTrainerView, CpsTestView). */
+
+.game-view {
+    gap: var(--gap-16);
+    width: 100%;
+    min-width: 0;
+    padding: var(--padding-16);
+    color: var(--text-primary);
+    overflow: auto;
+}
+
+.game-view h2,
+.game-view h3,
+.game-view h4,
+.game-view p {
+    margin: 0;
+}
+
+.game-view h2 {
+    font-size: clamp(19px, 2.5vw, 28px);
+}
+
+.game-view h3 {
+    font-size: var(--font-size-16);
+}
+
+.game-view h4 {
+    font-size: var(--font-size-14);
+}
+
+.game-view p {
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* Единая сцена лобби: основная колонка + узкая боковая, по центру экрана.
+   Корневой контейнер лобби у всех игр (Mafia, Gartic). */
+.game-lobby-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+    align-items: start;
+    gap: var(--gap-24);
+    width: 100%;
+    max-width: 1100px;
+    margin-inline: auto;
+}
+
+/* Заголовок этапа (h2 + game-muted описание) растянут на всю сетку лобби. */
+.game-lobby-grid > .game-stage-head {
+    grid-column: 1 / -1;
+}
+
+.game-muted {
+    color: var(--text-secondary);
+    font-size: var(--font-size-14);
+    line-height: 1.5;
+}
+
+.game-field-error {
+    color: var(--status-danger-text);
+    font-size: var(--font-size-13);
+}
+
+.game-view button:focus-visible,
+.game-view a:focus-visible {
+    outline: 2px solid var(--interactive-color);
+    outline-offset: 3px;
+}
+
+.game-panel {
+    padding: var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+    min-width: 0;
+}
+
+.game-error {
+    flex-direction: row;
+    padding: var(--padding-16);
+    border-radius: var(--ui-radius);
+    background: var(--status-danger-soft-12);
+    color: var(--status-danger-text);
+}
+
+.game-empty {
+    text-align: center;
+    padding: var(--padding-16);
+    padding-block: var(--padding-24);
+    border-radius: var(--ui-radius);
+    background: var(--surface-primary);
+}
+
+.game-card {
+    min-height: 72px;
+    padding: var(--padding-12);
+    text-align: left;
+    cursor: pointer;
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+    color: var(--text-primary);
+    transition:
+        background-color var(--motion-duration-quick) var(--motion-ease-standard),
+        box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.game-card:hover:not(:disabled) {
+    background: var(--surface-selected);
+}
+
+.game-card--active {
+    background: var(--surface-selected);
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
+}
+
+.game-card:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.game-card:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+}
+
+.game-card > svg {
+    flex: 0 0 24px;
+    color: var(--interactive-color);
+}
+
+.game-card__copy {
+    min-width: 0;
+}
+
+.game-card__copy strong {
+    font-size: var(--font-size-16);
+    font-weight: 600;
+}
+
+.game-card__copy small {
+    color: var(--text-secondary);
+    font-size: var(--font-size-13);
+    line-height: 1.4;
+}
+
+.game-card--tile {
+    min-height: var(--control-height-medium);
+}
+
+@media (max-width: 768px) {
+    .game-lobby-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--gap-12);
+    }
+
+    .game-panel,
+    .game-error,
+    .game-empty {
+        padding: var(--padding-12);
+    }
+
+    /* Краевой зазор 6px даёт .main, внутри контейнера боковых отступов нет. */
+    .game-view {
+        gap: var(--gap-12);
+        padding: var(--padding-12) 0;
+        padding-bottom: calc(var(--control-height-medium) + var(--padding-12));
+    }
+
+    .game-error {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

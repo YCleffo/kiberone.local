@@ -36,6 +36,7 @@ import AppViewportManager from '@/shared/ui/system/AppViewportManager.vue'
 import viewportKeyboardPlugin from '@/shared/lib/plugins/viewportKeyboardPlugin.js'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { installAudioUnlockListeners } from '@/shared/lib/systemAudio.js'
+import { initOverlayScrollbars } from '@/shared/lib/overlayScrollbars.js'
 
 const bootstrap = async () => {
     const app = createApp(App)
@@ -118,6 +119,7 @@ const bootstrap = async () => {
 }
 
 installAudioUnlockListeners()
+initOverlayScrollbars()
 
 bootstrap().catch((error) => {
     schoolConsole.error('Не удалось запустить приложение', error)

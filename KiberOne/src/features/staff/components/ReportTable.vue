@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 
 const props = defineProps({
@@ -7,6 +7,11 @@ const props = defineProps({
     rows: { type: Array, default: () => [] },
     rowKey: { type: [String, Function], default: 'key' }
 })
+
+const slots = useSlots()
+const forwardedCellSlots = computed(() =>
+    Object.keys(slots).filter((name) => name.startsWith('cell-'))
+)
 
 const sortKey = ref('')
 const sortDirection = ref('asc')
@@ -101,6 +106,9 @@ const getRowKey = (row, index) => {
                         sortKey === column.key ? (sortDirection === 'asc' ? '▲' : '▼') : '↕'
                     }}
                 </span>
+            </template>
+            <template v-for="slotName in forwardedCellSlots" :key="slotName" #[slotName]="slotProps">
+                <slot :name="slotName" v-bind="slotProps || {}" />
             </template>
         </AppDataTable>
     </div>

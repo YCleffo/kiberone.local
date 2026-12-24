@@ -2,7 +2,7 @@
 import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 import '@/features/staff/styles/staff-layout.css'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
-import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
@@ -21,6 +21,7 @@ import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import { usePagedData } from '@/shared/lib/composables/usePagination.js'
 import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
@@ -35,8 +36,8 @@ const studentDirectoryStore = useStudentDirectoryStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
-const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
-    useFloatingActionsTarget()
+const { isFloatingActionsReady, floatingPaginationTarget } = useFloatingActionsTarget()
+const quickActions = useQuickActionsStore()
 
 const mergedAttendance = computed(() => {
     if (!attendanceStore.attendance || !Array.isArray(attendanceStore.attendance)) {
@@ -309,6 +310,41 @@ onMounted(async () => {
         isRestorativeLoading.value = false
     }
 })
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'restorative-reset-filters',
+        label: 'Сбросить фильтры',
+        icon: 'reset-icon',
+        danger: true,
+        order: 10,
+        hidden: isRestorativeLoading.value || !mergedAttendance.value.length ||
+            !(sortColumn.value || searchQuery.value),
+        action: resetFilters
+    })
+    quickActions.registerAction({
+        id: 'restorative-all-yes',
+        label: 'Проставить всем «Да»',
+        icon: 'check-double',
+        order: 20,
+        hidden: isRestorativeLoading.value || !mergedAttendance.value.length,
+        action: setAllRestorativeYes
+    })
+    quickActions.registerAction({
+        id: 'restorative-save',
+        label: 'Сохранить',
+        icon: 'check',
+        order: 30,
+        hidden: isRestorativeLoading.value || !mergedAttendance.value.length,
+        action: confirmSubmitRestorative
+    })
+})
+
+onBeforeUnmount(() => {
+    quickActions.unregisterAction('restorative-reset-filters')
+    quickActions.unregisterAction('restorative-all-yes')
+    quickActions.unregisterAction('restorative-save')
+})
 </script>
 <template>
     <StaffDirectoryShell class="group restorative-page h-100">
@@ -465,36 +501,6 @@ onMounted(async () => {
             class="empty__message h-100 w-100 u__s"
         />
 
-        <teleport
-            v-if="isFloatingActionsReady && !isRestorativeLoading && mergedAttendance.length > 0"
-            :to="floatingActionsTarget"
-        >
-            <AppButton
-                v-if="sortColumn || searchQuery"
-                class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
-                aria-label="Сбросить фильтры"
-                hint-u="Сбросить фильтры"
-                @click="resetFilters"
-            >
-                <AppIcon name="reset-icon" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                class="floating-action-btn f faic fjcc pointer"
-                aria-label='Проставить всем "Да"'
-                hint-u='Проставить всем "Да"'
-                @click="setAllRestorativeYes"
-            >
-                <AppIcon name="check-double" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
-                aria-label="Сохранить"
-                hint-u="Сохранить"
-                @click="confirmSubmitRestorative"
-            >
-                <AppIcon name="check" size="24" color="var(--white)" />
-            </AppButton>
-        </teleport>
         <teleport
             v-if="isFloatingActionsReady && totalPages > 1"
             :to="floatingPaginationTarget"

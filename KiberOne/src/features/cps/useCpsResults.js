@@ -137,6 +137,36 @@ export function useCpsResults() {
         })
     }
 
+    async function deleteSelected(rows) {
+        const list = Array.isArray(rows) ? rows.filter(Boolean) : []
+        if (loading.value || saving.value || !list.length) return
+        await confirmAction({
+            title: 'Удалить выбранные результаты?',
+            message: `Будет удалено попыток: ${list.length}.`,
+            variant: 'danger',
+            confirmText: 'Удалить',
+            action: async () => {
+                try {
+                    let lastResponse = null
+                    for (const row of list) {
+                        if (row.pending) {
+                            pending.value = pending.value.filter((item) => item.attempt_id !== row.attempt_id)
+                            updatePendingStorage()
+                        } else {
+                            lastResponse = await api.delete(apiConfig.deleteCpsResult(row.id))
+                        }
+                    }
+                    if (lastResponse) acceptHistory(lastResponse)
+                    return true
+                } catch (error) {
+                    useErrorModalStore().openErrorModal(getApiErrorMessage(error, 'Не удалось удалить результаты.'))
+                    return false
+                }
+            },
+            successMessage: 'Результаты удалены'
+        })
+    }
+
     async function clearHistory() {
         if (loading.value || saving.value) return
         await confirmAction({
@@ -162,5 +192,5 @@ export function useCpsResults() {
     onMounted(loadHistory)
     onBeforeUnmount(() => { disposed = true })
 
-    return { records, personalBests, loading, saving, failure, pending, addResult, loadHistory, deleteResult, clearHistory }
+    return { records, personalBests, loading, saving, failure, pending, addResult, loadHistory, deleteResult, deleteSelected, clearHistory }
 }

@@ -20,7 +20,7 @@ const { selectResult, openChat } = useSearchNavigation({ router })
 </script>
 
 <template>
-    <div class="search-results-groups f fdc g32">
+    <div class="search-results-groups f fdc g12">
         <div
             v-for="(items, type) in groupedResults"
             :key="type"
@@ -37,7 +37,7 @@ const { selectResult, openChat } = useSearchNavigation({ router })
                 </AppBadge>
             </h3>
 
-            <div class="p-0">
+            <div class="app-list-group">
                 <SearchResultItem
                     v-for="item in items"
                     :key="`${item.type}-${item.id}`"

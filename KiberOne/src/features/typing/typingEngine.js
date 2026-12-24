@@ -5,6 +5,24 @@ export const TYPING_DIFFICULTIES = [1, 2, 3]
 export const TYPING_TIME_LIMITS = [15, 30, 60, 120]
 export const TYPING_WORD_COUNTS = [10, 25, 50, 100]
 
+export const TYPING_SUBMODE_LABELS = Object.freeze({
+    time: 'Время',
+    words: 'Слова',
+    quote: 'Текст',
+    zen: 'Zen',
+    keys: 'Клавиши',
+    python: 'Python',
+    js: 'JS',
+    custom: 'Свой текст'
+})
+
+export const formatTypingSeconds = (seconds) => {
+    const safe = Math.max(0, Number(seconds) || 0)
+    const minutes = Math.floor(safe / 60)
+    const remainder = Math.round(safe % 60)
+    return minutes > 0 ? `${minutes}:${String(remainder).padStart(2, '0')}` : `${remainder}с`
+}
+
 const DEFAULT_TYPING_CONFIG = Object.freeze({
     language: 'en',
     submode: 'time',
@@ -509,7 +527,7 @@ export function generateTypingPrompt(configInput = DEFAULT_TYPING_CONFIG, seed) 
             : config.wordCount
     const words = []
     const punctuation = [',', '.', ';', ':', '!', '?']
-    const numbers = ['12', '42', '100', '2026', '75%', '3.14', '80', '15', '99', '24']
+    const numbers = NUMBERS[difficulty].join(' ').split(/\s+/u)
     let capitalizeNext = config.punctuation
 
     for (let index = 0; index < targetWords; index += 1) {

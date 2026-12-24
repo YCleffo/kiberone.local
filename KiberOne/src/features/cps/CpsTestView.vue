@@ -4,12 +4,15 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import '@/features/games/public/GameUi.css'
+import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useCpsSession, calculateCps, CPS_TIME_TARGETS, CPS_CLICK_TARGETS } from './useCpsSession.js'
 import { useCpsResults } from './useCpsResults.js'
 
 const {
     records, personalBests, loading, saving, failure, pending,
-    addResult, loadHistory, deleteResult, clearHistory
+    addResult, loadHistory, deleteResult, deleteSelected, clearHistory
 } = useCpsResults()
 
 const {
@@ -58,6 +61,7 @@ const recordGroups = computed(() => [
     }))
 })))
 const historyColumns = [
+    { key: 'selection', label: '', width: '48px', align: 'center' },
     { key: 'date', label: 'Дата', width: 'minmax(130px, 1fr)' },
     { key: 'mode', label: 'Режим', width: 'minmax(110px, 1fr)' },
     { key: 'clicks', label: 'Клики', width: 'minmax(72px, 0.6fr)' },
@@ -76,10 +80,18 @@ function formatDate(value) {
 function preventRepeatedKey(event) {
     if (event.repeat) event.preventDefault()
 }
+
+const recordSelection = useSelectionSet(records, { getId: (row) => row.id ?? row.attempt_id })
+
+const removeSelectedRecords = async () => {
+    const rows = recordSelection.selectedItems.value
+    await deleteSelected(rows)
+    recordSelection.clearSelection({ notify: false })
+}
 </script>
 
 <template>
-    <div class="cps-page f fdc g16">
+    <div class="game-view cps-page f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
         <div class="cps-page-header f faic fjcsb g12 fw">
             <AppTabs
                 v-model="activeTab"
@@ -88,9 +100,6 @@ function preventRepeatedKey(event) {
                 variant="pills"
                 aria-label="Разделы теста CPS"
             />
-            <AppButton to="/typing" variant="outline" size="sm" icon="keyboard" :icon-size="20" class="cps-back-to-typing" aria-label="Тренажёр печати" title="Тренажёр печати">
-                <span class="cps-back-label">Тренажёр печати</span>
-            </AppButton>
         </div>
 
         <div v-if="failure" class="cps-status f faic fjcsb g12 fw" role="status">
@@ -102,8 +111,8 @@ function preventRepeatedKey(event) {
 
         <template v-if="activeTab === 'test'">
             <div class="cps-layout">
-                <section class="cps-panel f fdc g16">
-                    <div class="cps-options f fdc g12">
+                <section class="cps-panel f fdc">
+                    <div class="cps-options f fdc falis g12">
                         <AppTabs
                             :model-value="mode"
                             :items="modes"
@@ -112,32 +121,28 @@ function preventRepeatedKey(event) {
                             aria-label="Режим теста"
                             @update:model-value="setMode"
                         />
-                        <div class="cps-targets f faic fw g6" :aria-label="mode === 'time' ? 'Длительность теста' : 'Количество кликов'" role="group">
-                            <AppButton
-                                v-for="option in targetOptions"
-                                :key="option.value"
-                                type="button"
-                                class="app-chip app-chip--selectable"
-                                :class="{ 'app-chip--active': target === option.value }"
-                                :aria-pressed="target === option.value"
-                                :disabled="running"
-                                @click="setTarget(option.value)"
-                            >{{ option.label }}</AppButton>
-                        </div>
+                        <AppTabs
+                            :model-value="target"
+                            :items="targetOptions"
+                            :disabled="running"
+                            variant="pills"
+                            :aria-label="mode === 'time' ? 'Длительность теста' : 'Количество кликов'"
+                            @update:model-value="setTarget"
+                        />
                     </div>
 
                     <div class="cps-stats">
-                        <div class="cps-stat">
+                        <div class="cps-stat f fdc faic g4">
                             <span>Клики в секунду</span>
                             <strong data-testid="cps-value">{{ displayedCps.toFixed(2) }}</strong>
                             <small>CPS</small>
                         </div>
-                        <div class="cps-stat">
+                        <div class="cps-stat f fdc faic g4">
                             <span>Клики</span>
                             <strong data-testid="cps-count">{{ clicks }}</strong>
                             <small>{{ mode === 'clicks' ? `из ${target}` : 'всего' }}</small>
                         </div>
-                        <div class="cps-stat">
+                        <div class="cps-stat f fdc faic g4">
                             <span>{{ mode === 'time' ? 'Осталось' : 'Время' }}</span>
                             <strong data-testid="cps-time">{{ timeDisplay.toFixed(2) }}</strong>
                             <small>секунд</small>
@@ -182,8 +187,8 @@ function preventRepeatedKey(event) {
                     </div>
                 </section>
 
-                <aside class="cps-panel cps-personal f fdc g16">
-                    <div class="f faic g10">
+                <aside class="cps-panel cps-personal f fdc">
+                    <div class="f faic g12">
                         <AppIcon name="clock" :size="28" />
                         <h2>Личный рекорд</h2>
                     </div>
@@ -202,7 +207,7 @@ function preventRepeatedKey(event) {
         </template>
 
         <template v-else>
-            <section v-for="group in recordGroups" :key="group.mode" class="cps-panel f fdc g12">
+            <section v-for="group in recordGroups" :key="group.mode" class="cps-panel f fdc">
                 <h2>{{ group.title }}</h2>
                 <div class="cps-record-grid">
                     <div v-for="entry in group.entries" :key="entry.target" class="cps-record-item f fdc g6">
@@ -212,15 +217,23 @@ function preventRepeatedKey(event) {
                     </div>
                 </div>
             </section>
-            <section class="cps-panel f fdc g12">
+            <section class="cps-panel f fdc">
                 <header class="f faic fjcsb g12 fw">
                     <h2>История попыток</h2>
-                    <AppButton
-                        variant="danger"
-                        size="sm"
-                        :disabled="!records.length || loading || saving"
-                        @click="clearHistory"
-                    >Очистить</AppButton>
+                    <div class="f faic g8">
+                        <AppButton
+                            variant="danger"
+                            size="sm"
+                            :disabled="!recordSelection.hasSelection.value || loading || saving"
+                            @click="removeSelectedRecords"
+                        >Удалить выбранные</AppButton>
+                        <AppButton
+                            variant="danger"
+                            size="sm"
+                            :disabled="!records.length || loading || saving"
+                            @click="clearHistory"
+                        >Очистить</AppButton>
+                    </div>
                 </header>
                 <AppDataTable
                     class="cps-history"
@@ -230,6 +243,27 @@ function preventRepeatedKey(event) {
                     :empty="!records.length"
                     empty-title="Пока нет результатов"
                 >
+                    <template #header="{ column }">
+                        <AppCheckbox
+                            v-if="column.key === 'selection'"
+                            :model-value="recordSelection.isAllSelected.value"
+                            id="cps-history-select-all"
+                            :disabled="!records.length || loading || saving"
+                            aria-label="Выбрать все результаты"
+                            @update:model-value="recordSelection.toggleSelectAll(records)"
+                            @click.stop
+                        />
+                        <span v-else>{{ column.label }}</span>
+                    </template>
+                    <template #cell-selection="{ row }">
+                        <AppCheckbox
+                            :model-value="recordSelection.isSelected(row)"
+                            :id="`cps-history-row-${row.id}`"
+                            :disabled="loading || saving"
+                            :aria-label="`Выбрать результат от ${formatDate(row.created_at)}`"
+                            @update:model-value="recordSelection.toggleSelect(row)"
+                        />
+                    </template>
                     <template #cell-date="{ row }">
                         {{ formatDate(row.created_at) }}
                         <small v-if="row.pending" class="cps-muted"> · ожидает сохранения</small>
@@ -256,18 +290,8 @@ function preventRepeatedKey(event) {
 </template>
 
 <style scoped>
-.cps-page {
-    height: 100%;
-    min-height: 0;
-    overflow: auto;
-    color: var(--interactive-color);
-    gap: var(--gap-16);
-}
-
-.cps-page h2 {
-    margin: 0;
-}
-
+/* Контейнер страницы — общий .game-view (GameUi.css): отступы, прокрутка и
+   цвет текста едины со всеми играми и тренажёрами. */
 .cps-page h2 {
     font-size: var(--font-size-16);
     font-weight: 600;
@@ -288,31 +312,14 @@ function preventRepeatedKey(event) {
     gap: var(--gap-16);
 }
 
-.cps-options {
-    align-items: flex-start;
-    gap: var(--gap-12);
-}
-
 .cps-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--gap-8);
 }
 
-.cps-targets {
-    width: 100%;
-}
-
-.cps-targets :deep(.app-chip--selectable) {
-    flex: 1 1 56px;
-}
-
 .cps-stat {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--gap-4);
     padding: var(--padding-12) var(--padding-6);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -350,7 +357,7 @@ function preventRepeatedKey(event) {
 .cps-click-area {
     height: clamp(210px, 30vh, 320px);
     width: 100%;
-    padding: var(--padding-20);
+    padding: var(--padding-24);
     background: var(--surface-primary);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
     border-radius: var(--ui-radius);
@@ -445,16 +452,7 @@ function preventRepeatedKey(event) {
 
 @media (max-width: 540px) {
     .cps-panel {
-        padding: var(--padding-10);
-    }
-
-    .cps-back-label {
-        display: none;
-    }
-
-    .cps-back-to-typing {
-        width: 40px;
-        padding-inline: var(--padding-8);
+        padding: var(--padding-12);
     }
 
     .cps-stat span {

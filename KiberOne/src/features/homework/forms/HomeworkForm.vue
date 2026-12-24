@@ -20,6 +20,7 @@ import { useFileValidation } from '@/shared/media/useFileValidation.js'
 import DragAndDrop from '@/shared/media/DragAndDrop.vue'
 import FileUploadStatus from '@/shared/ui/feedback/status/FileUploadStatus.vue'
 import AttachedFilesList from '@/shared/media/AttachedFilesList.vue'
+import { getGroupModuleStatusLabel } from '@/shared/lib/groupModuleStatus.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
@@ -141,7 +142,7 @@ const optionsGroupModules = computed(() => {
     if (!selectedGroupId.value) return []
     const modules = groupModulesStore.getModulesByGroup(selectedGroupId.value)
     return modules.map((m) => ({
-        label: `${m.module_name || m.name || 'Модуль'} (${m.status})`,
+        label: `${m.module_name || m.name || 'Модуль'} · ${getGroupModuleStatusLabel(m.status)}`,
         value: m.id
     }))
 })
@@ -365,7 +366,7 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Edit mode: lesson is fixed, show read-only info -->
-            <div v-if="isEditMode" class="homework-lesson-info">
+            <div v-if="isEditMode" class="homework-lesson-info f faic">
                 Задание привязано к {{ lessonInfoLabel }}
             </div>
 
@@ -401,7 +402,7 @@ onBeforeUnmount(() => {
                 />
                 <div
                     v-if="selectedGroupModuleId && optionsLessons.length === 0"
-                    class="homework-lesson-info"
+                    class="homework-lesson-info f faic"
                 >
                     В выбранном модуле ещё нет занятий. Создайте занятие во вкладке «Модули» или
                     через посещаемость.
@@ -433,7 +434,8 @@ onBeforeUnmount(() => {
                 <AppButton
                     type="button"
                     variant="secondary"
-                    class="h-55 w-100 f faic fjcc g6"
+                    size="lg"
+                    class="w-100 f faic fjcc g6"
                     @click="isFilesView = true"
                 >
                     <AppIcon name="paperclip" size="20" />
@@ -459,7 +461,7 @@ onBeforeUnmount(() => {
 
         <template v-else>
             <div class="f faic fjcsb w-100">
-                <AppButton variant="secondary" class="h-44 f faic g6" @click="isFilesView = false">
+                <AppButton variant="secondary" size="md" class="f faic g6" @click="isFilesView = false">
                     <AppIcon name="arrow-down" class="rotate-90" />
                     <span>Назад</span>
                 </AppButton>
@@ -491,7 +493,7 @@ onBeforeUnmount(() => {
             </teleport>
 
             <div class="f g12 4">
-                <AppButton variant="primary" class="f-s-16 h-80 w-100" @click="isFilesView = false">
+                <AppButton variant="primary" size="lg" class="f-s-16 w-100" @click="isFilesView = false">
                     Готово
                 </AppButton>
             </div>
@@ -505,8 +507,6 @@ onBeforeUnmount(() => {
 }
 
 .homework-lesson-info {
-    display: flex;
-    align-items: center;
     width: 100%;
     padding: var(--padding-12) var(--padding-16);
     border-radius: var(--ui-radius);

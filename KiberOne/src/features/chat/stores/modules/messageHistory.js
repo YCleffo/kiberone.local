@@ -81,7 +81,12 @@ export function useMessageHistory({
         const byId = replace ? new Map() : new Map(previous)
         for (const message of incoming) {
             const id = String(message.id)
+            const localId = message.client_message_id && message.direction === 'to' ? String(message.client_message_id) : null
             const existing = previous.get(id) || session.parkedSelections.get(id)
+            if (localId && localId !== id) {
+                byId.delete(localId)
+                session.parkedMessages.delete(localId)
+            }
             session.parkedSelections.delete(id)
             byId.set(id, {
                 ...existing,

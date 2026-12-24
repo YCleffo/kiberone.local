@@ -1,13 +1,13 @@
 <script setup>
 import { MAX_PAGE_SIZE } from '@/shared/lib/pagination.js'
 import '@/features/staff/styles/staff-layout.css'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watchEffect } from 'vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
-import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
@@ -15,7 +15,7 @@ import StaffDirectoryMobileList from '@/features/staff/components/directory/Staf
 import ParentForm from '@/features/staff/forms/ParentForm.vue'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -27,7 +27,7 @@ import {
 } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 
 const modalStore = useModalStore()
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const quickActions = useQuickActionsStore()
 const toastStore = useToastStore()
 const errorModalStore = useErrorModalStore()
 const parentsStore = useParentsStore()
@@ -412,6 +412,42 @@ const openInviteRowMenu = (invite, rowIndex, event) => {
 onMounted(async () => {
     await reloadAll()
 })
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'parents-status-filter',
+        label: 'Фильтр по статусу',
+        icon: 'filter',
+        order: 10,
+        hidden: activeTab.value !== 'parents',
+        children: () => statusFilterOptions.map(option => ({
+            label: option.label,
+            icon: statusFilter.value === option.value ? 'check' : '',
+            action: () => { statusFilter.value = option.value }
+        }))
+    })
+    quickActions.registerAction({
+        id: 'parents-refresh',
+        label: activeTab.value === 'parents' ? 'Обновить список' : 'Обновить приглашения',
+        icon: 'reset-icon',
+        order: 20,
+        action: () => (activeTab.value === 'parents' ? reloadParents() : reloadInvites())
+    })
+    quickActions.registerAction({
+        id: 'parents-add',
+        label: 'Добавить родителя',
+        icon: 'user-add',
+        order: 30,
+        hidden: activeTab.value !== 'parents',
+        action: openCreateModal
+    })
+})
+
+onBeforeUnmount(() => {
+    quickActions.unregisterAction('parents-status-filter')
+    quickActions.unregisterAction('parents-refresh')
+    quickActions.unregisterAction('parents-add')
+})
 </script>
 
 <template>
@@ -493,7 +529,7 @@ onMounted(async () => {
                 </template>
                 <template #cell-status="{ row }">
                     <AppBadge :variant="statusVariants[row.status] || 'default'">
-                        {{ statusLabels[row.status] || row.status || '—' }}
+                        {{ statusLabels[row.status] || '—' }}
                     </AppBadge>
                 </template>
                 <template #cell-children="{ row }">
@@ -534,20 +570,22 @@ onMounted(async () => {
                     Родители не найдены
                 </div>
                 <template v-else>
-                    <article
+                    <AppMobileListItem
                         v-for="parent in filteredParents"
                         :key="'mob-parent-' + parent.id"
-                        class="parents-mobile-card f fdc g12"
+                        compact
                     >
-                        <div class="f faic fjcsb g12 fw-w">
-                            <strong class="f faic g8">
-                                <AppAvatar :src="parent.avatar || ''" :name="getParentName(parent)" :size="32" aria-hidden="true" />
-                                {{ getParentName(parent) }}
-                            </strong>
-                            <AppBadge :variant="statusVariants[parent.status] || 'default'">
-                                {{ statusLabels[parent.status] || parent.status || '—' }}
-                            </AppBadge>
-                        </div>
+                        <template #header>
+                            <div class="f faic fjcsb g6 min-w-0">
+                                <strong class="f faic g8 min-w-0">
+                                    <AppAvatar :src="parent.avatar || ''" :name="getParentName(parent)" :size="32" aria-hidden="true" />
+                                    <span class="text-truncate">{{ getParentName(parent) }}</span>
+                                </strong>
+                                <AppBadge :variant="statusVariants[parent.status] || 'default'">
+                                    {{ statusLabels[parent.status] || '—' }}
+                                </AppBadge>
+                            </div>
+                        </template>
                         <div class="f fdc g6 f-s-13">
                             <span><strong>Email:</strong> {{ parent.email || '—' }}</span>
                             <span><strong>Телефон:</strong> {{ parent.phone || '—' }}</span>
@@ -625,7 +663,7 @@ onMounted(async () => {
                                 <AppIcon name="trash" size="18" color="var(--white)" />
                             </AppButton>
                         </div>
-                    </article>
+                    </AppMobileListItem>
                 </template>
             </StaffDirectoryMobileList>
         </template>
@@ -674,7 +712,7 @@ onMounted(async () => {
                     <AppBadge
                         :variant="inviteStatusVariants[getInviteStatus(row)] || 'default'"
                     >
-                        {{ inviteStatusLabels[getInviteStatus(row)] || getInviteStatus(row) }}
+                        {{ inviteStatusLabels[getInviteStatus(row)] || '—' }}
                     </AppBadge>
                 </template>
                 <template #cell-expires_at="{ row }">
@@ -705,24 +743,23 @@ onMounted(async () => {
                     Приглашений пока нет
                 </div>
                 <template v-else>
-                    <article
+                    <AppMobileListItem
                         v-for="invite in parentInvites"
                         :key="'mob-invite-' + invite.id"
-                        class="parents-mobile-card f fdc g12"
+                        compact
                     >
-                        <div class="f faic fjcsb g12 fw-w">
-                            <strong>{{ getInviteStudentName(invite) }}</strong>
-                            <AppBadge
-                                :variant="
-                                    inviteStatusVariants[getInviteStatus(invite)] || 'default'
-                                "
-                            >
-                                {{
-                                    inviteStatusLabels[getInviteStatus(invite)] ||
-                                    getInviteStatus(invite)
-                                }}
-                            </AppBadge>
-                        </div>
+                        <template #header>
+                            <div class="f faic fjcsb g6 min-w-0">
+                                <strong>{{ getInviteStudentName(invite) }}</strong>
+                                <AppBadge
+                                    :variant="
+                                        inviteStatusVariants[getInviteStatus(invite)] || 'default'
+                                    "
+                                >
+                                    {{ inviteStatusLabels[getInviteStatus(invite)] || '—' }}
+                                </AppBadge>
+                            </div>
+                        </template>
                         <div class="f fdc g6 f-s-13">
                             <span><strong>Создал:</strong> {{ getInviteCreatorName(invite) }}</span>
                             <span><strong>Код:</strong> {{ invite.code || '—' }}</span>
@@ -753,44 +790,10 @@ onMounted(async () => {
                                 <AppIcon name="trash" size="18" color="var(--white)" />
                             </AppButton>
                         </div>
-                    </article>
+                    </AppMobileListItem>
                 </template>
             </StaffDirectoryMobileList>
         </template>
-
-        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-            <div v-if="activeTab === 'parents'" class="parents-floating-filter">
-                <AppSelect
-                    id="parents-floating-status-filter"
-                    v-model="statusFilter"
-                    :options="statusFilterOptions"
-                    placeholder="Все статусы"
-                    :searchable="false"
-                    aria-label="Фильтр по статусу"
-                />
-            </div>
-            <AppButton
-                type="button"
-                class="floating-action-btn f faic fjcc pointer"
-                :title="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
-                :aria-label="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
-                :hint-u="activeTab === 'parents' ? 'Обновить список' : 'Обновить приглашения'"
-                @click="activeTab === 'parents' ? reloadParents() : reloadInvites()"
-            >
-                <AppIcon name="reset-icon" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                v-if="activeTab === 'parents'"
-                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
-                title="Добавить родителя"
-                aria-label="Добавить родителя"
-                hint-u="Добавить родителя"
-                @click="openCreateModal"
-            >
-                <AppIcon name="user-add" size="24" color="var(--white)" />
-            </AppButton>
-        </Teleport>
     </StaffDirectoryShell>
 </template>
-
 <style scoped src="./ParentsView-scoped.css"></style>

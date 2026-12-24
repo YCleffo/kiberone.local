@@ -91,6 +91,8 @@ let pointerEvent = null
 let dpr = 1
 let renderScale = 1
 let previousFrameTime = null
+let waveTime = 0
+let waveSettings = null
 let slowFrameCount = 0
 let canvasBounds = null
 let mediaQuery = null
@@ -130,7 +132,11 @@ const refreshPaletteUniforms = () => {
     const mainColor =
         preferences.bgWaveColorType === 'custom'
             ? parseCssColor(preferences.bgWaveCustomColor, [34, 96, 255])
-            : parseCssColor(root.getPropertyValue('--theme-wave-color') || root.getPropertyValue('--main-color'), [34, 96, 255])
+            : parseCssColor(
+                  root.getPropertyValue('--theme-wave-color') ||
+                      root.getPropertyValue('--main-color'),
+                  [34, 96, 255]
+              )
 
     const cycleColorString =
         typeof preferences.bgWaveColorCycle === 'string' &&
@@ -327,7 +333,7 @@ const onPointerLeave = () => {
     mouseTargetInfluence = 0.0
 }
 
-const render = (timestamp) => {
+const render = (timestamp, deltaSeconds) => {
     const freqs = reducedMotion ? [] : getFrequencies()
 
     const isMic = !reducedMotion && preferences.bgAudioReactive
@@ -355,55 +361,70 @@ const render = (timestamp) => {
 
     if (gl && program) {
         const time = reducedMotion ? 0 : timestamp * 0.001
-        let speedFactor = 1.0
-        let warpFactor = 1.0
-        let bassShakeVal = 0.0
+        const target = {
+            waveSpeed: clamp(Number(preferences.bgWaveSpeed ?? 0.22), 0.02, 1.2),
+            waveWarp: clamp(Number(preferences.bgWaveWarp ?? 0.22), 0, 0.8),
+            innerLines: clamp(Number(preferences.bgWaveInnerLines ?? 34), 8, 90),
+            outerLines: clamp(Number(preferences.bgWaveOuterLines ?? 12), 4, 60),
+            waveRotation:
+                (clamp(Number(preferences.bgWaveRotation ?? -38), -90, 90) * Math.PI) / 180,
+            edgeFade: clamp(Number(preferences.bgWaveEdgeFade ?? 0), -0.2, 0.8),
+            brightness: clamp(Number(preferences.bgWaveBrightness ?? 1), 0.2, 2),
+            refractionRadius: clamp(Number(preferences.bgRefractionRadius ?? 160), 40, 420),
+            refractionStrength: clamp(Number(preferences.bgRefractionStrength ?? 0.55), 0, 1.4),
+            refractionFalloff: clamp(Number(preferences.bgRefractionFalloff ?? 2.2), 1.1, 5),
+            shakeStrength: preferences.bgVisBassShake
+                ? clamp(preferences.bgVisBassIntensity / 100, 0, 1)
+                : 0
+        }
 
-        const hasGlobalPlayerAudio =
-            !reducedMotion && !isMic &&
-            Boolean(
-                window.globalPlayerAudioState?.isPlaying && window.globalPlayerAudioState?.hasData
-            )
-        let beatWarpVal = 0.0
-        if (isMic || hasGlobalPlayerAudio) {
-            speedFactor = 1.0 + bassEffect * 0.03
-            warpFactor = 1.0 + bassEffect * 0.02
-            beatWarpVal = reducedMotion ? 0.0 : bassEffect * 0.5
-            if (preferences.bgVisBassShake) {
-                const intensity =
-                    preferences.bgVisBassIntensity !== undefined ? preferences.bgVisBassIntensity : 10
-                bassShakeVal = bassEffect * (intensity / 10.0) * 0.04
+        if (!waveSettings || reducedMotion) {
+            waveSettings = target
+        } else {
+            const blend = 1 - Math.exp(-deltaSeconds / 0.22)
+            for (const key of Object.keys(target)) {
+                const delta = (target[key] - waveSettings[key]) * blend
+                const limit =
+                    key === 'innerLines'
+                        ? 30 * deltaSeconds
+                        : key === 'outerLines'
+                          ? 15 * deltaSeconds
+                          : Infinity
+                waveSettings[key] += clamp(delta, -limit, limit)
             }
         }
 
-        const waveSpeed = clamp(Number(preferences.bgWaveSpeed ?? 0.22), 0.02, 1.2)
-        const waveWarp = clamp(Number(preferences.bgWaveWarp ?? 0.22), 0.0, 0.8)
-        const innerLines = clamp(Number(preferences.bgWaveInnerLines ?? 34), 8, 90)
-        const outerLines = clamp(Number(preferences.bgWaveOuterLines ?? 12), 4, 60)
-        const waveRotation =
-            (clamp(Number(preferences.bgWaveRotation ?? -38), -90, 90) * Math.PI) / 180
-        const edgeFade = clamp(Number(preferences.bgWaveEdgeFade ?? 0), -0.2, 0.8)
-        const colorCycle = 0.0
-        const brightness = clamp(Number(preferences.bgWaveBrightness ?? 1), 0.2, 2.0)
-        const refractionRadius = clamp(Number(preferences.bgRefractionRadius ?? 160), 40, 420)
-        const refractionStrength = clamp(Number(preferences.bgRefractionStrength ?? 0.55), 0, 1.4)
-        const refractionFalloff = clamp(Number(preferences.bgRefractionFalloff ?? 2.2), 1.1, 5)
+        const {
+            waveSpeed,
+            waveWarp,
+            innerLines,
+            outerLines,
+            waveRotation,
+            edgeFade,
+            brightness,
+            refractionRadius,
+            refractionStrength,
+            refractionFalloff,
+            shakeStrength
+        } = waveSettings
+        const hasGlobalPlayerAudio = Boolean(
+            window.globalPlayerAudioState?.isPlaying && window.globalPlayerAudioState?.hasData
+        )
+        const reactiveBass = isMic || hasGlobalPlayerAudio ? bassEffect * shakeStrength : 0
+        waveTime += reducedMotion ? 0 : deltaSeconds * waveSpeed * (1 + reactiveBass * 0.03)
 
         setUniformFloat(uniforms.uTime, time)
-        setUniformFloat(uniforms.uSpeed, waveSpeed * speedFactor)
+        setUniformFloat(uniforms.uWaveTime, reducedMotion ? 0 : waveTime)
         setUniformFloat(uniforms.uInnerLines, innerLines)
         setUniformFloat(uniforms.uOuterLines, outerLines)
-        setUniformFloat(uniforms.uWarpIntensity, waveWarp * warpFactor)
+        setUniformFloat(uniforms.uWarpIntensity, waveWarp * (1 + reactiveBass * 0.02))
         setUniformFloat(uniforms.uRotation, waveRotation)
         setUniformFloat(uniforms.uEdgeFadeWidth, edgeFade)
-        setUniformFloat(uniforms.uColorCycleSpeed, colorCycle)
+        setUniformFloat(uniforms.uColorCycleSpeed, 0)
         setUniformFloat(uniforms.uBrightness, paletteBrightness * brightness)
-        setUniformFloat(uniforms.uBassEffect, bassShakeVal)
-        setUniformFloat(
-            uniforms.uBassPulse,
-            preferences.bgAudioReactive || hasGlobalPlayerAudio ? bassEffect : 0.0
-        )
-        setUniformFloat(uniforms.uBeatWarp, beatWarpVal)
+        setUniformFloat(uniforms.uBassEffect, reactiveBass)
+        setUniformFloat(uniforms.uBassPulse, reactiveBass)
+        setUniformFloat(uniforms.uBeatWarp, reactiveBass * 0.5)
         setUniformFloat(uniforms.uDPR, dpr)
         setUniformFloat(uniforms.uRefractionRadius, refractionRadius)
         setUniformFloat(uniforms.uRefractionStrength, refractionStrength)
@@ -430,28 +451,34 @@ const render = (timestamp) => {
     }
 }
 
-const frameLoop = createBackgroundFrameLoop((timestamp) => {
-    // Keep the decorative shader from competing with interface animations on slower GPUs.
-    if (!reducedMotion && previousFrameTime !== null) {
-        const frameDuration = timestamp - previousFrameTime
-        slowFrameCount = frameDuration > 26 && frameDuration < 250 ? slowFrameCount + 1 : 0
-        if (slowFrameCount >= 6 && renderScale > 0.4) {
-            renderScale = Math.max(0.4, renderScale * 0.7)
-            slowFrameCount = 0
-            resizePending = true
+const frameLoop = createBackgroundFrameLoop(
+    (timestamp) => {
+        // Keep the decorative shader from competing with interface animations on slower GPUs.
+        if (!reducedMotion && previousFrameTime !== null) {
+            const frameDuration = timestamp - previousFrameTime
+            slowFrameCount = frameDuration > 26 && frameDuration < 250 ? slowFrameCount + 1 : 0
+            if (slowFrameCount >= 6 && renderScale > 0.4) {
+                renderScale = Math.max(0.4, renderScale * 0.7)
+                slowFrameCount = 0
+                resizePending = true
+            }
         }
-    }
-    previousFrameTime = timestamp
-    if (resizePending) {
-        resizePending = false
-        resizeCanvas()
-    }
-    if (pointerEvent && !reducedMotion) {
-        updatePointerPosition(pointerEvent)
-        pointerEvent = null
-    }
-    render(timestamp)
-}, () => Boolean(gl && program) && !document.hidden, () => !reducedMotion)
+        const deltaSeconds =
+            previousFrameTime === null ? 0 : clamp((timestamp - previousFrameTime) / 1000, 0, 0.1)
+        previousFrameTime = timestamp
+        if (resizePending) {
+            resizePending = false
+            resizeCanvas()
+        }
+        if (pointerEvent && !reducedMotion) {
+            updatePointerPosition(pointerEvent)
+            pointerEvent = null
+        }
+        render(timestamp, deltaSeconds)
+    },
+    () => Boolean(gl && program) && !document.hidden,
+    () => !reducedMotion
+)
 
 const requestResize = () => {
     resizePending = true
@@ -472,21 +499,24 @@ const syncVisibility = () => {
     }
     requestResize()
 }
-watch(() => [
-    preferences.bgWaveSpeed,
-    preferences.bgWaveWarp,
-    preferences.bgWaveInnerLines,
-    preferences.bgWaveOuterLines,
-    preferences.bgWaveRotation,
-    preferences.bgWaveEdgeFade,
-    preferences.bgWaveBrightness,
-    preferences.bgWaveColorType,
-    preferences.bgWaveCustomColor,
-    preferences.bgWaveColorCycle,
-    themeStore.displayedTheme
-], () => {
-    if (reducedMotion) frameLoop.request()
-})
+watch(
+    () => [
+        preferences.bgWaveSpeed,
+        preferences.bgWaveWarp,
+        preferences.bgWaveInnerLines,
+        preferences.bgWaveOuterLines,
+        preferences.bgWaveRotation,
+        preferences.bgWaveEdgeFade,
+        preferences.bgWaveBrightness,
+        preferences.bgWaveColorType,
+        preferences.bgWaveCustomColor,
+        preferences.bgWaveColorCycle,
+        themeStore.displayedTheme
+    ],
+    () => {
+        if (reducedMotion) frameLoop.request()
+    }
+)
 
 const setupProgram = () => {
     const canvas = canvasRef.value
@@ -514,7 +544,7 @@ const setupProgram = () => {
 
     uniforms.uTime = gl.getUniformLocation(program, 'uTime')
     uniforms.uResolution = gl.getUniformLocation(program, 'uResolution')
-    uniforms.uSpeed = gl.getUniformLocation(program, 'uSpeed')
+    uniforms.uWaveTime = gl.getUniformLocation(program, 'uWaveTime')
     uniforms.uInnerLines = gl.getUniformLocation(program, 'uInnerLines')
     uniforms.uOuterLines = gl.getUniformLocation(program, 'uOuterLines')
     uniforms.uWarpIntensity = gl.getUniformLocation(program, 'uWarpIntensity')
@@ -536,7 +566,7 @@ const setupProgram = () => {
     uniforms.uBeatWarp = gl.getUniformLocation(program, 'uBeatWarp')
     uniforms.uDPR = gl.getUniformLocation(program, 'uDPR')
 
-    setUniformFloat(uniforms.uSpeed, 0.35)
+    setUniformFloat(uniforms.uWaveTime, 0)
     setUniformFloat(uniforms.uInnerLines, 40.0)
     setUniformFloat(uniforms.uOuterLines, 15.0)
     setUniformFloat(uniforms.uWarpIntensity, 0.3)

@@ -1,8 +1,9 @@
 <script setup>
 import './mobile-list.css'
+import { computed, ref } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
-defineProps({
+const props = defineProps({
     compact: Boolean,
     title: {
         type: String,
@@ -10,7 +11,7 @@ defineProps({
     },
     isOpen: {
         type: Boolean,
-        default: false
+        default: undefined
     },
     hasBrokenRecord: {
         type: Boolean,
@@ -23,24 +24,30 @@ defineProps({
 })
 
 const emit = defineEmits(['toggle'])
+const localOpen = ref(false)
+const isOpen = computed(() => props.isOpen ?? localOpen.value)
+const toggle = (event) => {
+    if (props.isOpen === undefined) localOpen.value = !localOpen.value
+    emit('toggle', event)
+}
 </script>
 
 <template>
     <div class="mobile__group__dropdown w-100" :class="{ 'has-broken-record': hasBrokenRecord }">
         <div :class="['dropdown', isOpen ? 'dropdown__open' : 'dropdown__close']" class="w-100">
             <div
-                @click="emit('toggle', $event)"
-                class="dropdown__button w-100 f faic fjcsb pointer"
-                :class="compact ? 'h-44 g6' : 'h-80'"
+                @click="toggle($event)"
+                class="dropdown__button w-100 f faic fjcsb pointer u__s"
+                :class="compact ? 'g6' : ''"
                 role="button"
                 tabindex="0"
                 :aria-expanded="isOpen"
-                @keydown.enter.self.prevent="emit('toggle', $event)"
-                @keydown.space.self.prevent="emit('toggle', $event)"
+                @keydown.enter.self.prevent="toggle($event)"
+                @keydown.space.self.prevent="toggle($event)"
             >
                 <slot name="header">
                     <div class="f faic g12">
-                        <span class="f-s-20 font-weight-600 dropdown-student-name text-left">
+                        <span class="font-weight-600 dropdown-student-name text-left">
                             {{ title }}
                             <span
                                 v-if="hasBrokenRecord"
@@ -51,7 +58,7 @@ const emit = defineEmits(['toggle'])
                         </span>
                     </div>
                 </slot>
-                <div class="f faic g6">
+                <div class="f faic g6 fjce">
                     <div @click.stop class="f faic">
                         <slot name="header-actions" />
                     </div>
@@ -92,7 +99,6 @@ const emit = defineEmits(['toggle'])
     flex: 0 0 auto;
     width: auto;
     overflow: visible;
-    justify-content: flex-end;
 }
 
 .dropdown-student-name {

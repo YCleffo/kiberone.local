@@ -177,8 +177,8 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="module-control-card m__g__6">
-        <div class="module-section">
+    <div class="module-control-card m__g__6 f faic g12">
+        <div class="module-section f faic g12">
             <span class="section-label">Модуль группы:</span>
 
             <div v-if="groupModules.length > 0 && !showAssignModule" class="module-dropdown-wrapper f fdc g6">
@@ -212,7 +212,8 @@ onMounted(() => {
                 <AppButton
                     type="button"
                     variant="outline"
-                    class="h-44 w-100"
+                    size="md"
+                    class="w-100"
                     @click="showAssignModule = true"
                 >
                     + Назначить модуль из каталога
@@ -221,7 +222,7 @@ onMounted(() => {
 
             <div
                 v-if="groupModules.length === 0 || showAssignModule"
-                class="new-module-form form f fdc g12"
+                class="new-module-form form f fdc faic g12"
             >
                 <span class="f-s-14 font-weight-700">Назначить модуль из каталога</span>
                 <AppSelect
@@ -237,7 +238,8 @@ onMounted(() => {
                 <div class="f faic g6 form-actions">
                     <AppButton
                         variant="primary"
-                        class="h-44 px-16"
+                        size="md"
+                        class="px-16"
                         @click="assignCatalogModule"
                         :disabled="!selectedCatalogModuleId"
                     >
@@ -246,7 +248,8 @@ onMounted(() => {
                     <AppButton
                         v-if="groupModules.length > 0"
                         variant="danger"
-                        class="h-44 px-16"
+                        size="md"
+                        class="px-16"
                         @click="showAssignModule = false"
                     >
                         Отмена

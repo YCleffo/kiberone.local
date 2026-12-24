@@ -7,6 +7,7 @@ const emit = defineEmits(['navigate'])
 const games = [
     { to: '/quiz', label: 'Квиз', icon: 'module' },
     { to: '/mafia', label: 'Мафия', icon: 'group' },
+    { to: '/gartic', label: 'Gartic Phone', icon: 'palette' },
     { to: '/typing', label: 'Тренажёр печати', icon: 'keyboard' },
     { to: '/cps', label: 'Тест скорости кликов', icon: 'cursor-on' }
 ]
@@ -20,7 +21,7 @@ const games = [
         </RouterLink>
     </template>
     <template v-else>
-        <AppButton v-for="game in games" :key="game.to" :to="game.to" variant="outline" class="w-100 h-55 f faic fjcsb g12" :aria-label="game.label" :hint-u="compact ? game.label : undefined" @click="emit('navigate', $event)">
+        <AppButton v-for="game in games" :key="game.to" :to="game.to" variant="outline" size="lg" class="w-100 f faic fjcsb g12" :aria-label="game.label" :hint-u="compact ? game.label : undefined" @click="emit('navigate', $event)">
             <span class="shell-menu-label">{{ game.label }}</span>
             <AppIcon :name="game.icon" />
         </AppButton>

@@ -6,7 +6,6 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
@@ -21,6 +20,8 @@ import MessageEditor from './MessageEditor.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import EmojiPickerWrapper from '@/features/chat/components/EmojiPickerWrapper.vue'
 import VoiceMessageRecorder from './VoiceMessageRecorder.vue'
+import MessageReference from './MessageReference.vue'
+import { getMessageReferenceAuthor } from '../lib/messagePayload.js'
 import { useCallStore } from '../stores/callStore.js'
 
 const props = defineProps({
@@ -30,8 +31,6 @@ const props = defineProps({
 const emit = defineEmits(['send', 'layout-change'])
 
 const router = useRouter()
-const { width } = useWindowSize()
-const isMobileTrue = computed(() => width.value <= 1040)
 
 const chatStore = useChatStore()
 const calls = useCallStore()
@@ -47,11 +46,8 @@ const attachments = ref([])
 const isRecordingVoice = computed(() => chatStore.isRecordingVoice)
 const isSendingVoice = ref(false)
 
-const hideAttachmentTimeout = ref(null)
-
 const editorRef = ref(null)
 const emojiPickerRef = ref(null)
-const hidePickerTimeout = ref(null)
 
 const {
     MAX_ATTACHMENTS, MEDIA_GROUP_LIMIT, MAX_FILE_SIZE_MB, isUploading, uploadProgress,
@@ -61,10 +57,9 @@ const {
     currentChat, attachments
 })
 
-const toggleAttachment = (e) => {
-    e.stopPropagation()
-    showAttachmentMenu.value = !showAttachmentMenu.value
-    showPicker.value = false
+const setAttachmentMenu = (open) => {
+    showAttachmentMenu.value = open
+    if (open) showPicker.value = false
 }
 
 const detectFileType = (file, forcedType = null) => {
@@ -283,7 +278,10 @@ const sendMessage = async () => {
         }
     }
 
-    const replyTarget = props.replyTo ? { ...props.replyTo } : null
+    const replyTarget = props.replyTo ? {
+        ...props.replyTo,
+        author: getMessageReferenceAuthor(props.replyTo, currentChat.value, '', chatStore.students)
+    } : null
     const replyReference = replyTarget ? chatStore.buildMessageReference(replyTarget) : null
     const attachmentsToSend = attachments.value.slice()
     const attachmentChunks = attachmentsToSend.length
@@ -404,11 +402,6 @@ const sendMessage = async () => {
                 if (!result?.success) {
                     throw new Error(result?.message || 'Сообщение не сохранено')
                 }
-                useToastStore().addToast({
-                    message: 'Сообщение отправлено',
-                    groupKey: 'chat-message-sent'
-                })
-
                 item.sourceAttachments.forEach((a) => {
                     if (a.preview && a.mediaUrl) {
                         URL.revokeObjectURL(a.preview)
@@ -439,7 +432,8 @@ function cancelEdit() {
 
 defineExpose({
     cancelEdit,
-    handleFilesDropped
+    handleFilesDropped,
+    focusEditor: () => editorRef.value?.keepFocus()
 })
 
 const handleGlobalPaste = (event) => {
@@ -457,6 +451,7 @@ const handleGlobalPaste = (event) => {
 
 onMounted(() => {
     document.addEventListener('click', handleClickOutside)
+    document.addEventListener('keydown', handlePickerEscape)
     document.addEventListener('paste', handleGlobalPaste)
 })
 
@@ -502,11 +497,8 @@ watch(
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleClickOutside)
+    document.removeEventListener('keydown', handlePickerEscape)
     document.removeEventListener('paste', handleGlobalPaste)
-    clearTimeout(hideAttachmentTimeout.value)
-    clearTimeout(hidePickerTimeout.value)
-    hideAttachmentTimeout.value = null
-    hidePickerTimeout.value = null
     attachments.value.forEach(async (a) => {
         if (a.preview) {
             URL.revokeObjectURL(a.preview)
@@ -528,11 +520,17 @@ onBeforeUnmount(() => {
     chatStore.cleanupVoiceRecording()
 })
 
-const handleClickOutside = () => {
-    showAttachmentMenu.value = false
-    if (isMobileTrue.value) {
+const handleClickOutside = (event) => {
+    if (showPicker.value && !event.composedPath().some((node) => node.classList?.contains('emoji-picker-anchor'))) {
         showPicker.value = false
     }
+}
+
+const handlePickerEscape = (event) => {
+    if (event.key !== 'Escape' || !showPicker.value) return
+    event.preventDefault()
+    event.stopPropagation()
+    showPicker.value = false
 }
 
 const getSelectedEmojiText = (emoji) =>
@@ -548,30 +546,10 @@ const insertEmoji = (emoji) => {
     const value = getSelectedEmojiText(emoji)
     if (!value) return
     editorRef.value?.insertText(value)
-    showPicker.value = false
 }
 
-const handleMouseMoveEmoji = () => {
-    clearTimeout(hidePickerTimeout.value)
+const warmupEmojiPicker = () => {
     emojiPickerRef.value?.schedulePickerWarmup?.()
-}
-
-const handleMouseLeaveEmoji = () => {
-    if (isMobileTrue.value) return
-    hidePickerTimeout.value = setTimeout(() => {
-        showPicker.value = false
-    }, 300)
-}
-
-const handleMouseMoveEmojiPicker = () => {
-    clearTimeout(hidePickerTimeout.value)
-}
-
-const handleMouseLeaveEmojiPicker = () => {
-    if (isMobileTrue.value) return
-    hidePickerTimeout.value = setTimeout(() => {
-        showPicker.value = false
-    }, 300)
 }
 
 const editingFileObj = ref(null)
@@ -617,7 +595,7 @@ watch(
 </script>
 
 <template>
-    <div class="message__input__box f fdc g6 f-sh">
+    <div class="message__input__box f fdc g4 f-sh fjcc">
         <AttachedFilesList
             :attachments="attachments"
             @remove="removeAttachment"
@@ -630,43 +608,39 @@ watch(
             :file-name="uploadingFileName"
         />
 
-        <div v-if="chatStore.editingMessage" class="editing-indicator f fjcsb faic g6">
-            <div class="truncate f fdc">
-                <p>Редактирование сообщения:</p>
-                <strong>{{ chatStore.editingMessage.text }}</strong>
-            </div>
+        <div v-if="chatStore.editingMessage" class="chat-composer-reference f faic g4">
+            <MessageReference :reference="chatStore.editingMessage" context-label="Редактирование ·" />
             <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
                 icon-only
+                aria-label="Отменить редактирование"
+                hint-u="Отменить редактирование"
                 @click="cancelEdit"
             >
-                <AppIcon name="back-arrow" />
+                <AppIcon name="close-cross" size="16" />
             </AppButton>
         </div>
-        <div v-else-if="replyTo" class="reply-preview f fjcsb faic g6">
-            <div class="reply-content">
-                <div class="reply-author fw-600">
-                    {{ replyTo.author || 'Участник' }}
-                </div>
-                <div class="reply-text">{{ replyTo.text }}</div>
-            </div>
+        <div v-else-if="replyTo" class="chat-composer-reference f faic g4">
+            <MessageReference :reference="replyTo" context-label="Ответ ·" />
             <AppButton
                 type="button"
                 variant="ghost"
                 size="sm"
                 icon-only
+                aria-label="Отменить ответ"
+                hint-u="Отменить ответ"
                 @click="chatStore.clearReplyToMessage()"
             >
-                <AppIcon name="back-arrow" />
+                <AppIcon name="close-cross" size="16" />
             </AppButton>
         </div>
-        <div class="f falie g6 relative">
+        <div class="chat-composer-row f falie g4 relative">
             <AttachmentMenu
-                :show-attachment-menu="showAttachmentMenu"
+                :model-value="showAttachmentMenu"
                 @change="handleFileChange"
-                @click="toggleAttachment"
+                @update:model-value="setAttachmentMenu"
             />
 
             <EmojiPickerWrapper
@@ -674,10 +648,7 @@ watch(
                 :show-picker="showPicker"
                 @select="insertEmoji"
                 @toggle="toggleEmojiPicker"
-                @mouse-move="handleMouseMoveEmoji"
-                @mouse-leave="handleMouseLeaveEmoji"
-                @mouse-move-picker="handleMouseMoveEmojiPicker"
-                @mouse-leave-picker="handleMouseLeaveEmojiPicker"
+                @warmup="warmupEmojiPicker"
             />
 
             <MessageEditor
@@ -702,7 +673,7 @@ watch(
                     isRecordingVoice ? 'Отправить голосовое сообщение' : 'Отправить сообщение'
                 "
             >
-                <AppIcon name="send" />
+                <AppIcon name="send" size="20" />
             </AppButton>
         </div>
         <Teleport :to="getDialogPortalTarget()">

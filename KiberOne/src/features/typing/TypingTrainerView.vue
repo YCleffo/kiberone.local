@@ -4,19 +4,21 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
-import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
+import '@/features/games/public/GameUi.css'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TypingStage from './TypingStage.vue'
 import TypingKeyboard from './TypingKeyboard.vue'
+import TypingRecordsPanel from './components/TypingRecordsPanel.vue'
 import { useTypingSession } from './useTypingSession.js'
 import { useTypingPointerGuard } from './useTypingPointerGuard.js'
 import {
-    buildWpmChartGeometry,
     TYPING_DIFFICULTIES,
     TYPING_SUBMODES,
+    TYPING_SUBMODE_LABELS,
     TYPING_TIME_LIMITS,
-    TYPING_WORD_COUNTS
+    TYPING_WORD_COUNTS,
+    formatTypingSeconds as formatTime
 } from './typingEngine.js'
 
 const {
@@ -25,18 +27,23 @@ const {
     customTextDraft,
     history,
     typedText,
+    inputErrors,
     isComposing,
     composingText,
     hasStartedTyping,
+    isRunning,
     submittedLocally,
     sessionEpoch,
     result,
+    saveError,
+    pendingSaving,
     isZen,
     language,
     expectedGraphemes,
     promptWords,
     cursorIndex,
     canSubmit,
+    remainingSeconds,
     characterStates,
     chartPoints,
     monthlyRecord,
@@ -45,16 +52,20 @@ const {
     onCompositionUpdate,
     onCompositionEnd,
     finishTyping,
+    pauseTyping,
     restart,
     repeatPrompt,
     updateConfig,
     applyCustomText,
     loadRemoteHistory,
+    retrySave,
     removeHistoryItem,
     clearHistory
 } = useTypingSession()
 
 const errorModalStore = useErrorModalStore()
+
+const mobileSettingsOpen = ref(false)
 
 const handleRemoveHistoryItem = async (item) => {
     await confirmAction({
@@ -73,6 +84,32 @@ const handleRemoveHistoryItem = async (item) => {
             return true
         },
         successMessage: 'Результат тренировки удалён'
+    })
+}
+
+const handleRemoveHistoryItems = async (items) => {
+    const list = Array.isArray(items) ? items.filter(Boolean) : []
+    if (!list.length) return
+    await confirmAction({
+        title: 'Удалить выбранные результаты?',
+        message: `Будет удалено результатов: ${list.length}.`,
+        variant: 'danger',
+        confirmText: 'Удалить',
+        action: async () => {
+            let failed = false
+            for (const item of list) {
+                const result = await removeHistoryItem(item)
+                if (!result?.success) failed = true
+            }
+            if (failed) {
+                errorModalStore.openErrorModal(
+                    'Не удалось удалить часть результатов. Попробуйте ещё раз.'
+                )
+                return false
+            }
+            return true
+        },
+        successMessage: 'Результаты тренировки удалены'
     })
 }
 
@@ -113,10 +150,10 @@ const toggleKeyboard = () => {
 }
 const activeTab = ref('typing')
 const typingInProgress = computed(() =>
-    activeTab.value === 'typing' && hasStartedTyping.value && !submittedLocally.value && !showCustomEditor.value
+    activeTab.value === 'typing' && isRunning.value && !showCustomEditor.value
 )
 const { enabled: pointerGuardEnabled, active: pointerGuardActive, toggle: togglePointerGuard } =
-    useTypingPointerGuard(typingInProgress, sessionEpoch)
+    useTypingPointerGuard(typingInProgress, sessionEpoch, pauseSession)
 const togglePointerProtection = () => {
     togglePointerGuard()
     focusStage()
@@ -126,38 +163,11 @@ const capsLockOn = ref(false)
 const expectedChar = computed(() => expectedGraphemes.value[cursorIndex.value] ?? '')
 const isCodeMode = computed(() => ['python', 'js'].includes(config.value.submode))
 const keyboardLanguage = computed(() => (isCodeMode.value ? 'en' : language.value))
-const historyChartPoints = computed(() => {
-    if (history.value.length < 2) return null
-    const samples = [...history.value]
-        .slice(0, 30)
-        .reverse()
-        .map((item, index) => ({
-            second: index + 1,
-            wpm: Number(item.wpm || 0),
-            rawWpm: Number(item.rawWpm || item.wpm || 0),
-            errors: Number(item.errors || 0)
-        }))
-    return buildWpmChartGeometry(samples)
-})
-
-const modeLabels = {
-    time: 'Время',
-    words: 'Слова',
-    quote: 'Текст',
-    zen: 'Zen',
-    keys: 'Клавиши',
-    python: 'Python',
-    js: 'JS',
-    custom: 'Свой текст'
-}
-
-const timeLimits = TYPING_TIME_LIMITS
-const wordCounts = TYPING_WORD_COUNTS
 
 const modes = computed(() =>
     TYPING_SUBMODES.map((value) => ({
         value,
-        label: modeLabels[value] || value
+        label: TYPING_SUBMODE_LABELS[value] || value
     }))
 )
 
@@ -166,12 +176,9 @@ const languageOptions = [
     { value: 'ru', label: 'RU' }
 ]
 
-const formatTime = (seconds) => {
-    const safe = Math.max(0, Number(seconds) || 0)
-    const minutes = Math.floor(safe / 60)
-    const remainder = Math.round(safe % 60)
-    return minutes > 0 ? `${minutes}:${String(remainder).padStart(2, '0')}` : `${remainder}с`
-}
+const timeLimitItems = TYPING_TIME_LIMITS.map((value) => ({ value, label: `${value}с` }))
+const wordCountItems = TYPING_WORD_COUNTS.map((value) => ({ value, label: String(value) }))
+const difficultyItems = TYPING_DIFFICULTIES.map((level) => ({ value: level, label: `Уровень ${level}` }))
 
 const resultTitle = computed(() => {
     if (!result.value) return ''
@@ -216,9 +223,17 @@ const restartNew = () => {
 }
 
 const focusStage = () => {
+    if (window.matchMedia?.('(pointer: coarse)').matches) return
     requestAnimationFrame(() => {
+        if (activeTab.value !== 'typing' || showCustomEditor.value || result.value) return
         stageRef.value?.focusInput?.()
     })
+}
+
+function pauseSession() {
+    pauseTyping()
+    stageRef.value?.blurInput?.()
+    pressedCodes.value = []
 }
 
 const trainerTabs = [
@@ -229,25 +244,12 @@ const trainerTabs = [
 const setTab = (tab) => {
     activeTab.value = tab === 'records' ? 'records' : 'typing'
     if (activeTab.value === 'records') {
+        pauseSession()
         void loadRemoteHistory()
     } else {
         focusStage()
     }
 }
-
-const recordsSummary = computed(() => {
-    const items = history.value || []
-    if (items.length === 0) {
-        return { total: 0, bestWpm: 0, bestAccuracy: 0, avgWpm: 0, bestConsistency: 0 }
-    }
-    const bestWpm = Math.max(...items.map((item) => Number(item.wpm) || 0))
-    const bestAccuracy = Math.max(...items.map((item) => Number(item.accuracy) || 0))
-    const bestConsistency = Math.max(...items.map((item) => Number(item.consistency) || 0))
-    const avgWpm = Math.round(
-        items.reduce((sum, item) => sum + (Number(item.wpm) || 0), 0) / items.length
-    )
-    return { total: items.length, bestWpm, bestAccuracy, avgWpm, bestConsistency }
-})
 
 const applyCustom = () => {
     applyCustomText()
@@ -264,38 +266,10 @@ const updateConfigValue = (patch) => {
     focusStage()
 }
 
-const formatHistoryDate = (iso) => {
-    try {
-        return new Date(iso).toLocaleString('ru-RU', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        })
-    } catch {
-        return ''
-    }
-}
-
-const historyColumns = [
-    { key: 'wpm', label: 'WPM', width: '0.6fr', minWidth: 56 },
-    { key: 'accuracy', label: 'Точность', width: '0.8fr', minWidth: 78 },
-    { key: 'modeLabel', label: 'Режим', width: '1fr', minWidth: 96 },
-    { key: 'languageLabel', label: 'Язык', width: '0.6fr', minWidth: 56 },
-    { key: 'timeLabel', label: 'Время', width: '0.7fr', minWidth: 64 },
-    { key: 'dateLabel', label: 'Дата', width: '1.4fr', minWidth: 128 },
-    { key: 'actions', label: 'Действия', width: '0.6fr', minWidth: 76, align: 'center' }
-]
-
-const historyRows = computed(() =>
-    history.value.slice(0, 50).map((item) => ({
-        ...item,
-        modeLabel: modeLabels[item.submode] || item.submode,
-        languageLabel: String(item.language || '').toUpperCase(),
-        timeLabel: formatTime(item.elapsedSeconds),
-        dateLabel: formatHistoryDate(item.completedAt)
-    }))
-)
+const selectTimeLimit = (value) => updateConfigValue({ timeLimitSeconds: value })
+const selectWordCount = (value) => updateConfigValue({ wordCount: value })
+const selectDifficulty = (value) => updateConfigValue({ difficulty: value })
+const selectLanguage = (value) => updateConfigValue({ language: value })
 
 const handleKeyDown = (event) => {
     const code = event.code || ''
@@ -315,27 +289,40 @@ const handleKeyUp = (event) => {
     }
 }
 
-const resetPressedKeys = () => {
+const handleWindowBlur = () => {
     pressedCodes.value = []
+    if (typingInProgress.value) pauseSession()
 }
 
-onMounted(async () => {
+onMounted(() => {
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
-    window.addEventListener('blur', resetPressedKeys)
-    await loadRemoteHistory()
+    window.addEventListener('blur', handleWindowBlur)
+    void loadRemoteHistory()
     focusStage()
 })
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', handleKeyDown)
     window.removeEventListener('keyup', handleKeyUp)
-    window.removeEventListener('blur', resetPressedKeys)
+    window.removeEventListener('blur', handleWindowBlur)
 })
 </script>
 
 <template>
-    <div class="typing-trainer">
+    <div class="game-view f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+        <div v-if="saveError" class="typing-trainer__save-error f faic fjcsb g12" role="alert">
+            <span>{{ saveError }}</span>
+            <AppButton
+                type="button"
+                variant="secondary"
+                :disabled="pendingSaving"
+                @click="retrySave"
+            >
+                {{ pendingSaving ? 'Сохраняем…' : 'Повторить сохранение' }}
+            </AppButton>
+        </div>
+
         <div class="f faic fjcsb g12 fw">
             <AppTabs
                 :model-value="activeTab"
@@ -345,79 +332,63 @@ onBeforeUnmount(() => {
                 class="typing-tabs"
                 @update:model-value="setTab"
             />
-            <AppButton to="/cps" variant="outline" size="sm" icon="cursor-on" :icon-size="20">
-                Тест скорости кликов
+            <AppButton
+                type="button"
+                class="typing-trainer__settings-toggle"
+                :class="{ 'is-active': mobileSettingsOpen }"
+                :aria-expanded="mobileSettingsOpen"
+                aria-label="Настройки тренировки"
+                title="Настройки тренировки"
+                @click="mobileSettingsOpen = !mobileSettingsOpen"
+            >
+                <AppIcon name="settings" size="20" />
             </AppButton>
         </div>
 
         <template v-if="activeTab === 'typing'">
-            <section class="typing-trainer__toolbar">
+            <section
+                class="typing-trainer__toolbar f fdc g12"
+                :class="{ 'typing-trainer__toolbar--open': mobileSettingsOpen }"
+            >
                 <div class="typing-trainer__row f faic g8 fw">
-                    <div class="typing-trainer__segmented f faic g4">
-                        <AppButton
-                            v-for="mode in modes"
-                            :key="mode.value"
-                            type="button"
-                            class="app-chip app-chip--selectable"
-                            :class="{ 'app-chip--active': config.submode === mode.value }"
-                            :aria-pressed="config.submode === mode.value"
-                            @click="updateMode(mode.value)"
-                        >
-                            {{ mode.label }}
-                        </AppButton>
-                    </div>
+                    <AppTabs
+                        :model-value="config.submode"
+                        :items="modes"
+                        variant="pills"
+                        aria-label="Режим печати"
+                        @update:model-value="updateMode"
+                    />
 
-                    <div
+                    <AppTabs
                         v-if="config.submode === 'time'"
-                        class="typing-trainer__segmented f faic g4"
-                    >
-                        <AppButton
-                            v-for="value in timeLimits"
-                            :key="value"
-                            type="button"
-                            class="app-chip app-chip--selectable"
-                            :class="{ 'app-chip--active': config.timeLimitSeconds === value }"
-                            :aria-pressed="config.timeLimitSeconds === value"
-                            @click="updateConfigValue({ timeLimitSeconds: value })"
-                        >
-                            {{ value }}с
-                        </AppButton>
-                    </div>
+                        :model-value="config.timeLimitSeconds"
+                        :items="timeLimitItems"
+                        variant="pills"
+                        aria-label="Длительность тренировки"
+                        @update:model-value="selectTimeLimit"
+                    />
 
-                    <div
+                    <AppTabs
                         v-if="config.submode === 'words'"
-                        class="typing-trainer__segmented f faic g4"
-                    >
-                        <AppButton
-                            v-for="value in wordCounts"
-                            :key="value"
-                            type="button"
-                            class="app-chip app-chip--selectable"
-                            :class="{ 'app-chip--active': config.wordCount === value }"
-                            :aria-pressed="config.wordCount === value"
-                            @click="updateConfigValue({ wordCount: value })"
-                        >
-                            {{ value }}
-                        </AppButton>
-                    </div>
+                        :model-value="config.wordCount"
+                        :items="wordCountItems"
+                        variant="pills"
+                        aria-label="Количество слов"
+                        @update:model-value="selectWordCount"
+                    />
 
-                    <div v-if="!isCodeMode" class="typing-trainer__segmented f faic g4">
-                        <AppButton
-                            v-for="lang in languageOptions"
-                            :key="lang.value"
-                            type="button"
-                            class="app-chip app-chip--selectable"
-                            :class="{ 'app-chip--active': config.language === lang.value }"
-                            :aria-pressed="config.language === lang.value"
-                            @click="updateConfigValue({ language: lang.value })"
-                        >
-                            {{ lang.label }}
-                        </AppButton>
-                    </div>
+                    <AppTabs
+                        v-if="!isCodeMode"
+                        :model-value="config.language"
+                        :items="languageOptions"
+                        variant="pills"
+                        aria-label="Язык текста"
+                        @update:model-value="selectLanguage"
+                    />
 
                     <AppButton
                         type="button"
-                        class="typing-trainer__icon-toggle"
+                        class="typing-trainer__icon-toggle if faic fjcc"
                         :class="{
                             'is-active': showKeyboard,
                             'is-off': !showKeyboard
@@ -432,7 +403,7 @@ onBeforeUnmount(() => {
 
                     <AppButton
                         type="button"
-                        class="typing-trainer__icon-toggle"
+                        class="typing-trainer__icon-toggle if faic fjcc"
                         :class="{ 'is-active': pointerGuardEnabled, 'is-off': !pointerGuardEnabled }"
                         :aria-pressed="pointerGuardEnabled"
                         aria-label="Игнорировать мышь во время печати"
@@ -444,13 +415,15 @@ onBeforeUnmount(() => {
 
                     <AppButton
                         type="button"
-                        class="typing-trainer__restart typing-trainer__restart--toolbar f faic g6"
+                        variant="secondary"
+                        class="typing-trainer__toolbar-restart"
+                        icon="reset-icon"
+                        :icon-size="16"
                         title="Начать заново"
                         aria-label="Начать заново"
                         @click="restartSame"
                     >
-                        <AppIcon name="reset-icon" size="16" />
-                        <span>Заново</span>
+                        Заново
                     </AppButton>
                 </div>
 
@@ -479,27 +452,16 @@ onBeforeUnmount(() => {
                         </AppButton>
                         <span class="typing-trainer__divider" />
                     </template>
-                    <div
-                        class="typing-trainer__segmented typing-trainer__levels-tabs f faic g4"
-                        role="tablist"
+                    <AppTabs
+                        :model-value="config.difficulty"
+                        :items="difficultyItems"
+                        variant="pills"
                         aria-label="Уровень сложности"
-                    >
-                        <AppButton
-                            v-for="level in TYPING_DIFFICULTIES"
-                            :key="level"
-                            type="button"
-                            role="tab"
-                            class="app-chip app-chip--selectable"
-                            :class="{ 'app-chip--active': config.difficulty === level }"
-                            :aria-selected="config.difficulty === level"
-                            @click="updateConfigValue({ difficulty: level })"
-                        >
-                            Уровень {{ level }}
-                        </AppButton>
-                    </div>
+                        @update:model-value="selectDifficulty"
+                    />
                 </div>
 
-                <div v-if="showCustomEditor" class="typing-trainer__custom">
+                <div v-if="showCustomEditor" class="typing-trainer__custom f falie g12">
                     <AppTextarea
                         id="typing-custom-text"
                         v-model="customTextDraft"
@@ -514,7 +476,7 @@ onBeforeUnmount(() => {
                     />
                     <AppButton
                         type="button"
-                        class="typing-trainer__primary-btn"
+                        variant="primary"
                         :disabled="!customTextDraft.trim()"
                         @click="applyCustom"
                     >
@@ -523,7 +485,7 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section v-if="!result" class="typing-trainer__stage-wrap">
+            <section v-if="!result && !showCustomEditor" class="typing-trainer__stage-wrap f fdc g12">
                 <TypingStage
                     ref="stageRef"
                     :typed-text="typedText"
@@ -533,6 +495,7 @@ onBeforeUnmount(() => {
                     :is-zen="isZen"
                     :language="language"
                     :has-started-typing="hasStartedTyping"
+                    :is-running="isRunning"
                     :submitted-locally="submittedLocally"
                     :session-epoch="sessionEpoch"
                     :is-composing="isComposing"
@@ -541,6 +504,7 @@ onBeforeUnmount(() => {
                     @composition-start="onCompositionStart"
                     @composition-update="onCompositionUpdate"
                     @composition-end="onCompositionEnd"
+                    @pause="pauseTyping"
                 />
 
                 <div class="typing-trainer__stage-actions f faic fjcsb g12">
@@ -556,18 +520,33 @@ onBeforeUnmount(() => {
                                       ? 'Режим написания кода: клавиатура показывает английскую раскладку, уровень меняет сложность сниппета.'
                                       : 'Ввод завершится автоматически, когда текст будет набран полностью.'
                         }}
-                        <span v-if="pointerGuardActive">Мышь не влияет на тренировку. Esc — вернуть управление мышью.</span>
-                        <span v-else>Нажмите вне текста или Esc, чтобы выйти из фокуса.</span>
+                        <span v-if="pointerGuardActive"> Esc — пауза и возврат управления мышью.</span>
                     </p>
-                    <AppButton
-                        v-if="isZen || submittedLocally"
-                        type="button"
-                        class="typing-trainer__primary-btn"
-                        :disabled="!canSubmit"
-                        @click="finishTyping"
-                    >
-                        Завершить
-                    </AppButton>
+                    <div class="typing-trainer__stage-meta f faic">
+                        <span
+                            v-show="hasStartedTyping && !submittedLocally && inputErrors > 0"
+                            class="typing-trainer__timer"
+                            aria-label="Ошибки, допущенные во время печати"
+                        >
+                            Ошибок: {{ inputErrors }}
+                        </span>
+                        <span
+                            v-show="remainingSeconds !== null"
+                            class="typing-trainer__timer"
+                            aria-label="Осталось времени"
+                        >
+                            {{ formatTime(remainingSeconds ?? 0) }}
+                        </span>
+                        <AppButton
+                            v-show="isZen || submittedLocally"
+                            type="button"
+                            variant="primary"
+                            :disabled="!canSubmit"
+                            @click="finishTyping"
+                        >
+                            Завершить
+                        </AppButton>
+                    </div>
                 </div>
 
                 <TypingKeyboard
@@ -580,31 +559,23 @@ onBeforeUnmount(() => {
                 />
             </section>
 
-            <section v-else class="typing-result">
+            <section v-else-if="result" class="typing-result f fdc">
                 <div class="typing-result__head f faic fjcsb g12">
                     <div>
                         <span class="typing-result__eyebrow">Результат</span>
                         <h2>{{ resultTitle }}</h2>
                     </div>
                     <div class="typing-result__actions f faic g8">
-                        <AppButton
-                            type="button"
-                            class="typing-trainer__secondary-btn"
-                            @click="restartSame"
-                        >
+                        <AppButton type="button" variant="secondary" @click="restartSame">
                             Ещё раз
                         </AppButton>
-                        <AppButton
-                            type="button"
-                            class="typing-trainer__primary-btn"
-                            @click="restartNew"
-                        >
+                        <AppButton type="button" variant="primary" @click="restartNew">
                             Новый текст
                         </AppButton>
                     </div>
                 </div>
 
-                <div v-if="monthlyRecordBanner" class="typing-result__record" role="status">
+                <div v-if="monthlyRecordBanner" class="typing-result__record f" role="status">
                     <strong class="typing-result__record-title">Вы побили рекорд!</strong>
                     <span class="typing-result__record-stats">
                         Рекорд месяца: {{ monthlyRecordBanner.previous }} → {{ monthlyRecordBanner.current }} WPM
@@ -612,38 +583,38 @@ onBeforeUnmount(() => {
                     </span>
                 </div>
 
-                <div class="typing-result__grid">
-                    <div class="typing-result__main">
+                <div class="typing-result__grid g12">
+                    <div class="typing-result__main f fdc fjcc">
                         <span class="typing-result__big">{{ Math.round(result.wpm) }}</span>
                         <span class="typing-result__unit">WPM</span>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Точность</span>
                         <strong>{{ Math.round(result.accuracy) }}%</strong>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Сырая скорость</span>
                         <strong>{{ Math.round(result.rawWpm) }} WPM</strong>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Символы/мин</span>
                         <strong>{{ result.cpm }}</strong>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Стабильность</span>
                         <strong>{{ Math.round(result.consistency) }}%</strong>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Время</span>
                         <strong>{{ formatTime(result.elapsedSeconds) }}</strong>
                     </div>
-                    <div class="typing-result__stat">
+                    <div class="typing-result__stat f fdc fjcc g4">
                         <span class="typing-result__stat-label">Ошибки / исправления</span>
                         <strong>{{ result.errors }} / {{ result.corrections }}</strong>
                     </div>
                 </div>
 
-                <div v-if="chartPoints" class="typing-result__chart">
+                <div v-if="chartPoints" class="typing-result__chart f fdc">
                     <svg viewBox="0 0 600 165" role="img" aria-label="График скорости печати">
                         <line x1="20" y1="145" x2="580" y2="145" class="typing-chart__axis" />
                         <polyline
@@ -657,7 +628,7 @@ onBeforeUnmount(() => {
                             fill="none"
                         />
                     </svg>
-                    <div class="typing-result__legend f faic g12">
+                    <div class="typing-result__legend f faic fjce g12">
                         <span><i class="typing-legend typing-legend--wpm" /> WPM</span>
                         <span><i class="typing-legend typing-legend--raw" /> Сырая</span>
                     </div>
@@ -666,118 +637,14 @@ onBeforeUnmount(() => {
         </template>
 
         <template v-else>
-            <section class="typing-records">
-                <div class="typing-records__head f faic fjcsb g12 fw">
-                    <div>
-                        <span class="typing-result__eyebrow">Статистика</span>
-                        <h2>Мои рекорды и график</h2>
-                    </div>
-                    <div class="f faic g8">
-                        <AppButton
-                            v-if="history.length"
-                            type="button"
-                            class="typing-trainer__secondary-btn"
-                            @click="handleClearHistory"
-                        >
-                            Очистить историю
-                        </AppButton>
-                        <AppButton
-                            type="button"
-                            class="typing-trainer__primary-btn"
-                            @click="setTab('typing')"
-                        >
-                            К печати
-                        </AppButton>
-                    </div>
-                </div>
-
-                <template v-if="history.length">
-                    <div class="typing-records__cards">
-                        <div class="typing-records__card">
-                            <span class="typing-records__card-label">Лучший WPM</span>
-                            <strong>{{ Math.round(recordsSummary.bestWpm) }}</strong>
-                        </div>
-                        <div class="typing-records__card">
-                            <span class="typing-records__card-label">Лучшая точность</span>
-                            <strong>{{ Math.round(recordsSummary.bestAccuracy) }}%</strong>
-                        </div>
-                        <div class="typing-records__card">
-                            <span class="typing-records__card-label">Средняя скорость</span>
-                            <strong>{{ recordsSummary.avgWpm }} WPM</strong>
-                        </div>
-                        <div class="typing-records__card">
-                            <span class="typing-records__card-label">Сессий всего</span>
-                            <strong>{{ recordsSummary.total }}</strong>
-                        </div>
-                    </div>
-
-                    <div
-                        v-if="historyChartPoints"
-                        class="typing-result__chart typing-history__chart"
-                    >
-                        <svg viewBox="0 0 600 165" role="img" aria-label="График рекордов">
-                            <line x1="20" y1="145" x2="580" y2="145" class="typing-chart__axis" />
-                            <polyline
-                                :points="historyChartPoints.rawPolyline"
-                                class="typing-chart__raw"
-                                fill="none"
-                            />
-                            <polyline
-                                :points="historyChartPoints.wpmPolyline"
-                                class="typing-chart__wpm"
-                                fill="none"
-                            />
-                        </svg>
-                        <div class="typing-result__legend f faic g12">
-                            <span><i class="typing-legend typing-legend--wpm" /> WPM</span>
-                            <span><i class="typing-legend typing-legend--raw" /> Сырая</span>
-                        </div>
-                    </div>
-
-                    <AppDataTable
-                        class="typing-history__table-wrap"
-                        :columns="historyColumns"
-                        :rows="historyRows"
-                        row-key="id"
-                    >
-                        <template #cell-wpm="{ row }">
-                            <strong>{{ Math.round(row.wpm) }}</strong>
-                        </template>
-                        <template #cell-accuracy="{ row }">
-                            {{ Math.round(row.accuracy) }}%
-                        </template>
-                        <template #cell-actions="{ row }">
-                            <AppButton
-                                type="button"
-                                variant="danger"
-                                icon-only
-                                class="typing-history__delete"
-                                title="Удалить результат"
-                                aria-label="Удалить результат"
-                                hint-u="Удалить результат"
-                                @click="handleRemoveHistoryItem(row)"
-                            >
-                                <AppIcon name="trash" size="16" color="var(--white)" />
-                            </AppButton>
-                        </template>
-                    </AppDataTable>
-                </template>
-
-                <div v-else class="typing-records__empty f fdc faic fjcc g10">
-                    <p>
-                        Пока нет рекордов. Начните первую разминку — результат сразу появится здесь.
-                    </p>
-                    <AppButton
-                        type="button"
-                        class="typing-trainer__primary-btn"
-                        @click="setTab('typing')"
-                    >
-                        Начать печатать
-                    </AppButton>
-                </div>
-            </section>
+            <TypingRecordsPanel
+                :history="history"
+                @clear="handleClearHistory"
+                @back="setTab('typing')"
+                @remove-row="handleRemoveHistoryItem"
+                @remove-rows="handleRemoveHistoryItems"
+            />
         </template>
     </div>
 </template>
-
 <style scoped src="./TypingTrainerView-scoped.css"></style>

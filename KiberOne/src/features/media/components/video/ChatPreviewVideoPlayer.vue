@@ -420,9 +420,9 @@ onBeforeUnmount(() => {
         >
             <VideoViewerControls
                 timeline-first
-                controls-row-class="viewer-video-controls-row viewer-video-controls-row--iconic"
-                timeline-class="viewer-video-timeline"
-                time-class="viewer-video-time"
+                controls-row-class="viewer-video-controls-row viewer-video-controls-row--iconic f faic g6"
+                timeline-class="viewer-video-timeline g6"
+                time-class="viewer-video-time f faic fjcsb g12"
                 timeline-seekbar-class="viewer-video-timeline-slider"
                 :is-playing="videoState.isPlaying"
                 :current-sec="safeCurrentSec"
@@ -502,7 +502,7 @@ onBeforeUnmount(() => {
                         @click.stop="requestFullscreen"
                     >
                         <AppIcon name="fullscreen-frame" size="20" color="currentColor" />
-                        <span class="fullscreen-cursors chat-video-player__fullscreen-cursors">
+                        <span class="fullscreen-cursors chat-video-player__fullscreen-cursors if faic fjcc">
                             <AppIcon
                                 :name="
                                     fullscreenActive

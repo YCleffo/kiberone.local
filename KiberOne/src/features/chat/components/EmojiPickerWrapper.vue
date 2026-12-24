@@ -11,14 +11,7 @@ defineProps({
     }
 })
 
-const emit = defineEmits([
-    'select',
-    'toggle',
-    'mouse-move',
-    'mouse-leave',
-    'mouse-move-picker',
-    'mouse-leave-picker'
-])
+const emit = defineEmits(['select', 'toggle', 'warmup'])
 
 const pickerMounted = ref(false)
 const pickerWarmupTask = ref(null)
@@ -85,16 +78,15 @@ defineExpose({
 </script>
 
 <template>
-    <div class="emoji-picker-anchor">
+    <div class="emoji-picker-anchor if f-sh">
         <AppButton
             type="button"
             variant="ghost"
             size="sm"
             icon-only
-            title="Эмодзи"
+            hint-u="Эмодзи"
             aria-label="Выбрать эмодзи"
-            @mousemove="emit('mouse-move')"
-            @mouseleave="emit('mouse-leave')"
+            @pointerenter="emit('warmup')"
             @click="toggleEmoji"
         >
             <AppIcon name="smiley" />
@@ -104,8 +96,6 @@ defineExpose({
                 v-if="pickerMounted"
                 v-show="showPicker"
                 class="emoji-picker"
-                @mousemove="emit('mouse-move-picker')"
-                @mouseleave="emit('mouse-leave-picker')"
             >
                 <EmojiPickerPanel @select="handleSelect" />
             </div>

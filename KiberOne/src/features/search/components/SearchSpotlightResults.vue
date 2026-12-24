@@ -37,7 +37,7 @@ const { selectResult, openChat } = useSearchNavigation({
 </script>
 
 <template>
-    <div class="search-spotlight-results scrollbar">
+    <div class="search-spotlight-results scrollbar--hidden">
         <AppLoading v-if="isLoading" text="Поиск..." class="search-spotlight-loading p-24" />
         <AppEmptyState
             v-else-if="errorMessage"
@@ -45,7 +45,8 @@ const { selectResult, openChat } = useSearchNavigation({
             class="search-spotlight-empty p-24"
         />
         <template v-else>
-            <SearchResultItem
+            <div class="app-list-group">
+                <SearchResultItem
                 v-for="(item, index) in results"
                 :key="`${item.type}-${item.id}`"
                 :item="item"
@@ -54,7 +55,8 @@ const { selectResult, openChat } = useSearchNavigation({
                 @mouseenter="emit('hover', index)"
                 @select="selectResult"
                 @chat="openChat"
-            />
+                />
+            </div>
 
             <AppButton
                 v-if="hasMore"
@@ -76,6 +78,7 @@ const { selectResult, openChat } = useSearchNavigation({
 .search-spotlight-results {
     max-height: 450px;
     overflow-y: auto;
+    padding: 0 var(--padding-12) var(--padding-12);
 }
 
 .p-24 {

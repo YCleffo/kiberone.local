@@ -1,6 +1,6 @@
 <template>
     <div
-        class="search-result-item"
+        class="search-result-item f faic u__s"
         :class="[`search-result-item--${variant}`, { 'is-selected': isSelected }]"
         role="button"
         tabindex="0"
@@ -14,6 +14,7 @@
             :src="item.avatar"
             :alt="item.title || 'Avatar'"
             :online="item.is_online"
+            :size="36"
             wrap-class="search-result-avatar-box f faic fjcc"
             avatar-class="search-result-avatar-img"
             dot-class="search-result-online-indicator"
@@ -111,35 +112,40 @@ const shouldShowAvatar = computed(() => {
 </script>
 <style scoped>
 .search-result-item {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-12);
+    min-height: var(--control-height-medium);
+    gap: var(--gap-8);
+    padding: var(--padding-4) var(--padding-12);
+    border-radius: 0;
     cursor: pointer;
     transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
 }
 
-.search-result-item--view {
-    padding: var(--padding-12);
-    box-shadow: inset 0 -1px 0 var(--border__line);
-}
-
-.search-result-item--spotlight {
-    padding: var(--padding-12) var(--padding-12);
-    border-radius: var(--ui-radius);
+.search-result-item:not(:last-child) {
+    box-shadow: inset 0 -1px 0 var(--divider-color);
 }
 
 .search-result-item.is-selected {
-    background-color: var(--surface-control);
+    background-color: var(--surface-selected);
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .search-result-item:not(.is-selected):hover {
+        background-color: var(--control-hover-tint);
+    }
+}
+
+.search-result-item:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: -2px; }
+.search-result-content { min-width: 0; }
+.search-result-title, .search-result-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .search-result-title {
-    font-size: var(--font-size-16);
+    font-size: var(--font-size-14);
     font-weight: 500;
     color: var(--interactive-color);
 }
 
 .search-result-subtitle {
-    font-size: var(--font-size-13);
+    font-size: var(--font-size-12);
     color: var(--text__gray);
 }
 
@@ -149,20 +155,10 @@ const shouldShowAvatar = computed(() => {
 }
 
 .search-result-avatar-box {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
     border-radius: 100%;
-    overflow: hidden;
-    background: var(--bg-body);
+    overflow: visible;
+    background: var(--surface-primary);
     position: relative;
-}
-
-.search-result-item--spotlight .search-result-avatar-box {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    background-color: var(--surface-control);
 }
 
 .search-result-avatar-img {
@@ -171,16 +167,7 @@ const shouldShowAvatar = computed(() => {
     object-fit: cover;
 }
 
-.search-result-online-indicator {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 10px;
-    height: 10px;
-    border-radius: 100%;
-    background-color: var(--interactive-color);
-    box-shadow: inset 0 0 0 2px var(--bg-body);
-}
+.search-result-type-badge, .search-result-quick-actions { flex-shrink: 0; }
 
 .search-result-role-label {
     font-size: var(--font-size-12);

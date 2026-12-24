@@ -42,6 +42,7 @@ const TypingTrainerView = () => import('@/features/typing/TypingTrainerView.vue'
 const CpsTestView = () => import('@/features/cps/CpsTestView.vue')
 const QuizView = () => import('@/features/quiz/QuizView.vue')
 const MafiaView = () => import('@/features/mafia/MafiaView.vue')
+const GarticView = () => import('@/features/gartic/GarticView.vue')
 
 import { hasUnsavedChanges, confirmDiscardUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
@@ -175,6 +176,13 @@ const routes = [
         component: MafiaView,
         beforeEnter: authGuard,
         meta: { title: 'Мафия', shellHeader: false, contentFullscreen: true }
+    },
+    {
+        path: '/gartic',
+        name: 'gartic',
+        component: GarticView,
+        beforeEnter: authGuard,
+        meta: { title: 'Gartic Phone', shellHeader: false, contentFullscreen: true }
     },
     {
         path: '/typing',

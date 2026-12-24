@@ -40,7 +40,7 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
             <AppCheckbox
                 :model-value="isSelected"
                 :id="`attendance-mobile-student-${student.id}`"
-                class="attendance-selection-check attendance-selection-check--mobile"
+                class="attendance-selection-check attendance-selection-check--mobile if-center"
                 :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
                 @update:model-value="emit('toggle-student-selection', student)"
                 @click.stop
@@ -74,45 +74,41 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                     type="button"
                     variant="primary"
                     icon-only
-                    class="attendance-mobile-action-btn"
                     title="Информация"
                     aria-label="Информация"
                     hint-u="Информация"
                     @click="emit('open-view-student', student)"
                 >
-                    <AppIcon name="eye" size="22" color="var(--white)" />
+                    <AppIcon name="eye" size="22" color="currentColor" />
                 </AppButton>
                 <AppButton
                     v-if="canGenerateLoginLink"
                     type="button"
                     variant="primary"
                     icon-only
-                    class="attendance-mobile-action-btn"
                     title="Ссылка входа"
                     aria-label="Ссылка входа"
                     hint-u="Ссылка входа"
                     @click="emit('generate-login-link', student)"
                 >
-                    <AppIcon name="link" size="22" color="var(--white)" />
+                    <AppIcon name="link" size="22" color="currentColor" />
                 </AppButton>
                 <AppButton
                     type="button"
                     variant="danger"
                     icon-only
-                    class="attendance-mobile-action-btn"
                     title="Редактировать"
                     aria-label="Редактировать"
                     hint-u="Редактировать"
                     @click="emit('open-edit-student', student)"
                 >
-                    <AppIcon name="edit" size="22" color="var(--white)" />
+                    <AppIcon name="edit" size="22" color="currentColor" />
                 </AppButton>
                 <AppButton
                     v-if="attendanceValue?.id"
                     type="button"
                     variant="danger"
                     icon-only
-                    class="attendance-mobile-action-btn"
                     title="Удалить отметку посещаемости"
                     aria-label="Удалить отметку посещаемости"
                     hint-u="Удалить отметку посещаемости"
@@ -120,15 +116,9 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                         emit('delete-attendance', { student, attendance: attendanceValue })
                     "
                 >
-                    <AppIcon name="trash" size="22" color="var(--white)" />
+                    <AppIcon name="trash" size="22" color="currentColor" />
                 </AppButton>
             </div>
         </div>
     </AppMobileListItem>
 </template>
-
-<style scoped>
-.attendance-mobile-actions .btn--icon-only {
-    --icon-button-size: 48px;
-}
-</style>

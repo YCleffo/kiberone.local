@@ -20,7 +20,7 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
 </script>
 
 <template>
-    <header class="profile-identity-card">
+    <header class="profile-identity-card f faic">
         <AppAvatar
             :src="avatar"
             :name="fullName"
@@ -28,19 +28,19 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
             class="profile-identity-avatar"
             alt="Фото профиля"
         />
-        <div class="profile-identity-info">
+        <div class="profile-identity-info f fdc">
             <h2>{{ fullName }}</h2>
-            <div class="profile-identity-details">
-                <span class="profile-identity-detail">{{ maskedEmail }}</span>
-                <span v-if="showBirthdate" class="profile-identity-detail">
+            <div class="profile-identity-details f faic">
+                <span class="profile-identity-detail f faic g6">{{ maskedEmail }}</span>
+                <span v-if="showBirthdate" class="profile-identity-detail f faic g6">
                     <AppIcon name="calendar" size="16" />{{
                         birthdate || 'Дата рождения не указана'
                     }}
                 </span>
             </div>
-            <div v-if="$slots.meta" class="profile-identity-meta"><slot name="meta" /></div>
+            <div v-if="$slots.meta" class="profile-identity-meta f faic"><slot name="meta" /></div>
         </div>
-        <div v-if="canEdit || $slots.actions" class="profile-identity-actions">
+        <div v-if="canEdit || $slots.actions" class="profile-identity-actions f faic fjce">
             <AppButton v-if="canEdit" variant="secondary" icon="edit" @click="emit('edit')"
                 >Редактировать</AppButton
             >
@@ -51,8 +51,6 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
 
 <style scoped>
 .profile-identity-card {
-    display: flex;
-    align-items: center;
     gap: var(--gap-16);
     padding: var(--padding-24);
     border-radius: var(--ui-radius);
@@ -64,9 +62,7 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
     flex-shrink: 0;
 }
 .profile-identity-info {
-    display: flex;
     flex: 1;
-    flex-direction: column;
     min-width: 0;
     gap: var(--gap-8);
 }
@@ -80,15 +76,10 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
 .profile-identity-details,
 .profile-identity-meta,
 .profile-identity-actions {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: var(--gap-8) var(--gap-16);
 }
 .profile-identity-detail {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-6);
     font-size: var(--font-size-13);
     color: var(--text-secondary);
     overflow-wrap: anywhere;
@@ -99,7 +90,6 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
 }
 .profile-identity-actions {
     flex-shrink: 0;
-    justify-content: flex-end;
     gap: var(--gap-8);
 }
 @media (max-width: 768px) {

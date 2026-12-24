@@ -4,14 +4,14 @@ const MESSAGE_INTERVAL = 6000
 const CHAT_LIST_INTERVAL = 30000
 const MAX_RETRY_INTERVAL = 60000
 
-export function useChatPolling(chatStore, activeChatId) {
+export function useChatPolling(chatStore, activeChatId, enabled = () => true) {
     const connectionInterrupted = ref(false)
     let timer
     let request
     let chatListDueAt = 0
     let retryDelay = 0
 
-    const canPoll = () => chatStore.currentUser && !document.hidden && navigator.onLine !== false
+    const canPoll = () => enabled() && chatStore.currentUser && !document.hidden && navigator.onLine !== false
 
     const pause = () => {
         clearTimeout(timer)
@@ -31,14 +31,14 @@ export function useChatPolling(chatStore, activeChatId) {
         try {
             let refreshedList = false
             if (Date.now() >= chatListDueAt) {
-                const updated = await chatStore.fetchChats({ signal, background: true })
+                const updated = await chatStore.fetchChats({ signal, background: true, notifyCurrentChat: !activeChatId.value })
                 if (signal.aborted) return
                 if (!updated) throw new Error('Не удалось обновить список чатов')
                 chatListDueAt = Date.now() + CHAT_LIST_INTERVAL
                 refreshedList = true
             }
             if (activeChatId.value && (await chatStore.pollCurrentChat(signal, refreshedList))) {
-                delay = 1000
+                delay = 2000
             }
             if (signal.aborted) return
             retryDelay = 0
@@ -56,7 +56,7 @@ export function useChatPolling(chatStore, activeChatId) {
                 request = null
                 if (canPoll()) {
                     const interval = activeChatId.value ? MESSAGE_INTERVAL : CHAT_LIST_INTERVAL
-                    timer = setTimeout(refresh, delay ?? interval)
+                    timer = setTimeout(refresh, (delay ?? interval) + Math.random() * 750)
                 }
             }
         }
@@ -81,6 +81,10 @@ export function useChatPolling(chatStore, activeChatId) {
     )
     watch(activeChatId, () => {
         if (!retryDelay) void refresh()
+    })
+    watch(enabled, () => {
+        pause()
+        resume()
     })
 
     onMounted(() => {

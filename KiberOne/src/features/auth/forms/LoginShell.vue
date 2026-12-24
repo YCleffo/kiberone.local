@@ -156,7 +156,7 @@ const cancelTotp = () => {
                 v-model="loginRole"
                 :items="roleOptions"
                 variant="pills"
-                class="login-role-tabs"
+                class="login-role-tabs f"
                 aria-label="Тип аккаунта"
                 :disabled="isSubmitting"
             />
@@ -250,7 +250,6 @@ const cancelTotp = () => {
 
 <style scoped>
 .login-role-tabs {
-    display: flex;
     width: 100%;
 }
 

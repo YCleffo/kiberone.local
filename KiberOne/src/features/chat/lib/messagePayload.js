@@ -2,22 +2,83 @@ import { toValidDate } from '@/shared/lib/dateHelpers.js'
 import { decryptText } from '@/features/chat/lib/crypto.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { getChatIdentityUserId } from '@/features/chat/stores/modules/chatIdentityState.js'
+import {
+    getMessageFileItems, getFileItemName, isVoiceFileItem, isAudioFileItem,
+    isImageFileItem, isVideoFileItem
+} from '@/shared/media/useFileItems.js'
+import { parseMediaTrackName } from '@/shared/media/mediaHelpers.js'
 
 const MESSAGE_PAYLOAD_KIND = 'kiberone.chat.message.v1'
 
-const getMessageAuthorLabel = (message = {}) => {
-    if (message.author) return message.author
-    if (message.user?.name) return message.user.name
-    if (message.direction === 'to' || message.user_id === getChatIdentityUserId()) return 'Вы'
+const referenceAuthorId = (message) => message.author_id || message.user_id || message.sender_id ||
+    (message.direction === 'to' ? getChatIdentityUserId() : null)
+
+export function getMessageReferenceAuthor(message = {}, chat, ownerDirection, participants = []) {
+    const authorId = referenceAuthorId(message)
+    if (message.direction === 'to' || (authorId && Number(authorId) === Number(getChatIdentityUserId()))) return 'Вы'
+    const name = [message.sender_name, message.user?.name, message.author].find(
+        (value) => value && value !== 'Вы' && value !== 'Участник'
+    )
+    if (name) return name
+    const participant = authorId && participants?.find((item) => Number(item.id) === Number(authorId))
+    const participantName = participant && (participant.name || [participant.first_name, participant.last_name].filter(Boolean).join(' '))
+    if (participantName) return participantName
+    if (!authorId && message.author === 'Вы' && ownerDirection !== 'from') return 'Вы'
+    if (chat?.type === 'dialog' && (!message.chat_id || Number(message.chat_id) === Number(chat.id))) {
+        return chat.name || 'Собеседник'
+    }
     return 'Участник'
+}
+
+function fileKind(file) {
+    if (isVoiceFileItem(file)) return 'voice'
+    if (isAudioFileItem(file)) return 'audio'
+    if (isImageFileItem(file)) return 'image'
+    if (isVideoFileItem(file)) return 'video'
+    return 'file'
+}
+
+function referenceMedia(message) {
+    if (message.media_summary) return message.media_summary
+    const files = getMessageFileItems(message)
+    if (!files.length) return null
+    const kinds = new Set(files.map(fileKind))
+    const kind = kinds.size === 1 ? fileKind(files[0]) : 'mixed'
+    return { kind, count: files.length, name: files.length === 1 ? getFileItemName(files[0]) : '' }
+}
+
+const referenceLabels = {
+    voice: 'Голосовое сообщение', audio: 'Музыка', image: 'Фото', video: 'Видео',
+    file: 'Файл', mixed: 'Вложения'
+}
+
+const referenceIcons = {
+    voice: 'call-mic', audio: 'attach-audio', image: 'attach-image', video: 'attach-video',
+    file: 'attach-doc', mixed: 'paperclip'
+}
+
+export function describeMessageReference(message = {}) {
+    const media = referenceMedia(message)
+    const text = String(message.text || '').trim()
+    if (!media) return { text: text || 'Сообщение', icon: '' }
+    const label = referenceLabels[media.kind] || 'Вложение'
+    let preview = label
+    if (media.count > 1) preview = `${label} · ${media.count}`
+    else if (media.kind === 'audio' && media.name) {
+        const track = parseMediaTrackName(media.name)
+        preview = track.artist === 'Неизвестный исполнитель' ? track.title : `${track.artist} — ${track.title}`
+    } else if (media.kind === 'file' && media.name) preview = media.name
+    return { text: text || preview, icon: referenceIcons[media.kind] || 'paperclip' }
 }
 
 export const buildMessageReference = (message = {}) => ({
     id: message.id || null,
     chat_id: message.chat_id || null,
-    author: getMessageAuthorLabel(message),
+    author_id: referenceAuthorId(message),
+    author: message.sender_name || message.user?.name || message.author || getMessageReferenceAuthor(message),
     text: String(message.text || '').trim(),
     media_url: message.media_url || 'none',
+    media_summary: referenceMedia(message),
     created_at: message.created_at || message.date || null
 })
 

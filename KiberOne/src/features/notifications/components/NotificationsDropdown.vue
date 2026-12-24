@@ -39,7 +39,6 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
                 v-if="unreadCount > 0"
                 variant="ghost"
                 size="sm"
-                class="mark-all-btn"
                 @click="emit('mark-all')"
             >
                 Прочитать все
@@ -86,8 +85,7 @@ const previewNotifications = computed(() => props.notifications.slice(0, props.p
     border-radius: var(--ui-radius);
     box-shadow:
         0 18px 44px var(--black-solid-mutted-25),
-        0 4px 12px var(--black-solid-mutted-15),
-        inset 0 0 0 1px var(--blue__white-mutted-2);
+        0 4px 12px var(--black-solid-mutted-15);
     z-index: 999;
     overflow: hidden;
 }

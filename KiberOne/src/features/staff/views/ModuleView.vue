@@ -4,10 +4,11 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
-import { ref, onMounted, computed, watch } from 'vue'
+import StaffStudentPicker from '@/features/staff/public/StaffStudentPicker.vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
@@ -25,7 +26,7 @@ import { useGroupSelection } from '@/features/staff/composables/useGroupSelectio
 import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 
 const modalStore = useModalStore()
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const quickActions = useQuickActionsStore()
 const groupsStore = useGroupsStore()
 const modulesStore = useModulesStore()
 const groupModulesStore = useGroupModulesStore()
@@ -45,7 +46,8 @@ const selectedGroupId = ref(
 const expandedModuleId = ref(
     Number.isFinite(initialModuleId) && initialModuleId > 0 ? initialModuleId : null
 )
-const dropdownStates = ref({})
+const isGroupPickerOpen = ref(false)
+const pickerGroupId = ref(selectedGroupId.value ? String(selectedGroupId.value) : '')
 
 const { selectGroupByTime } = useGroupSelection(
     computed(() => groupsStore.groups),
@@ -69,13 +71,6 @@ const moduleTabs = computed(() => [
     { value: 'groups', label: 'Модули групп' },
     { value: 'catalog', label: `Каталог модулей (${modulesStore.modules.length})` }
 ])
-
-const groupSelectOptions = computed(() =>
-    groupsStore.groups.map((group) => ({
-        value: group.id,
-        label: `${group.name} · ${getStudentCountByGroup(group.id)} уч. · ${groupModulesStore.getModulesByGroup(group.id).length} мод.`
-    }))
-)
 
 const groupFacts = computed(() => {
     const modules = currentGroupModules.value
@@ -113,12 +108,25 @@ const selectGroup = async (group_id) => {
     const nextId = group_id ? Number(group_id) || group_id : null
     selectedGroupId.value = nextId
     expandedModuleId.value = null
-    dropdownStates.value['groupDropdown'] = false
     syncModulesQuery()
     if (nextId) {
         await groupModulesStore.loadGroupModules(nextId, true)
     }
 }
+
+watch(isGroupPickerOpen, (open) => {
+    if (open) {
+        pickerGroupId.value = selectedGroupId.value ? String(selectedGroupId.value) : ''
+    }
+})
+
+watch(pickerGroupId, (value) => {
+    if (!value) return
+    const groupId = Number(value)
+    if (!Number.isFinite(groupId) || groupId <= 0 || groupId === selectedGroupId.value) return
+    isGroupPickerOpen.value = false
+    selectGroup(groupId)
+})
 
 const toggleModuleLessons = (gm) => {
     expandedModuleId.value = expandedModuleId.value === gm.id ? null : gm.id
@@ -340,6 +348,30 @@ watch(
         }
     }
 )
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'module-add',
+        label: 'Добавить модуль',
+        icon: 'plus',
+        order: 10,
+        hidden: activeTab.value !== 'catalog',
+        action: openAddCatalogModuleModal
+    })
+    quickActions.registerAction({
+        id: 'module-assign',
+        label: 'Назначить модуль',
+        icon: 'check',
+        order: 20,
+        hidden: !(activeTab.value === 'groups' && selectedGroupId.value && !isAssigningModule.value),
+        action: () => { isAssigningModule.value = true }
+    })
+})
+
+onBeforeUnmount(() => {
+    quickActions.unregisterAction('module-add')
+    quickActions.unregisterAction('module-assign')
+})
 </script>
 
 <template>
@@ -359,20 +391,34 @@ watch(
             </div>
 
             <template v-if="activeTab === 'groups'">
-                <div class="modules-group-picker f faic g12">
-                    <AppSelect
+                <div class="modules-group-picker f fdc g6">
+                    <AppButton
                         id="module-group-select"
-                        :model-value="selectedGroupId"
-                        name="group_id"
-                        label="Группа"
-                        :options="groupSelectOptions"
-                        placeholder="Выберите группу"
-                        :searchable="true"
-                        close-on-select
-                        class="module-group-dropdown modules-group-select"
-                        @update:model-value="selectGroup"
-                    />
+                        variant="outline"
+                        class="module-group-select-btn f faic fjcsb g8 w-100"
+                        :aria-expanded="isGroupPickerOpen"
+                        :aria-label="
+                            selectedGroup ? `Группа: ${selectedGroup.name}` : 'Выбрать группу'
+                        "
+                        @click="isGroupPickerOpen = !isGroupPickerOpen"
+                    >
+                        <span class="module-group-picker__label">
+                            {{ selectedGroup ? selectedGroup.name : 'Выбрать группу' }}
+                        </span>
+                        <AppIcon
+                            name="arrow-down"
+                            size="18"
+                            :class="{ 'rotate-180': isGroupPickerOpen }"
+                        />
+                    </AppButton>
 
+                    <div v-if="isGroupPickerOpen" class="modules-group-picker-panel scrollbar">
+                        <StaffStudentPicker
+                            v-model:group="pickerGroupId"
+                            mode="group"
+                            search-placeholder="Поиск группы"
+                        />
+                    </div>
                 </div>
 
                 <div v-if="selectedGroupId" class="modules-facts f faic g6 fw-w">
@@ -487,7 +533,7 @@ watch(
                     <div
                         v-for="mod in modulesStore.modules"
                         :key="mod.id"
-                        class="catalog-card f fdc g8 pointer"
+                        class="catalog-card f fdc g8 pointer u__s"
                         @click="openEditCatalogModuleModal(mod)"
                     >
                         <div class="catalog-card__head f faic fjcsb g8">
@@ -512,28 +558,6 @@ watch(
                 </div>
             </template>
         </div>
-        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-            <AppButton
-                v-if="activeTab === 'catalog'"
-                class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
-                title="Добавить модуль"
-                aria-label="Добавить модуль"
-                hint-u="Добавить модуль"
-                @click="openAddCatalogModuleModal"
-            >
-                <AppIcon name="plus" size="24" color="var(--white)" />
-            </AppButton>
-            <AppButton
-                v-if="activeTab === 'groups' && selectedGroupId && !isAssigningModule"
-                class="floating-action-btn f faic fjcc pointer"
-                title="Назначить модуль"
-                aria-label="Назначить модуль"
-                hint-u="Назначить модуль"
-                @click="isAssigningModule = true"
-            >
-                <AppIcon name="check" size="24" color="var(--white)" />
-            </AppButton>
-        </Teleport>
     </div>
 </template>
 
@@ -558,12 +582,30 @@ watch(
 }
 
 .modules-group-picker {
+    position: relative;
     align-items: flex-end;
+    min-width: 0;
+    max-width: 100%;
 }
 
-.modules-group-select {
-    flex: 1 1 280px;
+.module-group-select-btn {
     min-width: 0;
+}
+
+.module-group-picker__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.modules-group-picker-panel {
+    width: 100%;
+    max-height: 360px;
+    padding: var(--padding-6);
+    border-radius: var(--ui-radius);
+    background-color: var(--surface-primary);
+    box-shadow: var(--shadow-outline-surface);
+    overflow-y: auto;
 }
 
 .modules-assign-btn {
@@ -574,7 +616,7 @@ watch(
     display: inline-flex;
     align-items: center;
     gap: var(--gap-4);
-    padding: var(--padding-4) var(--padding-10);
+    padding: var(--padding-4) var(--padding-12);
     border-radius: var(--ui-pill-radius);
     background-color: var(--surface-control);
     color: var(--blue__white-mutted-7);
@@ -624,7 +666,7 @@ watch(
 
 .catalog-card {
     min-width: 0;
-    padding: var(--padding-14) var(--padding-16);
+    padding: var(--padding-16) var(--padding-16);
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
@@ -707,7 +749,7 @@ watch(
 @media (max-width: 768px) {
     .modules-toolbar {
         padding: var(--padding-12);
-        gap: var(--gap-10);
+        gap: var(--gap-12);
         border-radius: var(--ui-radius);
     }
 
@@ -716,7 +758,6 @@ watch(
         align-items: stretch;
     }
 
-    .modules-group-select,
     .modules-assign-select {
         flex: 0 0 auto;
         width: 100%;
@@ -757,7 +798,7 @@ watch(
 
     .no-modules-card {
         min-height: 180px;
-        padding: var(--padding-18) var(--padding-12);
+        padding: var(--padding-16) var(--padding-12);
         border-radius: var(--ui-radius);
     }
 

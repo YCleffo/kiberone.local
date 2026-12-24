@@ -230,7 +230,7 @@ const handleRegister = async () => {
                 только ваша заявка будет одобрена, вы получите уведомление и доступ к дневнику
                 ребёнка.
             </p>
-            <AppButton to="/login" variant="primary" class="w-100 h-55 f faic fjcc">
+            <AppButton to="/login" variant="primary" size="lg" class="w-100 f faic fjcc">
                 Вернуться к входу
             </AppButton>
         </div>
@@ -362,7 +362,7 @@ const handleRegister = async () => {
                         <div
                             v-for="student in searchResults"
                             :key="student.id"
-                            class="parent-student-item f fjcsb faic g12 pointer"
+                            class="parent-student-item f fjcsb faic g12 pointer u__s"
                             :class="{ active: selectedStudent?.id === student.id }"
                             @click="selectStudent(student)"
                         >
@@ -439,7 +439,8 @@ const handleRegister = async () => {
             <AppButton
                 type="submit"
                 variant="primary"
-                class="w-100 h-55"
+                size="lg"
+                class="w-100"
                 :disabled="isSubmitting || isCaptchaLoading"
             >
                 {{ isSubmitting ? 'Отправка...' : 'Зарегистрироваться' }}

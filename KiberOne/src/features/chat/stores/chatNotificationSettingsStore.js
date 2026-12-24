@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const STORAGE_KEY = 'kiberone.chat.notification.settings.v1'
@@ -31,12 +31,18 @@ const readStorage = () => {
     }
 }
 
-const normalizeSettings = (raw = {}) => ({
-    notificationsEnabled: raw.notificationsEnabled !== false,
-    soundEnabled: raw.soundEnabled === true,
-    mutedUntil: Number(raw.mutedUntil || 0) > 0 ? Number(raw.mutedUntil) : null,
-    updatedAt: raw.updatedAt || null
-})
+const normalizeSettings = (raw) => {
+    const data = raw && typeof raw === 'object' ? raw : {}
+    const mutedUntil = Number(data.mutedUntil)
+    return {
+        notificationsEnabled: data.notificationsEnabled !== false,
+        soundEnabled: data.soundEnabled === true,
+        mutedUntil: data.notificationsEnabled !== false && Number.isFinite(mutedUntil) && mutedUntil > 0
+            ? mutedUntil
+            : null,
+        updatedAt: data.updatedAt || null
+    }
+}
 
 const formatMutedUntil = (timestamp) => {
     const value = Number(timestamp || 0)
@@ -50,14 +56,15 @@ const formatMutedUntil = (timestamp) => {
     tomorrow.setDate(today.getDate() + 1)
 
     const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-    if (date.toDateString() === today.toDateString()) return `до ${time}`
-    if (date.toDateString() === tomorrow.toDateString()) return `до завтра, ${time}`
+    if (date.toDateString() === today.toDateString()) return `До ${time}`
+    if (date.toDateString() === tomorrow.toDateString()) return `До завтра, ${time}`
 
-    return `до ${date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' })}, ${time}`
+    return `До ${date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' })}, ${time}`
 }
 
 export const useChatNotificationSettingsStore = defineStore('chatNotificationSettingsStore', () => {
     const settingsByChatId = ref(readStorage())
+    let expiryTimer = null
 
     const save = () => {
         if (typeof window === 'undefined') return false
@@ -72,10 +79,37 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
     const notifySaved = () => {
         const saved = save()
         useToastStore().addToast({
-            message: saved ? 'Настройки чата сохранены' : 'Не удалось сохранить настройки чата в браузере',
+            message: saved ? 'Сохранено' : 'Не удалось сохранить уведомления',
             groupKey: 'chat-notification-settings'
         })
     }
+
+    const scheduleExpiry = () => {
+        clearTimeout(expiryTimer)
+        const now = safeNow()
+        const next = { ...settingsByChatId.value }
+        let changed = false
+        let nearest = Infinity
+        for (const [key, raw] of Object.entries(next)) {
+            const settings = normalizeSettings(raw)
+            if (!settings.mutedUntil) continue
+            if (settings.mutedUntil <= now) {
+                next[key] = { ...settings, mutedUntil: null }
+                changed = true
+            } else {
+                nearest = Math.min(nearest, settings.mutedUntil)
+            }
+        }
+        if (changed) {
+            settingsByChatId.value = next
+            save()
+        } else if (Number.isFinite(nearest)) {
+            expiryTimer = setTimeout(scheduleExpiry, Math.min(nearest - now, 2147483647))
+        }
+    }
+
+    watch(settingsByChatId, scheduleExpiry, { immediate: true, flush: 'sync' })
+    onScopeDispose(() => clearTimeout(expiryTimer))
 
     const getSettings = (chatId) => {
         const key = toChatKey(chatId)
@@ -118,28 +152,32 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
             mutedUntil: null
         })
 
-    const disableNotifications = (chatId) =>
-        setSettings(chatId, {
+    const disableNotifications = (chatId) => {
+        if (isChatMuted(chatId)) return getSettings(chatId)
+        return setSettings(chatId, {
             notificationsEnabled: false,
             mutedUntil: null
         })
+    }
 
-    const setSoundEnabled = (chatId, enabled) =>
-        setSettings(chatId, {
+    const setSoundEnabled = (chatId, enabled) => {
+        if (isChatMuted(chatId)) return getSettings(chatId)
+        return setSettings(chatId, {
             soundEnabled: Boolean(enabled)
         })
+    }
 
     const muteFor = (chatId, durationMs) => {
         const duration = Number(durationMs || 0)
-        if (duration <= 0) return enableNotifications(chatId)
+        if (!Number.isFinite(duration) || duration <= 0 || isChatMuted(chatId)) {
+            return getSettings(chatId)
+        }
 
         return setSettings(chatId, {
             notificationsEnabled: true,
             mutedUntil: safeNow() + duration
         })
     }
-
-    const clearMute = (chatId) => setSettings(chatId, { mutedUntil: null })
 
     const isChatMuted = (chatId) => {
         const settings = getSettings(chatId)
@@ -156,35 +194,23 @@ export const useChatNotificationSettingsStore = defineStore('chatNotificationSet
 
     const getStatusLabel = (chatId) => {
         const settings = getSettings(chatId)
-        if (!settings.notificationsEnabled) return 'Уведомления отключены'
+        if (!settings.notificationsEnabled) return 'Отключены'
         if (settings.mutedUntil && settings.mutedUntil > safeNow()) {
-            return `Без уведомлений ${formatMutedUntil(settings.mutedUntil)}`
+            return formatMutedUntil(settings.mutedUntil)
         }
-        return settings.soundEnabled ? 'Уведомления со звуком' : 'Уведомления без звука'
-    }
-
-    const resetChatSettings = (chatId) => {
-        const key = toChatKey(chatId)
-        if (!key) return
-        const next = { ...settingsByChatId.value }
-        delete next[key]
-        settingsByChatId.value = next
-        notifySaved()
+        return settings.soundEnabled ? 'Со звуком' : 'Без звука'
     }
 
     return {
         settingsByChatId,
         getSettings,
-        setSettings,
         enableNotifications,
         disableNotifications,
         setSoundEnabled,
         muteFor,
-        clearMute,
         isChatMuted,
         shouldShowNotification,
         shouldPlaySound,
-        getStatusLabel,
-        resetChatSettings
+        getStatusLabel
     }
 })

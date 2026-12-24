@@ -1,15 +1,21 @@
 <script setup>
+import { computed } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
     repeatMode: { type: String, default: 'none' },
     playbackRate: { type: Number, default: 1 },
     showEqualizer: { type: Boolean, default: false },
-    compactLabel: { type: Boolean, default: false },
+    showRepeat: { type: Boolean, default: true },
     speedOptions: { type: Array, default: () => [0.5, 0.75, 1, 1.25, 1.5, 2] }
 })
 
 const emit = defineEmits(['toggle-repeat', 'set-speed', 'toggle-equalizer'])
+const repeatLabel = computed(() => ({
+    none: 'Без повтора',
+    all: 'Повтор очереди',
+    one: 'Повтор трека'
+})[props.repeatMode])
 
 const cycleSpeed = () => {
     const options = Array.isArray(props.speedOptions) && props.speedOptions.length
@@ -24,6 +30,7 @@ const cycleSpeed = () => {
 <template>
     <div class="audio-playback-options f faic g6">
         <AppButton
+            v-if="showRepeat"
             variant="ghost"
             size="sm"
             icon-only
@@ -31,13 +38,8 @@ const cycleSpeed = () => {
             :class="{ 'repeat-one': repeatMode === 'one', active: repeatMode !== 'none' }"
             :icon="repeatMode === 'one' ? 'audio-repeat-one' : 'audio-repeat'"
             icon-size="14"
-            :title="
-                repeatMode === 'none'
-                    ? 'Без повтора'
-                    : repeatMode === 'all'
-                      ? 'Повтор очереди'
-                      : 'Повтор трека'
-            "
+            :hint-u="repeatLabel"
+            :aria-label="repeatLabel"
             @click="$emit('toggle-repeat')"
         />
 
@@ -45,8 +47,8 @@ const cycleSpeed = () => {
             type="button"
             variant="ghost"
             size="sm"
-            class="audio-speed-btn"
-            :title="`Скорость воспроизведения: ${playbackRate}x`"
+            :hint-u="`Скорость воспроизведения: ${playbackRate}x`"
+            :aria-label="`Скорость воспроизведения: ${playbackRate}x`"
             @click="cycleSpeed"
         >
             <span>{{ playbackRate }}x</span>
@@ -55,14 +57,14 @@ const cycleSpeed = () => {
         <AppButton
             variant="ghost"
             size="sm"
+            icon-only
             icon="audio-equalizer"
             icon-size="14"
             class="audio-eq-toggle"
             :class="{ active: showEqualizer }"
-            title="Эквалайзер"
+            hint-u="Эквалайзер"
+            aria-label="Эквалайзер"
             @click="$emit('toggle-equalizer')"
-        >
-            <span :class="{ 'd-none-mobile': compactLabel }">EQ</span>
-        </AppButton>
+        />
     </div>
 </template>

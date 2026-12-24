@@ -206,23 +206,23 @@ const handleFileContextMenu = ({ event, file }) => {
                 <AppButton
                     v-if="canEdit"
                     type="button"
-                    class="file-item-action-btn homework-attachments-icon-btn f faic fjcc"
+                    variant="secondary"
+                    icon-only
+                    icon="edit"
                     aria-label="Переименовать"
                     title="Переименовать"
                     @click="startEdit(selectedFiles[0])"
-                >
-                    <AppIcon name="edit" size="18" />
-                </AppButton>
+                />
                 <AppButton
                     v-if="canDelete"
                     type="button"
-                    class="file-item-action-btn homework-attachments-icon-btn is-danger f faic fjcc"
+                    variant="danger"
+                    icon-only
+                    icon="trash"
                     aria-label="Удалить"
                     title="Удалить"
                     @click="removeSelected"
-                >
-                    <AppIcon name="trash" size="18" />
-                </AppButton>
+                />
                 <AppButton variant="secondary" class="f faic g6" @click="toggleViewMode">
                     <AppIcon :name="viewMode === 'list' ? 'grid' : 'list'" size="18" />
                     {{ viewMode === 'list' ? 'Карточки' : 'Список' }}

@@ -227,7 +227,8 @@ defineExpose({
                 />
                 <AppButton
                     variant="secondary"
-                    class="h-55 w-100"
+                    size="lg"
+                    class="w-100"
                     :disabled="!canResendEmailCode"
                     :loading="isEmailCodeSending"
                     @click="triggerSendCode"
@@ -241,7 +242,7 @@ defineExpose({
                 <span v-if="emailCodeStatus" class="field-success">{{ emailCodeStatus }}</span>
                 <span v-if="emailCodeError" class="field-error">{{ emailCodeError }}</span>
             </div>
-            <div v-if="step === 2" class="f fdc g10 w-100">
+            <div v-if="step === 2" class="f fdc g12 w-100">
                 <AppEmailCodeInput
                     id="confirmCode"
                     v-model="confirmCode"
@@ -251,7 +252,7 @@ defineExpose({
                     :disabled="isSubmitting || isEmailCodeSending || isEmailCodeResending"
                     :error="emailCodeError"
                 />
-                <div class="email-code-resend">
+                <div class="email-code-resend f fjcc">
                     <p v-if="emailCodeCooldown > 0" class="email-code-resend__timer">
                         Прислать код повторно можно через {{ emailCodeFormattedRemaining }}
                     </p>
@@ -302,7 +303,7 @@ defineExpose({
                             PNG и WEBP до 5 МБ.
                         </p>
                     </div>
-                    <label for="avatar" class="avatar-upload-zone pointer w-100">
+                    <label for="avatar" class="avatar-upload-zone f faic fjcsb g12 pointer u__s w-100">
                         <span class="avatar-file-name">{{
                             avatar ? avatar.name : 'Выберите файл'
                         }}</span>
@@ -336,7 +337,7 @@ defineExpose({
                             @close="endCrop"
                         >
                             <div class="crop-editor-layout">
-                                <div class="crop-editor-preview-pane">
+                                <div class="crop-editor-preview-pane f fdc faic fjcc g12">
                                     <div class="avatar-crop-stage">
                                         <img
                                             ref="imageRef"
@@ -354,7 +355,7 @@ defineExpose({
                                     />
                                 </div>
 
-                                <div class="crop-editor-side-panel scrollbar">
+                                <div class="crop-editor-side-panel f fdc g12 scrollbar">
                                     <div class="f fdc g12 editor-section-divider">
                                         <span class="editor-section-title"
                                             >Фильтры</span
@@ -365,7 +366,7 @@ defineExpose({
                                                 :key="preset.name"
                                                 type="button"
                                                 size="sm"
-                                                class="pointer preset-btn"
+                                                class="preset-btn"
                                                 :variant="
                                                     activePreset === preset.name
                                                         ? 'primary'
@@ -493,7 +494,8 @@ defineExpose({
                                 <div class="f faic g12 w-100">
                                     <AppButton
                                         variant="outline"
-                                        class="w-100 h-44"
+                                        size="md"
+                                        class="w-100"
                                         :disabled="!isCropperReady || isBlobGenerating"
                                         @click="resetEditor"
                                     >
@@ -501,7 +503,8 @@ defineExpose({
                                     </AppButton>
                                     <AppButton
                                         variant="primary"
-                                        class="w-100 h-44"
+                                        size="md"
+                                        class="w-100"
                                         :loading="isBlobGenerating"
                                         :disabled="!isCropperReady"
                                         @click="cropImage"

@@ -146,7 +146,7 @@ watch(
 
         <div v-if="showQuality" class="video-settings-section f fdc g6">
             <span class="video-settings-label">{{ resolvedQualityLabel }}</span>
-            <div class="video-settings-grid video-settings-grid--quality">
+            <div class="video-settings-grid video-settings-grid--quality g6">
                 <AppButton
                     v-for="option in resolvedQualityOptions"
                     :key="`quality-${option.value}`"
@@ -164,7 +164,7 @@ watch(
 
         <div v-if="showSpeed" class="video-settings-section f fdc g6">
             <span class="video-settings-label">{{ resolvedSpeedLabel }}</span>
-            <div class="video-settings-grid video-settings-grid--speed">
+            <div class="video-settings-grid video-settings-grid--speed g6">
                 <AppButton
                     v-for="option in resolvedSpeedOptions"
                     :key="`speed-${option.value}`"
@@ -248,7 +248,6 @@ watch(
 
 .video-settings-grid {
     display: grid;
-    gap: var(--gap-6);
     width: 100%;
 }
 

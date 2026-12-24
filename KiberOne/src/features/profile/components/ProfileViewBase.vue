@@ -1,5 +1,6 @@
 <script setup>
 import ProfileIdentityCard from './ProfileIdentityCard.vue'
+import { formatDateTime } from '@/shared/lib/dateHelpers.js'
 import { computed } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
@@ -105,15 +106,8 @@ const groupStudentsLabel = (group) => {
 const lastVisitLabel = computed(() => {
     if (props.isOnline) return 'Онлайн'
     if (!props.lastVisit) return 'Нет данных'
-    const date = new Date(String(props.lastVisit).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return 'Нет данных'
-    return new Intl.DateTimeFormat('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).format(date)
+    const formatted = formatDateTime(props.lastVisit)
+    return formatted === '—' ? 'Нет данных' : formatted
 })
 
 const groupLabel = (group) =>
@@ -142,14 +136,14 @@ const editField = (field, value) => {
                 <template #meta>
                     <div class="profile-badges f faic g6">
                         <span
-                            class="profile-badge profile-badge--status f faic g6"
+                            class="profile-badge profile-badge--status if faic g6"
                             :class="{ 'is-online': isOnline }"
                         >
                             <span class="profile-badge__dot" />
                             {{ lastVisitLabel }}
                         </span>
-                        <span v-if="roleLabel" class="profile-badge">{{ roleLabel }}</span>
-                        <span v-if="showSessions && activeSessionsCount > 0" class="profile-badge">
+                        <span v-if="roleLabel" class="profile-badge if faic">{{ roleLabel }}</span>
+                        <span v-if="showSessions && activeSessionsCount > 0" class="profile-badge if faic">
                             Сессий: {{ activeSessionsCount }}
                         </span>
                     </div>
@@ -247,7 +241,7 @@ const editField = (field, value) => {
 .profile-card {
     background: var(--surface-primary);
     border-radius: var(--ui-radius);
-    padding: var(--padding-20);
+    padding: var(--padding-24);
     box-shadow: inset 0 0 0 1px var(--divider-color);
 }
 
@@ -256,10 +250,8 @@ const editField = (field, value) => {
 }
 
 .profile-badge {
-    display: inline-flex;
-    align-items: center;
     min-height: 28px;
-    padding: 0 var(--padding-10);
+    padding: 0 var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
     color: var(--blue__white-mutted-7);
@@ -374,7 +366,7 @@ const editField = (field, value) => {
 
 @media (max-width: 768px) {
     .profile-card {
-        padding: var(--padding-14);
+        padding: var(--padding-16);
     }
 }
 

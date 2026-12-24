@@ -20,6 +20,12 @@ import {
 
 const CONFIG_KEY = 'kiberone.typing.config.v1'
 const HISTORY_KEY = 'kiberone.typing.history.v1'
+const PENDING_KEY = 'kiberone.typing.pending.v1'
+
+const createAttemptId = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, '0')
+    ).join('')
 
 const loadStoredConfig = () => {
     try {
@@ -40,9 +46,23 @@ const loadStoredHistory = () => {
     }
 }
 
+const loadStoredPending = () => {
+    try {
+        const raw = localStorage.getItem(PENDING_KEY)
+        const parsed = raw ? JSON.parse(raw) : []
+        if (!Array.isArray(parsed)) return []
+        return parsed.filter(
+            (entry) => entry && typeof entry.attemptId === 'string' && entry.payload
+        )
+    } catch {
+        return []
+    }
+}
+
 const mapRemoteRecord = (row) => ({
     id: `server-${row.id}`,
     serverId: Number(row.id),
+    attemptId: row.attempt_id || null,
     date: row.date,
     wpm: Number(row.wpm || 0),
     rawWpm: Number(row.raw_wpm || 0),
@@ -81,13 +101,20 @@ export function useTypingSession() {
     const sessionEpoch = ref(0)
     const result = ref(null)
     const monthlyRecord = ref(null)
+    const pending = ref(loadStoredPending())
+    const pendingSaving = ref(false)
+    const saveError = ref('')
 
     let timer = null
+    let elapsedBeforeRun = 0
     let historyVersion = 0
     let lastSampleSecond = 0
+    let attemptId = null
+    let disposed = false
 
     const isZen = computed(() => config.value.submode === 'zen')
     const isTimeMode = computed(() => config.value.submode === 'time')
+    const isRunning = computed(() => startedAtMs.value !== null && !submittedLocally.value)
     const language = computed(() => config.value.language)
     const expectedGraphemes = computed(() => splitGraphemes(promptText.value, language.value))
     const promptWords = computed(() => buildPromptWords(expectedGraphemes.value))
@@ -116,49 +143,173 @@ export function useTypingSession() {
         buildWpmChartGeometry(result.value?.wpmSamples || wpmSamples.value)
     )
 
-    const persistStudentResult = async (completed) => {
-        if (!isStudentAccount(userStore.user)) return
+    const persistHistory = () => {
         try {
-            const response = await api.post(apiConfig.studentTypingResults, {
-                wpm: completed.wpm,
-                raw_wpm: completed.rawWpm,
-                accuracy: completed.accuracy,
-                consistency: completed.consistency,
-                errors: completed.errors,
-                corrections: completed.corrections,
-                elapsed_ms: Math.max(0, Math.round(completed.elapsedSeconds * 1000)),
-                mode: completed.submode,
-                language: completed.language,
-                words: promptText.value.split(/\s+/u).filter(Boolean).length,
-                chars: completed.totalTypedChars,
-                wpm_samples: completed.wpmSamples
-            })
-            const payload = unwrapApiData(response)
-            monthlyRecord.value = payload?.monthly_record ?? null
-            const record = payload?.record
-            if (record) {
-                const mapped = mapRemoteRecord(record)
-                history.value = history.value.map((item) =>
-                    item.id === completed.id
-                        ? {
-                              ...item,
-                              ...mapped,
-                              id: item.id,
-                              serverId: mapped.serverId,
-                              wpmSamples: item.wpmSamples
-                          }
-                        : item
-                )
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
+        } catch {
+            void 0
+        }
+    }
+
+    const updatePendingStorage = () => {
+        try {
+            localStorage.setItem(PENDING_KEY, JSON.stringify(pending.value))
+        } catch {
+            // Сеть ещё может дать ретрай, пока страница открыта.
+        }
+    }
+
+    const buildSavePayload = (completed) => ({
+        attempt_id: completed.attemptId,
+        wpm: completed.wpm,
+        raw_wpm: completed.rawWpm,
+        accuracy: completed.accuracy,
+        consistency: completed.consistency,
+        errors: completed.errors,
+        corrections: completed.corrections,
+        elapsed_ms: Math.max(0, Math.round(completed.elapsedSeconds * 1000)),
+        mode: completed.submode,
+        language: completed.language,
+        words: completed.words,
+        chars: completed.totalTypedChars,
+        wpm_samples: completed.wpmSamples
+    })
+
+    const applySavedRecord = (entry, payload) => {
+        monthlyRecord.value = payload?.monthly_record ?? null
+        const record = payload?.record
+        if (!record) return
+        const mapped = mapRemoteRecord(record)
+        history.value = history.value.map((item) =>
+            item.attemptId === entry.attemptId || item.id === entry.localId
+                ? {
+                      ...item,
+                      ...mapped,
+                      id: item.id,
+                      serverId: mapped.serverId,
+                      attemptId: mapped.attemptId || item.attemptId,
+                      wpmSamples: item.wpmSamples
+                  }
+                : item
+        )
+        persistHistory()
+    }
+
+    const removePending = (entryAttemptId) => {
+        if (!pending.value.some((entry) => entry.attemptId === entryAttemptId)) return
+        pending.value = pending.value.filter((entry) => entry.attemptId !== entryAttemptId)
+        updatePendingStorage()
+    }
+
+    const queuePending = (completed) => {
+        if (pending.value.some((entry) => entry.attemptId === completed.attemptId)) return
+        pending.value = [
+            ...pending.value,
+            {
+                attemptId: completed.attemptId,
+                localId: completed.id,
+                payload: buildSavePayload(completed)
+            }
+        ]
+        updatePendingStorage()
+    }
+
+    const saveResult = async (completed) => {
+        if (!isStudentAccount(userStore.user) || !completed.attemptId) return
+        if (pending.value.some((entry) => entry.attemptId === completed.attemptId)) return
+        try {
+            const response = await api.post(
+                apiConfig.studentTypingResults,
+                buildSavePayload(completed),
+                { suppressErrorModal: true }
+            )
+            if (disposed) return
+            applySavedRecord(
+                { attemptId: completed.attemptId, localId: completed.id },
+                unwrapApiData(response)
+            )
+            if (!pending.value.length) saveError.value = ''
+            useToastStore().addToast({ message: 'Результаты сохранены' })
+        } catch (error) {
+            if (disposed) return
+            queuePending(completed)
+            saveError.value = getApiErrorMessage(
+                error,
+                'Не удалось сохранить результат. Повторите попытку.'
+            )
+        }
+    }
+
+    const syncPending = async () => {
+        if (
+            !isStudentAccount(userStore.user) ||
+            pendingSaving.value ||
+            disposed ||
+            !pending.value.length
+        ) {
+            return
+        }
+        pendingSaving.value = true
+        saveError.value = ''
+        let restored = 0
+        try {
+            while (pending.value.length && !disposed) {
+                const entry = pending.value[0]
                 try {
-                    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
-                } catch {
-                    void 0
+                    const response = await api.post(
+                        apiConfig.studentTypingResults,
+                        entry.payload,
+                        { suppressErrorModal: true }
+                    )
+                    applySavedRecord(entry, unwrapApiData(response))
+                    removePending(entry.attemptId)
+                    restored += 1
+                } catch (error) {
+                    if (error?.response?.status === 409) {
+                        // Сервер уже отказал этой попытке (например, результат удалён): ретрай бессмысленен.
+                        removePending(entry.attemptId)
+                        continue
+                    }
+                    saveError.value = getApiErrorMessage(
+                        error,
+                        'Не удалось сохранить результат. Повторите попытку.'
+                    )
+                    break
                 }
             }
-            useToastStore().addToast({ message: 'Результаты сохранены' })
-        } catch {
-            // Не блокируем разминку, если сеть временно недоступна.
+        } finally {
+            pendingSaving.value = false
         }
+        if (restored > 0 && !disposed) {
+            useToastStore().addToast({ message: 'Результаты сохранены' })
+        }
+    }
+
+    const mergeRemoteHistory = (records) => {
+        const seenAttemptIds = new Set()
+        const merged = []
+        for (const item of records.map(mapRemoteRecord)) {
+            if (item.attemptId) {
+                if (seenAttemptIds.has(item.attemptId)) continue
+                seenAttemptIds.add(item.attemptId)
+            }
+            merged.push(item)
+        }
+        for (const item of history.value) {
+            if (item.serverId) continue
+            if (item.attemptId) {
+                if (seenAttemptIds.has(item.attemptId)) continue
+                seenAttemptIds.add(item.attemptId)
+            }
+            merged.push(item)
+        }
+        const completedAtMs = (item) => {
+            const parsed = Date.parse(item.completedAt || '')
+            return Number.isNaN(parsed) ? 0 : parsed
+        }
+        merged.sort((a, b) => completedAtMs(b) - completedAtMs(a))
+        history.value = merged.slice(0, 50)
+        persistHistory()
     }
 
     const loadRemoteHistory = async () => {
@@ -170,18 +321,11 @@ export function useTypingSession() {
             })
             const payload = unwrapApiData(response)
             const records = Array.isArray(payload?.records) ? payload.records : []
-            if (version !== historyVersion) return
-            if (records.length > 0) {
-                history.value = records.map(mapRemoteRecord)
-                try {
-                    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
-                } catch {
-                    void 0
-                }
-            }
+            if (version === historyVersion) mergeRemoteHistory(records)
         } catch {
             // Локальная история остаётся доступной.
         }
+        await syncPending()
     }
 
     const resolveServerId = (item) => {
@@ -216,11 +360,8 @@ export function useTypingSession() {
             }
             return false
         })
-        try {
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
-        } catch {
-            void 0
-        }
+        if (serverId <= 0 && item.attemptId) removePending(item.attemptId)
+        persistHistory()
         return { success: true }
     }
 
@@ -236,8 +377,11 @@ export function useTypingSession() {
         historyVersion++
         history.value = []
         monthlyRecord.value = null
+        saveError.value = ''
+        pending.value = []
         try {
             localStorage.removeItem(HISTORY_KEY)
+            localStorage.removeItem(PENDING_KEY)
         } catch {
             void 0
         }
@@ -261,19 +405,34 @@ export function useTypingSession() {
 
     const startClock = () => {
         if (startedAtMs.value !== null || submittedLocally.value) return
+        if (attemptId === null) attemptId = createAttemptId()
+        elapsedBeforeRun = elapsedMs.value
         startedAtMs.value = Date.now()
         hasStartedTyping.value = true
         stopTimer()
         timer = window.setInterval(tick, 100)
     }
 
-    const finishTyping = () => {
-        if (!canSubmit.value || submittedLocally.value) return
-        submittedLocally.value = true
+    const activeElapsed = () => startedAtMs.value === null
+        ? elapsedMs.value
+        : elapsedBeforeRun + Math.max(0, Date.now() - startedAtMs.value)
+
+    const pauseTyping = () => {
+        isComposing.value = false
+        composingText.value = ''
+        if (!isRunning.value) return
+        elapsedMs.value = activeElapsed()
+        startedAtMs.value = null
         stopTimer()
-        const seconds = startedAtMs.value
-            ? Math.max(1, Math.round(((Date.now() - startedAtMs.value) / 1000) * 100) / 100)
-            : Math.max(1, Math.round((elapsedMs.value / 1000) * 100) / 100)
+    }
+
+    const finishTyping = () => {
+        if (!hasStartedTyping.value || submittedLocally.value) return
+        elapsedMs.value = activeElapsed()
+        submittedLocally.value = true
+        startedAtMs.value = null
+        stopTimer()
+        const seconds = Math.max(1, Math.round((elapsedMs.value / 1000) * 100) / 100)
 
         if (wpmSamples.value.length === 0) {
             wpmSamples.value = [
@@ -298,6 +457,7 @@ export function useTypingSession() {
 
         const completed = {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            attemptId,
             wpm: stats.value.wpm,
             rawWpm: stats.value.rawWpm,
             cpm: stats.value.cpm,
@@ -306,6 +466,7 @@ export function useTypingSession() {
             errors: stats.value.errors,
             corrections: corrections.value,
             totalTypedChars: stats.value.totalTypedChars,
+            words: typedText.value.trim().split(/\s+/u).filter(Boolean).length,
             elapsedSeconds: seconds,
             language: language.value,
             submode: config.value.submode,
@@ -315,18 +476,14 @@ export function useTypingSession() {
         }
         result.value = completed
         history.value = [completed, ...history.value].slice(0, 50)
-        try {
-            localStorage.setItem(HISTORY_KEY, JSON.stringify(history.value))
-        } catch {
-            void 0
-        }
+        persistHistory()
         monthlyRecord.value = null
-        void persistStudentResult(completed)
+        void saveResult(completed)
     }
 
     const tick = () => {
         if (startedAtMs.value === null || submittedLocally.value) return
-        const nowElapsed = Date.now() - startedAtMs.value
+        const nowElapsed = activeElapsed()
         elapsedMs.value = nowElapsed
         const currentSecond = Math.floor(nowElapsed / 1000)
         if (currentSecond > lastSampleSecond) {
@@ -346,6 +503,7 @@ export function useTypingSession() {
 
     const applyTypedValue = (nextValue) => {
         if (submittedLocally.value) return
+        const changed = nextValue !== typedText.value
         const nextGraphemes = splitGraphemes(nextValue, language.value)
         const { correctionsDelta, inputErrorsDelta } = diffInputUpdate(
             actualGraphemes.value,
@@ -357,7 +515,7 @@ export function useTypingSession() {
         inputErrors.value += inputErrorsDelta
         typedText.value = nextValue
         actualGraphemes.value = nextGraphemes
-        if (nextGraphemes.length > 0) startClock()
+        if (changed && (nextGraphemes.length > 0 || hasStartedTyping.value)) startClock()
         if (
             !isZen.value &&
             !isTimeMode.value &&
@@ -397,6 +555,7 @@ export function useTypingSession() {
         actualGraphemes.value = []
         startedAtMs.value = null
         elapsedMs.value = 0
+        elapsedBeforeRun = 0
         corrections.value = 0
         inputErrors.value = 0
         hasStartedTyping.value = false
@@ -407,6 +566,7 @@ export function useTypingSession() {
         isComposing.value = false
         composingText.value = ''
         lastSampleSecond = 0
+        attemptId = null
         sessionEpoch.value += 1
     }
 
@@ -420,6 +580,7 @@ export function useTypingSession() {
     const updateConfig = (patch) => {
         const next = { ...config.value, ...patch }
         if (patch.submode === 'custom') {
+            resetState()
             config.value = defaultTypingConfig(next)
             persistConfig()
             showCustomEditor.value = true
@@ -455,7 +616,10 @@ export function useTypingSession() {
 
     promptText.value = generateTypingPrompt(config.value)
 
-    onBeforeUnmount(stopTimer)
+    onBeforeUnmount(() => {
+        disposed = true
+        stopTimer()
+    })
 
     return {
         config,
@@ -470,11 +634,14 @@ export function useTypingSession() {
         isComposing,
         composingText,
         hasStartedTyping,
+        isRunning,
         submittedLocally,
         wpmSamples,
         sessionEpoch,
         result,
         monthlyRecord,
+        saveError,
+        pendingSaving,
         isZen,
         isTimeMode,
         language,
@@ -492,11 +659,13 @@ export function useTypingSession() {
         onCompositionUpdate,
         onCompositionEnd,
         finishTyping,
+        pauseTyping,
         restart,
         repeatPrompt,
         updateConfig,
         applyCustomText,
         loadRemoteHistory,
+        retrySave: syncPending,
         removeHistoryItem,
         clearHistory
     }

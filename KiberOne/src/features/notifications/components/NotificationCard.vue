@@ -57,7 +57,7 @@ const handleLinkClick = () => {
 <template>
     <article
         v-if="variant === 'page'"
-        class="history-item f faic fjcsb g24"
+        class="history-item f faic fjcsb g24 u__s"
         :class="{ unread: isNotificationUnread(item) }"
         role="button"
         tabindex="0"
@@ -74,7 +74,7 @@ const handleLinkClick = () => {
                 <span class="history-item__message">{{ formatNotificationPayload(item) }}</span>
             </div>
         </div>
-        <div class="history-item__meta f fdc faie g4 f-sh">
+        <div class="history-item__meta f fdc falie g4 f-sh">
             <span class="history-item__time">{{ formatNotificationTime(item.created_at) }}</span>
             <RouterLink
                 v-if="linkTarget"
@@ -98,7 +98,7 @@ const handleLinkClick = () => {
 
     <div
         v-else
-        class="notification-item f fdc"
+        class="notification-item f fdc u__s"
         :class="{ unread: isNotificationUnread(item) }"
         role="button"
         tabindex="0"
@@ -128,8 +128,6 @@ const handleLinkClick = () => {
     cursor: pointer;
     transition: background var(--motion-duration-standard);
     text-align: left;
-    display: flex;
-    flex-direction: column;
 }
 
 .notification-item.unread {
@@ -181,14 +179,13 @@ const handleLinkClick = () => {
 .history-item {
     width: 100%;
     min-height: 64px;
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
     color: var(--interactive-color);
     cursor: pointer;
     text-align: left;
-    align-items: center;
     gap: var(--gap-12);
     transition:
         background-color var(--app-transition-speed),
@@ -205,7 +202,6 @@ const handleLinkClick = () => {
 .history-item__main {
     min-width: 0;
     flex: 1 1 auto;
-    gap: var(--gap-10);
 }
 
 .history-item__icon {
@@ -245,8 +241,6 @@ const handleLinkClick = () => {
 
 .history-item__meta {
     min-width: 0;
-    align-items: flex-end;
-    gap: var(--gap-4);
     text-align: right;
 }
 
@@ -259,7 +253,7 @@ const handleLinkClick = () => {
 
 @media (max-width: 768px) {
     .history-item {
-        padding: var(--padding-10) var(--padding-12);
+        padding: var(--padding-12) var(--padding-12);
         gap: var(--gap-8);
         align-items: center;
         border-radius: var(--ui-radius);

@@ -5,6 +5,7 @@ import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import {
     getActivityCategoryBadgeVariant,
@@ -122,6 +123,11 @@ const dateQuickFilters = [
 
 const activeDateFilter = ref('all')
 
+const onDateFilterChange = ({ value }) => {
+    const filter = dateQuickFilters.find((item) => item.id === value)
+    if (filter) auditStore.setDateRange(filter.from, filter.to)
+}
+
 const onSearchInput = (val) => {
     auditStore.setSearch(val)
 }
@@ -132,11 +138,6 @@ const onCategoryChange = (val) => {
 
 const onResultChange = (val) => {
     auditStore.setResult(val || 'all')
-}
-
-const applyDateFilter = (filter) => {
-    activeDateFilter.value = filter.id
-    auditStore.setDateRange(filter.from, filter.to)
 }
 
 const toggleExpand = (id) => {
@@ -214,23 +215,22 @@ onMounted(() => {
                 </div>
             </div>
 
-            <div class="activity-date-row f faic fjcsb g8 fw-w">
-                <div class="activity-date-pills f faic g6 fw-w">
+            <div class="activity-date-row f fdc g6 w-100">
+                <div class="f faic fjcsb g8 fw-w">
                     <span class="activity-date-label">Период</span>
-                    <AppButton
-                        v-for="pill in dateQuickFilters"
-                        :key="pill.id"
-                        type="button"
-                        class="activity-date-pill"
-                        :class="{ active: activeDateFilter === pill.id }"
-                        @click="applyDateFilter(pill)"
-                    >
-                        {{ pill.label }}
-                    </AppButton>
+                    <span class="activity-total">
+                        Всего записей: <strong>{{ auditStore.total }}</strong>
+                    </span>
                 </div>
-                <span class="activity-total">
-                    Всего записей: <strong>{{ auditStore.total }}</strong>
-                </span>
+                <AppTabs
+                    v-model="activeDateFilter"
+                    :items="dateQuickFilters"
+                    variant="pills"
+                    size="sm"
+                    class="activity-date-tabs"
+                    aria-label="Быстрый фильтр по периоду"
+                    @change="onDateFilterChange"
+                />
             </div>
         </div>
 
@@ -258,7 +258,7 @@ onMounted(() => {
                     </AppButton>
                 </div>
 
-                <AppDataTable v-else class="activity-data-table" :columns="activityColumns" :rows="sortedLogs"
+                <AppDataTable v-else class="activity-data-table" :columns="activityColumns" :rows="sortedLogs" mobile-summary-key="summary"
                     :expanded-row-key="expandedEventId" clickable-rows
                     @row-click="event => toggleExpand(event.id)"
                     @header-click="column => column.sortable && toggleSort(column.key)">
@@ -275,9 +275,9 @@ onMounted(() => {
                             </span>
                     </template>
                     <template #cell-time="{ row: event }">
-                            <div class="activity-cell-time f fdc">
+                            <div class="activity-cell-time f fdc g2">
                                 <strong class="time-main">{{ event.formatted_time }}</strong>
-                                <small class="channel-badge">{{ event.channel }}</small>
+                                <small class="channel-badge">{{ formatChannelLabel(event.channel) }}</small>
                             </div>
                     </template>
                     <template #cell-actor="{ row: event }">
@@ -298,7 +298,7 @@ onMounted(() => {
                             </div>
                     </template>
                     <template #cell-action="{ row: event }">
-                            <div class="activity-cell-action f fdc g4">
+                            <div class="activity-cell-action f fdc g4 falis">
                                 <AppBadge
                                     :variant="categoryBadgeVariant(event.category)"
                                     size="sm"
@@ -320,7 +320,7 @@ onMounted(() => {
                     </template>
                     <template #cell-subject="{ row: event }">
                             <div class="activity-cell-subject">
-                                <span v-if="event.subject_type" class="subject-tag">
+                                <span v-if="event.subject_type" class="subject-tag if">
                                     {{ event.subject_type }} #{{ event.subject_id }}
                                 </span>
                                 <span v-else class="activity-dash">—</span>
@@ -340,7 +340,6 @@ onMounted(() => {
                                     variant="outline"
                                     size="sm"
                                     icon-only
-                                    class="activity-details-btn"
                                     :title="
                                         expandedEventId === event.id
                                             ? 'Скрыть детали'
@@ -374,17 +373,17 @@ onMounted(() => {
                                         <h4 class="detail-section-title">Событие</h4>
                                     </template>
                                     <div class="detail-kv-list f fdc">
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">ID записи</span>
                                             <strong class="detail-kv-value">#{{ event.id }}</strong>
                                         </div>
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Время</span>
                                             <span class="detail-kv-value">{{
                                                 event.formatted_time || '—'
                                             }}</span>
                                         </div>
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Инициатор</span>
                                             <span class="detail-kv-value">
                                                 {{ event.actor?.name || 'Система' }}
@@ -393,13 +392,13 @@ onMounted(() => {
                                                 >
                                             </span>
                                         </div>
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Канал</span>
                                             <span class="detail-kv-value">{{
                                                 formatChannelLabel(event.channel)
                                             }}</span>
                                         </div>
-                                        <div v-if="event.subject_type" class="detail-kv-row">
+                                        <div v-if="event.subject_type" class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Объект</span>
                                             <span class="detail-kv-value"
                                                 >{{ event.subject_type }} #{{
@@ -415,7 +414,7 @@ onMounted(() => {
                                         <h4 class="detail-section-title">Запрос</h4>
                                     </template>
                                     <div class="detail-kv-list f fdc">
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Метод</span>
                                             <code class="detail-kv-value">{{
                                                 event.http_method
@@ -423,13 +422,13 @@ onMounted(() => {
                                                     : '—'
                                             }}</code>
                                         </div>
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Маршрут</span>
                                             <code class="detail-kv-value">{{
                                                 event.route || '—'
                                             }}</code>
                                         </div>
-                                        <div class="detail-kv-row">
+                                        <div class="detail-kv-row f falis fjcsb g12">
                                             <span class="detail-kv-label">Request ID</span>
                                             <code class="detail-kv-value detail-kv-code">{{
                                                 event.request_id || '—'
@@ -495,7 +494,7 @@ onMounted(() => {
                                         <div
                                             v-for="entry in getMetadataEntries(event.metadata)"
                                             :key="entry.key"
-                                            class="detail-kv-row"
+                                            class="detail-kv-row f falis fjcsb g12"
                                         >
                                             <span class="detail-kv-label">{{ entry.label }}</span>
                                             <span class="detail-kv-value">{{ entry.value }}</span>

@@ -164,7 +164,7 @@ const handleCancel = (event) => {
             >
                 <div
                     v-if="showIcon"
-                    class="app-confirm-dialog__icon-wrap"
+                    class="app-confirm-dialog__icon-wrap f faic fjcc"
                     :class="`app-confirm-dialog__icon-wrap--${variant}`"
                 >
                     <slot name="icon">
@@ -204,12 +204,15 @@ const handleCancel = (event) => {
                     </slot>
                 </div>
 
-                <div class="app-confirm-dialog__content">
+                <div class="app-confirm-dialog__content f fdc faic g6">
                     <slot name="title">
                         <h3 :id="titleId" class="app-confirm-dialog__title app-dialog-title">
                             {{ title }}
                         </h3>
-                        <span v-if="queueCount > 0" class="app-confirm-dialog__queue-badge">
+                        <span
+                            v-if="queueCount > 0"
+                            class="app-confirm-dialog__queue-badge if faic fjcc"
+                        >
                             +{{ queueCount }} в очереди
                         </span>
                     </slot>
@@ -238,7 +241,8 @@ const handleCancel = (event) => {
                             <AppButton
                                 type="button"
                                 :variant="cancelVariant"
-                                class="w-100 h-44 app-confirm-dialog__btn-cancel"
+                                size="md"
+                                class="w-100 app-confirm-dialog__btn-cancel"
                                 :disabled="isBusy"
                                 @click="handleCancel"
                             >
@@ -248,7 +252,8 @@ const handleCancel = (event) => {
                                 ref="confirmBtnRef"
                                 type="button"
                                 :variant="resolvedConfirmVariant"
-                                class="w-100 h-44 app-confirm-dialog__btn-confirm"
+                                size="md"
+                                class="w-100 app-confirm-dialog__btn-confirm"
                                 :loading="isBusy"
                                 @click="handleConfirm"
                             >
@@ -267,9 +272,6 @@ const handleCancel = (event) => {
     width: var(--avatar-size-lg);
     height: var(--avatar-size-lg);
     border-radius: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
     transition: transform var(--motion-duration-standard) var(--motion-ease-standard);
 }
@@ -301,17 +303,10 @@ const handleCancel = (event) => {
 }
 
 .app-confirm-dialog__content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--gap-6);
     width: 100%;
 }
 
 .app-confirm-dialog__queue-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     font-size: var(--font-size-11);
     font-weight: 600;
     padding: var(--padding-6) var(--padding-12);

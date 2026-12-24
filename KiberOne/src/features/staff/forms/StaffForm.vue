@@ -428,7 +428,8 @@ onMounted(async () => {
             v-if="canResetPassword"
             type="button"
             variant="secondary"
-            class="w-100 h-44 f faic fjcc g8"
+            size="md"
+            class="w-100 f faic fjcc g8"
             :loading="isResettingPassword"
             @click="confirmResetPassword"
         >
@@ -472,7 +473,7 @@ onMounted(async () => {
 .group-student-item {
     height: 40px;
     min-height: 40px;
-    padding: var(--padding-6) var(--padding-10) !important;
+    padding: var(--padding-6) var(--padding-12) !important;
     border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);

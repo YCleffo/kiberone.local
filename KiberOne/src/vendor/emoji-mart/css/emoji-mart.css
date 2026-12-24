@@ -8,19 +8,23 @@
     font-size: 16px;
     display: flex;
     flex-direction: column;
-    height: 460px;
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    height: min(460px, calc(65dvh / var(--ui-scale, 1)));
     color: var(--text-primary);
     border-radius: var(--ui-radius);
     box-shadow:
-        inset 0 0 0 2px var(--main-color),
-        0 2px 8px 0 var(--black-mutted-4);
+        inset 0 0 0 1px var(--border-control),
+        var(--shadow-elevation-medium);
     background: var(--surface-primary);
 }
 
 .emoji-mart-emoji {
     cursor: pointer;
-    padding: var(--padding-4);
+    padding: 0 var(--padding-2);
     height: 36px;
+    min-width: 0;
     position: relative;
     display: grid;
     place-items: center;
@@ -32,9 +36,14 @@
 
 .emoji-mart-scroll {
     position: relative;
-    overflow-y: scroll;
+    overflow-y: auto;
+    overflow-x: hidden;
     flex: 1;
-    margin: 6px 6px 6px 12px;
+    min-height: 0;
+    min-width: 0;
+    margin: var(--padding-4) var(--padding-6);
+    scrollbar-width: thin;
+    scrollbar-color: var(--interactive-color) var(--transparent);
     z-index: 0;
     will-change: transform;
 
@@ -47,7 +56,7 @@
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    padding: 0 var(--padding-6);
+    min-width: 0;
     color: var(--interactive-color);
     line-height: 0;
 }
@@ -55,14 +64,27 @@
 .emoji-mart-anchor {
     cursor: pointer;
     position: relative;
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 0;
     text-align: center;
-    padding: var(--padding-12) var(--padding-4);
+    padding: var(--padding-8) 0;
     overflow: hidden;
     transition: color var(--app-transition-speed) ease-out;
     border: none;
     background: none;
     box-shadow: none;
+}
+
+.emoji-mart-anchor > div {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.emoji-mart-anchor svg {
+    width: min(22px, 100%);
+    height: 22px;
 }
 
 .emoji-mart-anchor-selected .emoji-mart-anchor-bar {
@@ -95,7 +117,7 @@
 }
 
 .emoji-mart-search {
-    margin-top: 6px;
+    margin-top: var(--padding-4);
     padding: 0 var(--padding-6);
 }
 
@@ -104,16 +126,20 @@
 }
 
 .emoji-mart-search input {
-    font-size: 16px;
+    font-size: var(--font-size-14);
     display: block;
-    height: 44px;
+    height: var(--control-height-small);
     width: 100%;
     padding: var(--padding-em-04) var(--padding-em-1);
     border-radius: var(--ui-radius);
     background-color: var(--surface-subtle);
     color: var(--text-primary);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
+    box-shadow: 0 0 0 1px var(--border-control) inset;
     outline: 0;
+}
+
+.emoji-mart-search input:focus-visible {
+    box-shadow: 0 0 0 1px var(--interactive-color) inset;
 }
 
 .emoji-mart-search-results {
@@ -123,7 +149,8 @@
 .emoji-mart-category {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(9, 1fr);
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    min-width: 0;
 }
 
 
@@ -136,7 +163,7 @@
 
 .emoji-mart-static .emoji-mart-category-label {
     z-index: 2;
-    grid-column: span 9;
+    grid-column: 1 / -1;
     position: sticky;
     top: 0;
 }

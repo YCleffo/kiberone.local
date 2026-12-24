@@ -27,7 +27,7 @@ export const useChatParticipantsStore = defineStore('chatParticipantsStore', () 
         const connectivityStore = useChatConnectivityStore()
         isLoadingUsers.value = true
         try {
-            const response = await api.get(apiConfig.getSudents, {
+            const response = await api.get(apiConfig.getStudents, {
                 params: {
                     q: String(query || '').trim(),
                     role,
@@ -71,7 +71,8 @@ export const useChatParticipantsStore = defineStore('chatParticipantsStore', () 
 
         try {
             const response = await api.get(apiConfig.getLastVisit, {
-                params: { user_id: userId }
+                params: { user_id: userId },
+                suppressErrorModal: true
             })
             if (isSuccessfulResponse(response)) {
                 const payload = unwrapApiData(response)

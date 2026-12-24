@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, onUnmounted } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { createMessageVisibility } from '@/features/chat/lib/messageVisibility.js'
@@ -16,6 +15,7 @@ import { downloadFileItem } from '@/shared/media/filePreviewHelpers.js'
 import { copyToClipboard } from '@/shared/lib/clipboard.js'
 
 defineProps({
+    bottomInset: { type: Number, default: 0 },
     searchResultIds: {
         type: Object, // Set
         default: () => new Set()
@@ -29,7 +29,6 @@ defineProps({
 const emit = defineEmits(['reply-to-message'])
 
 const chatStore = useChatStore()
-const playerStore = useChatGlobalAudioStore()
 const menuStore = useContextMenuStore()
 const modalStore = useModalStore()
 const { deleteMessageWithConfirm } = useMessageActions()
@@ -45,18 +44,22 @@ const virtualContentRef = ref(null)
 const isMouseDown = ref(false)
 let startSelectionId = null
 let lastHoveredMessageId = null
+let rangeGesture = null
+let mouseDragged = false
 let longPressTimer = null
+let longPressHandled = false
 let touchSelectionActive = false
 let startTouchSelectionId = null
 let lastTouchedMessageId = null
 let autoScrollDirection = null
-let autoScrollInterval = null
 let autoScrollFrameId = null
+let touchStartX = 0
+let touchStartY = 0
 let lastTouchX = 0
 let lastTouchY = 0
 let lastMouseX = 0
 let lastMouseY = 0
-let selectionUpdateInterval = null
+let suppressSelectionClickUntil = 0
 
 const pendingReadIds = new Set()
 const readingIds = new Set()
@@ -64,8 +67,6 @@ let readTimeout = null
 let readRetryTimeout = null
 let readRetries = 0
 
-const SELECTION_UPDATE_INTERVAL_MS = 100
-const SCROLL_INTERVAL_MS = 60
 const MAX_SCROLL_SPEED = 4
 const EDGE_THRESHOLD = 40
 
@@ -94,7 +95,7 @@ function downloadAttachment(attachment) {
 
 function getMessageFromEvent(event) {
     const messageId = event.target.closest('[data-message-id]')?.dataset?.messageId
-    return chatStore.messages.find((m) => m.id === Number(messageId)) || null
+    return chatStore.messages.find((m) => Number(m.id) === Number(messageId)) || null
 }
 
 function getAttachmentFromEvent(event, message) {
@@ -122,6 +123,10 @@ const handleWrapperContextMenu = (event) => {
     }
 
     items.push(
+        {
+            label: message.isSelected ? 'Снять выделение' : 'Выбрать',
+            action: () => chatStore.toggleSelection(message.id)
+        },
         {
             label: 'Ответить',
             action: () => emit('reply-to-message', message)
@@ -171,213 +176,182 @@ const handleWrapperContextMenu = (event) => {
     menuStore.showMenu(event, items, message)
 }
 
-function handleTouchStart(messageId) {
-    longPressTimer = setTimeout(() => {
-        const msg = chatStore.messages.find((m) => m.id === messageId)
+function suppressSelectionContextMenu(event) {
+    if (!touchSelectionActive && !longPressHandled && !mouseDragged) return
+    event.preventDefault()
+    event.stopPropagation()
+}
 
-        if (msg?.isSelected) {
-            chatStore.toggleSelection(messageId)
-            touchSelectionActive = false
-        } else {
-            touchSelectionActive = true
-            startTouchSelectionId = lastTouchedMessageId = messageId
-            window.vibrate?.('selection')
-            selectionUpdateInterval = setInterval(
-                updateTouchSelection,
-                SELECTION_UPDATE_INTERVAL_MS
-            )
-        }
+function selectionTarget(event) {
+    const message = getMessageFromEvent(event)
+    return message && !message._pending && !message._failed ? message : null
+}
+
+function createRangeGesture(message) {
+    return {
+        baseline: new Map(chatStore.getSelectedMessages.map((item) => [Number(item.id), item])),
+        select: !message.isSelected
+    }
+}
+
+function handleTouchStart(event) {
+    clearTimeout(longPressTimer)
+    longPressHandled = false
+    suppressSelectionClickUntil = 0
+    const message = selectionTarget(event)
+    if (!message || event.touches.length !== 1) return
+    if (!chatStore.getSelectedMessages.length && event.target.closest('button, input, a, [role="slider"]')) return
+
+    const touch = event.touches[0]
+    touchStartX = lastTouchX = touch.clientX
+    touchStartY = lastTouchY = touch.clientY
+    longPressTimer = setTimeout(() => {
+        longPressHandled = true
+        rangeGesture = createRangeGesture(message)
+        touchSelectionActive = true
+        startTouchSelectionId = lastTouchedMessageId = Number(message.id)
+        window.getSelection()?.removeAllRanges()
+        chatStore.setDynamicRangeSelection(message.id, message.id, rangeGesture)
+        window.vibrate?.('selection')
     }, 400)
 }
 
 function handleTouchMove(event) {
-    if (!touchSelectionActive) return
+    const touch = event.touches[0]
+    if (!touch) return
+    lastTouchX = touch.clientX
+    lastTouchY = touch.clientY
 
-    const { clientX, clientY } = event.touches[0]
-    lastTouchX = clientX
-    lastTouchY = clientY
-
-    const { top, bottom } = chatBodyRef.value.getBoundingClientRect()
-    const above = clientY < top + EDGE_THRESHOLD
-    const below = clientY > bottom - EDGE_THRESHOLD
-
-    autoScrollDirection = above
-        ? -getScrollSpeed(clientY - top)
-        : below
-          ? getScrollSpeed(bottom - clientY)
-          : null
-
-    if (autoScrollDirection !== null && autoScrollInterval === null) {
-        autoScrollFrameId = requestAnimationFrame(doAutoScroll)
-    } else if (autoScrollDirection === null && autoScrollInterval !== null) {
-        cancelAnimationFrame(autoScrollFrameId)
-        autoScrollFrameId = null
+    if (!touchSelectionActive) {
+        if (Math.hypot(lastTouchX - touchStartX, lastTouchY - touchStartY) > 8) {
+            clearTimeout(longPressTimer)
+            longPressTimer = null
+        }
+        return
     }
 
+    if (event.cancelable) event.preventDefault()
     updateTouchSelection()
+    updateAutoScroll(lastTouchY)
 }
 
 function handleTouchEnd() {
     clearTimeout(longPressTimer)
     longPressTimer = null
-
-    clearInterval(selectionUpdateInterval)
-    selectionUpdateInterval = null
-
+    if (longPressHandled) suppressSelectionClickUntil = Date.now() + 400
+    longPressHandled = false
     touchSelectionActive = false
     startTouchSelectionId = null
     lastTouchedMessageId = null
-
-    clearInterval(autoScrollInterval)
-    autoScrollInterval = null
-    autoScrollDirection = null
-
-    if (chatStore.getSelectedMessages.length < 2) {
-        chatStore.resetSelection()
-    }
+    rangeGesture = null
+    stopAutoScroll()
 }
 
-function handleMouseDown(e, messageId) {
-    if (e.button !== 0) return
-    if (window.getSelection()?.toString()) return
-    if (e.target.closest('.message__item')) return
+function handleMouseDown(event) {
+    if (event.button !== 0 || event.sourceCapabilities?.firesTouchEvents) return
+    suppressSelectionClickUntil = 0
+    const message = selectionTarget(event)
+    if (!message) return
+    const selectionActive = chatStore.getSelectedMessages.length > 0
+    if (!selectionActive && (event.target.closest('.message__item') || window.getSelection()?.toString())) return
 
-    e.preventDefault()
-    const msg = chatStore.messages.find((m) => m.id === messageId)
-
-    if (msg?.isSelected) {
-        chatStore.toggleSelection(messageId)
-        isMouseDown.value = false
-    } else {
-        isMouseDown.value = true
-        startSelectionId = messageId
-        lastHoveredMessageId = messageId
-        lastMouseX = e.clientX
-        lastMouseY = e.clientY
-    }
+    if (selectionActive) window.getSelection()?.removeAllRanges()
+    if (!event.target.closest('.message-selection-check')) event.preventDefault()
+    rangeGesture = createRangeGesture(message)
+    isMouseDown.value = true
+    mouseDragged = false
+    startSelectionId = lastHoveredMessageId = Number(message.id)
+    lastMouseX = event.clientX
+    lastMouseY = event.clientY
 }
 
-function handleMouseMove(e) {
+function handleMouseMove(event) {
     if (!isMouseDown.value || startSelectionId === null) return
-
-    const { clientX, clientY } = e
-    lastMouseX = clientX
-    lastMouseY = clientY
-    const { top, bottom } = chatBodyRef.value.getBoundingClientRect()
-    const target = document.elementFromPoint(clientX, clientY)
-    const messageEl = target?.closest('[data-message-id]')
-    const messageId = messageEl ? Number(messageEl.dataset.messageId) : null
-
-    if (!isNaN(messageId) && messageId !== lastHoveredMessageId) {
-        lastHoveredMessageId = messageId
-        chatStore.setDynamicRangeSelection(startSelectionId, messageId)
-    }
-
-    const above = clientY < top + EDGE_THRESHOLD
-    const below = clientY > bottom - EDGE_THRESHOLD
-
-    autoScrollDirection = above
-        ? -getScrollSpeed(clientY - top)
-        : below
-          ? getScrollSpeed(bottom - clientY)
-          : null
-
-    if (autoScrollDirection !== null && autoScrollInterval === null) {
-        autoScrollInterval = setInterval(() => {
-            doAutoScroll()
-            updateMouseSelection(clientX, clientY)
-        }, SCROLL_INTERVAL_MS)
-    } else if (autoScrollDirection === null && autoScrollInterval !== null) {
-        clearInterval(autoScrollInterval)
-        autoScrollInterval = null
-    }
-}
-
-function handleMouseLeave(e) {
-    if (!isMouseDown.value || !chatBodyRef.value) return
-
-    const { top, bottom } = chatBodyRef.value.getBoundingClientRect()
-    const y = e.clientY
-
-    const above = y < top + EDGE_THRESHOLD
-    const below = y > bottom - EDGE_THRESHOLD
-
-    autoScrollDirection = above
-        ? -getScrollSpeed(y - top)
-        : below
-          ? getScrollSpeed(bottom - y)
-          : null
-
-    if (autoScrollDirection !== null && autoScrollFrameId === null) {
-        autoScrollFrameId = requestAnimationFrame(doAutoScroll)
-    }
+    lastMouseX = event.clientX
+    lastMouseY = event.clientY
+    updateMouseSelection(lastMouseX, lastMouseY)
+    updateAutoScroll(lastMouseY)
 }
 
 function handleMouseUp() {
+    if (isMouseDown.value && mouseDragged) suppressSelectionClickUntil = Date.now() + 400
     isMouseDown.value = false
+    mouseDragged = false
     startSelectionId = null
     lastHoveredMessageId = null
+    rangeGesture = null
+    stopAutoScroll()
+}
 
-    clearInterval(autoScrollInterval)
-    autoScrollInterval = null
-
-    if (chatStore.getSelectedMessages.length < 2) {
-        chatStore.resetSelection()
-    }
+function suppressSelectionClick(event) {
+    if (Date.now() >= suppressSelectionClickUntil) return
+    suppressSelectionClickUntil = 0
+    event.preventDefault()
+    event.stopPropagation()
 }
 
 function getScrollSpeed(distanceToEdge) {
     const ratio = 1 - Math.min(Math.abs(distanceToEdge) / EDGE_THRESHOLD, 1)
-    return Math.ceil(ratio * MAX_SCROLL_SPEED)
+    return Math.max(1, Math.ceil(ratio * MAX_SCROLL_SPEED))
+}
+
+function stopAutoScroll() {
+    autoScrollDirection = null
+    if (autoScrollFrameId !== null) cancelAnimationFrame(autoScrollFrameId)
+    autoScrollFrameId = null
+}
+
+function updateAutoScroll(y) {
+    const root = chatBodyRef.value
+    if (!root) return
+    const { top, bottom } = root.getBoundingClientRect()
+    autoScrollDirection = y < top + EDGE_THRESHOLD
+        ? -getScrollSpeed(Math.max(0, y - top))
+        : y > bottom - EDGE_THRESHOLD
+            ? getScrollSpeed(Math.max(0, bottom - y))
+            : null
+
+    if (autoScrollDirection === null) stopAutoScroll()
+    else if (autoScrollFrameId === null) autoScrollFrameId = requestAnimationFrame(doAutoScroll)
 }
 
 function doAutoScroll() {
-    const container = chatBodyRef.value
-
-    if (
-        !container ||
-        autoScrollDirection === null ||
-        (!touchSelectionActive && !isMouseDown.value)
-    ) {
-        cancelAnimationFrame(autoScrollFrameId)
-        autoScrollFrameId = null
-        return
-    }
-
-    container.scrollTop += autoScrollDirection
-
-    if (touchSelectionActive) {
-        updateTouchSelection()
-    } else if (isMouseDown.value) {
-        updateMouseSelection(lastMouseX, lastMouseY)
-    }
-
+    autoScrollFrameId = null
+    const root = chatBodyRef.value
+    if (!root || autoScrollDirection === null || (!touchSelectionActive && !isMouseDown.value)) return
+    root.scrollTop += autoScrollDirection
+    if (touchSelectionActive) updateTouchSelection()
+    else updateMouseSelection(lastMouseX, lastMouseY)
     autoScrollFrameId = requestAnimationFrame(doAutoScroll)
 }
 
-function updateTouchSelection() {
-    const el = document.elementFromPoint(lastTouchX, lastTouchY)
-    const messageEl = el?.closest('[data-message-id]')
+function messageIdAtPoint(x, y) {
+    const root = chatBodyRef.value
+    if (!root) return null
+    const rect = root.getBoundingClientRect()
+    const target = document.elementFromPoint(
+        Math.min(Math.max(x, rect.left + 1), rect.right - 1),
+        Math.min(Math.max(y, rect.top + 1), rect.bottom - 1)
+    )
+    const element = target?.closest('[data-message-id]')
+    if (!element || !root.contains(element)) return null
+    const id = Number(element.dataset.messageId)
+    return Number.isFinite(id) ? id : null
+}
 
-    if (messageEl) {
-        const messageId = Number(messageEl.dataset.messageId)
-        if (!isNaN(messageId) && messageId !== lastTouchedMessageId) {
-            lastTouchedMessageId = messageId
-            chatStore.setDynamicRangeSelection(startTouchSelectionId, messageId)
-        }
-    }
+function updateTouchSelection() {
+    const messageId = messageIdAtPoint(lastTouchX, lastTouchY)
+    if (messageId === null || messageId === lastTouchedMessageId) return
+    lastTouchedMessageId = messageId
+    chatStore.setDynamicRangeSelection(startTouchSelectionId, messageId, rangeGesture)
 }
 
 function updateMouseSelection(x, y) {
-    const el = document.elementFromPoint(x, y)
-    const messageEl = el?.closest('[data-message-id]')
-    if (messageEl) {
-        const messageId = Number(messageEl.dataset.messageId)
-        if (!isNaN(messageId) && messageId !== lastHoveredMessageId) {
-            lastHoveredMessageId = messageId
-            chatStore.setDynamicRangeSelection(startSelectionId, messageId)
-        }
-    }
+    const messageId = messageIdAtPoint(x, y)
+    if (messageId === null || messageId === lastHoveredMessageId) return
+    lastHoveredMessageId = messageId
+    mouseDragged = true
+    chatStore.setDynamicRangeSelection(startSelectionId, messageId, rangeGesture)
 }
 
 function handleScrollDirection() {
@@ -412,74 +386,11 @@ function isChatNearBottom(threshold = 220) {
     return getChatBottomGap() <= threshold
 }
 
-// Гвард позиции при смене высоты плеера: когда глобальный аудиоплеер
-// появляется или исчезает в шапке чата, высота шапки меняется и весь список
-// сообщений съезжает вниз/вверх ровно на высоту плеера. Чтобы сообщения
-// оставались на месте, компенсируем scrollTop на дельту смещения списка.
-// OffsetTop меняется только когда меняется что-то НАД списком (шапка),
-// поэтому рост поля ввода не даёт ложных срабатываний.
-const PLAYER_LAYOUT_GUARD_MS = 800
-let playerLayoutGuardRaf = null
-let playerLayoutGuardPrevOffsetTop = 0
-let playerLayoutGuardStopAt = 0
-
-function stopPlayerLayoutGuard() {
-    if (playerLayoutGuardRaf) {
-        cancelAnimationFrame(playerLayoutGuardRaf)
-        playerLayoutGuardRaf = null
-    }
-}
-
-function startPlayerLayoutGuard(prevOffsetTop) {
-    const el = chatBodyRef.value
-    if (!el) return
-
-    stopPlayerLayoutGuard()
-    playerLayoutGuardPrevOffsetTop = prevOffsetTop ?? el.offsetTop
-    playerLayoutGuardStopAt = performance.now() + PLAYER_LAYOUT_GUARD_MS
-
-    const run = () => {
-        const body = chatBodyRef.value
-        if (!body) {
-            stopPlayerLayoutGuard()
-            return
-        }
-
-        const offsetTop = body.offsetTop
-        if (offsetTop !== playerLayoutGuardPrevOffsetTop) {
-            const delta = offsetTop - playerLayoutGuardPrevOffsetTop
-            playerLayoutGuardPrevOffsetTop = offsetTop
-            body.scrollTop += delta
-        }
-
-        if (performance.now() < playerLayoutGuardStopAt) {
-            playerLayoutGuardRaf = requestAnimationFrame(run)
-        } else {
-            stopPlayerLayoutGuard()
-        }
-    }
-
-    playerLayoutGuardRaf = requestAnimationFrame(run)
-}
-
-watch(
-    () => playerStore.isVisible,
-    () => {
-        if (!chatStore.currentChat?.id) return
-        const el = chatBodyRef.value
-        if (!el) return
-        // flush: 'sync' — обработчик срабатывает до вставки плеера в DOM,
-        // поэтому фиксируем положение списка до изменения раскладки шапки.
-        startPlayerLayoutGuard(el.offsetTop)
-    },
-    { flush: 'sync' }
-)
-
 const handleChatScroll = () => {
     const programmatic = virtualWindow.syncScroll()
     if (!programmatic) {
         handleScrollDirection()
-        keepScrollPinnedToBottom.value = getChatBottomGap() <= 220
+        keepScrollPinnedToBottom.value = getChatBottomGap() <= 4
         userScrolled = true
     }
 
@@ -605,11 +516,11 @@ onMounted(() => {
     window.addEventListener('online', observeMessageVisibility)
     window.addEventListener('mouseup', handleMouseUp)
     window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('blur', handleMouseUp)
 })
 
 onUnmounted(() => {
     disconnectVisibility()
-    stopPlayerLayoutGuard()
 })
 
 onBeforeUnmount(() => {
@@ -619,14 +530,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('online', observeMessageVisibility)
     clearTimeout(scrollUpTimer)
     scrollUpTimer = null
-    clearInterval(selectionUpdateInterval)
-    selectionUpdateInterval = null
-    clearInterval(autoScrollInterval)
-    autoScrollInterval = null
-    if (autoScrollFrameId) {
-        cancelAnimationFrame(autoScrollFrameId)
-        autoScrollFrameId = null
-    }
+    stopAutoScroll()
     if (scrollRaf) {
         cancelAnimationFrame(scrollRaf)
         scrollRaf = null
@@ -635,10 +539,13 @@ onBeforeUnmount(() => {
     clearTimeout(longPressTimer)
     window.removeEventListener('mouseup', handleMouseUp)
     window.removeEventListener('mousemove', handleMouseMove)
+    window.removeEventListener('blur', handleMouseUp)
 })
 
 watch(chatId, () => {
     clearPendingReads()
+    handleMouseUp()
+    handleTouchEnd()
     keepScrollPinnedToBottom.value = true
     jumpGeneration++
     clearTimeout(highlightTimer)
@@ -660,63 +567,66 @@ defineExpose({
 </script>
 
 <template>
-    <div
-        ref="chatBodyRef"
-        class="chat__body message__date__group f fdc fjcs g6 relative scrollbar"
-        @scroll.passive="handleChatScroll"
-        @mouseup="handleMouseUp"
-        @mouseleave="handleMouseLeave"
-        @contextmenu="handleWrapperContextMenu($event)"
-        @touchmove.passive="handleTouchMove"
-        @touchend="handleTouchEnd"
-        @touchcancel="handleTouchEnd"
-    >
+    <div class="chat__message-area f fdc" :style="{ '--chat-composer-inset': `${bottomInset}px` }">
         <transition name="k-fade">
             <button
                 type="button"
                 aria-label="К последним сообщениям"
-                class="message__to__bottom pointer f faic fjcc"
+                class="message__to__bottom pointer u__s f faic fjcc"
                 @click="jumpToLatest"
                 v-if="showScrollToBottomBtn || chatStore.hasMoreNewMessages"
             >
-                <AppIcon name="arrow-down" />
+                <AppIcon name="arrow-down" size="18" />
             </button>
         </transition>
-        <transition name="k-fade">
-            <div v-if="chatStore.isLoadingMessages" class="f fjcc faic u__s load__message u__s">
-                <p>Загрузка сообщений...</p>
-            </div>
-        </transition>
-        <AppEmptyState
-            v-if="chatStore.messages.length === 0"
-            title="Сообщений пока нет"
-            class="h-100 u__s chat-messages-empty"
-        />
-        <div v-else ref="virtualContentRef" class="message-virtual-content">
-            <div class="day-separator-sticky-wrapper">
-                <div
-                    class="day-separator-sticky f fjcc u__s"
-                    :class="{
-                        'day-separator-sticky--visible': isScrollingUp && currentFloatingDate
-                    }"
-                >
-                    <p v-if="currentFloatingDate">{{ currentFloatingDate }}</p>
+        <div
+            ref="chatBodyRef"
+            class="chat__body message__date__group f fdc fjcs g6 relative scrollbar"
+            :class="{ 'is-selecting': chatStore.getSelectedMessages.length > 0 }"
+            @scroll.passive="handleChatScroll"
+            @click.capture="suppressSelectionClick"
+            @mousedown.capture="handleMouseDown"
+            @touchstart.capture.passive="handleTouchStart"
+            @contextmenu.capture="suppressSelectionContextMenu"
+            @contextmenu="handleWrapperContextMenu($event)"
+            @touchmove.capture="handleTouchMove"
+            @touchend.capture="handleTouchEnd"
+            @touchcancel.capture="handleTouchEnd"
+        >
+            <transition name="k-fade">
+                <div v-if="chatStore.isLoadingMessages" class="f fjcc faic u__s load__message u__s">
+                    <p>Загрузка сообщений...</p>
                 </div>
-            </div>
-            <MessageRows
-                :rows="visibleRows"
-                :range="range"
-                :highlighted-message-id="highlightedMessageId"
-                :measure-directive="measureDirective"
-                :search-result-ids="searchResultIds"
-                :active-search-result-id="activeSearchResultId"
-                :visibility-directive="vMessageVisibility"
-                @message-mousedown="handleMouseDown"
-                @message-touchstart="handleTouchStart"
-                @media-loaded="handleMediaLoaded"
-                @reply-to-message="emit('reply-to-message', $event)"
-                @scroll-to-message="scrollToMessage($event, { loadIfMissing: true })"
+            </transition>
+            <AppEmptyState
+                v-if="chatStore.messages.length === 0"
+                title="Сообщений пока нет"
+                class="h-100 u__s chat-messages-empty"
             />
+            <div v-else ref="virtualContentRef" class="message-virtual-content">
+                <div class="day-separator-sticky-wrapper">
+                    <div
+                        class="day-separator-sticky f fjcc u__s"
+                        :class="{
+                            'day-separator-sticky--visible': isScrollingUp && currentFloatingDate
+                        }"
+                    >
+                        <p v-if="currentFloatingDate">{{ currentFloatingDate }}</p>
+                    </div>
+                </div>
+                <MessageRows
+                    :rows="visibleRows"
+                    :range="range"
+                    :highlighted-message-id="highlightedMessageId"
+                    :measure-directive="measureDirective"
+                    :search-result-ids="searchResultIds"
+                    :active-search-result-id="activeSearchResultId"
+                    :visibility-directive="vMessageVisibility"
+                    @media-loaded="handleMediaLoaded"
+                    @reply-to-message="emit('reply-to-message', $event)"
+                    @scroll-to-message="scrollToMessage($event, { loadIfMissing: true })"
+                />
+            </div>
         </div>
     </div>
 </template>

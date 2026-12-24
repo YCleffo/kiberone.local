@@ -96,13 +96,13 @@ const formattedDate = (birthdate) => {
                         <span class="schedule-day__date">{{ day.dayLabel }}</span>
                         <span v-if="day.isToday" class="schedule-today-tag">Сегодня</span>
                     </span>
-                    <span class="schedule-day__count">{{ day.tasks.length }}</span>
+                    <span class="schedule-day__count if faic fjcc">{{ day.tasks.length }}</span>
                 </div>
                 <div class="f fdc g6">
                     <article
                         v-for="task in day.tasks"
                         :key="task.id ?? `${task.date}-${task.time}-${task.description}`"
-                        class="schedule-task f fdc g6 pointer"
+                        class="schedule-task f fdc g6 pointer u__s"
                         @click="emit('open-task', task)"
                     >
                         <div class="schedule-task__head f faic fjcsb g8">
@@ -140,9 +140,6 @@ const formattedDate = (birthdate) => {
     background-color: var(--surface-primary);
     border-radius: var(--ui-radius);
     padding: var(--padding-12);
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-10);
     overscroll-behavior: contain;
 }
 .schedule-header {
@@ -151,7 +148,7 @@ const formattedDate = (birthdate) => {
     z-index: 5;
     min-height: 44px;
     margin: calc(-1 * var(--padding-12)) calc(-1 * var(--padding-12)) 0;
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12);
     background-color: var(--surface-primary);
     box-shadow: inset 0 -1px 0 var(--blue__white-mutted-1);
 }
@@ -187,7 +184,6 @@ const formattedDate = (birthdate) => {
     text-align: center;
     padding: var(--padding-32) var(--padding-12);
 }
-.schedule-days-list { gap: var(--gap-10); }
 .schedule-day__title {
     min-height: 36px;
     color: var(--interactive-color);
@@ -195,7 +191,7 @@ const formattedDate = (birthdate) => {
     font-weight: 700;
     padding: var(--padding-2) var(--padding-2) 0;
 }
-.schedule-day__name { min-width: 0; gap: var(--gap-6); }
+.schedule-day__name { min-width: 0; }
 .schedule-day__weekday { color: var(--interactive-color); }
 .schedule-day__date {
     color: var(--blue__white-mutted-6);
@@ -219,9 +215,6 @@ const formattedDate = (birthdate) => {
     min-width: 20px;
     height: 20px;
     padding: 0 var(--padding-6);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     border-radius: var(--ui-pill-radius);
     background: var(--surface-control);
     color: var(--interactive-color);
@@ -231,7 +224,7 @@ const formattedDate = (birthdate) => {
 .schedule-task {
     --schedule-accent: var(--main-color);
     position: relative;
-    padding: var(--padding-8) var(--padding-10) var(--padding-10) var(--padding-12);
+    padding: var(--padding-8) var(--padding-12) var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow:
@@ -296,9 +289,9 @@ const formattedDate = (birthdate) => {
     overflow-wrap: anywhere;
 }
 @media (max-width: 540px) {
-    .schedule-view { padding: var(--padding-10); gap: var(--gap-8); }
-    .schedule-header { top: -10px; margin: calc(-1 * var(--padding-10)) calc(-1 * var(--padding-10)) 0; padding: var(--padding-8) var(--padding-10); }
-    .schedule-task { padding: var(--padding-8) var(--padding-10) var(--padding-8) var(--padding-12); }
+    .schedule-view { padding: var(--padding-12); gap: var(--gap-8); }
+    .schedule-header { top: -12px; margin: calc(-1 * var(--padding-12)) calc(-1 * var(--padding-12)) 0; padding: var(--padding-8) var(--padding-12); }
+    .schedule-task { padding: var(--padding-8) var(--padding-12) var(--padding-8) var(--padding-12); }
     .schedule-day__title { font-size: var(--font-size-12); }
     .schedule-range { font-size: var(--font-size-14); }
     .schedule-subtitle { font-size: var(--font-size-10); }

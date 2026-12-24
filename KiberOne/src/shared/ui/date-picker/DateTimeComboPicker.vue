@@ -170,11 +170,9 @@ onBeforeUnmount(() => {
     >
         <template #header="{ isOpen }">
             <span
-                class="dropdown__button f-s-16 w-100 f faic fjcsb"
+                class="dropdown__button f-s-16 w-100 f faic fjcsb u__s"
                 :class="{
                     active: isOpen,
-                    'h-80': showToday,
-                    'h-55': !showToday,
                     'date-only-trigger': dateOnly
                 }"
             >

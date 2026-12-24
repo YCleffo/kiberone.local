@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = defineProps({
     language: { type: String, default: 'en' },
@@ -288,11 +288,53 @@ const keyClasses = (key) => ({
         key.code === 'KeyA' ||
         key.code === 'Semicolon'
 })
+const viewportRef = ref(null)
+const keyboardRef = ref(null)
+let keyboardResizeObserver = null
+
+const fitKeyboard = () => {
+    const viewport = viewportRef.value
+    const keyboard = keyboardRef.value
+    if (!viewport || !keyboard) return
+    keyboard.style.transform = ''
+    keyboard.style.width = ''
+    viewport.style.height = ''
+    const available = viewport.clientWidth
+    if (!available) return
+    // Требуемая ширина = самая широкая строка + горизонтальные отступы карточки.
+    const styles = getComputedStyle(keyboard)
+    const paddingX =
+        (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0)
+    let contentWidth = 0
+    for (const row of keyboard.querySelectorAll('.typing-keyboard__row')) {
+        contentWidth = Math.max(contentWidth, row.offsetWidth)
+    }
+    const needed = contentWidth + paddingX
+    const scale = Math.min(1, available / needed)
+    // Карточка должна быть не уже контента, иначе клавиши « торчат» за её пределы.
+    if (scale < 1) keyboard.style.width = `${needed}px`
+    keyboard.style.transform = `scale(${scale})`
+    viewport.style.height = `${keyboard.offsetHeight * scale}px`
+}
+
+onMounted(() => {
+    fitKeyboard()
+    if (typeof ResizeObserver !== 'undefined') {
+        keyboardResizeObserver = new ResizeObserver(fitKeyboard)
+        keyboardResizeObserver.observe(viewportRef.value)
+    }
+    // Шрифты подгружаются асинхронно: после них метрики текста меняются — перемеряем.
+    document.fonts?.ready?.then(fitKeyboard)
+})
+
+onBeforeUnmount(() => keyboardResizeObserver?.disconnect())
 </script>
 
 <template>
+    <div ref="viewportRef" class="typing-keyboard-viewport">
     <section
-        class="typing-keyboard"
+        ref="keyboardRef"
+        class="typing-keyboard f fdc g12"
         aria-label="Экранная клавиатура"
     >
         <div
@@ -320,12 +362,12 @@ const keyClasses = (key) => ({
             </div>
         </div>
 
-        <div class="typing-keyboard__rows scrollbar">
-            <div v-for="(row, rowIndex) in KEY_ROWS" :key="rowIndex" class="typing-keyboard__row">
+        <div class="typing-keyboard__rows scrollbar f fdc g6">
+            <div v-for="(row, rowIndex) in KEY_ROWS" :key="rowIndex" class="typing-keyboard__row f g6">
                 <div
                     v-for="key in row"
                     :key="key.code"
-                    class="typing-key"
+                    class="typing-key f fdc faic fjcc"
                     :class="keyClasses(key)"
                     :style="{ flexGrow: key.flex }"
                 >
@@ -343,14 +385,12 @@ const keyClasses = (key) => ({
             </div>
         </div>
     </section>
+    </div>
 </template>
 
 <style scoped>
 .typing-keyboard {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-10);
-    padding: var(--padding-14) var(--padding-16);
+    padding: var(--padding-16) var(--padding-16);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
 }
@@ -370,36 +410,29 @@ const keyClasses = (key) => ({
 }
 
 .typing-keyboard__rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-6);
     overflow-x: auto;
     padding-bottom: var(--padding-4);
 }
 
 .typing-keyboard__row {
-    display: flex;
     align-items: stretch;
-    gap: var(--gap-5);
     min-width: 760px;
 }
 
 .typing-key {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     flex: 1 1 0;
     min-width: 34px;
     height: 44px;
-    padding: var(--padding-2) var(--padding-4);
+    padding: var(--padding-4);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
     color: var(--text-primary);
     font-size: var(--font-size-16);
     font-weight: 600;
     line-height: 1;
+    /* Символы не должны выходить за границы клавиши ни при каком масштабе. */
+    overflow: hidden;
     user-select: none;
     transition:
         transform var(--motion-duration-fast) var(--motion-ease-standard),
@@ -427,8 +460,9 @@ const keyClasses = (key) => ({
 
 .typing-key__shift-label {
     position: absolute;
-    top: 4px;
-    right: 5px;
+    /* Отступы за пределами скруглённого угла клавиши, иначе символ режется углом. */
+    top: 8px;
+    right: 12px;
     font-size: var(--font-size-9);
     font-weight: 700;
     color: var(--text-muted);
@@ -438,6 +472,9 @@ const keyClasses = (key) => ({
 .typing-key__label {
     margin-top: var(--padding-4);
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .typing-key--next {
@@ -479,8 +516,12 @@ const keyClasses = (key) => ({
 }
 
 @media (max-width: 768px) {
+    .typing-keyboard-viewport {
+        display: none;
+    }
+
     .typing-keyboard {
-        padding: var(--padding-10);
+        padding: var(--padding-12);
     }
 
     .typing-keyboard__row {
@@ -492,5 +533,17 @@ const keyClasses = (key) => ({
         min-width: 28px;
         font-size: var(--font-size-14);
     }
+}
+
+.typing-keyboard-viewport {
+    overflow: hidden;
+}
+
+.typing-keyboard {
+    transform-origin: top left;
+}
+
+.typing-keyboard .typing-keyboard__rows {
+    overflow: visible;
 }
 </style>

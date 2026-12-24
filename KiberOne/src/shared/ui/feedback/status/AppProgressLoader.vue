@@ -1,7 +1,7 @@
 <template>
     <transition name="k-fade">
         <div class="loader-container f fdc g24 faic fjcc" v-if="loading">
-            <div class="progress-wrapper">
+            <div class="progress-wrapper f fjcc faic">
                 <svg class="progress-ring" width="120" height="120">
                     <circle
                         class="progress-ring__circle-bg"
@@ -63,9 +63,6 @@ export default defineComponent({
 </script>
 <style scoped>
 .loader-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
     position: fixed;
     top: 0;
     left: 0;
@@ -77,9 +74,6 @@ export default defineComponent({
 
 .progress-wrapper {
     position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
 }
 
 .progress-ring {

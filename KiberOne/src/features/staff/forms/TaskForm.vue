@@ -12,6 +12,7 @@ import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { formatDateRu } from '@/shared/lib/dateHelpers.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 
 const props = defineProps({
     mode: {
@@ -53,6 +54,10 @@ const taskTypeTranslations = {
     task: 'Задача',
     note: 'Заметка'
 }
+const taskTypeItems = taskTypes.map((type) => ({
+    value: type,
+    label: taskTypeTranslations[type]
+}))
 
 const getInitialTime = () => {
     const now = new Date()
@@ -149,10 +154,6 @@ const dateTimeValue = computed({
         }
     }
 })
-
-const selectTaskType = (type) => {
-    taskType.value = type
-}
 
 const validateForm = () => {
     if (!taskType.value || !taskDescription.value || !taskTime.value || !selectedDate.value) {
@@ -262,19 +263,11 @@ const handleDeleteTask = async () => {
         </div>
         <div class="f fdc g12 falis w-100">
             <span>Выберите тип</span>
-            <div class="task-type-selection f g12 w-100">
-                <AppButton
-                    v-for="type in taskTypes"
-                    :key="type"
-                    type="button"
-                    variant="primary"
-                    @click.prevent="selectTaskType(type)"
-                    :class="{ selected: taskType === type }"
-                    class="w-100"
-                >
-                    {{ taskTypeTranslations[type] }}
-                </AppButton>
-            </div>
+            <AppTabs
+                v-model="taskType"
+                :items="taskTypeItems"
+                aria-label="Тип задачи"
+            />
         </div>
         <AppTextarea
             id="taskDescription"
@@ -294,16 +287,3 @@ const handleDeleteTask = async () => {
         />
     </AppForm>
 </template>
-
-<style scoped>
-@media (max-width: 540px) {
-    .task-type-selection {
-        flex-wrap: wrap;
-    }
-
-    .task-type-selection .btn {
-        width: auto;
-        flex-grow: 1;
-    }
-}
-</style>

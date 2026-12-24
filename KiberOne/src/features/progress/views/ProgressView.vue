@@ -1,6 +1,7 @@
 <script setup>
 import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
+import { getStatusText, getStatusVariant } from '@/shared/lib/homeworkStatus.js'
 import { computed, onMounted, watch } from 'vue'
 import { useParentStore } from '@/features/parent/public/parent.js'
 import { useProgressStore } from '@/features/progress/stores/progressStore.js'
@@ -108,7 +109,7 @@ const attendanceStatusLabel = (status) => {
         [ATTENDANCE_STATUS.ABSENT]: 'отсутствовал',
         [ATTENDANCE_STATUS.EXCUSED]: 'уважительная причина'
     }
-    return labels[String(status || '').toLowerCase()] || status
+    return labels[String(status || '').toLowerCase()] || '—'
 }
 
 const lessonStatusLabel = (status) => {
@@ -208,7 +209,7 @@ onMounted(async () => {
                 :description="progressStore.error"
                 class="progress-state"
             >
-                <AppButton variant="primary" class="h-44 px-24" @click="load">Повторить</AppButton>
+                <AppButton variant="primary" size="md" class="px-24" @click="load">Повторить</AppButton>
             </AppEmptyState>
 
             <AppEmptyState
@@ -413,8 +414,8 @@ onMounted(async () => {
                                 <span class="deadline-date">{{
                                     formatProgressDate(deadline.deadline)
                                 }}</span>
-                                <AppBadge v-if="deadline.status" variant="warning">
-                                    {{ deadline.status }}
+                                <AppBadge v-if="deadline.status" :variant="getStatusVariant(deadline.status)">
+                                    {{ getStatusText(deadline.status) }}
                                 </AppBadge>
                             </div>
                         </li>

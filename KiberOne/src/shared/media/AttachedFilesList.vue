@@ -34,7 +34,7 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
 </script>
 
 <template>
-    <div v-if="fileItems.length > 0" class="attached-files f faic">
+    <div v-if="fileItems.length > 0" class="attached-files f faic g6">
         <div
             v-for="file in fileItems"
             :key="file.id"
@@ -50,7 +50,7 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
                 :alt="file.name"
                 class="attached-file__media"
             />
-            <div v-else class="attached-file__icon f fdc faic fjcc">
+            <div v-else class="attached-file__icon f fdc faic fjcc g4">
                 <AppIcon :name="file.icon || 'file-txt'" :size="34" />
                 <span class="attached-file__ext">{{ getExtensionLabel(file) }}</span>
             </div>
@@ -59,7 +59,7 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
                 {{ getSizeLabel(file) }}
             </span>
 
-            <span v-if="file.status === 'uploading'" class="attached-file__progress">
+            <span v-if="file.status === 'uploading'" class="attached-file__progress f faic fjcc">
                 {{ file.progress }}%
             </span>
 
@@ -116,7 +116,6 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
     width: 100%;
     min-width: 0;
     flex-wrap: nowrap;
-    gap: var(--gap-6);
     overflow-x: auto;
     padding-bottom: var(--padding-4);
 }
@@ -143,7 +142,6 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
 .attached-file__icon {
     width: 100%;
     height: 100%;
-    gap: var(--gap-4);
 }
 
 .attached-file__ext {
@@ -177,9 +175,6 @@ const isVisualPreview = (file) => Boolean((file.isImage || file.isVideo) && getP
 .attached-file__progress {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     background: var(--black-mutted-6);
     color: var(--white);
     font-size: var(--font-size-12);

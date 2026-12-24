@@ -62,22 +62,30 @@ const handleChange = (val) => {
 </script>
 
 <template>
-    <div v-if="variant === 'mobile'" class="f faic g6 attendance-quick-actions">
+    <div v-if="variant === 'mobile'" class="f faic g6 fjce attendance-quick-actions">
         <AppButton
-            class="quick-btn quick-btn-present f faic fjcc"
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon-only
+            class="quick-btn-present"
             :class="{ active: isPresent() }"
             aria-label="Ученик присутствует"
             @click.stop="handleChange(ATTENDANCE_STATUS.PRESENT)"
         >
-            <AppIcon name="check" size="18" color="currentColor" />
+            <AppIcon name="check" size="18" color="var(--status-success)" />
         </AppButton>
         <AppButton
-            class="quick-btn quick-btn-absent f faic fjcc"
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon-only
+            class="quick-btn-absent"
             :class="{ active: isAbsent() }"
             aria-label="Ученик отсутствует"
             @click.stop="handleChange(ATTENDANCE_STATUS.ABSENT)"
         >
-            <AppIcon name="cross" size="16" color="currentColor" />
+            <AppIcon name="cross" size="16" color="var(--status-danger)" />
         </AppButton>
     </div>
     <div v-else class="f g6 w-100">

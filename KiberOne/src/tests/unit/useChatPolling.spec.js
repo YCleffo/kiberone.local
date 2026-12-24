@@ -26,6 +26,7 @@ describe('HTTP chat polling', () => {
 
     beforeEach(() => {
         vi.useFakeTimers()
+        vi.spyOn(Math, 'random').mockReturnValue(0)
         hidden = false
         vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
         vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)

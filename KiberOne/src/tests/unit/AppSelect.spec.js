@@ -96,8 +96,33 @@ describe('AppSelect.vue', () => {
         expect(wrapper.emitted('update:modelValue')[0]).toEqual(['2'])
         expect(wrapper.emitted('change')).toBeTruthy()
         expect(wrapper.emitted('change')[0]).toEqual(['2'])
+        expect(wrapper.find('.app-select-trigger').attributes('aria-expanded')).toBe('false')
 
         wrapper.unmount()
+    })
+
+    it('can retain the single-select list for inline actions', async () => {
+        const wrapper = mount(AppSelect, {
+            props: {
+                options: defaultOptions,
+                modelValue: '1',
+                keepOpenOnSelect: true
+            },
+            attachTo: document.body
+        })
+
+        try {
+            await wrapper.find('.app-select-trigger').trigger('click')
+            document.querySelectorAll('.app-select-option')[1].dispatchEvent(
+                new MouseEvent('click', { bubbles: true })
+            )
+            await wrapper.setProps({ modelValue: '2' })
+            expect(wrapper.emitted('update:modelValue')[0]).toEqual(['2'])
+            expect(wrapper.find('.app-select-trigger').attributes('aria-expanded')).toBe('true')
+            expect(document.querySelectorAll('.app-select-option')[1].getAttribute('aria-selected')).toBe('true')
+        } finally {
+            wrapper.unmount()
+        }
     })
 
     it('handles multiple selection with chips', async () => {

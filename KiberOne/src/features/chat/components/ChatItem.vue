@@ -4,11 +4,9 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import { getFileItemName, isAudioFileItem } from '@/shared/media/useFileItems.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
-import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
 import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 
 const chatStore = useChatStore()
-const participantsStore = useChatParticipantsStore()
 const preferences = useUiPreferencesStore()
 const { getAvatarUrl } = useAvatarUrl()
 
@@ -18,7 +16,7 @@ const props = defineProps({
 
 const emit = defineEmits(['select'])
 
-const companionId = ref(null)
+const companionId = computed(() => props.chat?.companion_id || props.chat?.companion?.id || null)
 const chatAvatarError = ref(false)
 const companionLastVisit = computed(() => {
     if (!companionId.value) return null
@@ -115,18 +113,7 @@ onMounted(async () => {
         chatStore.loadLastMessage(props.chat.id)
     }
 
-    // Fetch companion ID for dialog chats to get online status
-    if (props.chat?.type === 'dialog') {
-        try {
-            const companionUserId = await participantsStore.fetchChatParticipants(props.chat.id)
-            if (companionUserId) {
-                companionId.value = companionUserId
-                await participantsStore.fetchCompanionLastVisit(companionUserId)
-            }
-        } catch {
-            // Silently fail if we can't get companion ID
-        }
-    }
+
 })
 </script>
 
@@ -139,6 +126,7 @@ onMounted(async () => {
     >
         <AppAvatar
             v-if="chatAvatarUrl || chat?.type === 'dialog'"
+            :size="34"
             :src="chatAvatarUrl"
             :name="chat?.name"
             :initials="(chat?.name?.charAt(0) || '').toUpperCase()"

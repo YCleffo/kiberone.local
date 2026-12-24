@@ -297,6 +297,25 @@ describe('chatStore tests', () => {
         expect(store.getSelectedMessages).toEqual([])
     })
 
+    it('adds and removes repeated selection ranges without losing the previous selection', async () => {
+        const store = useChatStore()
+        api.get.mockResolvedValueOnce({ data: { success: true, data: { messages: Array.from({ length: 10 }, (_, index) => ({ id: index + 1, chat_id: 5 })) } } })
+        await store.setCurrentChat({ id: 5, type: 'group' })
+        const selectedIds = () => store.getSelectedMessages.map(({ id }) => id)
+        const baseline = () => new Map(store.getSelectedMessages.map((message) => [message.id, message]))
+        store.toggleSelection(1)
+        const add = { baseline: baseline(), select: true }
+        store.setDynamicRangeSelection(4, 7, add)
+        expect(selectedIds()).toEqual([1, 4, 5, 6, 7])
+        store.setDynamicRangeSelection(4, 6, add)
+        expect(selectedIds()).toEqual([1, 4, 5, 6])
+        const remove = { baseline: baseline(), select: false }
+        store.setDynamicRangeSelection(5, 6, remove)
+        expect(selectedIds()).toEqual([1, 4])
+        store.setDynamicRangeSelection(5, 5, remove)
+        expect(selectedIds()).toEqual([1, 4, 6])
+    })
+
     it('does not insert a newly sent message into a detached historical window', async () => {
         const store = useChatStore()
         const reply = (messages) => ({ data: { success: true, data: { messages } } })

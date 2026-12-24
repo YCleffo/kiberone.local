@@ -13,6 +13,7 @@ import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 
 const props = defineProps({
     group: {
@@ -42,10 +43,6 @@ const selectedStudents = ref([])
 const rosterReady = ref(false)
 const rosterLoading = ref(false)
 const studentQuery = ref('')
-
-const selectDay = (day) => {
-    selectedDay.value = day
-}
 
 const selectStudent = (student) => {
     const index = selectedStudents.value.findIndex((s) => s.id === student.id)
@@ -186,18 +183,12 @@ onMounted(loadRoster)
     <AppForm @submit="submitGroup" class="f fdc g12 w-100 form__container form group-form">
         <div class="f fdc g6 falis w-100">
             <span class="app-select-label">День</span>
-            <div class="group-day-grid">
-                <AppButton
-                    v-for="day in localizedDaysOfWeek"
-                    :key="day"
-                    type="button"
-                    :variant="selectedDay === day ? 'primary' : 'secondary'"
-                    class="group-day-btn"
-                    @click="selectDay(day)"
-                >
-                    {{ day }}
-                </AppButton>
-            </div>
+            <AppTabs
+                v-model="selectedDay"
+                :items="localizedDaysOfWeek"
+                size="sm"
+                aria-label="День недели"
+            />
         </div>
 
         <div class="f fdc g6 falis w-100">
@@ -256,7 +247,8 @@ onMounted(loadRoster)
             v-if="!rosterReady && !rosterLoading"
             type="button"
             variant="secondary"
-            class="w-100 h-44"
+            size="md"
+            class="w-100"
             @click="loadRoster"
         >
             Загрузить список учеников
@@ -280,24 +272,6 @@ onMounted(loadRoster)
 </template>
 
 <style scoped>
-.group-day-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    justify-items: center;
-    gap: var(--gap-6);
-}
-
-.group-day-grid .group-day-btn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
-    padding: 0;
-    border-radius: 100%;
-    font-size: var(--font-size-12);
-    font-weight: 600;
-}
-
 .group-students-head {
     margin-top: var(--padding-2);
 }
@@ -326,7 +300,7 @@ onMounted(loadRoster)
 .group-student-item {
     height: 40px;
     min-height: 40px;
-    padding: var(--padding-6) var(--padding-10) !important;
+    padding: var(--padding-6) var(--padding-12) !important;
     border-radius: var(--ui-radius) !important;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
@@ -370,19 +344,6 @@ onMounted(loadRoster)
 }
 
 @media (max-width: 768px) {
-    .group-day-grid {
-        gap: var(--gap-4);
-    }
-
-    .group-day-grid .group-day-btn {
-        width: 34px;
-        height: 34px;
-        min-width: 34px;
-        min-height: 34px;
-        font-size: var(--font-size-11);
-        font-weight: 600;
-    }
-
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: calc(38dvh / var(--ui-scale, 1));

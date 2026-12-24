@@ -14,7 +14,6 @@ import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { HomeworkForm } from '@/features/homework/public/editor.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
@@ -53,7 +52,6 @@ export function useAttendanceView() {
     }
 
     const isFullscreen = computed(() => modalStore.isFullScreen)
-    const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 
     const videoContainer = ref(null)
     const hasVerticalScroll = ref(false)
@@ -714,8 +712,6 @@ export function useAttendanceView() {
         attendanceSortDirection,
         toggleAttendanceSort,
         isFullscreen,
-        isFloatingActionsReady,
-        floatingActionsTarget,
         isAttendanceLoading,
         isAttendanceTableReady,
         selectionPanelMode,

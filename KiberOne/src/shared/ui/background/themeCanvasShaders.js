@@ -10,7 +10,7 @@ precision highp float;
 
 uniform float uTime;
 uniform vec3 uResolution;
-uniform float uSpeed;
+uniform float uWaveTime;
 uniform float uInnerLines;
 uniform float uOuterLines;
 uniform float uWarpIntensity;
@@ -140,13 +140,13 @@ void main() {
     // Smooth beat breathing: gentle scale swell under bass. Keep this smooth: visible shaking is too harsh.
     coords *= 1.0 + uBassPulse * 0.005;
     if (uBassEffect > 0.0) {
-        coords *= 1.0 + uBassEffect * 0.003;
+        coords *= 1.0 + uBassEffect * 0.018;
     }
 
     coords = rotate2D(coords, uRotation);
 
-    float halfT = uTime * uSpeed * 0.5;
-    float fullT = uTime * uSpeed;
+    float halfT = uWaveTime * 0.5;
+    float fullT = uWaveTime;
 
     if (uEnableMouse && uMouseInfluence > 0.0) {
         coords = bendAlongPattern(coords, pixelCoords, pixelMouse, halfT, fullT, uMouseInfluence);

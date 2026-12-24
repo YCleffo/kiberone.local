@@ -33,7 +33,11 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 </script>
 
 <template>
-    <label :for="checkboxId" class="checkbox-wrapper pointer u__s" :class="{ disabled }">
+    <label
+        :for="checkboxId"
+        class="checkbox-wrapper pointer u__s if faic fjcc"
+        :class="{ disabled }"
+    >
         <input
             type="checkbox"
             :id="checkboxId"
@@ -55,9 +59,6 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 </template>
 <style scoped>
 .checkbox-wrapper {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex: 0 0 auto;
 }
 

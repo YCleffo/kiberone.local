@@ -77,10 +77,14 @@ const hasPreviewExtension = (file, extensions) => extensions.includes(getFileIte
 export const isImageFileItem = (file) =>
     hasMimePrefix(file, 'image/') || hasPreviewExtension(file, FILE_PREVIEW_EXTENSIONS.image)
 
-const isVoiceFile = file => file?.type === 'voice' || /^голосовое сообщение\.[a-z0-9]+$/i.test(getFileItemName(file))
+export const isVoiceFileItem = (file) =>
+    file?.type === 'voice' ||
+    /^голосовое сообщение\.[a-z0-9]+$/i.test(getFileItemName(file)) ||
+    ((hasMimePrefix(file, 'audio/') || hasPreviewExtension(file, FILE_PREVIEW_EXTENSIONS.audio)) &&
+        getFileItemName(file).toLowerCase().includes('голосовое'))
 
 export const isAudioFileItem = (file) =>
-    isVoiceFile(file) || file?.type === 'audio' || hasMimePrefix(file, 'audio/') ||
+    isVoiceFileItem(file) || file?.type === 'audio' || hasMimePrefix(file, 'audio/') ||
     (!hasMimePrefix(file, 'video/') && hasPreviewExtension(file, FILE_PREVIEW_EXTENSIONS.audio))
 
 export const isVideoFileItem = (file) =>

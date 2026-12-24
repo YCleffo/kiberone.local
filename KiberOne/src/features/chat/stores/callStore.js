@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig.js'
 import { requestChatMedia } from '../lib/mediaPermissions.js'
@@ -28,6 +28,7 @@ export const useCallStore = defineStore('chatCalls', () => {
     let pollGeneration = 0
     let sessionVersion = 0
     let timer = null
+    let resumePolling = null
     let connectionTimer = null
     let connection = null
     let cursor = 0
@@ -246,7 +247,7 @@ export const useCallStore = defineStore('chatCalls', () => {
     }
 
     async function poll() {
-        if (!active || busy.value || ending || polling) return
+        if (!active || busy.value || ending || polling || navigator.onLine === false) return
         polling = true
         const version = sessionVersion
         try {
@@ -275,10 +276,20 @@ export const useCallStore = defineStore('chatCalls', () => {
         const generation = ++pollGeneration
         lastPoll = Date.now()
         const tick = async () => {
+            timer = null
             await poll()
-            if (active && generation === pollGeneration)
-                timer = setTimeout(tick, call.value ? 700 : document.hidden ? 8000 : 3500)
+            if (active && generation === pollGeneration) {
+                const delay = call.value ? (connectedAt ? 2000 : 700) : document.hidden ? 15000 : 6000
+                timer = setTimeout(tick, delay + Math.random() * (call.value ? 100 : 1500))
+            }
         }
+        resumePolling = () => {
+            if (timer === null || document.hidden || navigator.onLine === false) return
+            clearTimeout(timer)
+            void tick()
+        }
+        document.addEventListener('visibilitychange', resumePolling)
+        window.addEventListener('online', resumePolling)
         void tick()
     }
 
@@ -286,11 +297,19 @@ export const useCallStore = defineStore('chatCalls', () => {
         active = false
         ++pollGeneration
         clearTimeout(timer)
+        timer = null
+        if (resumePolling) {
+            document.removeEventListener('visibilitychange', resumePolling)
+            window.removeEventListener('online', resumePolling)
+            resumePolling = null
+        }
         const current = call.value
         if (current?.owned) void post(current.id, 'end').catch(() => {})
         ++sessionVersion
         reset()
     }
+
+    watch(() => call.value?.id, () => resumePolling?.())
 
     async function start(chatId, kind) {
         if (busy.value || call.value || ending) return

@@ -35,7 +35,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     const hasMoreMessages = ref(true)
     const hasMoreNewMessages = ref(false)
     const naturalMediaMeta = ref({})
-    const attachmentSelectionState = ref({})
     const MAX_MESSAGES = 500
     const session = {
         selectionVersion: 0,
@@ -395,8 +394,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         } else {
             currentChat.value = {
                 ...currentChat.value,
-                id: realChatId,
-                is_draft: false
+                id: realChatId
             }
             delete currentChat.value.is_draft
         }
@@ -463,7 +461,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
     const {
         toggleSelection, resetSelection, setDynamicRangeSelection
     } = useMessageSelection({
-        messages, getSelectedMessages, parkedSelections: session.parkedSelections
+        messages, parkedSelections: session.parkedSelections
     })
 
     const retrySendMessage = async (msg) => {
@@ -534,7 +532,6 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         hasMoreMessages,
         hasMoreNewMessages,
         naturalMediaMeta,
-        attachmentSelectionState,
         unreadChatsCount,
         getSelectedMessages,
         fetchChats,

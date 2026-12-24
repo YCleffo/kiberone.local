@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { formatLastVisitSentence } from '@/shared/lib/dateHelpers.js'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
@@ -10,7 +11,9 @@ import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
-import ChatNotificationSettings from '@/features/chat/components/ChatNotificationSettings.vue'
+import ChatMediaGallery from '@/features/chat/components/ChatMediaGallery.vue'
+import { getChatNotificationMenuItems } from '../lib/chatNotificationMenu.js'
+import { fetchChatHistory } from '../services/chatHistory.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppSearchBar from '@/shared/ui/navigation/controls/AppSearchBar.vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
@@ -107,29 +110,7 @@ const openCurrentChatProfile = () => {
     })
 }
 
-const formatLastVisitForChat = (value) => {
-    if (!value) return ''
-
-    const date = new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return ''
-
-    const now = new Date()
-    const startOfDay = (target) =>
-        new Date(target.getFullYear(), target.getMonth(), target.getDate())
-    const msInDay = 24 * 60 * 60 * 1000
-    const daysDiff = Math.floor((startOfDay(now) - startOfDay(date)) / msInDay)
-    const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-
-    if (daysDiff <= 0) return `был(а) сегодня в ${timePart}`
-    if (daysDiff === 1) return `был(а) вчера в ${timePart}`
-    if (daysDiff === 2) return `был(а) позавчера в ${timePart}`
-
-    return `был(а) ${date.toLocaleDateString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-    })}`
-}
+const formatLastVisitForChat = (value) => formatLastVisitSentence(value, { pastWithTime: false })
 
 const resetSelection = () => {
     chatStore.resetSelection()
@@ -173,28 +154,12 @@ const deleteMessages = async () => {
     })
 }
 
-const openChatNotificationSettings = () => {
-    if (!chatStore.currentChat?.id) return
-    modalStore.openModal('Управление уведомлениями', ChatNotificationSettings, {
+const openChatMedia = () => {
+    modalStore.openModal('Медиа чата', ChatMediaGallery, {
         chat: chatStore.currentChat,
-        modalClass: 'modal-content--chat-notifications'
+        modalWidth: '720px',
+        modalClass: 'modal-content--chat-media'
     })
-}
-
-const loadFullCurrentChatHistory = async () => {
-    let guard = 0
-    while (chatStore.currentChat?.id && chatStore.hasMoreMessages && guard < 80) {
-        guard += 1
-        const added = await chatStore.loadMessages({ direction: 'older', trim: false })
-        if (!added) break
-    }
-
-    guard = 0
-    while (chatStore.currentChat?.id && chatStore.hasMoreNewMessages && guard < 80) {
-        guard += 1
-        const added = await chatStore.loadMessages({ direction: 'newer', trim: false })
-        if (!added) break
-    }
 }
 
 const exportCurrentChatHistory = async () => {
@@ -203,10 +168,11 @@ const exportCurrentChatHistory = async () => {
     isExportingChatHistory.value = true
 
     try {
-        await loadFullCurrentChatHistory()
+        const chat = chatStore.currentChat
+        const messages = await fetchChatHistory(chat.id)
         const fileName = downloadChatHistoryHtml({
-            chat: chatStore.currentChat,
-            messages: chatStore.messages,
+            chat,
+            messages,
             baseUrl: window.location.origin
         })
         toastStore.addToast({ message: `История чата сохранена в файл ${fileName}` })
@@ -230,21 +196,29 @@ const deleteChat = async () => {
     }
 }
 
-const chatMenuItems = computed(() => [
+const chatMenuOpen = ref(false)
+const chatMenuLevel = ref('main')
+watch(chatMenuOpen, (open) => { if (!open) chatMenuLevel.value = 'main' })
+watch(() => chatStore.currentChat?.id, () => {
+    chatMenuOpen.value = false
+    chatMenuLevel.value = 'main'
+})
+
+const chatMenuItems = computed(() => chatMenuLevel.value === 'notifications' ? [
+    { label: 'Назад', icon: 'back-arrow', back: true },
+    ...getChatNotificationMenuItems(chatNotificationSettingsStore, chatStore.currentChat?.id)
+] : [
     {
-        label: 'Управление уведомлениями',
+        label: 'Уведомления',
         icon: 'bell',
-        sublabel: chatNotificationStatus.value,
-        action: openChatNotificationSettings
+        sublabel: chatNotificationStatus.value || 'Нет',
+        children: true
     },
     {
         label: isExportingChatHistory.value ? 'Готовим экспорт...' : 'Экспорт истории HTML',
         icon: 'download',
         disabled: isExportingChatHistory.value,
         action: exportCurrentChatHistory
-    },
-    {
-        divider: true
     },
     {
         label: 'Очистить историю',
@@ -260,9 +234,11 @@ const chatMenuItems = computed(() => [
     }
 ])
 
-const chatMenuOpen = ref(false)
-
 const handleChatMenuAction = (item) => {
+    if (item.children || item.back) {
+        chatMenuLevel.value = item.back ? 'main' : 'notifications'
+        return
+    }
     chatMenuOpen.value = false
     if (item?.action) item.action()
 }
@@ -283,12 +259,18 @@ onMounted(() => {
         chatPlayerContainerRef.value ? '#chat-player-container' : 'body'
     )
 })
+
+onBeforeUnmount(() => {
+    if (globalAudioStore.teleportTarget === '#chat-player-container') {
+        globalAudioStore.setTeleportTarget('body')
+    }
+})
 </script>
 
 <template>
-    <div class="chat__head f fdc g6 u__s">
+    <div id="chat-player-container" ref="chatPlayerContainerRef" class="chat__head f fdc g6 u__s">
         <div class="chat__head-main f fjcsb faic">
-            <div class="f faic fjcc g12">
+            <div class="f faic fjcc g6">
                 <AppButton
                     v-if="isMobileTrue"
                     type="button"
@@ -328,7 +310,7 @@ onMounted(() => {
                     <b>{{ chatStore.currentChat.name }}</b>
                 </div>
             </div>
-            <div class="f faic fjcc g12">
+            <div class="chat-header-actions f faic fjcc g6">
                 <transition name="k-fade">
                     <AppButton
                         type="button"
@@ -357,7 +339,7 @@ onMounted(() => {
                         <AppIcon name="trash" />
                     </AppButton>
                 </transition>
-                <div class="f g12 faic">
+                <div class="f g6 faic">
                     <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
                         type="button" variant="ghost" size="sm" icon-only aria-label="Аудиозвонок"
                         hint-u="Аудиозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
@@ -369,6 +351,11 @@ onMounted(() => {
                         hint-u="Видеозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
                         @click="startCall('video')">
                         <AppIcon name="attach-video" />
+                    </AppButton>
+                    <AppButton v-if="!isSearchVisible && !isSelected.length" type="button"
+                        variant="ghost" size="sm" icon-only aria-label="Медиа чата"
+                        hint-u="Медиа чата" @click="openChatMedia">
+                        <AppIcon name="attach-image" :size="17" />
                     </AppButton>
                     <transition name="k-fade">
                         <div class="chat__search" v-if="isSearchVisible">
@@ -433,7 +420,7 @@ onMounted(() => {
                         left: 'auto',
                         right: '0',
                         width: 'max-content',
-                        minWidth: '260px'
+                        minWidth: '190px'
                     }"
                 >
                     <template #header="{ isOpen }">
@@ -450,9 +437,7 @@ onMounted(() => {
                         </AppButton>
                     </template>
                     <template v-for="(item, index) in chatMenuItems" :key="index">
-                        <hr v-if="item.divider" class="content__menu__divider" />
                         <AppButton
-                            v-else
                             type="button"
                             variant="unstyled"
                             class="content__menu__item f faic w-100"
@@ -471,15 +456,16 @@ onMounted(() => {
                                     item.sublabel
                                 }}</small>
                             </span>
+                            <AppIcon v-if="item.children" name="arrow-down" :size="14" class="chat-menu-arrow" />
                         </AppButton>
                     </template>
                 </AppDropdown>
             </div>
         </div>
-        <div id="chat-player-container" ref="chatPlayerContainerRef" />
     </div>
 </template>
 <style scoped>
+.chat-menu-arrow { transform: rotate(-90deg); margin-left: auto; }
 .chat__options-anchor {
     width: auto;
 }

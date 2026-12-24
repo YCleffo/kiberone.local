@@ -22,11 +22,26 @@ const {
     getStudentName, isStudentSelected, toggleStudent, allFilteredSelected, toggleAllFiltered,
     resetPasswords, copyAllCredentials, clearCredentials, printCredentials
 } = useBulkStudents()
+
+const passwordModeItems = [
+    { value: 'group', label: 'По группе' },
+    { value: 'students', label: 'Выбрать учеников' }
+]
+
+const importTypeItems = [
+    { value: 'students', label: 'Ученики' },
+    { value: 'groups', label: 'Группы' }
+]
+
+const bulkStudentColumns = [
+    { key: 'selection', label: '', width: 48, align: 'center' },
+    { key: 'student', label: 'Ученик', width: '1fr' }
+]
 </script>
 
 <template>
     <div class="bulk-page f fdc g24 h-100">
-        <div class="scrollbar h-100 f fdc g24 bulk-scroll">
+        <div class="scrollbar h-100 f fdc g24 bulk-scroll app-table-scroll-region">
             <div class="bulk-toolbar f fdc g12 bulk-no-print">
                 <AppTabs v-model="activeTab" :items="tabs" aria-label="Разделы массовых операций" />
                 <div v-if="statusMessage" class="bulk-alert bulk-alert--success" role="status">
@@ -49,7 +64,7 @@ const {
                         Выгрузите список учеников или групп в формате CSV или XLSX. Для учеников
                         можно выбрать конкретную группу или выгрузить всех.
                     </p>
-                    <div class="bulk-export-grid">
+                    <div class="bulk-export-grid g12 falie">
                         <AppSelect
                             id="bulk-export-group"
                             v-model="exportGroupId"
@@ -62,7 +77,8 @@ const {
                         <div class="f faic g12 fw-w bulk-export-actions">
                             <AppButton
                                 variant="primary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isExporting"
                                 :disabled="isExporting"
                                 @click="downloadExport('students', 'csv')"
@@ -71,7 +87,8 @@ const {
                             </AppButton>
                             <AppButton
                                 variant="secondary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isExporting"
                                 :disabled="isExporting"
                                 @click="downloadExport('students', 'xlsx')"
@@ -80,7 +97,8 @@ const {
                             </AppButton>
                             <AppButton
                                 variant="secondary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isExporting"
                                 :disabled="isExporting"
                                 @click="downloadExport('groups', 'csv')"
@@ -89,7 +107,8 @@ const {
                             </AppButton>
                             <AppButton
                                 variant="secondary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isExporting"
                                 :disabled="isExporting"
                                 @click="downloadExport('groups', 'xlsx')"
@@ -113,36 +132,14 @@ const {
                     </p>
 
                     <div class="bulk-import-controls f fdc g12">
-                        <div
-                            class="bulk-radio-row f faic g12 fw-w"
-                            role="group"
+                        <AppTabs
+                            v-model="importType"
+                            :items="importTypeItems"
+                            variant="pills"
+                            size="sm"
                             aria-label="Тип импортируемых данных"
-                        >
-                            <AppButton
-                                :variant="importType === 'students' ? 'primary' : 'outline'"
-                                class="h-40 px-12 f-s-13"
-                                @click="
-                                    () => {
-                                        resetImportFile()
-                                        importType = 'students'
-                                    }
-                                "
-                            >
-                                Ученики
-                            </AppButton>
-                            <AppButton
-                                :variant="importType === 'groups' ? 'primary' : 'outline'"
-                                class="h-40 px-12 f-s-13"
-                                @click="
-                                    () => {
-                                        resetImportFile()
-                                        importType = 'groups'
-                                    }
-                                "
-                            >
-                                Группы
-                            </AppButton>
-                        </div>
+                            @change="resetImportFile"
+                        />
 
                         <AppSelect
                             v-if="importType === 'students'"
@@ -176,7 +173,8 @@ const {
                         <div class="f faic g12 fw-w bulk-actions-row">
                             <AppButton
                                 variant="secondary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isPreviewing"
                                 :disabled="!importFile || isPreviewing || isImporting"
                                 @click="submitImport(true)"
@@ -185,7 +183,8 @@ const {
                             </AppButton>
                             <AppButton
                                 variant="primary"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :loading="isImporting"
                                 :disabled="!importFile || isPreviewing || isImporting"
                                 @click="submitImport(false)"
@@ -194,7 +193,8 @@ const {
                             </AppButton>
                             <AppButton
                                 variant="outline"
-                                class="h-44 px-24"
+                                size="md"
+                                class="px-24"
                                 :disabled="isPreviewing || isImporting"
                                 @click="resetImportFile"
                             >
@@ -348,26 +348,13 @@ const {
                         Пароли показываются один раз и не сохраняются в браузере.
                     </p>
 
-                    <div
-                        class="bulk-radio-row f faic g12 fw-w"
-                        role="group"
+                    <AppTabs
+                        v-model="passwordMode"
+                        :items="passwordModeItems"
+                        variant="pills"
+                        size="sm"
                         aria-label="Способ выбора учеников"
-                    >
-                        <AppButton
-                            :variant="passwordMode === 'group' ? 'primary' : 'outline'"
-                            class="h-40 px-12 f-s-13"
-                            @click="passwordMode = 'group'"
-                        >
-                            По группе
-                        </AppButton>
-                        <AppButton
-                            :variant="passwordMode === 'students' ? 'primary' : 'outline'"
-                            class="h-40 px-12 f-s-13"
-                            @click="passwordMode = 'students'"
-                        >
-                            Выбрать учеников
-                        </AppButton>
-                    </div>
+                    />
 
                     <template v-if="passwordMode === 'group'">
                         <AppSelect
@@ -415,47 +402,45 @@ const {
                             <p v-else-if="filteredStudents.length === 0" class="bulk-muted">
                                 Ученики не найдены.
                             </p>
-                            <ul v-else class="bulk-students-list scrollbar f fdc g6">
-                                <li
-                                    v-for="student in filteredStudents"
-                                    :key="student.id ?? student.user_id"
-                                    class="bulk-student-row f faic fjcsb g12"
-                                >
-                                    <div class="f faic g12 min-w-0">
-                                        <AppCheckbox
-                                            :id="`bulk-student-${student.id ?? student.user_id}`"
-                                            :name="`bulk_student_${student.id ?? student.user_id}`"
-                                            :model-value="
-                                                isStudentSelected(student.id ?? student.user_id)
-                                            "
-                                            :aria-label="`Выбрать ученика ${getStudentName(student)}`"
-                                            :disabled="isResettingPasswords"
-                                            @update:model-value="
-                                                (checked) =>
-                                                    toggleStudent(
-                                                        student.id ?? student.user_id,
-                                                        checked
-                                                    )
-                                            "
-                                        />
-                                        <div class="f fdc min-w-0">
-                                            <strong class="bulk-student-name">{{
-                                                getStudentName(student)
-                                            }}</strong>
-                                            <span class="bulk-text">{{
-                                                student.email || 'Эл. почта не указана'
-                                            }}</span>
-                                        </div>
+                            <AppDataTable
+                                v-else
+                                :columns="bulkStudentColumns"
+                                :rows="filteredStudents"
+                                :row-key="(row) => row.id ?? row.user_id"
+                                class="bulk-students-table"
+                            >
+                                <template #cell-selection="{ row }">
+                                    <AppCheckbox
+                                        :id="`bulk-student-${row.id ?? row.user_id}`"
+                                        :name="`bulk_student_${row.id ?? row.user_id}`"
+                                        :model-value="isStudentSelected(row.id ?? row.user_id)"
+                                        :aria-label="`Выбрать ученика ${getStudentName(row)}`"
+                                        :disabled="isResettingPasswords"
+                                        @update:model-value="
+                                            (checked) =>
+                                                toggleStudent(row.id ?? row.user_id, checked)
+                                        "
+                                    />
+                                </template>
+                                <template #cell-student="{ row }">
+                                    <div class="f fdc min-w-0">
+                                        <strong class="bulk-student-name">{{
+                                            getStudentName(row)
+                                        }}</strong>
+                                        <span class="bulk-text">{{
+                                            row.email || 'Эл. почта не указана'
+                                        }}</span>
                                     </div>
-                                </li>
-                            </ul>
+                                </template>
+                            </AppDataTable>
                         </div>
                     </template>
 
                     <div class="f faic g12 fw-w bulk-actions-row">
                         <AppButton
                             variant="danger"
-                            class="h-44 px-24"
+                            size="md"
+                            class="px-24"
                             :loading="isResettingPasswords"
                             :disabled="isResettingPasswords"
                             @click="resetPasswords"

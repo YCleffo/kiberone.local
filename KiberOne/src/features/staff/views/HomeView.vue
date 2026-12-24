@@ -5,10 +5,9 @@ import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore
 import { useAuthStore } from '@/app/stores/authStore.js'
 import CalendarDatePicker from '@/shared/ui/date-picker/CalendarDatePicker.vue'
 import BigCalendar from '@/shared/ui/date-picker/BigCalendar.vue'
-import FilterCalendar from '@/shared/ui/date-picker/FilterCalendar.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
+import { ref, computed, reactive, watch, watchEffect, onBeforeUnmount } from 'vue'
 import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 
 const modalStore = useModalStore()
@@ -18,7 +17,7 @@ const preferences = useUiPreferencesStore()
 const { taskStore, deleteTask, editTask, openAddTaskModal, openViewTaskModal } =
     useStaffCalendarActions()
 useSearchTarget('task_id', () => taskStore.tasks, openViewTaskModal)
-const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
+const quickActions = useQuickActionsStore()
 const calendarSelection = ref({ dates: [], startDate: null, endDate: null })
 const getSelectedDates = computed(() => calendarSelection.value.dates)
 
@@ -57,6 +56,52 @@ function updateFilter(newFilter) {
     filterCriteria.value = newFilter
 }
 
+const calendarFilterItems = ['Дни рождения', 'Задачи', 'Заметки']
+const calendarFilterIcons = ['birthday', 'task', 'note']
+const calendarFilterMapping = {
+    'Дни рождения': 'happy',
+    'Задачи': 'task',
+    'Заметки': 'note'
+}
+const calendarFilterChecked = reactive({})
+
+const applyCalendarFilter = () => {
+    updateFilter(
+        Object.keys(calendarFilterChecked)
+            .filter(item => calendarFilterChecked[item])
+            .map(item => calendarFilterMapping[item])
+    )
+}
+
+const toggleCalendarFilter = (item) => {
+    calendarFilterChecked[item] = !calendarFilterChecked[item]
+    applyCalendarFilter()
+}
+
+calendarFilterItems.forEach(item => { calendarFilterChecked[item] = true })
+applyCalendarFilter()
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'home-reset-dates',
+        label: 'Сбросить выбранные даты',
+        icon: 'reset-icon',
+        order: 10,
+        action: resetSelectedDates
+    })
+    quickActions.registerAction({
+        id: 'home-calendar-filter',
+        label: 'Фильтры календаря',
+        icon: 'filter',
+        order: 20,
+        children: () => calendarFilterItems.map((item, index) => ({
+            label: item,
+            icon: calendarFilterChecked[item] ? 'check' : calendarFilterIcons[index],
+            action: () => toggleCalendarFilter(item)
+        }))
+    })
+})
+
 function updateSelectedDates(dates, selection) {
     calendarSelection.value = { dates, ...selection }
 }
@@ -94,23 +139,13 @@ function resetSelectedDates() {
 
 onBeforeUnmount(() => {
     if (isDatepickerOpen.value) modalStore.closeModal({ skipHistory: true })
+    quickActions.unregisterAction('home-reset-dates')
+    quickActions.unregisterAction('home-calendar-filter')
 })
 </script>
 
 <template>
     <main class="main f g24">
-        <Teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-            <AppButton
-                class="floating-action-btn calendar-reset-dates-btn f faic fjcc pointer"
-                aria-label="Сбросить выбранные даты"
-                title="Сбросить выбранные даты"
-                hint-u="Сбросить выбранные даты"
-                @click="resetSelectedDates"
-            >
-                <AppIcon name="reset-icon" size="24" color="var(--white)" />
-            </AppButton>
-            <FilterCalendar @updateFilter="updateFilter" />
-        </Teleport>
         <BigCalendar
             :task-source="taskStore"
             :actor-id="Number(authStore.account?.id) || null"

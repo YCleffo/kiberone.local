@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import { useGlobalChatAudioPlayer } from '../composables/useGlobalChatAudioPlayer.js'
 import ChatAudioEqualizerPanel from './ChatAudioEqualizerPanel.vue'
 import AudioPlayerShell from './AudioPlayerShell.vue'
@@ -15,14 +16,17 @@ const {
     setSpeed, currentAudioSrc, progressPercent, syncGlobalAudioState, togglePlayPause,
     onLoadedMetadata, onTimeUpdate, onSeek, onPlay, onPause, onEnded, onError
 } = useGlobalChatAudioPlayer()
+const trackTitle = computed(() =>
+    playerStore.isVoiceTrack ? 'Голосовое сообщение' : `${trackMeta.value.artist} — ${trackMeta.value.title}`
+)
 </script>
 
 <template>
     <teleport :to="effectiveTeleportTarget">
-        <transition name="k-fade">
+        <transition name="k-fade" :css="!isInChat">
             <div
                 v-if="playerStore.isVisible && playerStore.currentTrack"
-                class="chat-global-player f fdc scrollbar"
+                class="chat-global-player f fdc"
                 :class="{
                     'is-in-chat': isInChat,
                     'is-collapsed': isCollapsed && !isInChat,
@@ -38,17 +42,18 @@ const {
                         size="sm"
                         icon-only
                         :icon="playerStore.isPlaying ? 'pause' : 'play'"
-                        icon-size="14"
-                        title="Воспроизведение / Пауза"
+                        icon-size="16"
+                        hint-u="Воспроизведение / Пауза"
+                        aria-label="Воспроизведение / Пауза"
                         @click="togglePlayPause"
                     />
 
                     <div class="audio-meta min-w-0 flex-1">
                         <p
                             class="audio-title text-ellipsis m-0"
-                            :title="`${trackMeta.artist} — ${trackMeta.title}`"
+                            :title="trackTitle"
                         >
-                            {{ trackMeta.artist }} — {{ trackMeta.title }}
+                            {{ trackTitle }}
                         </p>
                     </div>
 
@@ -58,8 +63,9 @@ const {
                             size="sm"
                             icon-only
                             icon="audio-expand"
-                            icon-size="16"
-                            title="Развернуть"
+                            icon-size="14"
+                            hint-u="Развернуть"
+                            aria-label="Развернуть"
                             @click="isCollapsed = false"
                         />
                         <AppButton
@@ -68,7 +74,8 @@ const {
                             icon-only
                             icon="close-cross"
                             icon-size="14"
-                            title="Закрыть"
+                            hint-u="Закрыть"
+                            aria-label="Закрыть"
                             @click="playerStore.close()"
                         />
                     </div>
@@ -89,7 +96,7 @@ const {
                         :class="isInChat ? 'chat-global-player-head' : 'chat-global-player-row-top'"
                         global
                         :show-time="isInChat"
-                        :title="`${trackMeta.artist} — ${trackMeta.title}`"
+                        :title="trackTitle"
                         :current-time="playerStore.currentTime"
                         :duration="playerStore.duration"
                     >
@@ -98,6 +105,7 @@ const {
                                 :is-playing="playerStore.isPlaying"
                                 :has-previous="hasPrevTrack"
                                 :has-next="hasNextTrack"
+                                :show-track-navigation="!playerStore.isVoiceTrack"
                                 @previous="playPrevTrack"
                                 @toggle="togglePlayPause"
                                 @next="playNextTrack"
@@ -107,9 +115,9 @@ const {
                             <div v-if="isInChat" class="audio-extra-controls f faic g6">
                                 <AudioPlaybackOptions
                                     :repeat-mode="playerStore.repeatMode"
+                                    :show-repeat="!playerStore.isVoiceTrack"
                                     :playback-rate="playerStore.playbackRate"
                                     :show-equalizer="playerStore.showEqualizer"
-                                    compact-label
                                     @toggle-repeat="toggleRepeatMode"
                                     @set-speed="setSpeed"
                                     @toggle-equalizer="
@@ -127,7 +135,8 @@ const {
                                                 : 'audio-volume-mute'
                                         "
                                         icon-size="14"
-                                        title="Громкость"
+                                        hint-u="Громкость"
+                                        aria-label="Громкость"
                                         @click="toggleMute"
                                     />
                                     <AppSlider
@@ -148,7 +157,8 @@ const {
                                     icon-only
                                     icon="close-cross"
                                     icon-size="14"
-                                    title="Закрыть"
+                                    hint-u="Закрыть"
+                                    aria-label="Закрыть"
                                     @click="playerStore.close()"
                                 />
                             </div>
@@ -158,8 +168,9 @@ const {
                                     size="sm"
                                     icon-only
                                     icon="audio-collapse"
-                                    icon-size="16"
-                                    title="Свернуть"
+                                    icon-size="14"
+                                    hint-u="Свернуть"
+                                    aria-label="Свернуть"
                                     @click="isCollapsed = true"
                                 />
                                 <AppButton
@@ -168,7 +179,8 @@ const {
                                     icon-only
                                     icon="close-cross"
                                     icon-size="14"
-                                    title="Закрыть"
+                                    hint-u="Закрыть"
+                                    aria-label="Закрыть"
                                     @click="playerStore.close()"
                                 />
                             </div>
@@ -192,6 +204,7 @@ const {
                     <div v-if="!isInChat" class="chat-global-player-row-bottom f faic fjcsb g6">
                         <AudioPlaybackOptions
                             :repeat-mode="playerStore.repeatMode"
+                            :show-repeat="!playerStore.isVoiceTrack"
                             :playback-rate="playerStore.playbackRate"
                             :show-equalizer="playerStore.showEqualizer"
                             @toggle-repeat="toggleRepeatMode"
@@ -212,7 +225,8 @@ const {
                                             : 'audio-volume-mute'
                                     "
                                     icon-size="14"
-                                    title="Громкость"
+                                    hint-u="Громкость"
+                                    aria-label="Громкость"
                                     @click="toggleMute"
                                 />
                                 <AppSlider
@@ -249,8 +263,9 @@ const {
                     :src="currentAudioSrc"
                     crossorigin="anonymous"
                     preload="metadata"
-                    :loop="playerStore.repeatMode === 'one'"
+                    :loop="!playerStore.isVoiceTrack && playerStore.repeatMode === 'one'"
                     @loadedmetadata="onLoadedMetadata"
+                    @durationchange="onLoadedMetadata"
                     @timeupdate="onTimeUpdate"
                     @play="onPlay"
                     @pause="onPause"

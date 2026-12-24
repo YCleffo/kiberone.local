@@ -24,7 +24,7 @@ const handleLogout = async () => {
                 только заявка будет подтверждена и вы получите доступ к дневнику вашего ребёнка.
             </p>
 
-            <AppButton variant="danger" class="w-100 h-55" @click="handleLogout"
+            <AppButton variant="danger" size="lg" class="w-100" @click="handleLogout"
                 >Выйти из аккаунта</AppButton
             >
         </div>

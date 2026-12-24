@@ -90,20 +90,20 @@
                                 >
                                     <AppIcon
                                         name="fullscreen-frame"
-                                        size="20"
+                                        size="36"
                                         :color="previewControlIconColor"
                                     />
-                                    <span class="fullscreen-cursors preview-fullscreen-cursors">
+                                    <span class="fullscreen-cursors preview-fullscreen-cursors if faic fjcc">
                                         <AppIcon
                                             v-if="modalStore.isFullScreen === false"
                                             name="fullscreen-cursors-on"
-                                            size="20"
+                                            size="36"
                                             :color="previewControlIconColor"
                                         />
                                         <AppIcon
                                             v-if="modalStore.isFullScreen === true"
                                             name="fullscreen-cursors-off"
-                                            size="20"
+                                            size="36"
                                             :color="previewControlIconColor"
                                         />
                                     </span>
@@ -115,7 +115,8 @@
                             ref="photoStageRef"
                             :class="{
                                 'is-photo-zoomed': zoom > 1,
-                                'is-photo-dragging': photoPan.dragging
+                                'is-photo-dragging': photoPan.dragging,
+                                'is-image-preview': isImageFile(modalStore.previewNode)
                             }"
                             @wheel="onPhotoWheel"
                             @pointerdown="onPhotoPointerDown"
@@ -165,6 +166,13 @@
                                 />
                             </div>
 
+                            <DocumentFilePreview
+                                v-else-if="documentPreviewType"
+                                :type="documentPreviewType"
+                                :url="modalStore.previewUrl"
+                                :name="modalStore.previewNode?.name"
+                            />
+
                             <div v-else class="preview-generic-card f fdc faic g24">
                                 <AppIcon
                                     :name="getPreviewIconName(modalStore.previewNode)"
@@ -179,6 +187,7 @@
                                     <span class="preview-file-size">{{
                                         formatPreviewSize(modalStore.previewNode?.size_bytes)
                                     }}</span>
+                                    <span class="preview-file-size">Для просмотра скачайте файл.</span>
                                 </div>
                             </div>
                         </div>
@@ -190,15 +199,22 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { getDialogPortalTarget } from '@/shared/lib/composables/useDialogLayer.js'
 import AppModalHeader from '@/shared/ui/feedback/dialogs/AppModalHeader.vue'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import AppDialogSurface from '@/shared/ui/feedback/dialogs/AppDialogSurface.vue'
 import { useAppPreviewModal } from '@/app/composables/useAppPreviewModal.js'
 import ChatPreviewVideoPlayer from '@/features/media/components/video/ChatPreviewVideoPlayer.vue'
-import { formatPreviewSize, getPreviewIconName } from '@/shared/media/filePreviewHelpers.js'
+import DocumentFilePreview from '@/shared/media/DocumentFilePreview.vue'
+import {
+    formatPreviewSize,
+    getDocumentPreviewType,
+    getPreviewIconName
+} from '@/shared/media/filePreviewHelpers.js'
 
 const modalStore = useModalStore()
+const documentPreviewType = computed(() => getDocumentPreviewType(modalStore.previewNode))
 
 const {
     photoStageRef,
@@ -283,8 +299,6 @@ defineExpose({ closePreviewDirectly })
     max-width: 100%;
     max-height: 100%;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
 }
 
 .preview-modal--chat-visual .preview-modal-content {
@@ -323,44 +337,30 @@ defineExpose({ closePreviewDirectly })
     text-shadow: 0 2px 10px var(--black-solid-mutted-55);
 }
 
-.preview-modal--chat .preview-download-btn,
-.preview-modal--chat .preview-fullscreen-btn {
-    background: var(--white-mutted-14);
-    color: var(--text-on-accent);
-
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(10px);
-    }
-
-    box-shadow: inset 0 0 0 1px var(--white-mutted-26);
+.preview-modal--chat-visual .preview-download-btn,
+.preview-modal--chat-visual .preview-fullscreen-btn,
+.preview-modal--chat-visual :deep(.close__btn) {
+    background: var(--surface-primary);
+    color: var(--interactive-color);
 }
 
 .preview-modal--chat-visual :deep(.close__btn) {
-    color: var(--text-on-accent);
     filter: drop-shadow(0 4px 12px var(--black-solid-mutted-35));
 }
 
-.preview-modal--chat :deep(#preview-modal-file-actions button),
-.preview-modal--chat :deep(#preview-modal-file-actions a) {
-    background: var(--white-mutted-14);
-    color: var(--text-on-accent);
-
-    @supports (backdrop-filter: blur(1px)) {
-        backdrop-filter: blur(10px);
-    }
-
-    box-shadow: inset 0 0 0 1px var(--white-mutted-26);
+.preview-modal-header :deep(#preview-modal-file-actions button),
+.preview-modal-header :deep(#preview-modal-file-actions a) {
+    background: var(--surface-control);
+    color: var(--interactive-color);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
 }
 
-.preview-modal--chat :deep(#preview-modal-file-actions svg),
-.preview-modal--chat :deep(#preview-modal-file-actions .icon) {
-    color: var(--text-on-accent) !important;
+.preview-modal-header :deep(#preview-modal-file-actions svg),
+.preview-modal-header :deep(#preview-modal-file-actions .icon) {
+    color: var(--interactive-color) !important;
 }
 
 .preview-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     padding: var(--padding-24) var(--padding-24);
     background: var(--surface-primary);
 }
@@ -409,26 +409,26 @@ defineExpose({ closePreviewDirectly })
 .preview-fullscreen-btn {
     width: 36px;
     height: 36px;
+    color: var(--interactive-color);
+    cursor: pointer;
+}
+
+.preview-download-btn {
     border-radius: var(--ui-radius);
     background: var(--surface-control);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
-    box-shadow: inset 0 0 0 1px var(--blue__white-mutted-2);
+    box-shadow: inset 0 0 0 1px var(--interactive-color);
 }
 
 .preview-fullscreen-btn {
     position: relative;
+    border-radius: var(--ui-close-frame-radius);
+    background: var(--transparent);
+    box-shadow: none;
 }
 
 .preview-fullscreen-cursors {
     position: absolute;
     inset: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     pointer-events: none;
 }
 
@@ -438,15 +438,15 @@ defineExpose({ closePreviewDirectly })
 
 .preview-modal-body {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     padding: var(--padding-24);
     overflow: hidden;
-    min-height: 300px;
+    min-height: 0;
     position: relative;
-    touch-action: none;
     cursor: default;
+}
+
+.preview-modal-body.is-image-preview {
+    touch-action: none;
 }
 
 .preview-modal--chat-visual .preview-modal-body {
@@ -613,9 +613,6 @@ defineExpose({ closePreviewDirectly })
     border-radius: 100%;
     background: linear-gradient(135deg, var(--surface-primary), var(--surface-control));
     animation: k-spin var(--motion-duration-background) var(--motion-ease-linear) infinite;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     margin-bottom: var(--padding-8);
     box-shadow: inset 0 0 0 2px var(--blue__white-mutted-3);
 }

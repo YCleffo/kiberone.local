@@ -26,9 +26,19 @@ export function useSelectInteraction({ props, emit }) {
 
     const isMounted = ref(false)
     const isOpen = ref(false)
+    const isObscuredByDialog = computed(() => Boolean(
+        props.keepOpenOnDialog && activeDialogRoot.value &&
+        !activeDialogRoot.value.contains(rootRef.value)
+    ))
     watch(activeDialogRoot, (root, previous) => {
-        if (isOpen.value && ((root && !root.contains(rootRef.value)) ||
-            (previous && previous.contains(rootRef.value) && previous !== root))) {
+        if (!isOpen.value) return
+        if (props.keepOpenOnDialog && (isObscuredByDialog.value ||
+            (previous && !previous.contains(rootRef.value)))) {
+            if (!isObscuredByDialog.value) nextTick(scheduleDropdownReposition)
+            return
+        }
+        if ((root && !root.contains(rootRef.value)) ||
+            (previous && previous.contains(rootRef.value) && previous !== root)) {
             closeDropdown()
         }
     })
@@ -56,7 +66,10 @@ export function useSelectInteraction({ props, emit }) {
         updateDropdownPosition,
         bindPositionListeners,
         unbindPositionListeners
-    } = useSelectPosition({ props, isOpen, triggerRef, dropdownRef, rootRef, close: closeDropdown })
+    } = useSelectPosition({
+        props, isOpen, triggerRef, dropdownRef, rootRef,
+        close: () => { if (!isObscuredByDialog.value) closeDropdown() }
+    })
 
     let hoverLeaveTimerId = 0
 
@@ -83,6 +96,7 @@ export function useSelectInteraction({ props, emit }) {
     })
 
     const shouldCloseAfterSelect = computed(() => {
+        if (props.keepOpenOnSelect) return false
         if (!props.multiple) return true
         return Boolean(props.closeOnSelect)
     })
@@ -238,6 +252,8 @@ export function useSelectInteraction({ props, emit }) {
     function onTriggerBlur(event) {
         if (dropdownRef.value?.contains(event.relatedTarget)) return
         if (rootRef.value?.contains(event.relatedTarget)) return
+        if (props.keepOpenOnDialog && (isObscuredByDialog.value ||
+            event.relatedTarget?.closest?.('.app-dialog-surface'))) return
         closeDropdown()
     }
 
@@ -295,7 +311,7 @@ export function useSelectInteraction({ props, emit }) {
 
         emitSelection(option.value)
         triggerRef.value?.focus?.({ preventScroll: true })
-        closeDropdown()
+        if (shouldCloseAfterSelect.value) closeDropdown()
     }
 
     function removeValue(value) {
@@ -332,6 +348,14 @@ export function useSelectInteraction({ props, emit }) {
         const key = String(event.key || '')
 
         if (key === 'Tab') {
+            const firstAction = props.keepOpenOnSelect && isOpen.value && !event.shiftKey
+                ? dropdownRef.value?.querySelector('button:not(:disabled)')
+                : null
+            if (firstAction) {
+                event.preventDefault()
+                firstAction.focus()
+                return
+            }
             closeDropdown({ clearSearch: true })
             return
         }
@@ -392,7 +416,7 @@ export function useSelectInteraction({ props, emit }) {
     }
 
     function onDocumentPointerDown(event) {
-        if (!isOpen.value) return
+        if (!isOpen.value || isObscuredByDialog.value) return
         const target = event?.target
         if (!(target instanceof Node)) return
         const root = rootRef.value
@@ -487,6 +511,7 @@ export function useSelectInteraction({ props, emit }) {
         displayOptions,
         activeDescendantId,
         listMaxHeight,
+        isObscuredByDialog,
         clearSelection,
         closeDropdown,
         onRootPointerEnter,

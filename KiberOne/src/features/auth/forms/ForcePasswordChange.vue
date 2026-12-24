@@ -380,7 +380,7 @@ const logout = () => {
                 :error="codeFieldError"
                 class="restore-field"
             />
-            <div class="email-code-resend">
+            <div class="email-code-resend f fjcc">
                 <p v-if="resendRemainingSeconds > 0" class="email-code-resend__timer">
                     Прислать код повторно можно через {{ resendFormattedRemaining }}
                 </p>
@@ -432,7 +432,8 @@ const logout = () => {
                     id="onboarding-email-yes"
                     type="button"
                     variant="primary"
-                    class="w-100 h-55"
+                    size="lg"
+                    class="w-100"
                     @click="startEmailStage"
                 >
                     Да, указать почту
@@ -441,7 +442,8 @@ const logout = () => {
                     id="onboarding-email-skip"
                     type="button"
                     variant="secondary"
-                    class="f-s-14 w-100 h-55"
+                    size="lg"
+                    class="f-s-14 w-100"
                     @click="skipEmailSetup"
                 >
                     Нет, пропустить
@@ -453,7 +455,8 @@ const logout = () => {
                     id="onboarding-email-send"
                     type="submit"
                     variant="primary"
-                    class="w-100 h-55"
+                    size="lg"
+                    class="w-100"
                     :loading="isSending"
                     :disabled="isSending"
                 >
@@ -463,7 +466,8 @@ const logout = () => {
                     id="onboarding-email-back"
                     type="button"
                     variant="secondary"
-                    class="f-s-14 w-100 h-55"
+                    size="lg"
+                    class="f-s-14 w-100"
                     :disabled="isSending"
                     @click="goToAskStage"
                 >
@@ -473,7 +477,8 @@ const logout = () => {
                     id="onboarding-email-skip-email"
                     type="button"
                     variant="ghost"
-                    class="f-s-14 w-100 h-55"
+                    size="lg"
+                    class="f-s-14 w-100"
                     :disabled="isSending"
                     @click="skipEmailSetup"
                 >
@@ -486,7 +491,8 @@ const logout = () => {
                     id="onboarding-email-confirm"
                     type="submit"
                     variant="primary"
-                    class="w-100 h-55"
+                    size="lg"
+                    class="w-100"
                     :loading="isConfirming"
                     :disabled="isConfirming || isResending"
                 >
@@ -496,7 +502,8 @@ const logout = () => {
                     id="onboarding-email-change"
                     type="button"
                     variant="ghost"
-                    class="f-s-14 w-100 h-55"
+                    size="lg"
+                    class="f-s-14 w-100"
                     :disabled="isResending || isConfirming"
                     @click="changeEmail"
                 >
@@ -508,7 +515,8 @@ const logout = () => {
                 <AppButton
                     type="submit"
                     variant="primary"
-                    class="w-100 h-55"
+                    size="lg"
+                    class="w-100"
                     :disabled="passwordsMismatch"
                     :loading="isSubmitting"
                 >
@@ -516,7 +524,8 @@ const logout = () => {
                 </AppButton>
                 <AppButton
                     variant="danger"
-                    class="f-s-14 w-100 h-55"
+                    size="lg"
+                    class="f-s-14 w-100"
                     :disabled="isSubmitting"
                     @click="logout"
                 >
@@ -540,8 +549,6 @@ const logout = () => {
 }
 
 .email-code-resend {
-    display: flex;
-    justify-content: center;
     width: 100%;
     min-height: 24px;
     text-align: center;

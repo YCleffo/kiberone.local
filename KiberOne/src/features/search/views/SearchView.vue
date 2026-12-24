@@ -31,8 +31,8 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="search-view f fdc g24">
-        <div class="search-view-input-box p-24 f fdc g12">
+    <div class="search-view f fdc g12">
+        <div class="search-view-input-box f fdc">
             <AppSearchBar
                 v-model="query"
                 id="search-page-query"
@@ -47,51 +47,69 @@ onMounted(() => {
             />
         </div>
 
-        <AppLoading v-if="isLoading" text="Ищем..." class="p-32" />
+        <div class="search-view-scroll scrollbar f fdc g12">
+            <AppLoading v-if="isLoading" text="Ищем..." class="p-32" />
 
-        <AppEmptyState
-            v-else-if="errorMessage"
-            icon="search"
-            :title="errorMessage"
-            class="empty-state p-32"
-        />
+            <AppEmptyState
+                v-else-if="errorMessage"
+                icon="search"
+                :title="errorMessage"
+                class="empty-state p-32"
+            />
 
-        <AppEmptyState
-            v-else-if="results.length === 0 && query.trim().length >= 2"
-            icon="search"
-            :title="`Ничего не найдено по запросу «${query.trim()}»`"
-            description="Попробуйте изменить запрос"
-            class="empty-state p-32"
-        />
+            <AppEmptyState
+                v-else-if="results.length === 0 && query.trim().length >= 2"
+                icon="search"
+                :title="`Ничего не найдено по запросу «${query.trim()}»`"
+                description="Попробуйте изменить запрос"
+                class="empty-state p-32"
+            />
 
-        <AppEmptyState
-            v-else-if="query.trim().length < 2"
-            icon="search"
-            title="Введите поисковый запрос"
-            description="Ученики, родители, сотрудники, группы, модули, домашние задания и записи календаря. Введите не менее двух символов."
-            class="empty-state p-32"
-        />
+            <AppEmptyState
+                v-else-if="query.trim().length < 2"
+                icon="search"
+                title="Введите поисковый запрос"
+                description="Ученики, родители, сотрудники, группы, модули, домашние задания и записи календаря. Введите не менее двух символов."
+                class="empty-state p-32"
+            />
 
-        <SearchResultsGroups
-            v-else-if="results.length > 0"
-            :grouped-results="groupedResults"
-            class="search-view-results"
-        />
-        <p v-if="hasMore && !isLoading" class="text__gray">
-            Показано до 50 результатов в каждой категории. Уточните запрос.
-        </p>
+            <SearchResultsGroups
+                v-else-if="results.length > 0"
+                :grouped-results="groupedResults"
+                class="search-view-results"
+            />
+            <p v-if="hasMore && !isLoading" class="text__gray">
+                Показано до 50 результатов в каждой категории. Уточните запрос.
+            </p>
+        </div>
     </div>
 </template>
 
 <style scoped>
 .search-view {
-    max-width: 1000px;
-    margin: 0 auto;
     width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.search-view-input-box {
+    flex-shrink: 0;
+}
+
+.search-view-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden auto;
+}
+
+.search-view-scroll > * {
+    flex-shrink: 0;
 }
 
 :deep(.search-view-input) {
-    font-size: var(--font-size-20) !important;
+    font-size: var(--font-size-14) !important;
     color: var(--interactive-color) !important;
 }
 </style>

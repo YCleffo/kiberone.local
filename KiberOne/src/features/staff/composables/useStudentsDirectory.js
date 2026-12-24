@@ -28,6 +28,7 @@ import {
     isInteractiveRowClick
 } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useStudentsDirectoryModel } from '@/features/staff/composables/useStudentsDirectoryModel.js'
+import { useDirectoryPresence } from './useDirectoryPresence.js'
 import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
 
 export function useStudentsDirectory() {
@@ -54,6 +55,10 @@ export function useStudentsDirectory() {
         () => authStore.account?.actor_type === 'staff' && authStore.account?.isSuperAdmin === true
     )
     const isStudentOnline = (student) => isEntityOnline(student, chatStore.usersLastVisit)
+    const getStudentLastVisit = (student) => {
+        const presence = chatStore.usersLastVisit?.[student.id]
+        return presence ? presence.last_visit : student.last_visit
+    }
     const mobileContainer = ref(null)
 
     const isFilterOpen = computed(() => modalStore.isFilterOpen)
@@ -67,7 +72,7 @@ export function useStudentsDirectory() {
         label: option.label
     }))
     const mobileCont = ref(null)
-    const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
+    const { isFloatingActionsReady, floatingPaginationTarget } =
         useFloatingActionsTarget()
 
     const toggleDropdownStudent = (studentId, event) => {
@@ -180,6 +185,8 @@ export function useStudentsDirectory() {
         groupsStore,
         modalStore
     })
+
+    useDirectoryPresence(computed(() => paginatedData.value.map((student) => Number(student.id))), chatStore)
 
     const canResetFilters = computed(() =>
         Boolean(searchQuery.value || sortColumn.value || hasActiveFilters.value)
@@ -487,6 +494,7 @@ export function useStudentsDirectory() {
         canIssueTemporaryPassword,
         canGenerateLoginLink,
         isStudentOnline,
+        getStudentLastVisit,
         mobileContainer,
         isFilterOpen,
         filterActionLabel,
@@ -495,7 +503,6 @@ export function useStudentsDirectory() {
         mobileSortOptions,
         mobileCont,
         isFloatingActionsReady,
-        floatingActionsTarget,
         floatingPaginationTarget,
         toggleDropdownStudent,
         toggleFilter,

@@ -47,6 +47,14 @@ const props = defineProps({
         type: Boolean,
         default: false
     },
+    keepOpenOnSelect: {
+        type: Boolean,
+        default: false
+    },
+    keepOpenOnDialog: {
+        type: Boolean,
+        default: false
+    },
     closeOnHoverLeave: {
         type: Boolean,
         default: false
@@ -160,7 +168,7 @@ const {
     triggerRef, dropdownRef, listRef, searchInputRef, isMounted, isOpen, highlightedIndex,
     searchTerm, asyncLoading, asyncError, dropdownStyle, valueKey, isSameValue, serializeValue,
     selectedValues, selectedOptions, singleSelectedOption, hasSelection, displayOptions,
-    activeDescendantId, listMaxHeight, clearSelection, closeDropdown, onRootPointerEnter,
+    activeDescendantId, listMaxHeight, isObscuredByDialog, clearSelection, closeDropdown, onRootPointerEnter,
     onRootPointerLeave, onDropdownPointerEnter, onDropdownPointerLeave, openDropdown,
     toggleDropdown, selectOption, removeValue, onOptionMouseEnter, onTriggerKeydown,
     onTriggerFocus, onTriggerBlur, handleBack
@@ -250,7 +258,7 @@ defineExpose({
                 @pointerenter="onRootPointerEnter"
                 @pointerleave="onRootPointerLeave"
             >
-                <span v-if="compact" class="app-select-compact-icon">
+                <span v-if="compact" class="app-select-compact-icon if faic fjcc">
                     <AppIcon name="list" :size="20" color="currentColor" />
                 </span>
 
@@ -325,11 +333,15 @@ defineExpose({
                         v-if="isOpen"
                         ref="dropdownRef"
                         class="app-select-dropdown"
-                        :class="dropdownClass ? [dropdownClass] : []"
+                        :class="[dropdownClass, { 'is-obscured': isObscuredByDialog }]"
                         :style="dropdownStyle"
+                        :inert="isObscuredByDialog || undefined"
+                        :aria-hidden="isObscuredByDialog || undefined"
                         @wheel.stop
                         @pointerenter="onDropdownPointerEnter"
                         @pointerleave="onDropdownPointerLeave"
+                        @focusout="keepOpenOnSelect && onTriggerBlur($event)"
+                        @keydown.esc="keepOpenOnSelect && onTriggerKeydown($event)"
                     >
                         <div v-if="searchable" class="app-select-search">
                             <input
@@ -357,7 +369,7 @@ defineExpose({
                         >
                             <li
                                 v-if="showBack"
-                                class="app-select-option app-select-option--back"
+                                class="app-select-option app-select-option--back f faic g12"
                                 role="option"
                                 aria-selected="false"
                                 @mousedown.prevent

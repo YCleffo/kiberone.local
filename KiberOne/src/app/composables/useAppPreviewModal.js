@@ -60,9 +60,7 @@ export function useAppPreviewModal() {
         }
         return parts.join(' · ')
     })
-    const previewControlIconColor = computed(() =>
-        isChatPreview.value ? 'var(--white)' : 'var(--interactive-color)'
-    )
+    const previewControlIconColor = 'var(--interactive-color)'
 
     const clearPreviewControlsTimer = () => {
         if (previewControlsTimer) {
@@ -132,7 +130,7 @@ export function useAppPreviewModal() {
             return
         }
         showPreviewControls()
-        photoZoom.onPhotoKeydown(event)
+        if (isImageFile(modalStore.previewNode)) photoZoom.onPhotoKeydown(event)
     }
     const handleDownloadPreviewNode = () =>
         downloadPreviewNode(modalStore.previewNode, modalStore.previewUrl)

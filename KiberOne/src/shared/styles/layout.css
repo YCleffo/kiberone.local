@@ -15,17 +15,55 @@
     overflow-y: auto;
 }
 
-@supports not selector(::-webkit-scrollbar) {
-    * {
-        scrollbar-width: thin;
-        scrollbar-color: var(--interactive-color) var(--transparent);
-    }
+/* Нативные скроллбары полностью скрыты: полоска при наведении — оверлей
+   (shared/lib/overlayScrollbars.js): абсолютное позиционирование поверх
+   контента, layout не двигает, без кнопок-стрелок. */
+* {
+    scrollbar-width: none;
 }
 
 *::-webkit-scrollbar {
-    width: var(--scrollbar-size);
-    height: var(--scrollbar-size);
+    width: 0;
+    height: 0;
     cursor: pointer;
+}
+
+.overlay-scrollbar {
+    position: absolute;
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-duration-moderate) var(--motion-ease-standard);
+}
+
+.overlay-scrollbar--visible {
+    opacity: 1;
+}
+
+.overlay-scrollbar--y {
+    width: 6px;
+    border-radius: var(--ui-radius);
+}
+
+.overlay-scrollbar--x {
+    height: 6px;
+    border-radius: var(--ui-radius);
+}
+
+.overlay-scrollbar__thumb {
+    position: absolute;
+    background: var(--interactive-color);
+    border-radius: var(--ui-radius);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.overlay-scrollbar--y .overlay-scrollbar__thumb {
+    inset-inline: 0;
+}
+
+.overlay-scrollbar--x .overlay-scrollbar__thumb {
+    inset-block: 0;
 }
 
 *::-webkit-scrollbar-track {
@@ -59,7 +97,8 @@
     background: var(--transparent) !important;
 }
 
-.scrollbar--hidden {
+.scrollbar--hidden,
+.scrollbar--hidden:hover {
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
@@ -69,6 +108,7 @@ body.typing-pointer-guard .custom-cursor {
 }
 
 .scrollbar--hidden::-webkit-scrollbar,
+.scrollbar--hidden:hover::-webkit-scrollbar,
 .scrollbar--hidden::-webkit-scrollbar-button {
     width: 0;
     height: 0;
@@ -84,7 +124,6 @@ body.typing-pointer-guard .custom-cursor {
 }
 
 #app #app__cont {
-    display: flex;
     flex: 1 1 auto;
     width: 100%;
     height: 100%;
@@ -119,7 +158,6 @@ body.typing-pointer-guard .custom-cursor {
     width: 100%;
 }
 
-.register__page .main,
 .login__page .main {
     height: 100% !important;
 }
@@ -155,7 +193,7 @@ body.app-content-fullscreen .app__container__menu > .main {
     width: 100% !important;
 }
 
-body.app-content-fullscreen :is(#header__app, .nav__mobile, .nav__mobile__head, .left__menu, .right__menu, .theme-canvas-background) {
+body.app-content-fullscreen :is(#header__app, .nav__mobile__head, .left__menu, .right__menu, .theme-canvas-background) {
     display: none !important;
 }
 
@@ -163,8 +201,7 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
     --compact-right-menu-offset: var(--compact-right-menu-width);
 }
 
-.nav,
-.nav__mobile {
+.nav {
     --nav-link-size: 80px;
     --nav-link-mobile-width: 44px;
     --nav-link-mobile-height: 60px;
@@ -190,7 +227,7 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .nav__link:not(.nav__link__a__pc, .nav__link__a__mob, [aria-disabled='true'], .is-disabled):hover {
+    .nav__link:not(.nav__link__a__pc, [aria-disabled='true'], .is-disabled):hover {
         background-image: linear-gradient(var(--control-hover-overlay), var(--control-hover-overlay));
     }
 }
@@ -215,29 +252,6 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
 .nav .nav__link svg {
     width: var(--nav-icon-size);
     height: var(--nav-icon-size);
-}
-
-
-.nav__shadow__mobile {
-    --nav-shadow-scale: 1;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    width: 3px;
-    height: var(--nav-shadow-mobile-height);
-    border-radius: var(--ui-radius) 0 0 var(--ui-radius);
-    background: var(--interactive-color);
-    pointer-events: none;
-    transform: translate3d(0, var(--nav-shadow-offset, 0px), 0) scaleY(var(--nav-shadow-scale));
-    transform-origin: center;
-    transition:
-        transform var(--motion-duration-quick) var(--motion-ease-out),
-        opacity var(--motion-duration-instant) var(--motion-ease-out);
 }
 
 .nav__shadow {
@@ -270,13 +284,11 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
     transition: opacity var(--motion-duration-instant) var(--motion-ease-out);
 }
 
-.nav__shadow--preview,
-.nav__shadow__mobile.nav__shadow--preview {
+.nav__shadow--preview {
     --nav-shadow-scale: 0.8;
 }
 
-.nav__shadow--pressed,
-.nav__shadow__mobile.nav__shadow--pressed {
+.nav__shadow--pressed {
     --nav-shadow-scale: 0.68;
 }
 
@@ -293,26 +305,20 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
 }
 
 .nav *::after,
-.nav *::before,
-.nav__mobile *::after,
-.nav__mobile *::before {
+.nav *::before {
     pointer-events: none;
 }
 
 .nav__right__box,
 .nav__left__box {
-    display: flex;
     background-color: var(--surface-primary);
     color: var(--interactive-color);
-    align-items: center;
-    justify-content: center;
     width: var(--nav-box-width);
     max-width: var(--nav-box-width);
     flex: 0 1 var(--nav-box-width);
     min-width: 0;
     border-radius: var(--ui-radius) var(--ui-radius) 0 0;
     height: var(--nav-height) !important;
-    gap: var(--padding-12);
     transition: background-color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
@@ -332,58 +338,9 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
     color: var(--interactive-color);
 }
 
-.nav__mobile {
-    display: none;
-    flex: 0 0 var(--nav-link-mobile-width);
-    width: var(--nav-link-mobile-width);
-    height: 100%;
-    padding: 0;
-    align-items: flex-start;
-    justify-content: center;
-    position: relative;
-    z-index: 1000;
-}
-
-.nav__mobile__links {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: var(--nav-link-mobile-width);
-    border-radius: var(--ui-radius) 0 0 var(--ui-radius);
-}
-
-.nav__mobile__links .nav__link {
-    position: relative;
-    z-index: 1;
-    background-color: var(--surface-primary);
-    height: var(--nav-link-mobile-height);
-    width: var(--nav-link-mobile-width);
-    flex: 0 0 var(--nav-link-mobile-height);
-}
-
-.nav__mobile__links .nav__link svg {
-    width: var(--nav-icon-mobile-size);
-    height: var(--nav-icon-mobile-size);
-}
-
-.nav__mobile__links .nav__link:first-of-type {
-    border-radius: var(--ui-radius) 0 0 0;
-}
-
-.nav__mobile__links .nav__link:last-of-type {
-    border-radius: 0 0 0 var(--ui-radius);
-}
-
-
 @media (min-width: 1241px) {
     .nav__links {
         display: flex;
-    }
-
-    .nav__mobile {
-        display: none !important;
     }
 }
 
@@ -392,25 +349,10 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
         display: none !important;
     }
 
-    .nav__mobile {
-        display: flex !important;
-    }
-
     #app #app__cont {
         gap: 0;
         padding-left: 0;
         box-sizing: border-box;
-    }
-
-    .nav__mobile__links {
-        border-radius: var(--ui-radius) 0 0 var(--ui-radius);
-        padding: 0;
-        box-shadow: none;
-    }
-
-    .nav__mobile {
-        align-items: flex-start;
-        padding: 0;
     }
 
     .nav__mobile__head {
@@ -419,10 +361,6 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
 }
 
 @media (max-width: 768px) {
-    .nav__mobile {
-        display: none !important;
-    }
-
     .nav__links {
         display: none !important;
     }

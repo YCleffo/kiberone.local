@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { toValidDate, formatLastVisit, formatSchoolDateTimeForPicker, formatSchoolDateTimeForRequest, formatDateForRequest, toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
+import { toValidDate, formatLastVisit, formatLastVisitSentence, formatSchoolDateTimeForPicker, formatSchoolDateTimeForRequest, formatDateForRequest, toSchoolCalendarDate, formatDateRu, formatDateTime } from '@/shared/lib/dateHelpers.js'
 
 describe('dateHelpers.js - formatLastVisit', () => {
     beforeEach(() => {
@@ -67,5 +67,57 @@ describe('school datetime contract', () => {
             expect(toValidDate(value)).toBeNull()
             expect(formatSchoolDateTimeForRequest(value)).toBeNull()
         }
+    })
+})
+
+describe('dateHelpers.js - formatLastVisitSentence', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date('2026-09-09T15:00:00+05:00'))
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it('returns fallback for empty or invalid values', () => {
+        expect(formatLastVisitSentence(null)).toBe('')
+        expect(formatLastVisitSentence('tomorrow', { fallback: '—' })).toBe('—')
+    })
+
+    it('uses school timezone for relative sentences', () => {
+        expect(formatLastVisitSentence('2026-09-09 11:30:00')).toBe('был(а) сегодня в 11:30')
+        expect(formatLastVisitSentence('2026-09-08 18:45:00')).toBe('был(а) вчера в 18:45')
+        expect(formatLastVisitSentence('2026-09-07 08:05:00')).toBe('был(а) позавчера в 08:05')
+    })
+
+    it('keeps pastWithTime variants consistent', () => {
+        const older = '2026-08-15 10:20:00'
+        expect(formatLastVisitSentence(older, { pastWithTime: true })).toBe('был(а) 15.08.2026 в 10:20')
+        expect(formatLastVisitSentence(older, { pastWithTime: false })).toBe('был(а) 15.08.2026')
+    })
+
+    it('treats date-only values as school calendar days without timezone shift', () => {
+        expect(formatLastVisitSentence('2026-09-09')).toBe('был(а) сегодня в 00:00')
+        expect(formatLastVisitSentence('2026-09-08')).toBe('был(а) вчера в 00:00')
+        expect(formatLastVisitSentence('2026-08-15', { pastWithTime: false })).toBe('был(а) 15.08.2026')
+    })
+
+    it('falls back for invalid date-only values', () => {
+        expect(formatLastVisitSentence('2026-09-99', { fallback: '—' })).toBe('—')
+        expect(formatLastVisitSentence('2026-13-45', { fallback: '—' })).toBe('—')
+    })
+})
+
+describe('dateHelpers.js - formatDateRu calendar stability', () => {
+    it('renders date-only values without client timezone shift', () => {
+        expect(formatDateRu('2026-12-24')).toBe('24.12.2026')
+    })
+
+    it('rejects calendar-invalid date-only values', () => {
+        expect(formatDateRu('2026-13-45')).toBe('')
+        expect(formatDateRu('2026-02-30')).toBe('')
+        expect(formatDateTime('2026-13-45')).toBe('—')
+        expect(formatDateTime('2026-02-30')).toBe('—')
     })
 })

@@ -1,12 +1,16 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import ChatItem from '@/features/chat/components/ChatItem.vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useMessageActions } from '@/features/chat/composables/useMessageActions.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import ChatForm from '@/features/chat/forms/ChatForm.vue'
-import ChatNotificationSettings from '@/features/chat/components/ChatNotificationSettings.vue'
+import ChatMediaGallery from '@/features/chat/components/ChatMediaGallery.vue'
+import { useChatNotificationSettingsStore } from '../stores/chatNotificationSettingsStore.js'
+import { getChatNotificationMenuItems } from '../lib/chatNotificationMenu.js'
+import { fetchChatHistory } from '../services/chatHistory.js'
 import { useRouter } from 'vue-router'
 import { useChatParticipantsStore } from '@/features/chat/stores/modules/participantsStore.js'
 import { downloadChatHistoryHtml } from '@/features/chat/lib/chatHistoryExport.js'
@@ -20,21 +24,16 @@ const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
 const menuStore = useContextMenuStore()
+const notificationStore = useChatNotificationSettingsStore()
 const router = useRouter()
 
 const addChatView = ref(false)
-const addChatInputRef = ref(null)
-const toggleButtonRef = ref(null)
 const exportingChatId = ref(null)
 
 const visibleChats = computed(() =>
     Array.isArray(chatStore.chats) ? chatStore.chats.filter((chat) => !chat.is_draft) : []
 )
 const hasChats = computed(() => visibleChats.value.length > 0)
-
-const toggleAddChat = () => {
-    addChatView.value = !addChatView.value
-}
 
 function selectChat(chat) {
     if (!chat?.id) return
@@ -47,48 +46,15 @@ function openChatForm(isGroup) {
     addChatView.value = false
 }
 
-function openChatNotificationSettings(chat) {
-    if (!chat?.id) return
-    modalStore.openModal('Управление уведомлениями', ChatNotificationSettings, {
-        chat,
-        modalClass: 'modal-content--chat-notifications'
-    })
-}
-
-async function loadFullHistoryForChat(chat) {
-    if (!chat?.id) return
-
-    if (String(chatStore.currentChat?.id || '') !== String(chat.id)) {
-        await chatStore.setCurrentChat(chat)
-        await nextTick()
-    }
-
-    let guard = 0
-    while (chatStore.currentChat?.id && chatStore.hasMoreMessages && guard < 80) {
-        guard += 1
-        const added = await chatStore.loadMessages({ direction: 'older', trim: false })
-        if (!added) break
-        await nextTick()
-    }
-
-    guard = 0
-    while (chatStore.currentChat?.id && chatStore.hasMoreNewMessages && guard < 80) {
-        guard += 1
-        const added = await chatStore.loadMessages({ direction: 'newer', trim: false })
-        if (!added) break
-        await nextTick()
-    }
-}
-
 async function exportChatHistory(chat) {
     if (!chat?.id || exportingChatId.value) return
 
     exportingChatId.value = chat.id
     try {
-        await loadFullHistoryForChat(chat)
+        const messages = await fetchChatHistory(chat.id)
         const fileName = downloadChatHistoryHtml({
-            chat: chatStore.currentChat || chat,
-            messages: chatStore.messages,
+            chat,
+            messages,
             baseUrl: window.location.origin
         })
         toastStore.addToast({ message: `История чата сохранена в файл ${fileName}` })
@@ -118,8 +84,12 @@ const handleChatContextMenu = async (event, chat) => {
             action: () => selectChat(chat)
         },
         {
-            label: 'Управление уведомлениями',
-            action: () => openChatNotificationSettings(chat)
+            label: 'Уведомления',
+            children: () => getChatNotificationMenuItems(notificationStore, chat.id)
+        },
+        {
+            label: 'Медиа чата',
+            action: () => modalStore.openModal('Медиа чата', ChatMediaGallery, { chat, modalWidth: '720px' })
         },
         {
             label: 'Экспорт истории HTML',
@@ -155,80 +125,28 @@ const handleChatContextMenu = async (event, chat) => {
     menuStore.showMenu(event, menuItems, chat)
 }
 
-const onClickOutside = (event) => {
-    const clickedOutsideForm =
-        addChatInputRef.value && !addChatInputRef.value.contains(event.target)
-    const clickedOutsideButton =
-        toggleButtonRef.value && !toggleButtonRef.value.$el.contains(event.target)
-    if (clickedOutsideForm && clickedOutsideButton) {
-        addChatView.value = false
-    }
-}
-
-onMounted(() => {
-    document.addEventListener('click', onClickOutside)
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('click', onClickOutside)
-})
 </script>
 
 <template>
     <div class="f fdc g12 u__s chat__list">
-        <div class="f fjcsb faic relative">
-            <div class="f faic g6">
-                <span
-                    v-if="chatStore.unreadChatsCount > 0"
-                    class="chat-list-unread-count f faic fjcc"
-                    :aria-label="`Непрочитанные чаты: ${chatStore.unreadChatsCount}`"
-                >
-                    {{ chatStore.unreadChatsCount }}
-                </span>
-            </div>
-            <AppButton
-                variant="secondary"
-                size="sm"
-                icon-only
-                ref="toggleButtonRef"
-                :class="{ active: addChatView }"
-                :aria-expanded="addChatView"
-                aria-label="Создать чат"
-                @click="toggleAddChat"
-            >
-                <AppIcon :name="addChatView ? 'cross' : 'chat-add'" />
-            </AppButton>
-            <transition name="k-fade">
-                <div
-                    v-if="addChatView"
-                    ref="addChatInputRef"
-                    class="add__chat__input f fdc"
-                >
-                    <button
-                        type="button"
-                        class="content__menu__item f faic w-100"
-                        @click="openChatForm(1)"
-                    >
-                        <span class="content__menu__label">Групповой чат</span>
-                    </button>
-                    <button
-                        type="button"
-                        class="content__menu__item f faic w-100"
-                        @click="openChatForm(0)"
-                    >
-                        <span class="content__menu__label">Личное сообщение</span>
-                    </button>
-                </div>
-            </transition>
-        </div>
+        <span
+            v-if="chatStore.unreadChatsCount > 0"
+            class="chat-list-unread-count f faic fjcc"
+            :aria-label="`Непрочитанные чаты: ${chatStore.unreadChatsCount}`"
+        >
+            {{ chatStore.unreadChatsCount }}
+        </span>
 
-        <div v-if="hasChats" class="f fdc g6 w-100 chat-list-scroll scrollbar">
-            <div
-                v-for="chat in visibleChats"
-                :key="chat.id"
-                @contextmenu.prevent="handleChatContextMenu($event, chat)"
-            >
-                <ChatItem :chat="chat" @select="selectChat" />
+        <div v-if="hasChats" class="f fdc w-100 chat-list-scroll scrollbar--hidden">
+            <div class="app-list-group">
+                <div
+                    v-for="chat in visibleChats"
+                    :key="chat.id"
+                    class="chat-list-row"
+                    @contextmenu.prevent="handleChatContextMenu($event, chat)"
+                >
+                    <ChatItem :chat="chat" @select="selectChat" />
+                </div>
             </div>
         </div>
 
@@ -239,5 +157,40 @@ onBeforeUnmount(() => {
             description="Создайте беседу или начните личный диалог с участником."
             class="chat-empty u__s h-100"
         />
+
+        <AppDropdown
+            v-model="addChatView"
+            class="chat-create-dropdown"
+            menu-class="chat-create-menu"
+            menu-top="auto"
+        >
+            <template #header="{ isOpen }">
+                <AppButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon-only
+                    :class="{ active: isOpen }"
+                    :aria-expanded="isOpen"
+                    aria-label="Создать чат"
+                >
+                    <AppIcon :name="isOpen ? 'cross' : 'chat-add'" :size="18" />
+                </AppButton>
+            </template>
+            <AppButton
+                variant="unstyled"
+                class="content__menu__item f faic w-100"
+                @click="openChatForm(1)"
+            >
+                <span class="content__menu__label">Групповой чат</span>
+            </AppButton>
+            <AppButton
+                variant="unstyled"
+                class="content__menu__item f faic w-100"
+                @click="openChatForm(0)"
+            >
+                <span class="content__menu__label">Личное сообщение</span>
+            </AppButton>
+        </AppDropdown>
     </div>
 </template>

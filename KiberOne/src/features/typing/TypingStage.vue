@@ -13,13 +13,14 @@ const props = defineProps({
     isZen: { type: Boolean, default: false },
     language: { type: String, default: 'en' },
     hasStartedTyping: { type: Boolean, default: false },
+    isRunning: { type: Boolean, default: false },
     submittedLocally: { type: Boolean, default: false },
     sessionEpoch: { type: Number, default: 0 },
     isComposing: { type: Boolean, default: false },
     composingText: { type: String, default: '' }
 })
 
-const emit = defineEmits(['input', 'composition-start', 'composition-update', 'composition-end'])
+const emit = defineEmits(['input', 'composition-start', 'composition-update', 'composition-end', 'pause'])
 
 const inputRef = ref(null)
 const viewportRef = ref(null)
@@ -27,11 +28,16 @@ const stageRef = ref(null)
 const zenWordRef = ref(null)
 const caretRef = ref(null)
 const focused = ref(false)
+const instructionText = computed(() => {
+    if (props.isRunning) return 'Esc — пауза'
+    if (props.hasStartedTyping) return focused.value ? 'Пауза · продолжите печатать' : 'Пауза · нажмите на текст для продолжения'
+    return focused.value ? 'Начните печатать' : 'Нажмите на текст и начните печатать'
+})
 const spotlightRect = ref(null)
 const spotlightCaretRect = ref(null)
 const spotlightScrollTop = ref(0)
 const spotlightVisible = computed(() =>
-    focused.value && !props.submittedLocally && Boolean(spotlightRect.value || spotlightCaretRect.value)
+    focused.value && props.isRunning && !props.submittedLocally && Boolean(spotlightRect.value || spotlightCaretRect.value)
 )
 const activeWord = computed(() =>
     props.promptWords.find((word) =>
@@ -93,7 +99,7 @@ const updateRect = (reference, nextRect) => {
 const updateSpotlight = () => {
     spotlightFrame = null
     const stage = stageRef.value
-    if (!focused.value || !stage || props.submittedLocally) {
+    if (!focused.value || !props.isRunning || !stage || props.submittedLocally) {
         spotlightRect.value = null
         spotlightCaretRect.value = null
         return
@@ -109,7 +115,7 @@ const updateSpotlight = () => {
 }
 
 const scheduleSpotlightUpdate = () => {
-    if (focused.value && spotlightFrame === null) {
+    if (focused.value && props.isRunning && spotlightFrame === null) {
         spotlightFrame = requestAnimationFrame(updateSpotlight)
     }
 }
@@ -149,10 +155,25 @@ const scheduleCaretUpdate = () => {
 }
 
 const focusInput = () => {
+    const textarea = inputRef.value?.textareaRef
+    if (!focused.value && textarea && textarea.value !== props.typedText) textarea.value = props.typedText
     inputRef.value?.focus()
 }
 
 const blurInput = () => inputRef.value?.blur()
+
+const handleBlur = () => {
+    focused.value = false
+    emit('pause')
+}
+
+const handleEscape = (event) => {
+    if (event.isComposing) return
+    event.preventDefault()
+    event.stopPropagation()
+    emit('pause')
+    blurInput()
+}
 
 watch(
     () => [props.typedText, props.cursorIndex, props.sessionEpoch, props.isZen, props.submittedLocally],
@@ -164,8 +185,8 @@ watch(
     }
 )
 
-watch(focused, (value) => {
-    if (value) void nextTick(scheduleSpotlightUpdate)
+watch([focused, () => props.isRunning], ([hasFocus, running]) => {
+    if (hasFocus && running) void nextTick(scheduleSpotlightUpdate)
     else {
         if (spotlightFrame !== null) cancelAnimationFrame(spotlightFrame)
         spotlightFrame = null
@@ -206,12 +227,15 @@ onBeforeUnmount(() => {
     if (spotlightFrame !== null) cancelAnimationFrame(spotlightFrame)
 })
 
-defineExpose({ focusInput })
+defineExpose({ focusInput, blurInput })
 </script>
 
 <template>
     <div ref="stageRef" class="typing-stage" @click="focusInput">
-        <div v-if="!isZen" ref="viewportRef" class="typing-stage__viewport" aria-hidden="true">
+        <p class="typing-stage__instruction" aria-live="polite">
+            {{ instructionText }}
+        </p>
+        <div v-if="!isZen" ref="viewportRef" class="typing-stage__viewport f" aria-hidden="true">
             <span
                 v-if="!submittedLocally"
                 ref="caretRef"
@@ -228,7 +252,7 @@ defineExpose({ focusInput })
             <span
                 v-for="word in promptWords"
                 :key="word.startIndex"
-                class="typing-stage__word"
+                class="typing-stage__word if"
                 :class="{
                     'typing-stage__word--current': focused && word === activeWord,
                     'typing-stage__covered': spotlightVisible && spotlightRect
@@ -264,10 +288,6 @@ defineExpose({ focusInput })
             >{{ typedText ? zenWord || '\u00A0' : 'Начните печатать здесь...' }}</span></div>
         </div>
 
-        <div v-if="!focused" class="typing-stage__overlay">
-            <span>Нажмите на текст, чтобы продолжить</span>
-        </div>
-
         <AppTextarea
             ref="inputRef"
             id="typing-stage-input"
@@ -283,13 +303,13 @@ defineExpose({ focusInput })
             autocomplete="off"
             autocorrect="off"
             :lang="language"
-            @input="(event) => emit('input', event)"
-            @compositionstart="emit('composition-start')"
-            @compositionupdate="(event) => emit('composition-update', event)"
-            @compositionend="(event) => emit('composition-end', event)"
+            @input="(event) => focused && emit('input', event)"
+            @compositionstart="focused && emit('composition-start')"
+            @compositionupdate="(event) => focused && emit('composition-update', event)"
+            @compositionend="(event) => focused && emit('composition-end', event)"
             @focus="focused = true"
-            @blur="focused = false"
-            @keydown.esc.prevent.stop="blurInput"
+            @blur="handleBlur"
+            @keydown.esc="handleEscape"
         />
 
         <div v-if="isComposing" class="typing-stage__composing">IME-ввод: {{ composingText }}</div>
@@ -307,14 +327,14 @@ defineExpose({ focusInput })
                 </template>
                 <div
                     v-else
-                    class="typing-focus-prompt-content"
+                    class="typing-focus-prompt-content f"
                     :style="{ transform: `translateY(-${spotlightScrollTop}px)` }"
                 >
                     <span
                         v-for="word in promptWords"
                         :key="word.startIndex"
                         v-memo="[word, word === activeWord, word === activeWord ? typedText : '']"
-                        class="typing-stage__word"
+                        class="typing-stage__word if"
                         :class="{ 'typing-focus-active-word': word === activeWord }"
                     >
                         <span
@@ -340,7 +360,7 @@ defineExpose({ focusInput })
 <style scoped>
 .typing-stage {
     position: relative;
-    padding: var(--padding-26) var(--padding-30);
+    padding: var(--padding-24) var(--padding-24);
     border-radius: var(--ui-radius);
     background: var(--surface-control);
     cursor: text;
@@ -414,13 +434,11 @@ defineExpose({ focusInput })
     height: 4lh;
     overflow: hidden;
     user-select: none;
-    display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
 }
 
 .typing-stage__word {
-    display: inline-flex;
     max-inline-size: 100%;
     flex-wrap: wrap;
     white-space: pre;
@@ -431,7 +449,6 @@ defineExpose({ focusInput })
 }
 
 .typing-focus-prompt-content {
-    display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
 }
@@ -442,7 +459,9 @@ defineExpose({ focusInput })
 }
 
 .typing-char--ok {
-    color: var(--text-primary);
+    /* Верное слово не выделяется: остаётся светлым, как не набранный текст.
+       Прогресс показывает курсор, а не подсветка символов. */
+    color: var(--text-muted);
 }
 
 .typing-char--err {
@@ -476,7 +495,7 @@ defineExpose({ focusInput })
 }
 
 .typing-stage__zen-hint {
-    margin-bottom: var(--padding-10);
+    margin-bottom: var(--padding-12);
     font-size: var(--font-size-13);
     color: var(--text-muted);
 }
@@ -498,21 +517,12 @@ defineExpose({ focusInput })
     max-width: 100%;
 }
 
-.typing-stage__overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--padding-16);
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--surface-primary) 72%, var(--transparent));
+.typing-stage__instruction {
+    margin: 0 0 var(--gap-6);
     color: var(--text-secondary);
     font-size: var(--font-size-14);
     font-weight: 500;
-    text-align: center;
-    backdrop-filter: blur(var(--blur-small));
-    pointer-events: none;
+    line-height: 1.4;
 }
 
 .typing-stage__input-wrap {
@@ -535,7 +545,7 @@ defineExpose({ focusInput })
     position: absolute;
     right: 16px;
     bottom: 10px;
-    padding: var(--padding-4) var(--padding-10);
+    padding: var(--padding-4) var(--padding-12);
     border-radius: var(--ui-pill-radius);
     background: var(--surface-selected);
     color: var(--interactive-color);

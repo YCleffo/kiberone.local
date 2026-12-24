@@ -227,11 +227,11 @@ onBeforeUnmount(() => {
     <div class="time-picker-wrapper f fdc g6 w-100">
         <input type="hidden" :id="inputId" :name="inputName" :value="formattedTime" />
         <div
-            class="time-picker-wheels f faic fjcc w-100 u__s"
+            class="time-picker-wheels f faic fjcc g12 w-100 u__s"
             role="group"
             :aria-label="groupLabel"
         >
-            <div class="time-wheel-col f fdc faic g6">
+            <div class="time-wheel-col f fdc faic g4">
                 <div class="time-wheel-shell">
                     <div class="time-wheel-highlight" aria-hidden="true" />
                     <div
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
 
             <span class="time-picker-separator f faic">:</span>
 
-            <div class="time-wheel-col f fdc faic g6">
+            <div class="time-wheel-col f fdc faic g4">
                 <div class="time-wheel-shell">
                     <div class="time-wheel-highlight" aria-hidden="true" />
                     <div
@@ -299,14 +299,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.time-picker-wheels {
-    gap: var(--gap-12);
-}
-
-.time-wheel-col {
-    gap: var(--gap-4);
-}
-
 .time-wheel-shell {
     position: relative;
     min-width: 0;
@@ -371,7 +363,7 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-26);
     font-weight: 800;
     color: var(--interactive-color);
-    padding-bottom: var(--padding-18);
+    padding-bottom: var(--padding-16);
 }
 
 .time-wheel-suffix {

@@ -82,6 +82,10 @@ describe('AppAvatar.vue', () => {
 
         await wrapper.setProps({ online: false })
         expect(dot.classes()).toContain('is-offline')
+        await wrapper.setProps({ online: '0' })
+        expect(dot.classes()).toContain('is-offline')
+        expect(dot.classes()).not.toContain('is-online')
+        expect(wrapper.classes()).toContain('app-avatar--with-dot')
     })
 
     it('supports size classes (sm, md, lg) and adds .small class for sm', () => {

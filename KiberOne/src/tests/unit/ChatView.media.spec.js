@@ -152,10 +152,6 @@ vi.mock('@/features/chat/components/ChatAudioPlayer.vue', () => ({
     default: { template: '<div />' }
 }))
 
-vi.mock('@/features/chat/components/ChatNotificationSettings.vue', () => ({
-    default: { template: '<div />' }
-}))
-
 const mountChatView = async () => {
     const wrapper = mount(ChatView, {
         global: {
@@ -163,7 +159,6 @@ const mountChatView = async () => {
                 ChatForm: true,
                 AppIcon: { template: '<i />' },
                 ChatAudioPlayer: { template: '<div />' },
-                ChatNotificationSettings: true,
                 ContextMenu: { template: '<div />' },
                 ForwardModal: true,
                 MessageInput: { template: '<div class="message-input-stub" />' }
@@ -240,7 +235,9 @@ describe('ChatView media interactions', () => {
         )
 
         expect(chatCssSource).toContain('width: fit-content;')
-        expect(chatCssSource).toContain('max-width: min(70%, 720px);')
+        expect(chatCssSource).toContain('max-width: min(100%, max(70%, 7em), 720px);')
+        expect(chatCssSource).toContain('min-width: min(100%, 7em);')
+        expect(chatCssSource).toContain('max-width: min(100%, 520px, calc(72vw / var(--ui-scale, 1)));')
         expect(chatCssSource).toContain('min-width: 0;')
         expect(chatCssSource).not.toContain('min-width: 30%;')
         expect(chatCssSource).toContain('padding: 0 !important;')

@@ -12,7 +12,7 @@ import AppIconSprite from '@/shared/ui/system/AppIconSprite.vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
 import AppPointerTooltip from '@/shared/ui/feedback/messaging/AppPointerTooltip.vue'
 import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
-import AppFloatingActions from '@/app/app-shell/AppFloatingActions.vue'
+import AppQuickActions from '@/app/app-shell/AppQuickActions.vue'
 import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import AppGlobalModalsHost from '@/app/app-shell/AppGlobalModalsHost.vue'
@@ -80,7 +80,7 @@ const appRole = computed(() => {
         class="f faic fjcc w-100 h-100"
         role="alert"
     >
-        <div class="except-card">
+        <div class="except-card f fdc faic g12">
             <AppIcon name="monitor" size="44" color="var(--main-color)" />
             <h3 class="except-title">Неподдерживаемое разрешение</h3>
             <p class="except-text">
@@ -92,6 +92,7 @@ const appRole = computed(() => {
     <div
         v-if="!loading && !isScreenTooSmall"
         id="app__cont"
+        class="f"
         :inert="hasBlockingDialog ? '' : undefined"
         :class="{
             'fade-in': fadeIn,
@@ -102,7 +103,7 @@ const appRole = computed(() => {
     >
         <CustomCursor v-if="modalStore.isCustomCursorEnabled && isCustomCursorAllowed" />
         <GlobalChatAudioPlayer v-if="!isOnLoginPage" />
-        <AppFloatingActions v-if="isAuthenticated && !isOnLoginPage" :loading="loading" />
+        <AppQuickActions v-if="isAuthenticated && !isOnLoginPage && !route.path.startsWith('/chat')" :loading="loading" />
         <ThemeBackgroundLayer :mounted="isThemeBackgroundMounted" :visible="isBackgroundVisible" />
         <AppShellBase :role="appRole" />
     </div>
@@ -142,9 +143,6 @@ const appRole = computed(() => {
     color: var(--interactive-color);
     padding: var(--padding-24);
     box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .except-card {
@@ -152,10 +150,6 @@ const appRole = computed(() => {
     width: 100%;
     margin: auto;
     text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--gap-12);
 }
 
 .except-title {

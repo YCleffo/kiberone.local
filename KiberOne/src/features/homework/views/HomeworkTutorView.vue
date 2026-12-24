@@ -167,7 +167,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
 
     .homework-empty {
         min-height: 180px;
-        padding: var(--padding-18) var(--padding-12);
+        padding: var(--padding-16) var(--padding-12);
         border-radius: var(--ui-radius);
     }
 

@@ -176,12 +176,12 @@ defineExpose({
 
         <label
             :for="computedId"
-            class="w-100 app-input-field relative"
+            class="w-100 app-input-field relative f faic"
             :class="[fieldClass, { 'has-value': hasValue }]"
         >
             <slot name="prefix" />
 
-            <div class="app-input-control relative">
+            <div class="app-input-control relative f faic">
                 <i
                     v-if="effectivePlaceholder"
                     class="app-input-floating-placeholder"
@@ -243,8 +243,6 @@ defineExpose({
 
 <style scoped>
 .app-input-field {
-    display: flex;
-    align-items: center;
     min-width: 0;
     height: var(--control-height-standard);
     min-height: var(--control-height-standard);
@@ -296,8 +294,6 @@ defineExpose({
 
 .app-input-control {
     position: relative;
-    display: flex;
-    align-items: center;
     flex: 1 1 auto;
     min-width: 0;
     height: 100%;

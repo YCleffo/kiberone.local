@@ -5,9 +5,10 @@ import {
     fetchStaffList,
     resetStaffPassword
 } from '@/features/staff/services/staffApi.js'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
+import { useDirectoryPresence } from './useDirectoryPresence.js'
 import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import { ShowPasswordModal } from '@/features/auth/public/credentials.js'
@@ -15,7 +16,6 @@ import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useChatStore } from '@/features/chat/public/chat.js'
 import { useUserStore } from '@/features/student/public/user.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
@@ -31,7 +31,6 @@ import {
 export function useAdministrationDirectory() {
     const groupsStore = useGroupsStore()
     const modalStore = useModalStore()
-    const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
     const chatStore = useChatStore()
     const userStore = useUserStore()
     const toastStore = useToastStore()
@@ -63,7 +62,6 @@ export function useAdministrationDirectory() {
     const staffSortKey = ref('')
     const staffSortDirection = ref('asc')
     const failedAvatarIds = ref(new Set())
-    let presenceRefreshInterval = null
     const adminSectionTabs = [
         { value: 'staff', label: 'Сотрудники', icon: 'students' },
         { value: 'activity', label: 'Журнал активности', icon: 'list' }
@@ -206,16 +204,20 @@ export function useAdministrationDirectory() {
 
     const isStudentOnline = (student) => isEntityOnline(student, chatStore.usersLastVisit)
 
-    const isStaffOnline = (user) => isEntityOnline(user, chatStore.usersLastVisit)
+    const isStaffOnline = (user) => isEntityOnline(user, { [user.id]: chatStore.usersLastVisit[1000000000 + Number(user.id)] })
 
     const getStaffLastVisit = (user) => {
-        const presence =
-            chatStore.usersLastVisit?.[user.id] || chatStore.usersLastVisit?.[String(user.id)]
-        return presence?.last_visit || user?.last_visit || null
+        const presence = chatStore.usersLastVisit?.[1000000000 + Number(user.id)]
+        return presence ? presence.last_visit : user?.last_visit || null
     }
 
     const formatStaffLastVisit = (user) =>
         isStaffOnline(user) ? 'В сети' : formatLastVisit(getStaffLastVisit(user), false, 'Никогда')
+
+    useDirectoryPresence(computed(() => [
+        ...staffList.value.map((user) => 1000000000 + Number(user.id)),
+        ...studentList.value.map((student) => Number(student.id))
+    ]), chatStore)
 
     const onlineStudents = computed(() => studentList.value.filter(isStudentOnline))
 
@@ -491,22 +493,10 @@ export function useAdministrationDirectory() {
     onMounted(async () => {
         await groupsStore.loadGroups()
         await Promise.all([loadStaff(), loadStudentsPresence()])
-        presenceRefreshInterval = setInterval(() => {
-            loadStudentsPresence()
-        }, 30000)
-    })
-
-    onBeforeUnmount(() => {
-        if (presenceRefreshInterval) {
-            clearInterval(presenceRefreshInterval)
-            presenceRefreshInterval = null
-        }
     })
 
     return {
         modalStore,
-        isFloatingActionsReady,
-        floatingActionsTarget,
         getAvatarUrl,
         activeAdminTab,
         staffColumns,

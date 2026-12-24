@@ -98,7 +98,7 @@ defineExpose({
 
 <template>
     <div
-        class="app-switch-wrapper"
+        class="app-switch-wrapper if faic g12"
         :class="{
             'app-switch-wrapper--disabled': disabled || loading
         }"
@@ -127,14 +127,14 @@ defineExpose({
             :aria-checked="modelValue"
             :aria-label="computedAriaLabel"
             :disabled="disabled || loading"
-            class="app-switch"
+            class="app-switch if faic"
             :class="[`app-switch--${size}`, modelValue ? 'app-switch--checked' : '']"
             :style="trackStyle"
             v-vibrate
             @keydown="onKeyDown"
             @click.stop="toggle"
         >
-            <span class="app-switch__thumb">
+            <span class="app-switch__thumb f faic fjcc">
                 <AppSpinner v-if="loading" :size="spinnerSize" color="var(--main-color)" />
             </span>
         </button>
@@ -171,9 +171,6 @@ defineExpose({
 
 <style scoped>
 .app-switch-wrapper {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-12);
     cursor: pointer;
     user-select: none;
 }
@@ -186,8 +183,6 @@ defineExpose({
 
 .app-switch {
     position: relative;
-    display: inline-flex;
-    align-items: center;
     box-sizing: border-box;
     padding: var(--padding-6);
     border-radius: var(--ui-pill-radius);
@@ -212,9 +207,6 @@ defineExpose({
 }
 
 .app-switch__thumb {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     background-color: var(--text-secondary);
     border-radius: 100%;
     box-shadow: 0 2px 4px var(--black-solid-mutted-25);

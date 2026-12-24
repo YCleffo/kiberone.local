@@ -59,7 +59,7 @@ async function forwardTo(chat) {
                 :key="chat.id"
                 variant="primary"
                 :disabled="isForwarding"
-                class="h-44"
+                size="md"
                 @click="forwardTo(chat)"
             >
                 {{ chat.name }}

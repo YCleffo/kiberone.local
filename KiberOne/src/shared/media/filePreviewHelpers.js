@@ -7,7 +7,7 @@ import {
     isImageFileItem,
     isVideoFileItem
 } from '@/shared/media/useFileItems.js'
-import { formatFileSize, getFileIconName } from '@/shared/media/fileHelpers.js'
+import { formatFileSize, getFileExtension, getFileIconName } from '@/shared/media/fileHelpers.js'
 import { useToastStore } from '@/app/stores/interface/toastStore.js'
 
 const isPreviewFileNode = (node) => Boolean(node && node.type === 'file')
@@ -17,6 +17,20 @@ export const isPreviewImageFile = (node) => isPreviewFileNode(node) && isImageFi
 export const isPreviewVideoFile = (node) => isPreviewFileNode(node) && isVideoFileItem(node)
 
 export const isPreviewAudioFile = (node) => isPreviewFileNode(node) && isAudioFileItem(node)
+
+const TEXT_PREVIEW_EXTENSIONS = new Set([
+    'txt', 'log', 'csv', 'tsv', 'md', 'json', 'xml', 'yaml', 'yml', 'ini',
+    'conf', 'html', 'htm', 'css', 'js', 'ts', 'py', 'php', 'sql'
+])
+
+export const getDocumentPreviewType = (node) => {
+    if (!isPreviewFileNode(node)) return null
+    const mime = String(node.mime_type || node.mime || '').toLowerCase().split(';')[0].trim()
+    const extension = getFileExtension(node.name || node.url)
+    if (mime === 'application/pdf' || extension === 'pdf') return 'pdf'
+    if (mime.startsWith('text/') || TEXT_PREVIEW_EXTENSIONS.has(extension)) return 'text'
+    return null
+}
 
 export const getPreviewIconName = (node) => {
     if (!node) return 'file-txt'

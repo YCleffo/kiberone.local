@@ -111,7 +111,8 @@ const getContrastColor = (hexColor) => {
     <AppButton
         v-if="type === 'button'"
         variant="primary"
-        class="w-100 h-44 f faic fjcc g12"
+        size="md"
+        class="w-100 g12"
         :aria-label="buttonText || label"
         :hint-u="description || undefined"
         @click="onButtonClick"
@@ -121,33 +122,34 @@ const getContrastColor = (hexColor) => {
             <AppIcon v-if="icon" :name="icon" />
         </slot>
     </AppButton>
-    <div v-else :class="rootClass" @click="onRootClick">
+    <div v-else class="f faic fjcsb g12" :class="rootClass" @click="onRootClick">
         <template v-if="type === 'slider'">
             <div class="settings-slider-header f fjcsb faic w-100">
                 <div class="settings-info">
                     <span class="settings-label-row f faic g6">
                         <span class="settings-label">{{ label }}</span>
-                        <AppTooltip
-                            v-if="description"
-                            :text="description"
-                            size="sm"
-                        >
-                            <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
+                        <AppTooltip v-if="description" :text="description" size="sm">
+                            <span
+                                class="settings-help-icon if faic fjcc u__s"
+                                aria-hidden="true"
+                                @click.stop
+                            >?</span>
                         </AppTooltip>
                     </span>
                 </div>
                 <div class="settings-slider-value-group f faic g6">
-                    <Transition v-if="resettable" name="fade">
-                        <AppButton
-                            type="button"
-                            class="settings-reset-icon-btn settings-reset-icon-btn--inline pointer f faic fjcc"
-                            title="Сбросить по умолчанию"
-                            aria-label="Сбросить по умолчанию"
-                            @click="onResetClick"
-                        >
-                            <AppIcon name="refresh" size="16" />
-                        </AppButton>
-                    </Transition>
+                    <AppButton
+                        type="button"
+                        class="settings-reset-icon-btn settings-reset-icon-btn--inline f faic fjcc"
+                        :class="{ 'settings-reset-icon-btn--hidden': !resettable }"
+                        :disabled="!resettable"
+                        :aria-hidden="!resettable ? true : undefined"
+                        title="Сбросить по умолчанию"
+                        aria-label="Сбросить по умолчанию"
+                        @click="onResetClick"
+                    >
+                        <AppIcon name="refresh" size="16" />
+                    </AppButton>
                     <span class="settings-value-label">{{ valueLabel }}</span>
                 </div>
             </div>
@@ -173,16 +175,20 @@ const getContrastColor = (hexColor) => {
                 <span class="settings-label-row f faic g6">
                     <span class="settings-label">{{ label }}</span>
                     <AppTooltip v-if="description" :text="description" size="sm">
-                        <span class="settings-help-icon" aria-hidden="true" @click.stop>?</span>
+                        <span
+                            class="settings-help-icon if faic fjcc u__s"
+                            aria-hidden="true"
+                            @click.stop
+                        >?</span>
                     </AppTooltip>
                 </span>
             </div>
 
-            <div class="settings-right">
+            <div class="settings-right f faic fjce g6">
                 <Transition v-if="resettable" name="fade">
                     <AppButton
                         type="button"
-                        class="settings-reset-icon-btn pointer f faic fjcc"
+                        class="settings-reset-icon-btn f faic fjcc"
                         title="Сбросить по умолчанию"
                         aria-label="Сбросить по умолчанию"
                         @click="onResetClick"
@@ -219,12 +225,12 @@ const getContrastColor = (hexColor) => {
 
                     <template v-else-if="type === 'color'">
                         <div
-                            class="custom-color-row-trigger f faic g6 pointer"
+                            class="custom-color-row-trigger f faic g6 pointer u__s"
                             @click="onColorClick"
                         >
                             <span class="color-value-text-lbl">{{ value }}</span>
                             <div
-                                class="color-trigger-btn relative"
+                                class="color-trigger-btn relative f faic fjcc"
                                 :style="{ backgroundColor: value }"
                             >
                                 <span
@@ -236,7 +242,7 @@ const getContrastColor = (hexColor) => {
                     </template>
 
                     <template v-else-if="type === 'picker'">
-                        <div class="mobile-only-picker-link f faic g6">
+                        <div class="mobile-only-picker-link f faic g6 u__s">
                             <span class="current-value">{{ value }}</span>
                             <slot name="picker-icon">
                                 <AppIcon :name="icon || 'arrow-down'" class="chevron-right" />
@@ -287,9 +293,6 @@ const getContrastColor = (hexColor) => {
     transition:
         transform var(--motion-duration-standard),
         box-shadow var(--motion-duration-standard);
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .color-trigger-inner-dot {
@@ -310,9 +313,6 @@ const getContrastColor = (hexColor) => {
 }
 
 .settings-help-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     width: 16px;
     height: 16px;
     flex: 0 0 16px;
@@ -350,11 +350,6 @@ const getContrastColor = (hexColor) => {
 .settings-row {
     --settings-inner-radius: max(0px, calc(var(--ui-radius) - var(--padding-2)));
     position: relative !important;
-    display: flex !important;
-    flex-direction: row !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    gap: var(--gap-12) !important;
 }
 
 .settings-row :deep(.app-number-input input:not(:disabled)) {
@@ -393,10 +388,6 @@ const getContrastColor = (hexColor) => {
 
 .settings-right {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--gap-6);
     flex-shrink: 1;
     min-width: 0;
     max-width: 55%;
@@ -500,6 +491,10 @@ const getContrastColor = (hexColor) => {
         opacity var(--motion-duration-standard) var(--motion-ease-standard);
     flex-shrink: 0;
     z-index: 2;
+}
+
+.settings-reset-icon-btn--hidden {
+    visibility: hidden;
 }
 
 .settings-reset-icon-btn:active {

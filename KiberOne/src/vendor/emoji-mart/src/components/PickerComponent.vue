@@ -246,10 +246,13 @@ export default {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--padding-8) 0 0;
+    gap: var(--gap-4);
+    padding: 0 var(--padding-6);
+    min-width: 0;
 }
 
 .emoji-mart-bar-anchors :deep(.emoji-mart-anchors) {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
 }
 </style>

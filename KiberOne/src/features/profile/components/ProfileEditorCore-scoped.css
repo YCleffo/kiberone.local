@@ -60,13 +60,6 @@
     font-weight: 600;
 }
 
-.avatar-ready-badge {
-    padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background-color: var(--surface-raised);
-    color: var(--interactive-color);
-    font-size: var(--font-size-12);
-}
 
 .avatar-preview-surface {
     flex: 1;
@@ -101,10 +94,6 @@
 
 .avatar-upload-zone {
     min-height: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-12);
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
@@ -189,11 +178,6 @@
 
 .crop-editor-preview-pane {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-12);
     min-width: 0;
 }
 
@@ -215,9 +199,6 @@
     max-height: calc(68dvh / var(--ui-scale, 1));
     overflow-y: auto;
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
     color: var(--interactive-color);
 }
 
@@ -262,8 +243,6 @@
 }
 
 .email-code-resend {
-    display: flex;
-    justify-content: center;
     width: 100%;
     min-height: 22px;
     text-align: center;

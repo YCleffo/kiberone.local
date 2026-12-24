@@ -7,6 +7,7 @@ import { useToastStore } from '@/app/stores/interface/toastStore.js'
 import { useModalStore } from '@/app/stores/interface/modalStore.js'
 import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
 import { useChatNotificationSettingsStore } from '../chatNotificationSettingsStore.js'
+import { useChatParticipantsStore } from './participantsStore.js'
 import { getChatIdentityUserId, setChatIdentityUserId } from './chatIdentityState.js'
 
 export function useChatListLoader({ currentChat, chats, lastMessages, chatListRequest }) {
@@ -38,9 +39,9 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             }
         }
     }
-    const notifyIncomingChat = (chat, lastMessage, myId) => {
+    const notifyIncomingChat = (chat, lastMessage, myId, notifyCurrentChat = false) => {
         if (!chat?.id || !lastMessage) return
-        if (String(chat.id) === String(currentChat.value?.id)) return
+        if (!notifyCurrentChat && String(chat.id) === String(currentChat.value?.id)) return
 
         const senderId = Number(lastMessage.user_id || lastMessage.sender_id || 0)
         if (senderId > 0 && myId > 0 && senderId === Number(myId)) return
@@ -91,11 +92,11 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
         const userId = connectivityStore.currentUser
         return chatListRequest.run(
             userId,
-            (signal, isBackground) => loadChats(connectivityStore, userId, signal, isBackground),
+            (signal, isBackground) => loadChats(connectivityStore, userId, signal, isBackground, options.notifyCurrentChat),
             options
         )
     }
-    const loadChats = async (connectivityStore, userId, signal, isBackground) => {
+    const loadChats = async (connectivityStore, userId, signal, isBackground, notifyCurrentChat) => {
         const latestAtStart = { ...lastMessages.value }
         const previousChats = new Map(chats.value.map((chat) => [String(chat.id), chat]))
 
@@ -131,11 +132,16 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
                     const hasMoreUnread =
                         Number(chat.unread_count || 0) > Number(previous.unread_count || 0)
                     if (hasNewLastMessage && hasMoreUnread) {
-                        notifyIncomingChat(chat, chat.last_message, myId)
+                        notifyIncomingChat(chat, chat.last_message, myId, notifyCurrentChat)
                     }
                 })
             }
+            const participants = useChatParticipantsStore()
+            const presence = { ...participants.usersLastVisit }
             chats.value = rawChats.map((chat) => {
+                if (chat.companion_id && chat.companion_presence) {
+                    presence[chat.companion_id] = chat.companion_presence
+                }
                 if (
                     Object.hasOwn(chat, 'last_message') &&
                     lastMessages.value[chat.id] === latestAtStart[chat.id]
@@ -146,6 +152,7 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
                 }
                 return { ...chat, unread_count: Number(chat.unread_count || 0) }
             })
+            participants.usersLastVisit = presence
             return true
         } catch (error) {
             if (!isBackground() && !signal.aborted) {

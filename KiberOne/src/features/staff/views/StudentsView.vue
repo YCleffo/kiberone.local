@@ -2,6 +2,8 @@
 import { useStudentsDirectory } from '../composables/useStudentsDirectory.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import '@/features/staff/styles/staff-layout.css'
+import { onBeforeUnmount, watchEffect } from 'vue'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
@@ -21,9 +23,9 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 const {
     studentDirectoryStore, modalStore, studentSortOptions, canIssueTemporaryPassword,
     canGenerateLoginLink, isStudentOnline, mobileContainer, isFilterOpen, filterActionLabel,
-    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, isFloatingActionsReady,
-    floatingActionsTarget, floatingPaginationTarget, toggleDropdownStudent, toggleFilter,
-    handleMobileSelectToggle, formattedDate, searchQuery, sortColumn, sortDirections, filters,
+    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, floatingPaginationTarget,
+    toggleDropdownStudent, toggleFilter,
+    formattedDate, searchQuery, sortColumn, sortDirections, filters,
     currentPage, groupFilterOptions, birthYearFilterOptions, birthdateFilterOptions,
     contractFilterOptions, statusFilterOptions, filteredAndSortedData, paginatedData,
     paginatedDataMobile, isPaginationEnabled, totalPages, itemsPerPage, getStudentGroupId,
@@ -31,12 +33,93 @@ const {
     openViewStudent, openChangeStudent, deleteStudent, confirmResetStudentPassword,
     openStudentActionsMenu, openStudentRowMenu, generateStudentLoginLink, openAddStutentForm,
     studentColumns, onStudentHeaderClick, studentRowClass, studentSelection,
-    selectedStudentCount, isBulkTargetSelection, bulkMenuOptions, bulkMenuLabel, bulkMenuValue,
-    canApplyBulkAction, resetBulkControls, applyBulkAction, toggleStudentSelection,
+    selectedStudentCount, bulkMenuOptions, bulkMenuValue,
+    resetBulkControls, applyBulkAction, toggleStudentSelection,
     toggleAllVisibleStudents, gridColumns, parsePhoneNumbers
 } = useStudentsDirectory()
 
+const quickActions = useQuickActionsStore()
+
 useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStudent)
+
+const BULK_TARGET_ACTIONS = ['move', 'status', 'contract']
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'students-select-all',
+        label: studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
+        icon: studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double',
+        order: 10,
+        hidden: filteredAndSortedData.value.length === 0,
+        action: toggleAllVisibleStudents
+    })
+    quickActions.registerAction({
+        id: 'students-bulk',
+        label: 'Массовые действия',
+        icon: 'check-double',
+        order: 20,
+        hidden: selectedStudentCount.value === 0 || filteredAndSortedData.value.length === 0,
+        children: () => {
+            // Сброс уровня: меню массовых действий всегда открывается со списка действий.
+            resetBulkControls()
+            return bulkMenuOptions.value.map(option => (
+            BULK_TARGET_ACTIONS.includes(option.value)
+                ? {
+                    label: option.label,
+                    children: () => {
+                        bulkMenuValue.value = option.value
+                        return bulkMenuOptions.value.map(target => ({
+                            label: target.label,
+                            action: () => {
+                                bulkMenuValue.value = target.value
+                                applyBulkAction()
+                            }
+                        }))
+                    }
+                }
+                : {
+                    label: option.label,
+                    action: () => {
+                        bulkMenuValue.value = option.value
+                        applyBulkAction()
+                    }
+                }
+            ))
+        }
+    })
+    quickActions.registerAction({
+        id: 'students-add',
+        label: 'Добавить ученика',
+        icon: 'user-add',
+        order: 30,
+        action: openAddStutentForm
+    })
+    quickActions.registerAction({
+        id: 'students-reset-filters',
+        label: 'Сбросить фильтры',
+        icon: 'reset-icon',
+        danger: true,
+        order: 40,
+        hidden: !canResetOutsideEmptyState.value || isFilterOpen.value,
+        action: resetFilters
+    })
+    quickActions.registerAction({
+        id: 'students-filter',
+        label: filterActionLabel.value,
+        icon: isFilterOpen.value ? 'filter-open' : 'filter',
+        order: 50,
+        hidden: filteredAndSortedData.value.length === 0,
+        action: toggleFilter
+    })
+})
+
+onBeforeUnmount(() => {
+    quickActions.unregisterAction('students-select-all')
+    quickActions.unregisterAction('students-bulk')
+    quickActions.unregisterAction('students-add')
+    quickActions.unregisterAction('students-reset-filters')
+    quickActions.unregisterAction('students-filter')
+})
 </script>
 <template>
     <StaffDirectoryShell
@@ -113,6 +196,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                     v-for="opt in studentSortOptions"
                     :key="opt.key"
                     :variant="sortColumn === opt.key ? 'primary' : 'outline'"
+                    size="sm"
                     class="students-sort-btn f faic fjcc g6"
                     @click="sortBy(opt.key)"
                 >
@@ -176,7 +260,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                     v-if="column.key === 'selection'"
                     :model-value="studentSelection.isAllSelected.value"
                     id="students-table-select-all"
-                    class="student-selection-check"
+                    class="student-selection-check if-center"
                     :disabled="paginatedData.length === 0"
                     aria-label="Выбрать всех учеников на странице"
                     @update:model-value="toggleAllVisibleStudents"
@@ -194,7 +278,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                 <AppCheckbox
                     :model-value="studentSelection.isSelected(row)"
                     :id="`student-row-${row.id}`"
-                    class="student-selection-check"
+                    class="student-selection-check if-center"
                     :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
                     @update:model-value="toggleStudentSelection(row)"
                     @click.stop
@@ -215,7 +299,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
             </template>
 
             <template #cell-name="{ row }">
-                <div class="student-name-cell f g6">
+                <div class="student-name-cell f faic g6">
                     <AppButton
                         type="button"
                         class="student-name-link f faic g8"
@@ -227,7 +311,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                     </AppButton>
                     <span
                         v-if="isPlaceholderEmail(row.email)"
-                        class="student-placeholder-icon"
+                        class="student-placeholder-icon if faic"
                         title="Email-заглушка"
                         role="img"
                         aria-label="Email-заглушка"
@@ -311,98 +395,6 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                         placeholder="Поиск по имени или фамилии"
                         aria-label="Поиск учеников"
                     />
-                    <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-                        <div
-                            v-if="selectedStudentCount > 0 && filteredAndSortedData.length > 0"
-                            class="floating-bulk-controls f faic g6"
-                        >
-                            <AppSelect
-                                v-model="bulkMenuValue"
-                                :options="bulkMenuOptions"
-                                :placeholder="bulkMenuLabel"
-                                :show-back="isBulkTargetSelection"
-                                back-label="Назад"
-                                compact
-                                class="floating-bulk-select"
-                                @back="resetBulkControls"
-                                :searchable="false"
-                            />
-                            <AppButton
-                                variant="primary"
-                                icon-only
-                                class="floating-bulk-apply"
-                                title="Применить"
-                                aria-label="Применить"
-                                hint-u="Применить"
-                                :disabled="!canApplyBulkAction"
-                                @click="applyBulkAction"
-                            >
-                                <AppIcon name="check" size="20" color="var(--white)" />
-                            </AppButton>
-                        </div>
-                        <AppButton
-                            v-if="filteredAndSortedData.length > 0"
-                            class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
-                            :class="{
-                                'floating-action-btn--success':
-                                    selectedStudentCount > 0 && studentSelection.isAllSelected.value
-                            }"
-                            :aria-label="
-                                studentSelection.isAllSelected.value
-                                    ? 'Снять выделение'
-                                    : 'Выбрать всех'
-                            "
-                            :hint-u="
-                                studentSelection.isAllSelected.value
-                                    ? 'Снять выделение'
-                                    : 'Выбрать всех'
-                            "
-                            @click="handleMobileSelectToggle"
-                        >
-                            <AppIcon
-                                :name="
-                                    studentSelection.isAllSelected.value
-                                        ? 'reset-icon'
-                                        : 'check-double'
-                                "
-                                size="24"
-                                color="var(--white)"
-                            />
-                        </AppButton>
-                        <AppButton
-                            class="floating-action-btn floating-action-btn--success f faic fjcc pointer"
-                            title="Добавить ученика"
-                            aria-label="Добавить ученика"
-                            hint-u="Добавить ученика"
-                            @click="openAddStutentForm"
-                        >
-                            <AppIcon name="user-add" size="24" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            v-if="canResetOutsideEmptyState && !isFilterOpen"
-                            class="floating-action-btn floating-action-btn--danger f faic fjcc pointer"
-                            title="Сбросить фильтры"
-                            aria-label="Сбросить фильтры"
-                            hint-u="Сбросить фильтры"
-                            @click="resetFilters"
-                        >
-                            <AppIcon name="reset-icon" size="24" color="var(--white)" />
-                        </AppButton>
-                        <AppButton
-                            @click="toggleFilter"
-                            class="floating-action-btn f faic fjcc pointer"
-                            :class="{ 'floating-action-btn--danger': isFilterOpen }"
-                            :title="filterActionLabel"
-                            :aria-label="filterActionLabel"
-                            :hint-u="filterActionLabel"
-                        >
-                            <AppIcon
-                                :name="isFilterOpen ? 'filter-open' : 'filter'"
-                                size="24"
-                                color="var(--white)"
-                            />
-                        </AppButton>
-                    </teleport>
                 </div>
                 <div class="f fdc g12 mob__filter">
                     <div v-if="isFilterOpen" class="f fdc g6 students-mobile-filter-panel w-100">
@@ -484,7 +476,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                             v-if="showMobileSelection"
                             :model-value="studentSelection.isSelected(student)"
                             :id="`student-mobile-${student.id}`"
-                            class="student-selection-check"
+                            class="student-selection-check if-center"
                             :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
                             @update:model-value="toggleStudentSelection(student)"
                             @click.stop
@@ -500,7 +492,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                             >
                             <span
                                 v-if="isPlaceholderEmail(student.email)"
-                                class="student-placeholder-icon"
+                                class="student-placeholder-icon if faic"
                                 title="Email-заглушка"
                                 role="img"
                                 aria-label="Email-заглушка"
@@ -511,7 +503,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                         </div>
                     </template>
                     <div class="student-card-section">
-                        <div class="student-card-row" v-if="student.email">
+                        <div class="student-card-row f faic fjcsb g6" v-if="student.email">
                             <span class="student-card-label">Эл. почта</span>
                             <span class="student-card-value f faic g6 fwrap">
                                 <span class="text-truncate">{{ student.email }}</span>
@@ -525,7 +517,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                             </span>
                         </div>
                         <div class="student-card-divider" v-if="student.email" />
-                        <div class="student-card-row">
+                        <div class="student-card-row f faic fjcsb g6">
                             <span class="student-card-label">День рождения</span>
                             <span
                                 class="student-card-value"
@@ -535,12 +527,12 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                             </span>
                         </div>
                         <div class="student-card-divider" />
-                        <div class="student-card-row">
+                        <div class="student-card-row f faic fjcsb g6">
                             <span class="student-card-label">Договор</span>
                             <span class="student-card-value">{{ student.contract || 'Нет' }}</span>
                         </div>
                         <div class="student-card-divider" />
-                        <div class="student-card-row">
+                        <div class="student-card-row f faic fjcsb g6">
                             <span class="student-card-label">Статус</span>
                             <span
                                 class="student-card-value"
@@ -554,7 +546,7 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                             >
                         </div>
                         <div class="student-card-divider" />
-                        <div class="student-card-row">
+                        <div class="student-card-row f faic fjcsb g6">
                             <span class="student-card-label">Последний визит</span>
                             <span
                                 class="student-card-value"
@@ -610,26 +602,17 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                         </div>
                     </div>
 
-                    <AppButton
-                        variant="secondary"
-                        block
-                        class="student-btn-info"
-                        @click="openViewStudent(student)"
-                    >
+                    <AppButton variant="secondary" block @click="openViewStudent(student)">
                         Информация
                     </AppButton>
                     <div class="f g6 w-100">
-                        <AppButton
-                            variant="primary"
-                            class="student-btn-edit f-g-1"
-                            @click="openChangeStudent(student)"
-                        >
+                        <AppButton variant="primary" class="f-g-1" @click="openChangeStudent(student)">
                             Изменить
                         </AppButton>
                         <AppButton
                             v-if="canGenerateLoginLink"
                             variant="primary"
-                            class="student-btn-edit f-g-1"
+                            class="f-g-1"
                             @click="generateStudentLoginLink(student)"
                         >
                             Ссылка входа
@@ -637,16 +620,12 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
                         <AppButton
                             v-if="canIssueTemporaryPassword"
                             variant="primary"
-                            class="student-btn-edit f-g-1"
+                            class="f-g-1"
                             @click="confirmResetStudentPassword(student)"
                         >
                             Выдать временный пароль
                         </AppButton>
-                        <AppButton
-                            variant="danger"
-                            class="student-btn-delete f-g-1"
-                            @click="deleteStudent(student)"
-                        >
+                        <AppButton variant="danger" class="f-g-1" @click="deleteStudent(student)">
                             Удалить
                         </AppButton>
                     </div>

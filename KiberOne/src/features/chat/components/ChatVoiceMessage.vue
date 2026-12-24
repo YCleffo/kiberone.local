@@ -9,6 +9,7 @@ import { loadVoiceWaveform } from '@/features/chat/lib/voiceWaveform.js'
 import { useChatGlobalAudioStore } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 
 const props = defineProps({
     src: { type: String, required: true },
@@ -18,14 +19,20 @@ const props = defineProps({
 const playerStore = useChatGlobalAudioStore()
 const canvasRef = ref(null)
 const peaks = ref([])
-const error = ref('')
+const decodedDuration = ref(0)
 const normalizedSrc = computed(() => normalizeMediaUrl(props.src))
 const trackId = computed(() => `voice:${normalizedSrc.value}`)
-const isActive = computed(() => String(playerStore.trackId || '') === trackId.value)
+const isActive = computed(() => playerStore.isVisible && playerStore.trackId === trackId.value)
 const isPlaying = computed(() => isActive.value && Boolean(playerStore.isPlaying))
 const currentTime = computed(() => (isActive.value ? Number(playerStore.currentTime || 0) : 0))
-const duration = computed(() => (isActive.value ? Number(playerStore.duration || 0) : 0))
-const progress = computed(() => (duration.value ? currentTime.value / duration.value : 0))
+const duration = computed(() =>
+    isActive.value && playerStore.duration > 0 ? playerStore.duration : decodedDuration.value
+)
+const progress = computed(() => {
+    const request = playerStore.seekRequest
+    if (isActive.value && request?.trackId === trackId.value) return request.fraction
+    return duration.value ? Math.min(1, currentTime.value / duration.value) : 0
+})
 
 let resizeObserver = null
 let visibilityObserver = null
@@ -45,20 +52,21 @@ const drawWaveform = () => {
     const ratio = window.devicePixelRatio || 1
     const width = Math.max(1, Math.floor(rect.width))
     const height = Math.max(1, Math.floor(rect.height))
-    canvas.width = width * ratio
-    canvas.height = height * ratio
+    const pixelWidth = Math.round(width * ratio)
+    const pixelHeight = Math.round(height * ratio)
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, width, height)
 
+    const barCount = Math.max(1, Math.floor(width / 3))
     const values = peaks.value.length
-        ? samplePeaksForBars(peaks.value, Math.max(24, Math.floor(width / 3)))
-        : []
-    const barGap = 2
-    const barWidth = values.length
-        ? Math.max(1, (width - (values.length - 1) * barGap) / values.length)
-        : 0
+        ? samplePeaksForBars(peaks.value, barCount)
+        : Array(barCount).fill(0)
+    const barGap = Math.min(2, width / barCount - 1)
+    const barWidth = (width - (values.length - 1) * barGap) / values.length
     const playedWidth = width * progress.value
     const styles = getComputedStyle(canvas)
     const waveColor =
@@ -66,10 +74,6 @@ const drawWaveform = () => {
         styles.getPropertyValue('--main-color').trim() ||
         'currentColor'
     ctx.save()
-    ctx.fillStyle = waveColor
-    ctx.globalAlpha = 0.18
-    ctx.fillRect(0, 0, playedWidth, height)
-
     values.forEach((value, index) => {
         const x = index * (barWidth + barGap)
         const amplitude = Math.max(3, value * (height - 6))
@@ -93,7 +97,11 @@ const loadPeaks = async () => {
     try {
         const result = await loadVoiceWaveform(src, controller.signal, extractPeaksFromAudioBuffer)
         if (!controller.signal.aborted && normalizedSrc.value === src) {
-            peaks.value = result
+            peaks.value = result?.peaks || []
+            decodedDuration.value = result?.duration || 0
+            if (isActive.value && !playerStore.duration && decodedDuration.value) {
+                playerStore.setDuration(decodedDuration.value)
+            }
             loadedSrc = src
             await nextTick()
             drawWaveform()
@@ -106,19 +114,21 @@ const loadPeaks = async () => {
 }
 
 const togglePlayback = () => {
-    error.value = ''
     playerStore.toggleTrack({
         id: trackId.value,
         src: normalizedSrc.value,
-        fileName: props.fileName
+        fileName: props.fileName,
+        duration: decodedDuration.value
     })
 }
 
-const seek = (event) => {
-    if (!isActive.value || !duration.value) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const nextTime = ((event.clientX - rect.left) / rect.width) * duration.value
-    playerStore.setCurrentTime(nextTime)
+const seek = (value) => {
+    playerStore.requestSeekFraction(Number(value) / 100, {
+        id: trackId.value,
+        src: normalizedSrc.value,
+        fileName: props.fileName,
+        duration: decodedDuration.value
+    })
 }
 
 onMounted(() => {
@@ -142,6 +152,7 @@ onMounted(() => {
 watch(normalizedSrc, () => {
     cancelPeaks()
     peaks.value = []
+    decodedDuration.value = 0
     loadedSrc = null
     drawWaveform()
     void loadPeaks()
@@ -157,7 +168,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="chat-voice-message" :class="{ 'is-playing': isPlaying }">
+    <div class="chat-voice-message f faic g6" :class="{ 'is-playing': isPlaying }">
         <AppButton
             type="button"
             variant="primary"
@@ -166,42 +177,46 @@ onBeforeUnmount(() => {
             :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
             @click="togglePlayback"
         >
-            <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="18" />
+            <AppIcon :name="isPlaying ? 'pause' : 'play'" :size="16" />
         </AppButton>
         <div class="chat-voice-message__body">
-            <AppButton
-                type="button"
+            <div
                 class="chat-voice-message__wave"
-                aria-label="Перемотать аудио"
-                @click="seek"
+                @mousedown.stop
+                @touchstart.stop
+                @touchmove.stop
+                @touchend.stop
+                @touchcancel.stop
             >
-                <canvas ref="canvasRef" />
-            </AppButton>
-            <div class="chat-voice-message__meta">
-                <span>{{ fileName }}</span>
-                <span>{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
+                <canvas ref="canvasRef" aria-hidden="true" />
+                <AppSlider
+                    class="chat-voice-message__seek"
+                    :model-value="progress * 100"
+                    :min="0"
+                    :max="100"
+                    :step="0.1"
+                    :aria-label="`Перемотать аудио: ${formatTime(currentTime)} / ${formatTime(duration)}`"
+                    :aria-valuetext="duration ? formatTime(progress * duration) : `${Math.round(progress * 100)}%`"
+                    @update:model-value="seek"
+                />
             </div>
         </div>
-        <span v-if="error" class="chat-voice-message__error">{{ error }}</span>
     </div>
 </template>
 
 <style scoped>
 .chat-voice-message {
-    --voice-wave-played: var(--interactive-color);
-    --voice-wave-idle: color-mix(in srgb, var(--interactive-color) 38%, var(--surface-primary));
-    display: flex;
-    align-items: center;
-    gap: var(--gap-8);
-    width: min(360px, calc(72vw / var(--ui-scale, 1)));
-    padding: var(--padding-8) var(--padding-10);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-height-medium);
+    padding: var(--padding-4) var(--padding-8);
     border-radius: var(--ui-radius);
-    background: var(--surface-primary);
+    background: var(--surface-subtle);
     color: var(--interactive-color);
 }
 
-.chat-voice-message audio {
-    display: none;
+.chat-voice-message .btn.btn--icon-only {
+    --icon-button-size: 36px;
 }
 
 .chat-voice-message__body {
@@ -210,12 +225,14 @@ onBeforeUnmount(() => {
 }
 
 .chat-voice-message__wave {
+    position: relative;
     display: block;
     width: 100%;
-    height: 34px;
+    height: 30px;
     padding: 0;
     background: var(--transparent);
     cursor: pointer;
+    touch-action: none;
 }
 
 .chat-voice-message__wave canvas {
@@ -224,21 +241,18 @@ onBeforeUnmount(() => {
     height: 100%;
 }
 
-.chat-voice-message__meta {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--gap-8);
-    font-size: var(--font-size-10);
-    opacity: 0.8;
+.chat-voice-message__seek {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    touch-action: none;
 }
 
-.chat-voice-message__meta span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.chat-voice-message__error {
-    font-size: var(--font-size-11);
+.chat-voice-message__wave:has(.chat-voice-message__seek:focus-visible) {
+    outline: 2px solid var(--focus-ring-color);
+    border-radius: var(--ui-radius);
 }
 </style>

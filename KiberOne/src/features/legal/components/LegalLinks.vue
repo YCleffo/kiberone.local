@@ -9,7 +9,8 @@ defineEmits(['click'])
     <AppButton
         to="/privacy-policy"
         variant="outline"
-        class="w-100 h-55 f faic fjcsb g12"
+        size="lg"
+        class="w-100 f faic fjcsb g12"
         aria-label="Юридическая информация"
         :hint-u="compact ? 'Юридическая информация' : undefined"
         @click="$emit('click', $event)"

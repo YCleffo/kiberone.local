@@ -25,7 +25,7 @@ const progressStyle = computed(() => ({
     <div v-if="isUploading" class="upload-status-container f fdc g12 p-24 w-100">
         <div class="f fjcsb faic mb-1">
             <div class="f faic g6 min-w-0">
-                <div class="spinner-container">
+                <div class="spinner-container f faic fjcc">
                     <AppSpinner class="mini-spinner" />
                 </div>
                 <span class="status-title text-ellipsis text-white">Загрузка {{ fileName }}</span>
@@ -64,12 +64,6 @@ const progressStyle = computed(() => ({
     height: 100%;
     background: var(--interactive-color);
     border-radius: var(--ui-radius);
-}
-
-.spinner-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .mini-spinner {

@@ -4,6 +4,7 @@ import GameParticipantPicker from '@/features/games/public/GameParticipantPicker
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 
 const props = defineProps({ busy: Boolean, initialPlayers: { type: Array, default: () => [] } })
 const emit = defineEmits(['start'])
@@ -13,6 +14,16 @@ const doctor = ref(true)
 const sheriff = ref(true)
 const automatic = ref(true)
 const citizens = computed(() => players.value.length - Number(mafia.value) - Number(doctor.value) - Number(sheriff.value))
+const setupMode = computed({
+    get: () => (automatic.value ? 'auto' : 'manual'),
+    set: (value) => {
+        automatic.value = value === 'auto'
+    }
+})
+const setupTabs = [
+    { value: 'auto', label: 'Автоматически' },
+    { value: 'manual', label: 'Настроить' }
+]
 const valid = computed(() => players.value.length >= 4 && players.value.length <= 25 && citizens.value >= 1 &&
     Number.isInteger(Number(mafia.value)) && mafia.value >= 1 && mafia.value * 2 < players.value.length)
 
@@ -31,13 +42,22 @@ function start() {
 </script>
 
 <template>
-    <div class="mafia-host-setup f fdc g24">
+    <div class="mafia-host-setup f fdc g16">
+        <header class="f fdc g6">
+            <h2>Настройка игры</h2>
+            <p class="game-muted">Выбери игроков и роли: автоматически или вручную.</p>
+        </header>
         <GameParticipantPicker v-model="players" :limit="25" />
-        <div class="mafia-section-head">
+        <div class="mafia-section-head f faic fjcsb g12">
             <span>Роли · {{ players.length }} из 25 игроков</span>
-            <div class="mafia-actions">
-                <AppButton :variant="automatic ? 'primary' : 'secondary'" @click="automatic = true">Автоматически</AppButton>
-                <AppButton :variant="!automatic ? 'primary' : 'secondary'" @click="automatic = false">Настроить</AppButton>
+            <div class="mafia-actions f faic g12">
+                <AppTabs
+                    v-model="setupMode"
+                    :items="setupTabs"
+                    variant="pills"
+                    size="sm"
+                    aria-label="Режим настройки ролей"
+                />
             </div>
         </div>
         <div class="mafia-role-settings f faic fw g24">
@@ -46,7 +66,7 @@ function start() {
             <div class="f faic g6"><AppCheckbox v-model="sheriff" aria-label="Шериф" :disabled="automatic" /> Шериф</div>
             <span>Мирные жители: {{ Math.max(0, citizens) }}</span>
         </div>
-        <div class="mafia-actions">
+        <div class="mafia-actions f faic g12">
             <AppButton variant="primary" :disabled="!valid || busy" @click="start">Раздать роли и начать</AppButton>
             <span v-if="players.length < 4">Выберите минимум 4 игроков</span>
             <span v-else-if="!valid">Проверьте количество ролей</span>

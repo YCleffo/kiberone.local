@@ -39,8 +39,9 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
         setChatIdentityUserId(normalized)
     }
 
+    let presenceRevision = 0
     const updateOnlineStatus = async (online) => {
-        isOnline.value = Boolean(online)
+        const revision = presenceRevision
         try {
             await api.post(
                 apiConfig.updateLastVisit,
@@ -48,39 +49,61 @@ export const useChatConnectivityStore = defineStore('chatConnectivityStore', () 
                 {
                     suppressErrorModal: true,
                     skipUnauthorizedLogout: true,
-                    timeout: 5000
+                    timeout: 30000
                 }
             )
+            if (revision === presenceRevision && authStore.hasValidatedSession) isOnline.value = Boolean(online)
         } catch {
-            // Best-effort presence update; chat still works via HTTP polling.
+            if (revision === presenceRevision) isOnline.value = false
         }
     }
 
     let presenceTimer = null
+    let tracking = false
+    let sending = false
+    const heartbeat = async () => {
+        if (!tracking || sending || !authStore.hasValidatedSession || document.hidden || navigator.onLine === false) return
+        clearTimeout(presenceTimer)
+        sending = true
+        try {
+            await updateOnlineStatus(true)
+        } finally {
+            sending = false
+            if (tracking) presenceTimer = setTimeout(heartbeat, 30000 + Math.random() * 5000)
+        }
+    }
     const startPresenceTracking = () => {
-        if (presenceTimer) return
-        void updateOnlineStatus(true)
-        presenceTimer = setInterval(() => {
-            if (typeof document !== 'undefined' && !document.hidden) {
-                void updateOnlineStatus(true)
-            }
-        }, 30000)
+        if (tracking) return
+        tracking = true
+        document.addEventListener('visibilitychange', heartbeat)
+        window.addEventListener('online', heartbeat)
+        window.addEventListener('offline', markDisconnected)
+        void heartbeat()
+    }
+    const markDisconnected = () => {
+        presenceRevision++
+        isOnline.value = false
+        clearTimeout(presenceTimer)
     }
     const stopPresenceTracking = () => {
-        if (presenceTimer) clearInterval(presenceTimer)
+        tracking = false
+        markDisconnected()
         presenceTimer = null
+        document.removeEventListener('visibilitychange', heartbeat)
+        window.removeEventListener('online', heartbeat)
+        window.removeEventListener('offline', markDisconnected)
     }
 
     const initializeChatSession = async ({ force = false } = {}) => {
-        if (!getChatIdentityUserId()) return false
+        if (!authStore.hasValidatedSession || !authStore.account) return false
+        startPresenceTracking()
+        if (authStore.account.actor_type === 'parent' || !getChatIdentityUserId()) return false
         if (isSessionInitialized.value && !force) return true
         try {
             const { useChatMessagesStore } = await import('./messagesStore')
             const messagesStore = useChatMessagesStore()
             await messagesStore.fetchChats()
-            startPresenceTracking()
             isSessionInitialized.value = true
-            isOnline.value = true
             return true
         } catch {
             isOnline.value = false

@@ -113,14 +113,16 @@ const deleteSub = async (sub) => {
                         <div class="f g12 w-100">
                             <AppButton
                                 variant="primary"
-                                class="w-100 h-44"
+                                size="md"
+                                class="w-100"
                                 @click="gradeSub(sub.id, HOMEWORK_STATUS.ACCEPTED)"
                             >
                                 Принять
                             </AppButton>
                             <AppButton
                                 variant="danger"
-                                class="w-100 h-44"
+                                size="md"
+                                class="w-100"
                                 @click="gradeSub(sub.id, HOMEWORK_STATUS.REVISION_REQUIRED)"
                             >
                                 На доработку

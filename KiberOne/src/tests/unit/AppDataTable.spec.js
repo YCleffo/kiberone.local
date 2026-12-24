@@ -68,4 +68,18 @@ describe('AppDataTable', () => {
         expect(style).not.toContain('minmax(0')
         expect(style).toContain('minmax(120px, 1fr)')
     })
+
+    it('expands one mobile row at a time without triggering its normal row action', async () => {
+        const wrapper = mount(AppDataTable, {
+            props: { columns, rows: [{ id: 1, name: 'A', email: 'a@b.c' }, { id: 2, name: 'B', email: 'b@b.c' }] }
+        })
+        const toggles = wrapper.findAll('.app-data-table__mobile-toggle')
+        await toggles[0].trigger('click')
+        expect(toggles[0].attributes('aria-expanded')).toBe('true')
+        await toggles[1].trigger('click')
+        expect(toggles[0].attributes('aria-expanded')).toBe('false')
+        expect(toggles[1].attributes('aria-expanded')).toBe('true')
+        expect(wrapper.emitted('row-click')).toBeUndefined()
+        expect(wrapper.find('.app-data-table__cell--summary').text()).toBe('A')
+    })
 })

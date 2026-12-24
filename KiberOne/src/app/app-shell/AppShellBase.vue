@@ -5,6 +5,9 @@ import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import AppNavigation from '@/app/app-shell/AppNavigation.vue'
 import AppGameMenuLinks from './AppGameMenuLinks.vue'
+
+// В dev-сборке игры доступны всем ролям для тестирования.
+const isDevBuild = import.meta.env.DEV
 import { studentMenuLinks } from './studentNavigation.js'
 
 import NotificationsDropdown from '@/features/notifications/components/NotificationsDropdown.vue'
@@ -24,7 +27,8 @@ const {
     isMenuOpenLeft, isMobileHeadMenuOpen, areBothMenusOpen, isOnLoginPage, hasSettings,
     isOnLkPage, avatars, userName, isStaffAdmin, backendURL, absentCount, usesShellHeader,
     getAvatarUrl, hasUserAvatarError, failedChildAvatars, handleChildAvatarError, handleLogout,
-    selectChild, openLeftMenu, openRightMenu, closeRightMenu, closeMenusBeforeNavigation,
+    selectChild, openLeftMenu, openRightMenu, closeRightMenu, toggleMobileHeadMenu,
+    closeMenusBeforeNavigation,
     isAuthenticated, isGuestLayout, isOpenTwo, isOpen, toggleDropdownTwo, toggleDropdown,
     isSearchOpen, toggleSearch, notificationsStore, isNotificationsOpen, notificationsContainer,
     toggleNotifications, markAllAsRead, handleNotificationClick, openNotificationsHistory
@@ -234,12 +238,13 @@ const rightMenuAction = computed(() => {
                                     <AppIcon :name="item.icon" />
                                 </RouterLink>
                             </template>
-                            <AppGameMenuLinks v-if="isTutor" mobile @navigate="closeMenusBeforeNavigation" />
+                            <AppGameMenuLinks v-if="isTutor || isDevBuild" mobile @navigate="closeMenusBeforeNavigation" />
                         </div>
                     </div>
                     <AppButton
+                        size="lg"
                         @click="toggleDropdown"
-                        class="dropdown__button f w-100 h-60 faic fjcsb"
+                        class="dropdown__button f w-100 faic fjcsb"
                     >
                         <span>Меню</span>
                         <AppIcon name="arrow-down" />
@@ -285,8 +290,9 @@ const rightMenuAction = computed(() => {
                         </div>
                     </div>
                     <AppButton
+                        size="lg"
                         @click="toggleDropdownTwo"
-                        class="dropdown__button f w-100 h-60 faic fjcsb"
+                        class="dropdown__button f w-100 faic fjcsb"
                     >
                         <div class="f g6 faic">
                             <template v-if="avatars && !hasUserAvatarError">
@@ -319,6 +325,24 @@ const rightMenuAction = computed(() => {
 
     <AppNavigation type="mobile" :role="role" v-if="isAuthenticated && !isOnLoginPage" />
 
+    <button
+        v-if="isAuthenticated && !isOnLoginPage"
+        type="button"
+        class="mobile-menu-toggle u__s"
+        :aria-expanded="isMobileHeadMenuOpen"
+        :aria-label="isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
+        :title="isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
+        @click="toggleMobileHeadMenu"
+    >
+        <AppIcon v-if="isMobileHeadMenuOpen" name="menu-close" size="24" />
+        <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <circle cx="9" cy="9" r="2" fill="currentColor" />
+            <circle cx="15" cy="9" r="2" fill="currentColor" />
+            <circle cx="9" cy="15" r="2" fill="currentColor" />
+            <circle cx="15" cy="15" r="2" fill="currentColor" />
+        </svg>
+    </button>
+
     <div
         :class="[
             'f fdc app',
@@ -343,7 +367,7 @@ const rightMenuAction = computed(() => {
                 <template v-if="isTutor">
                     <div
                         :class="[
-                            'nav__left__box nav__left__box--notifications relative',
+                            'nav__left__box nav__left__box--notifications relative f faic g12 fjcsb',
                             { open__left: isMenuOpenLeft },
                             { open__mob__menu: isMobileHeadMenuOpen }
                         ]"
@@ -406,7 +430,7 @@ const rightMenuAction = computed(() => {
                     <div
                         @click="hasSettings && openLeftMenu()"
                         :class="[
-                            'nav__left__box relative',
+                            'nav__left__box relative f faic g12 fjcc',
                             { open__left: isMenuOpenLeft },
                             { pointer: hasSettings }
                         ]"
@@ -462,7 +486,7 @@ const rightMenuAction = computed(() => {
                         :aria-expanded="isMenuOpenRight"
                         :aria-label="`${userName}: ${rightMenuAction}`"
                         :class="[
-                            'nav__right__box relative pointer',
+                            'nav__right__box relative pointer f faic g12 fjcc',
                             { open: isMenuOpenRight, 'compact-menu': usesCompactRightMenu },
                             isTutor ? { open__mob__menu: isMobileHeadMenuOpen } : {}
                         ]"
@@ -487,7 +511,7 @@ const rightMenuAction = computed(() => {
                         <span class="nav-user-name pointer f fdc">
                             <span>{{ userName }}</span>
                         </span>
-                        <div class="pointer" :title="rightMenuAction">
+                        <div class="pointer f f-sh" :title="rightMenuAction">
                             <AppIcon name="arrow-down" />
                         </div>
                     </div>

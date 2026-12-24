@@ -38,8 +38,8 @@ watch(
 <template>
     <div class="parent-scope parent-page parent-homework-page">
         <section class="section section-p parent-homework-page__section">
-            <div class="parent-homework-page__container">
-                <div class="f faic fjcsb section__head parent-page-head parent-page-head--homework">
+            <div class="parent-homework-page__container f fdc g24">
+                <div class="f faic fjcsb g12 section__head parent-page-head parent-page-head--homework">
                     <div class="f fdc g6 min-w-0">
                         <h2
                             class="title__section title__section-two parent-homework-page__title"
@@ -94,9 +94,6 @@ watch(
 }
 
 .parent-homework-page__container {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-24);
     width: 100%;
     max-width: 1320px;
     margin: 0 auto;
@@ -104,10 +101,6 @@ watch(
 }
 
 .parent-page-head--homework {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-12);
     min-width: 0;
 }
 

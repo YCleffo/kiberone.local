@@ -29,12 +29,72 @@ afterEach(() => {
 })
 
 describe('chat audio performance', () => {
+    it('closes the voice player when playback ends even with music repeat enabled', async () => {
+        setActivePinia(createPinia())
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {})
+        vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+        vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+        wrapper = mount(GlobalChatAudioPlayer, { global: { stubs: { Teleport: true } } })
+        const player = useChatGlobalAudioStore()
+        player.repeatMode = 'one'
+        player.playTrack({ id: 'voice:fixture', src: '/voice.ogg', duration: 4 })
+        await flushPromises()
+
+        const audio = wrapper.get('audio')
+        expect(audio.element.loop).toBe(false)
+        await audio.trigger('ended')
+        expect(player.isVisible).toBe(false)
+        expect(player.isPlaying).toBe(false)
+        expect(player.repeatMode).toBe('one')
+    })
+
+    it('persists drawn bands and independent audio controls, including advanced compressor settings', async () => {
+        vi.useFakeTimers()
+        const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {})
+        setActivePinia(createPinia())
+        const player = useChatGlobalAudioStore()
+        player.setPlaybackRate(1.5)
+        player.setPitchSemitone(3)
+        player.setReverbEnabled(true)
+        player.setReverbDecay(4)
+        player.setEqBands([7, -3, 5])
+        player.setEqAdvanced(true)
+        player.setCompressorSetting('threshold', -18)
+        player.setCompressorSetting('ratio', 4)
+        player.setEqNormalizationTargetMin(-25)
+        player.setEqNormalizationTargetMax(-3)
+        player.setEqPreamp(-25)
+        await player.persistEqToBackend()
+
+        const snapshot = JSON.parse(storage.mock.calls.at(-1)[1])
+        setActivePinia(createPinia())
+        const restored = useChatGlobalAudioStore()
+        restored.initFromUserSettings({ chatAudioEqualizer: snapshot })
+        expect(restored.eqBandGains.slice(0, 3)).toEqual([7, -3, 5])
+        expect(restored.playbackRate).toBe(1.5)
+        expect(restored.pitchSemitone).toBe(3)
+        expect(restored.reverbEnabled).toBe(true)
+        expect(restored.reverbDecay).toBe(4)
+        expect(restored.eqAdvanced).toBe(true)
+        expect(restored.compressorSettings).toMatchObject({ threshold: -18, ratio: 4 })
+        expect(restored.eqNormalizationTargetMinDb).toBe(-25)
+        expect(restored.eqNormalizationTargetMaxDb).toBe(-3)
+        expect(restored.eqPreampDb).toBe(-25)
+
+        restored.resetEqBands()
+        expect(restored.eqBandGains.every((gain) => gain === 0)).toBe(true)
+        expect(restored.playbackRate).toBe(1.5)
+        expect(restored.reverbDecay).toBe(4)
+        expect(restored.compressorSettings.ratio).toBe(4)
+    })
+
     it('does not rebuild the reverb impulse for volume changes and debounces reverb edits', async () => {
         setActivePinia(createPinia())
         const peaks = vi.fn((channels, length) => ({
             getChannelData: () => new Float32Array(length)
         }))
         const gains = []
+        let dynamics
         const param = () => ({ value: 0 })
         const node = () => ({
             connect: vi.fn(), disconnect: vi.fn(),
@@ -48,7 +108,7 @@ describe('chat audio performance', () => {
             createMediaElementSource() { return node() }
             createGain() { const gain = node(); gains.push(gain); return gain }
             createBiquadFilter() { return node() }
-            createDynamicsCompressor() { return node() }
+            createDynamicsCompressor() { dynamics = node(); return dynamics }
             createConvolver() { return node() }
             createAnalyser() { return node() }
             createBuffer(...args) { return peaks(...args) }
@@ -63,6 +123,13 @@ describe('chat audio performance', () => {
         expect(peaks).toHaveBeenCalledTimes(1)
         const master = gains.at(-1)
         expect(master.gain.value).toBe(1)
+        player.setCompressorSetting('threshold', -18)
+        player.setCompressorSetting('ratio', 4)
+        player.setCompressorSetting('attack', 15)
+        await nextTick()
+        expect(dynamics.threshold.value).toBe(-18)
+        expect(dynamics.ratio.value).toBe(4)
+        expect(dynamics.attack.value).toBe(0.015)
 
         vi.useFakeTimers()
         player.volume = 0.4
@@ -115,5 +182,31 @@ describe('chat audio performance', () => {
         wrapper.unmount()
         wrapper = null
         expect(secondSignal.aborted).toBe(true)
+    })
+
+    it('seeks the actual audio element after metadata loads and during subsequent scrubbing', async () => {
+        setActivePinia(createPinia())
+        let readyState = 0
+        vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockImplementation(() => readyState)
+        vi.spyOn(HTMLMediaElement.prototype, 'duration', 'get').mockReturnValue(16)
+        wrapper = mount(GlobalChatAudioPlayer, { global: { stubs: { Teleport: true } } })
+        const player = useChatGlobalAudioStore()
+        const track = { id: 'voice-seek', src: '/voice.ogg', duration: 16 }
+
+        player.requestSeekFraction(0.25, track)
+        await flushPromises()
+        expect(player.seekRequest?.fraction).toBe(0.25)
+        const audio = wrapper.find('audio')
+        readyState = 4
+        await audio.trigger('loadedmetadata')
+        expect(audio.element.currentTime).toBe(4)
+        expect(player.currentTime).toBe(4)
+        expect(player.seekRequest).toBeNull()
+
+        player.requestSeekFraction(0.75, track)
+        await nextTick()
+        expect(audio.element.currentTime).toBe(12)
+        expect(player.currentTime).toBe(12)
+        expect(player.isPlaying).toBe(false)
     })
 })

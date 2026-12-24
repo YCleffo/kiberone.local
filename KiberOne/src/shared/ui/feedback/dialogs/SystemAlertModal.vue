@@ -25,7 +25,8 @@
                     <AppButton
                         v-if="showCancel"
                         variant="danger"
-                        class="h-44 w-100"
+                        size="md"
+                        class="w-100"
                         block
                         @click="emit('cancel')"
                     >
@@ -34,7 +35,8 @@
                     <AppButton
                         v-if="showConfirm"
                         variant="primary"
-                        class="h-44 w-100"
+                        size="md"
+                        class="w-100"
                         block
                         @click="emit('confirm')"
                     >
@@ -44,7 +46,8 @@
                 <AppButton
                     v-else-if="showClose"
                     variant="danger"
-                    class="h-44 w-100"
+                    size="md"
+                    class="w-100"
                     block
                     @click="emit('close')"
                 >

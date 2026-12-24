@@ -82,6 +82,7 @@ watch(
         v-if="files.length"
         :class="[
             viewMode === 'grid' ? 'file-items-view-grid' : 'file-items-view-list',
+            viewMode === 'grid' ? 'g12' : 'g6',
             `file-items-view--${tone}`,
             'w-100'
         ]"
@@ -89,7 +90,7 @@ watch(
         <article
             v-for="file in files"
             :key="file.id"
-            class="file-item-card"
+            class="file-item-card faic g12 u__s"
             role="button"
             tabindex="0"
             :class="getItemClass(file)"
@@ -101,7 +102,7 @@ watch(
         >
             <span
                 v-if="selectable"
-                class="file-item-select relative f-sh"
+                class="file-item-select relative f-sh u__s"
                 @click.stop="emit('toggle-select', file)"
             >
                 <AppIcon name="checkbox-frame" size="22" />
@@ -133,7 +134,7 @@ watch(
                 </span>
             </span>
 
-            <span class="file-item-info min-w-0">
+            <span class="file-item-info f fdc g6 min-w-0">
                 <span v-if="editingId === file.id" class="file-item-edit f faic g4" @click.stop>
                     <AppInput
                         :id="`file-item-name-${file.id}`"
@@ -255,13 +256,11 @@ watch(
 <style scoped>
 .file-items-view-list {
     display: grid;
-    gap: var(--gap-6);
 }
 
 .file-items-view-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    gap: var(--gap-12);
 }
 
 .file-item-card {
@@ -269,8 +268,6 @@ watch(
     min-height: 76px;
     display: grid;
     grid-template-columns: auto 48px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--gap-12);
     padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
@@ -386,12 +383,6 @@ watch(
     color: var(--white);
     font-size: var(--font-size-12);
     font-weight: 700;
-}
-
-.file-item-info {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-6);
 }
 
 .file-item-name {

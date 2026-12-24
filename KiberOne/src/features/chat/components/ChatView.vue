@@ -37,6 +37,9 @@ let historyIndexRun = null
 
 const messageListRef = ref(null)
 const messageInputRef = ref(null)
+const composerRef = ref(null)
+const composerHeight = ref(0)
+let composerObserver
 const canSendMessages = computed(() => chatStore.currentChat?.permissions?.allow_messages !== false)
 
 const pendingInitialScrollChatId = ref(null)
@@ -276,12 +279,22 @@ const sendToMessage = async () => {
     messageListRef.value?.scrollToBottom()
 }
 
-const handleInputLayoutChange = () => {
-    const isNearBottom = messageListRef.value?.isChatNearBottom(360)
-    if (messageListRef.value?.keepScrollPinnedToBottom || isNearBottom) {
-        messageListRef.value?.scrollToBottom(900)
-    }
+const measureComposer = () => {
+    const element = composerRef.value
+    composerHeight.value = element
+        ? Math.ceil(element.getBoundingClientRect().height / (element.currentCSSZoom || 1))
+        : 0
 }
+
+watch(composerRef, (element) => {
+    composerObserver?.disconnect()
+    measureComposer()
+    if (element && typeof ResizeObserver !== 'undefined') {
+        composerObserver = new ResizeObserver(measureComposer)
+        composerObserver.observe(element)
+    }
+}, { flush: 'post' })
+onBeforeUnmount(() => composerObserver?.disconnect())
 
 const openCreateChat = () => {
     chatStore.addChatFormIsGroup(0)
@@ -289,16 +302,12 @@ const openCreateChat = () => {
 }
 
 function focusMessageInput() {
-    nextTick(() => {
-        const editor = document.querySelector(
-            '.message__input[contenteditable="true"], [contenteditable="true"]'
-        )
-        editor?.focus?.()
-    })
+    nextTick(() => messageInputRef.value?.focusEditor?.())
 }
 
 function replyToMessage(message) {
-    if (!message) return
+    if (!message || !canSendMessages.value || message._pending || message._failed) return
+    if (chatStore.editingMessage) messageInputRef.value?.cancelEdit?.()
     chatStore.setReplyToMessage(message)
     focusMessageInput()
 }
@@ -467,7 +476,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <section class="chat__window">
+    <section class="chat__window f fdc">
         <transition name="k-fade">
             <div v-if="isDragOver" class="chat__drop__overlay f fdc faic fjcc">
                 <div class="chat__drop__inner f fdc faic fjcc g12">
@@ -476,7 +485,7 @@ onMounted(async () => {
                 </div>
             </div>
         </transition>
-        <div class="f fdc fjcsb g6 h-100" v-if="chatStore.currentChat">
+        <div class="chat__conversation f fdc h-100 g4" v-if="chatStore.currentChat">
             <ChatHeader
                 :is-mobile-true="isMobileTrue"
                 v-model:is-search-visible="isSearchVisible"
@@ -491,15 +500,21 @@ onMounted(async () => {
                 ref="messageListRef"
                 :search-result-ids="searchResultIds"
                 :active-search-result-id="activeSearchResult?.message_id"
+                :bottom-inset="composerHeight"
                 @reply-to-message="replyToMessage"
             />
-            <MessageInput
+            <div
                 v-if="canSendMessages"
-                :reply-to="chatStore.replyToMessage"
-                ref="messageInputRef"
-                @send="sendToMessage"
-                @layout-change="handleInputLayoutChange"
-            />
+                ref="composerRef"
+                class="chat__composer"
+            >
+                <MessageInput
+                    :reply-to="chatStore.replyToMessage"
+                    ref="messageInputRef"
+                    @send="sendToMessage"
+                    @layout-change="measureComposer"
+                />
+            </div>
             <AppEmptyState
                 v-else
                 title="Личные сообщения отключены"

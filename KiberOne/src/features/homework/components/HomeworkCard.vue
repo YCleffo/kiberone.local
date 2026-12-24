@@ -88,10 +88,10 @@ const feedbackModifier = computed(() =>
 
 <template>
     <div :class="['grid__item', 'homework-card', 'w-100', 'f', 'fdc', cardClass]">
-        <div :class="['homework-card__inner', innerClass]">
+        <div :class="['homework-card__inner', 'f', 'fdc', 'g12', innerClass]">
             <div :class="['homework-card__head', headClass]">
                 <h3 class="grid__item__title homework-card__title">{{ homework.title }}</h3>
-                <div v-if="showStatus || $slots.actions" class="homework-card__head-side">
+                <div v-if="showStatus || $slots.actions" class="homework-card__head-side f faic fw g6">
                     <slot name="actions" :homework="homework" />
                     <AppBadge
                         v-if="showStatus"
@@ -107,15 +107,15 @@ const feedbackModifier = computed(() =>
 
             <div :class="['homework-card__body', bodyClass]">
                 <dl class="homework-card__meta">
-                    <div v-if="showGroup" class="homework-card__meta-item">
+                    <div v-if="showGroup" class="homework-card__meta-item f fdc g2">
                         <dt class="homework-card__meta-label">Группа</dt>
                         <dd class="homework-card__meta-value">{{ homework.group?.name || '—' }}</dd>
                     </div>
-                    <div class="homework-card__meta-item">
+                    <div class="homework-card__meta-item f fdc g2">
                         <dt class="homework-card__meta-label">Модуль</dt>
                         <dd class="homework-card__meta-value">{{ moduleName }}</dd>
                     </div>
-                    <div v-if="homework.lesson" class="homework-card__meta-item">
+                    <div v-if="homework.lesson" class="homework-card__meta-item f fdc g2">
                         <dt class="homework-card__meta-label">Занятие</dt>
                         <dd class="homework-card__meta-value">
                             №{{ homework.lesson.lesson_number }}
@@ -124,11 +124,11 @@ const feedbackModifier = computed(() =>
                             </span>
                         </dd>
                     </div>
-                    <div v-if="showTutor" class="homework-card__meta-item">
+                    <div v-if="showTutor" class="homework-card__meta-item f fdc g2">
                         <dt class="homework-card__meta-label">Тьютор</dt>
                         <dd class="homework-card__meta-value">{{ tutorName }}</dd>
                     </div>
-                    <div class="homework-card__meta-item">
+                    <div class="homework-card__meta-item f fdc g2">
                         <dt class="homework-card__meta-label">Дедлайн</dt>
                         <dd class="homework-card__meta-value">
                             {{ formatDeadline(homework.deadline_at) }}
@@ -187,7 +187,7 @@ const feedbackModifier = computed(() =>
 .grid__item {
     width: 100%;
     min-width: 0;
-    padding: var(--padding-14) var(--padding-16);
+    padding: var(--padding-16) var(--padding-16);
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     color: var(--interactive-color);
@@ -204,9 +204,6 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__inner {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
     width: 100%;
     height: 100%;
     min-width: 0;
@@ -235,10 +232,6 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__head-side {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--gap-6);
     flex: 0 0 auto;
     max-width: 100%;
 }
@@ -246,7 +239,7 @@ const feedbackModifier = computed(() =>
 .homework-card__body {
     display: flex;
     flex-direction: column;
-    gap: var(--gap-10);
+    gap: var(--gap-12);
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -260,11 +253,8 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__meta-item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-2);
     min-width: 0;
-    padding: var(--padding-6) var(--padding-10);
+    padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
@@ -322,7 +312,7 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__panel {
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);
@@ -330,7 +320,7 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__feedback {
-    padding: var(--padding-10) var(--padding-12) !important;
+    padding: var(--padding-12) var(--padding-12) !important;
     box-shadow:
         inset 3px 0 0 var(--blue__white-mutted-4),
         var(--shadow-outline-surface);
@@ -349,7 +339,7 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card__submission-content {
-    padding: var(--padding-10) var(--padding-12) !important;
+    padding: var(--padding-12) var(--padding-12) !important;
 }
 
 .homework-card__panel-title {
@@ -376,7 +366,6 @@ const feedbackModifier = computed(() =>
 }
 
 .homework-card :deep(.homework-attachments) {
-    display: flex;
     width: 100%;
 }
 
@@ -390,7 +379,6 @@ const feedbackModifier = computed(() =>
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-    gap: var(--gap-6);
     background-color: var(--surface-primary);
     color: var(--interactive-color);
     box-shadow: inset 0 0 0 1px var(--blue__white-mutted-3);
@@ -419,7 +407,7 @@ const feedbackModifier = computed(() =>
     }
 
     .homework-card__inner {
-        gap: var(--gap-10);
+        gap: var(--gap-12);
     }
 
     .homework-card__title,

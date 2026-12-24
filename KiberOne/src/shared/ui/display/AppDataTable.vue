@@ -1,6 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import AppScrollTrack from '@/shared/ui/display/AppScrollTrack.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
 const props = defineProps({
     columns: { type: Array, default: () => [] },
@@ -17,7 +19,8 @@ const props = defineProps({
     headerRowClass: { type: [String, Array, Object], default: '' },
     stickyHeader: { type: Boolean, default: true },
     compact: { type: Boolean, default: false },
-    expandedRowKey: { type: [String, Number], default: null }
+    expandedRowKey: { type: [String, Number], default: null },
+    mobileSummaryKey: { type: String, default: '' }
 })
 
 defineEmits(['header-click', 'row-click', 'row-contextmenu'])
@@ -107,6 +110,17 @@ const getCellClass = (row, column) => {
 
 const isEmpty = computed(() => props.empty || props.rows.length === 0)
 const scrollTarget = ref(null)
+const mobileOpenKey = ref(null)
+const mobileHeaderOpen = ref(false)
+const slots = useSlots()
+const hasMobileHeaderControls = computed(() => Boolean(slots.header || props.columns.some((column) => column.sortable || slots[`header-${column.key}`])))
+const selectionKeys = ['selected', 'selection', 'select', 'checkbox']
+const mobileSummaryColumn = computed(() => props.mobileSummaryKey ||
+    props.columns.find((column) => !['id', 'index', 'actions', ...selectionKeys].includes(column.key))?.key || props.columns[0]?.key)
+
+const toggleMobileRow = (key) => {
+    mobileOpenKey.value = mobileOpenKey.value === key ? null : key
+}
 </script>
 
 <template>
@@ -127,7 +141,7 @@ const scrollTarget = ref(null)
             <div
                 v-if="columns.length > 0"
                 class="app-data-table__row app-data-table__row--head"
-                :class="headerRowClass"
+                :class="[headerRowClass, { 'is-mobile-open': mobileHeaderOpen, 'has-mobile-controls': hasMobileHeaderControls }]"
                 role="row"
             >
                 <div
@@ -157,6 +171,16 @@ const scrollTarget = ref(null)
                         {{ column.label }}
                     </slot>
                 </div>
+                <AppButton
+                    v-if="hasMobileHeaderControls"
+                    variant="ghost"
+                    class="app-data-table__mobile-header"
+                    :aria-expanded="mobileHeaderOpen"
+                    @click="mobileHeaderOpen = !mobileHeaderOpen"
+                >
+                    <span>{{ columns.some((column) => column.sortable) ? 'Сортировка' : 'Действия' }}</span>
+                    <AppIcon name="arrow-down" :size="16" :class="{ 'rotate-180': mobileHeaderOpen }" />
+                </AppButton>
             </div>
 
             <div v-if="loading" class="app-data-table__state">
@@ -176,7 +200,7 @@ const scrollTarget = ref(null)
                     class="app-data-table__row"
                     :class="[
                         getRowClass(row, rowIndex),
-                        { 'is-clickable': clickableRows, pointer: clickableRows }
+                        { 'is-clickable': clickableRows, pointer: clickableRows, 'is-mobile-open': mobileOpenKey === getRowKey(row, rowIndex) }
                     ]"
                     role="row"
                     @click="$emit('row-click', row, rowIndex, $event)"
@@ -189,7 +213,11 @@ const scrollTarget = ref(null)
                         :class="[
                             getCellClass(row, column),
                             column.align ? `is-align-${column.align}` : '',
-                            { 'app-data-table__cell--actions': column.key === 'actions' }
+                            {
+                                'app-data-table__cell--actions': column.key === 'actions',
+                                'app-data-table__cell--summary': column.key === mobileSummaryColumn,
+                                'app-data-table__cell--selection': selectionKeys.includes(column.key)
+                            }
                         ]"
                         :data-label="column.label"
                         role="cell"
@@ -204,6 +232,17 @@ const scrollTarget = ref(null)
                             {{ getCellValue(row, column) }}
                         </slot>
                     </div>
+                    <AppButton
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        class="app-data-table__mobile-toggle"
+                        :aria-expanded="mobileOpenKey === getRowKey(row, rowIndex)"
+                        :aria-label="mobileOpenKey === getRowKey(row, rowIndex) ? 'Свернуть строку' : 'Развернуть строку'"
+                        @click.stop="toggleMobileRow(getRowKey(row, rowIndex))"
+                    >
+                        <AppIcon name="arrow-down" :size="16" :class="{ 'rotate-180': mobileOpenKey === getRowKey(row, rowIndex) }" />
+                    </AppButton>
                 </div>
                 <div v-if="$slots['row-details'] && expandedRowKey === getRowKey(row, rowIndex)" class="app-data-table__row app-data-table__row--details" role="row">
                     <div class="app-data-table__details" role="cell" :aria-colspan="columns.length">

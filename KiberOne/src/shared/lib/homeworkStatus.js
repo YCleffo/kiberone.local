@@ -3,7 +3,8 @@ export const HOMEWORK_STATUS = Object.freeze({
     SUBMITTED: 'submitted',
     IN_REVIEW: 'in_review',
     ACCEPTED: 'accepted',
-    REVISION_REQUIRED: 'revision_required'
+    REVISION_REQUIRED: 'revision_required',
+    OVERDUE: 'overdue'
 })
 
 export const isAwaitingReview = (status) =>
@@ -19,6 +20,7 @@ export const getStatusVariant = (status) => {
     if (isAwaitingReview(status)) return 'warning'
     if (status === HOMEWORK_STATUS.ACCEPTED) return 'success'
     if (status === HOMEWORK_STATUS.REVISION_REQUIRED) return 'danger'
+    if (status === HOMEWORK_STATUS.OVERDUE) return 'warning'
     return 'secondary'
 }
 
@@ -27,5 +29,6 @@ export const getStatusText = (status) => {
     if (isAwaitingReview(status)) return 'На проверке'
     if (status === HOMEWORK_STATUS.ACCEPTED) return 'Принято'
     if (status === HOMEWORK_STATUS.REVISION_REQUIRED) return 'На доработку'
+    if (status === HOMEWORK_STATUS.OVERDUE) return 'Просрочено'
     return 'Неизвестно'
 }

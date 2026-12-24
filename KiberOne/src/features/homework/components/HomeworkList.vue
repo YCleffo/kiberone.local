@@ -42,7 +42,7 @@ defineProps({
         </HomeworkCard>
     </div>
 
-    <div v-else class="homework-list__empty">
+    <div v-else class="homework-list__empty f fjcc">
         <div :class="['homework-list__empty-inner', emptyClass]">
             <slot name="empty">
                 <AppEmptyState icon="files" :title="emptyText" :description="emptyDescription" />
@@ -66,22 +66,18 @@ defineProps({
 }
 
 .homework-list__empty {
-    display: flex;
-    justify-content: center;
     width: 100%;
     padding: var(--padding-24) 0;
 }
 
 .homework-list__empty-inner {
     width: 100%;
-    display: flex;
-    justify-content: center;
 }
 
 @media (max-width: 1040px) {
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--gap-10);
+        gap: var(--gap-12);
         padding-bottom: var(--padding-12);
     }
 

@@ -167,9 +167,12 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 </script>
 
 <template>
-    <div class="email-code-input" :class="{ 'email-code-input--error': Boolean(error) }">
+    <div
+        class="email-code-input f fdc"
+        :class="{ 'email-code-input--error': Boolean(error) }"
+    >
         <span v-if="label" class="email-code-input__label">{{ label }}</span>
-        <div class="email-code-input__boxes" role="group" :aria-label="label">
+        <div class="email-code-input__boxes f faic fjcsb" role="group" :aria-label="label">
             <input
                 v-for="(_, index) in LENGTH"
                 :key="index"
@@ -201,8 +204,6 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 
 <style scoped>
 .email-code-input {
-    display: flex;
-    flex-direction: column;
     gap: var(--gap-8);
     width: 100%;
 }
@@ -214,10 +215,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
 }
 
 .email-code-input__boxes {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(var(--gap-4), calc(1.8vw / var(--ui-scale, 1)), var(--gap-10));
+    gap: clamp(var(--gap-4), calc(1.8vw / var(--ui-scale, 1)), var(--gap-12));
     width: 100%;
 }
 

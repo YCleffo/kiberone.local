@@ -47,7 +47,7 @@ const onToggle = () => {
 </script>
 
 <template>
-    <div class="chat-audio-player f fdc g6" :class="{ active: isActive }">
+    <div class="chat-audio-player f fdc g6 fjcc" :class="{ active: isActive }">
         <AudioPlayerShell
             class="chat-audio-head"
             compact
@@ -61,7 +61,7 @@ const onToggle = () => {
                     variant="primary"
                     icon-only
                     :icon="isPlaying ? 'pause' : 'play'"
-                    icon-size="24"
+                    icon-size="20"
                     title="Воспроизведение / Пауза"
                     @click="onToggle"
                 />

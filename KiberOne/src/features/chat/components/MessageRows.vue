@@ -12,7 +12,7 @@ const props = defineProps({
 })
 const vMessageVisibility = props.visibilityDirective
 const vMeasureRow = props.measureDirective
-const emit = defineEmits(['message-mousedown', 'message-touchstart', 'media-loaded', 'reply-to-message', 'scroll-to-message'])
+const emit = defineEmits(['media-loaded', 'reply-to-message', 'scroll-to-message'])
 </script>
 
 <template>
@@ -46,8 +46,6 @@ const emit = defineEmits(['message-mousedown', 'message-touchstart', 'media-load
                 :class="{ 'message__item__content--highlight': highlightedMessageId === String(row.message.id) }"
                 :is-search-result-message="searchResultIds.has(row.message.id)"
                 :is-active-search-message="activeSearchResultId === row.message.id"
-                @mousedown="emit('message-mousedown', $event, row.message.id)"
-                @touchstart="emit('message-touchstart', row.message.id)"
                 @media-loaded="emit('media-loaded')"
                 @reply-to-message="emit('reply-to-message', $event)"
                 @scroll-to-message="emit('scroll-to-message', $event)"
@@ -65,7 +63,7 @@ const emit = defineEmits(['message-mousedown', 'message-touchstart', 'media-load
 <style scoped>
 .message-virtual-row {
     display: flow-root;
-    padding-bottom: var(--gap-6);
+    padding-bottom: var(--gap-4);
 }
 
 .message-virtual-last-in-day {
@@ -73,6 +71,6 @@ const emit = defineEmits(['message-mousedown', 'message-touchstart', 'media-load
 }
 
 .message-virtual-day-following {
-    padding-top: var(--padding-22);
+    padding-top: var(--padding-6);
 }
 </style>

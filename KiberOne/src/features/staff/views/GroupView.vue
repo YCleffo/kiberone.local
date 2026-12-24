@@ -1,14 +1,14 @@
 <script setup>
 import { useGroupDirectory } from '../composables/useGroupDirectory.js'
-import AppFloatingPopover from '@/shared/ui/navigation/menus/AppFloatingPopover.vue'
 import '@/features/staff/styles/staff-layout.css'
+import { onBeforeUnmount, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
-import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
 
@@ -16,18 +16,109 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const {
     modalStore, canManageGroups, isMenuOpenRight, isMenuOpenLeft, isHeadersControls,
-    isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget, isGroupPickerOpen,
-    groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
+    floatingPaginationTarget, groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
     studentSortDirection, groupColumns, groupStudentColumns, onGroupHeaderClick,
     onGroupStudentHeaderClick, groupTableEmptyTitle, groupTableEmptyDescription, selectedGroupId,
     currentPage, sortedGroups, filteredGroups, selectedGroup, selectedGroupMeta,
     groupStudentCount, selectGroupFromPicker, openAddGroupFromPicker, totalPages,
     paginatedStudents, studentSelection, groupRowClass, groupStudentRowClass, bulkAction,
     bulkTargetGroupId, selectedStudentCount, bulkActionOptions, bulkGroupOptions,
-    shouldShowBulkGroupPicker, canApplyBulkAction, applyBulkAction, groupStats, formattedDate,
+    applyBulkAction, groupStats, formattedDate,
     getStudentName, selectGroup, closeGroup, openEditGroupForm, openChangeStudent, removeGroup,
     toggleStudentSelection, toggleAllVisibleStudents
 } = useGroupDirectory()
+
+const router = useRouter()
+const quickActions = useQuickActionsStore()
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'group-picker',
+        label: 'Группа',
+        icon: 'group',
+        order: 10,
+        children: () => [
+            ...(canManageGroups.value
+                ? [{ label: 'Добавить группу', icon: 'user-add', action: openAddGroupFromPicker }]
+                : []),
+            ...(sortedGroups.value.length
+                ? sortedGroups.value.map(group => ({
+                    label: group.name,
+                    icon: 'group',
+                    action: () => selectGroupFromPicker(group)
+                }))
+                : [{ label: 'Групп пока нет', disabled: true }])
+        ]
+    })
+    quickActions.registerAction({
+        id: 'group-mafia',
+        label: 'Мафия в этой группе',
+        icon: 'group',
+        order: 20,
+        hidden: !selectedGroup.value,
+        action: () => router.push({ name: 'mafia', query: { group: selectedGroup.value.id } })
+    })
+    quickActions.registerAction({
+        id: 'group-edit',
+        label: 'Редактировать группу',
+        icon: 'edit',
+        order: 30,
+        hidden: !canManageGroups.value || !selectedGroup.value,
+        action: () => openEditGroupForm(selectedGroup.value)
+    })
+    quickActions.registerAction({
+        id: 'group-delete',
+        label: 'Удалить группу',
+        icon: 'trash',
+        danger: true,
+        order: 40,
+        hidden: !canManageGroups.value || !selectedGroup.value,
+        action: () => removeGroup(selectedGroup.value)
+    })
+    quickActions.registerAction({
+        id: 'group-select-all',
+        label: studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
+        icon: studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double',
+        order: 50,
+        hidden: !selectedGroupId.value || paginatedStudents.value.length === 0,
+        action: toggleAllVisibleStudents
+    })
+    quickActions.registerAction({
+        id: 'group-bulk',
+        label: 'Массовые действия',
+        icon: 'check-double',
+        order: 60,
+        hidden: selectedStudentCount.value === 0 || !selectedGroupId.value || paginatedStudents.value.length === 0,
+        children: () => bulkActionOptions.map(option => (
+            option.value === 'move'
+                ? {
+                    label: option.label,
+                    children: () => {
+                        bulkAction.value = 'move'
+                        return bulkGroupOptions.map(group => ({
+                            label: group.label,
+                            action: () => {
+                                bulkTargetGroupId.value = group.value
+                                applyBulkAction()
+                            }
+                        }))
+                    }
+                }
+                : {
+                    label: option.label,
+                    action: () => {
+                        bulkAction.value = option.value
+                        applyBulkAction()
+                    }
+                }
+        ))
+    })
+})
+
+onBeforeUnmount(() => {
+    ;['group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-select-all', 'group-bulk']
+        .forEach(id => quickActions.unregisterAction(id))
+})
 </script>
 
 <template>
@@ -35,117 +126,6 @@ const {
         class="group groups-page"
         :class="{ full__screen: modalStore.isFullScreen === true }"
     >
-        <AppFloatingPopover
-            v-if="isFloatingActionsReady"
-            v-model="isGroupPickerOpen"
-            :target="floatingActionsTarget"
-            class="group-picker-floating relative"
-            :class="{ open: isGroupPickerOpen }"
-            panel-class="group-picker-dropdown f fdc g6 scrollbar"
-        >
-            <template #trigger="{ toggle }">
-                <AppButton
-                    class="floating-action-btn group-picker-btn f faic fjcc pointer"
-                    :class="{ 'floating-action-btn--success': isGroupPickerOpen }"
-                    aria-label="Выбрать группу"
-                    hint-u="Выбрать группу"
-                    @click="toggle"
-                    :aria-expanded="isGroupPickerOpen"
-                >
-                    <AppIcon name="group" size="24" color="var(--white)" />
-                </AppButton>
-            </template>
-            <div class="group-picker-dropdown__head f faic fjcsb g8">
-                <strong>Группы</strong>
-                <AppButton
-                    v-if="canManageGroups"
-                    variant="primary"
-                    size="sm"
-                    icon="user-add"
-                    icon-only
-                    class="group-picker-add"
-                    aria-label="Добавить группу"
-                    title="Добавить группу"
-                    @click="openAddGroupFromPicker"
-                />
-            </div>
-            <AppButton
-                v-for="group in sortedGroups"
-                :key="group.id"
-                type="button"
-                class="group-picker-item f faic fjcsb g8"
-                :class="{ active: Number(selectedGroupId) === Number(group.id) }"
-                @click="selectGroupFromPicker(group)"
-            >
-                <span class="group-picker-item-main f fdc g2 min-w-0">
-                    <strong class="text-truncate">{{ group.name }}</strong>
-                    <small class="text-truncate">{{ groupStudentCount(group) }} учеников</small>
-                </span>
-                <AppIcon
-                    v-if="Number(selectedGroupId) === Number(group.id)"
-                    name="check"
-                    size="18"
-                    color="var(--interactive-color)"
-                />
-            </AppButton>
-            <span v-if="!sortedGroups.length" class="group-picker-empty">Групп пока нет</span>
-        </AppFloatingPopover>
-
-        <Teleport
-            v-if="isFloatingActionsReady && selectedGroupId && paginatedStudents.length > 0"
-            :to="floatingActionsTarget"
-        >
-            <div v-if="selectedStudentCount > 0" class="floating-bulk-controls f faic g6">
-                <AppSelect
-                    v-model="bulkAction"
-                    :options="bulkActionOptions"
-                    placeholder="Сначала выберите действие"
-                    compact
-                    class="floating-bulk-select"
-                    :searchable="false"
-                />
-                <AppSelect
-                    v-if="shouldShowBulkGroupPicker"
-                    v-model="bulkTargetGroupId"
-                    :options="bulkGroupOptions"
-                    placeholder="Выберите группу"
-                    compact
-                    class="floating-bulk-select"
-                    :searchable="false"
-                />
-                <AppButton
-                    variant="primary"
-                    icon-only
-                    class="floating-bulk-apply"
-                    title="Применить"
-                    aria-label="Применить"
-                    hint-u="Применить"
-                    :disabled="!canApplyBulkAction"
-                    @click="applyBulkAction"
-                >
-                    <AppIcon name="check" size="20" color="var(--white)" />
-                </AppButton>
-            </div>
-            <AppButton
-                class="floating-action-btn floating-select-all--mobile f faic fjcc pointer"
-                :class="{
-                    'floating-action-btn--success':
-                        selectedStudentCount > 0 && studentSelection.isAllSelected.value
-                }"
-                :aria-label="
-                    studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех'
-                "
-                :hint-u="studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех'"
-                @click="toggleAllVisibleStudents"
-            >
-                <AppIcon
-                    :name="studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double'"
-                    size="24"
-                    color="var(--white)"
-                />
-            </AppButton>
-        </Teleport>
-
         <div
             class="groups-content f fdc g24 h-100"
             :class="[

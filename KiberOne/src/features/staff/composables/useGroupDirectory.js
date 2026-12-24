@@ -38,7 +38,7 @@ export function useGroupDirectory() {
     const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
     const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
     const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
-    const { isFloatingActionsReady, floatingActionsTarget, floatingPaginationTarget } =
+    const { isFloatingActionsReady, floatingPaginationTarget } =
         useFloatingActionsTarget()
 
     const initialQueryGroupId = Number(route.query.group)
@@ -68,6 +68,7 @@ export function useGroupDirectory() {
         { key: 'name', label: 'Группа', width: 'minmax(155px, 240px)', sortable: true },
         { key: 'day', label: 'День', width: 'minmax(86px, 0.75fr)', sortable: true },
         { key: 'time', label: 'Время', width: 'minmax(86px, 0.75fr)', sortable: true },
+        { key: 'teacher', label: 'Преподаватель', width: 'minmax(140px, 1fr)', sortable: true },
         { key: 'students', label: 'Ученики', width: 'minmax(90px, 0.85fr)', align: 'center', sortable: true },
         { key: 'modules', label: 'Модули', width: 'minmax(85px, 0.8fr)', align: 'center', sortable: true },
         { key: 'actions', label: 'Действия', width: '120px', align: 'center' }
@@ -141,7 +142,7 @@ export function useGroupDirectory() {
         const base = query
             ? sortedGroups.value.filter((group) => {
                   const text =
-                      `${group.name || ''} ${group.day || ''} ${group.time || ''}`.toLowerCase()
+                      `${group.name || ''} ${group.day || ''} ${group.time || ''} ${group.teacher || ''}`.toLowerCase()
                   return text.includes(query)
               })
             : [...sortedGroups.value]
@@ -154,6 +155,8 @@ export function useGroupDirectory() {
                     return dayPriority[normalizeQuery(group.day)] || 99
                 case 'time':
                     return group.time || ''
+                case 'teacher':
+                    return group.teacher || ''
                 case 'students':
                     return groupStudentCount(group)
                 case 'modules':
@@ -177,21 +180,6 @@ export function useGroupDirectory() {
                 (group) => Number(group.id) === Number(selectedGroupId.value)
             ) || null
     )
-
-    const selectedGroupMeta = computed(() => {
-        const group = selectedGroup.value
-        if (!group) return ''
-        const name = String(group.name || '')
-        const day = String(group.day || '')
-        const time = String(group.time || '')
-        const schedule = [day, time].filter(Boolean).join(' · ')
-        const count = selectedGroupStudents.value.length
-        const countLabel = `${count} учеников`
-        if (schedule && !name.includes(day) && !name.includes(time)) {
-            return `${schedule} · ${countLabel}`
-        }
-        return countLabel
-    })
 
     function groupStudentCount(group) {
         return Number(
@@ -345,9 +333,8 @@ export function useGroupDirectory() {
             { label: 'Ученики', value: studentDirectoryStore.groupAllStudentCounts },
             { label: 'Модули', value: modulesStore.modules.length },
             selectedGroup.value ? {
-                label: 'В группе',
-                value: selectedGroupStudents.value.length,
-                hint: selectedModules ? `Модулей: ${selectedModules}` : 'Модулей нет'
+                label: 'Ученики / модули группы',
+                value: `${selectedGroupStudents.value.length} / ${selectedModules}`
             } : {
                 label: 'Ученики без группы',
                 value: studentDirectoryStore.students.filter((student) => !student.current_membership?.group_id).length
@@ -507,7 +494,6 @@ export function useGroupDirectory() {
         isMenuOpenLeft,
         isHeadersControls,
         isFloatingActionsReady,
-        floatingActionsTarget,
         floatingPaginationTarget,
         isGroupPickerOpen,
         groupSearchQuery,
@@ -527,7 +513,6 @@ export function useGroupDirectory() {
         sortedGroups,
         filteredGroups,
         selectedGroup,
-        selectedGroupMeta,
         groupStudentCount,
         selectGroupFromPicker,
         openAddGroupFromPicker,

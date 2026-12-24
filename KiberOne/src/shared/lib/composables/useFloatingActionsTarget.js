@@ -1,6 +1,6 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 
-const APP_FLOATING_ACTIONS_TARGET = '#app-floating-actions'
+const APP_QUICK_ACTIONS_TARGET = '#app-quick-actions'
 const APP_FLOATING_PAGINATION_TARGET = '#app-floating-pagination'
 
 export function useFloatingActionsTarget() {
@@ -9,8 +9,7 @@ export function useFloatingActionsTarget() {
 
     const syncFloatingActionsReady = () => {
         isFloatingActionsReady.value = Boolean(
-            document.querySelector(APP_FLOATING_ACTIONS_TARGET) &&
-                document.querySelector(APP_FLOATING_PAGINATION_TARGET)
+            document.querySelector(APP_FLOATING_PAGINATION_TARGET)
         )
 
         if (!isFloatingActionsReady.value) {
@@ -34,7 +33,7 @@ export function useFloatingActionsTarget() {
 
     return {
         isFloatingActionsReady,
-        floatingActionsTarget: APP_FLOATING_ACTIONS_TARGET,
+        floatingActionsTarget: APP_QUICK_ACTIONS_TARGET,
         floatingPaginationTarget: APP_FLOATING_PAGINATION_TARGET
     }
 }

@@ -4,7 +4,8 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 defineProps({
     isPlaying: { type: Boolean, default: false },
     hasPrevious: { type: Boolean, default: false },
-    hasNext: { type: Boolean, default: false }
+    hasNext: { type: Boolean, default: false },
+    showTrackNavigation: { type: Boolean, default: true }
 })
 
 defineEmits(['previous', 'toggle', 'next'])
@@ -13,12 +14,14 @@ defineEmits(['previous', 'toggle', 'next'])
 <template>
     <div class="audio-nav-controls f faic g6">
         <AppButton
+            v-if="showTrackNavigation"
             variant="ghost"
             size="sm"
             icon-only
             icon="audio-prev"
             icon-size="14"
-            title="Предыдущий трек"
+            hint-u="Предыдущий трек"
+            aria-label="Предыдущий трек"
             :disabled="!hasPrevious"
             @click="$emit('previous')"
         />
@@ -28,16 +31,19 @@ defineEmits(['previous', 'toggle', 'next'])
             icon-only
             :icon="isPlaying ? 'pause' : 'play'"
             icon-size="16"
-            title="Воспроизведение / Пауза"
+            :hint-u="isPlaying ? 'Пауза' : 'Воспроизвести'"
+            :aria-label="isPlaying ? 'Пауза' : 'Воспроизвести'"
             @click="$emit('toggle')"
         />
         <AppButton
+            v-if="showTrackNavigation"
             variant="ghost"
             size="sm"
             icon-only
             icon="audio-next"
             icon-size="14"
-            title="Следующий трек"
+            hint-u="Следующий трек"
+            aria-label="Следующий трек"
             :disabled="!hasNext"
             @click="$emit('next')"
         />

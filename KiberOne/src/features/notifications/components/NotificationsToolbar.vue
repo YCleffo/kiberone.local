@@ -45,7 +45,7 @@ const emit = defineEmits(['mark-all'])
 <style scoped>
 .notifications-toolbar {
     width: 100%;
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
@@ -59,7 +59,6 @@ const emit = defineEmits(['mark-all'])
     background: var(--surface-control);
     box-shadow: var(--shadow-outline-surface);
     color: var(--interactive-color);
-    gap: var(--gap-10);
 }
 
 .summary-chip span {
@@ -82,14 +81,14 @@ const emit = defineEmits(['mark-all'])
 
 @media (max-width: 768px) {
     .notifications-toolbar {
-        padding: var(--padding-8) var(--padding-10);
+        padding: var(--padding-8) var(--padding-12);
         gap: var(--gap-8);
         border-radius: var(--ui-radius);
     }
 
     .summary-chip {
         height: 36px;
-        padding: 0 var(--padding-10);
+        padding: 0 var(--padding-12);
         gap: var(--gap-8);
     }
 

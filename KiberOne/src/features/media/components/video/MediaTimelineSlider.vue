@@ -585,7 +585,7 @@ onBeforeUnmount(() => {
                 </div>
                 <div
                     v-if="hoverPreviewLoading && !hoverPreviewVideoSource"
-                    class="video-range-hover-preview-loading"
+                    class="video-range-hover-preview-loading if faic fjcc"
                     aria-hidden="true"
                 >
                     <span class="video-range-hover-dot video-range-hover-dot--1" />

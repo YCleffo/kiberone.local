@@ -105,8 +105,8 @@ const restartEmail = () => {
 </script>
 
 <template>
-    <AppForm class="profile-account-form" @submit="saveProfile">
-        <fieldset :disabled="saving" class="profile-account-details">
+    <AppForm class="profile-account-form f fdc g12" @submit="saveProfile">
+        <fieldset :disabled="saving" class="profile-account-details f fdc g12">
             <div class="profile-name-fields">
                 <AppInput
                     id="profile-first-name"
@@ -145,8 +145,8 @@ const restartEmail = () => {
                 :guard-modal-close="false"
             />
             <details ref="emailDetails" class="profile-security-section">
-                <summary>Электронная почта</summary>
-                <div class="profile-security-content">
+                <summary class="u__s">Электронная почта</summary>
+                <div class="profile-security-content f fdc g12">
                     <ProfileEditorCore
                         ref="emailEditor"
                         selected-field="email"
@@ -162,8 +162,8 @@ const restartEmail = () => {
                 </div>
             </details>
             <details ref="passwordDetails" class="profile-security-section">
-                <summary>Пароль</summary>
-                <div class="profile-security-content">
+                <summary class="u__s">Пароль</summary>
+                <div class="profile-security-content f fdc g12">
                     <p>После смены пароля потребуется войти снова.</p>
                     <ProfileEditorCore
                         ref="passwordEditor"
@@ -180,18 +180,12 @@ const restartEmail = () => {
 
 <style scoped>
 .profile-account-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
     max-width: 860px;
     width: 100%;
     margin: 0 auto;
 }
 .profile-account-details {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
-    gap: var(--gap-12);
     border: 0;
     padding: 0;
     margin: 0;
@@ -212,9 +206,6 @@ const restartEmail = () => {
 }
 .profile-security-content {
     padding: 0 var(--padding-16) var(--padding-16);
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
 }
 .profile-security-content p {
     font-size: var(--font-size-13);

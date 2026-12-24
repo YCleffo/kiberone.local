@@ -66,7 +66,7 @@ defineExpose({
 </script>
 
 <template>
-    <div class="attendance__mobile f fdc g6 w-100 scrollbar" ref="mobileCont">
+    <div class="attendance__mobile f fdc w-100 scrollbar--hidden" ref="mobileCont">
         <AttendanceStudentLine
             v-for="(student, index) in filteredStudents"
             :key="student.id"

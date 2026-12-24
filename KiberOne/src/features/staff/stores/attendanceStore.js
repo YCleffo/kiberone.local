@@ -12,21 +12,11 @@ const FETCH_INTERVAL = 30000 // 30 seconds
 export const useAttendanceStore = defineStore('attendanceStore', () => {
     const attendance = ref([])
     const currentLessonId = ref(null)
-    const trainers = ref([])
-    const records = ref({})
     const userGroup = ref(null)
     const lastFetchTime = ref(0)
 
     const loadAttendance = createDeduplicatedLoader(attendance, async () => {
         const response = await api.get(apiConfig.attendance)
-        const data = unwrapApiData(response, response?.data?.data || [])
-        if (Array.isArray(data)) return data
-        if (data && Array.isArray(data.data)) return data.data
-        return []
-    })
-
-    const loadTrainers = createDeduplicatedLoader(trainers, async () => {
-        const response = await api.get(apiConfig.trainers)
         const data = unwrapApiData(response, response?.data?.data || [])
         if (Array.isArray(data)) return data
         if (data && Array.isArray(data.data)) return data.data
@@ -131,29 +121,6 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         }
     }
 
-    const fetchRecords = async (trainerId, userId) => {
-        try {
-            const response = await api.post(apiConfig.recordsSelect, {
-                trainerId,
-                userId
-            })
-            if (response.data.success) {
-                if (!records.value[userId]) {
-                    records.value[userId] = {}
-                }
-                records.value[userId][trainerId] =
-                    response.data.data?.data ?? response.data.data ?? {}
-            } else {
-                if (!records.value[userId]) {
-                    records.value[userId] = {}
-                }
-                records.value[userId][trainerId] = null
-            }
-        } catch (error) {
-            void error
-        }
-    }
-
     const deleteAttendanceRecord = async (attendanceId) => {
         if (!attendanceId) {
             return { success: false, message: 'Не указана запись посещаемости.' }
@@ -173,42 +140,6 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
             attendance.value = attendance.value.filter(
                 (record) => String(record?.id) !== idStr
             )
-
-            const nextRecords = {}
-            Object.entries(records.value || {}).forEach(([userId, byTrainer]) => {
-                if (!byTrainer || typeof byTrainer !== 'object') {
-                    nextRecords[userId] = byTrainer
-                    return
-                }
-                const nextByTrainer = {}
-                Object.entries(byTrainer).forEach(([trainerId, value]) => {
-                    if (Array.isArray(value)) {
-                        nextByTrainer[trainerId] = value.filter(
-                            (item) => String(item?.id) !== idStr
-                        )
-                    } else if (value && typeof value === 'object') {
-                        if (String(value.id) === idStr) return
-                        const cleaned = {}
-                        Object.entries(value).forEach(([key, item]) => {
-                            if (key === idStr) return
-                            if (
-                                item &&
-                                typeof item === 'object' &&
-                                !Array.isArray(item) &&
-                                String(item.id) === idStr
-                            ) {
-                                return
-                            }
-                            cleaned[key] = item
-                        })
-                        nextByTrainer[trainerId] = cleaned
-                    } else if (String(trainerId) !== idStr) {
-                        nextByTrainer[trainerId] = value
-                    }
-                })
-                nextRecords[userId] = nextByTrainer
-            })
-            records.value = nextRecords
 
             return {
                 success: true,
@@ -252,28 +183,21 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
     const resetLocalState = () => {
         attendance.value = []
         currentLessonId.value = null
-        trainers.value = []
-        records.value = {}
         userGroup.value = null
         lastFetchTime.value = 0
         loadAttendance.reset()
-        loadTrainers.reset()
     }
 
     return {
         attendance,
         currentLessonId,
-        trainers,
-        records,
         userGroup,
         loadAttendance,
-        loadTrainers,
         loadLessonAttendance,
         saveLessonAttendance,
         submitAttendance,
         loadStudentAttendance,
         submitRestorative,
-        fetchRecords,
         deleteAttendanceRecord,
         refreshNavigationStats,
         resetLocalState

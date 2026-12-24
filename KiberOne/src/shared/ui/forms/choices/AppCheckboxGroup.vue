@@ -211,7 +211,7 @@ const toggleSelectAll = () => {
             <div
                 v-for="(item, index) in filteredItems"
                 :key="getItemValue(item, index)"
-                class="app-checkbox-group__item f faic g12 w-100 pointer checkBoxActive groups__checkbox__item"
+                class="app-checkbox-group__item f faic g12 w-100 pointer u__s checkBoxActive groups__checkbox__item"
                 :class="[
                     itemClass,
                     checkboxPosition === 'left' ? 'fjfs' : 'fjcsb',

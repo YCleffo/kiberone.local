@@ -59,7 +59,7 @@ const rows = computed(() => [
 </script>
 
 <template>
-    <div class="overlay-list no-box-shadow">
+    <div class="overlay-list settings-list">
         <SettingsRow
             v-for="(setting, idx) in rows"
             :key="`notif-${idx}`"

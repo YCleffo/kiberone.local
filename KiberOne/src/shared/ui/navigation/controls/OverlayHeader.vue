@@ -4,7 +4,7 @@ defineProps({ title: { type: String, default: '' }, showBack: { type: Boolean, d
 const emit = defineEmits(['back'])
 </script>
 <template>
-    <div class="overlay-header f faic">
+    <div class="overlay-header f faic fjcc">
         <AppButton v-if="showBack" class="btn-back f faic g4 pointer u__s" @click="emit('back')">
             <AppIcon name="arrow-down" class="chevron-right rotated-left" />
             <span>Назад</span>
@@ -19,7 +19,6 @@ const emit = defineEmits(['back'])
     padding: 0 var(--padding-12);
     background: var(--surface-primary);
     box-shadow: inset 0 -1px 0 var(--divider-color);
-    justify-content: center;
 }
 .btn-back {
     position: absolute;

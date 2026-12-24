@@ -276,8 +276,9 @@ onUnmounted(() => {
 }
 
 .cursor-hidden {
+    width: 0;
+    height: 0;
     opacity: 0 !important;
-    transition: none !important;
 }
 
 .custom-cursor.custom-cursor-secondary,
@@ -294,9 +295,10 @@ onUnmounted(() => {
 }
 
 .cursor-out-of-bounds {
+    width: 0;
+    height: 0;
     opacity: 0 !important;
     pointer-events: none !important;
-    transition: opacity var(--motion-duration-standard) var(--motion-ease-standard) !important;
 }
 
 .cursor__clicked {

@@ -10,7 +10,7 @@
     >
         <div class="dropdown__header" @click="toggleDropdown">
             <slot name="header" :is-open="isOpen">
-                <AppButton class="dropdown__button w-100 h-80 f faic fjcsb">
+                <AppButton size="lg" class="dropdown__button w-100 f faic fjcsb">
                     <span>{{ label }}</span>
                     <AppIcon name="arrow-down" :class="{ 'rotate-180': isOpen }" size="24" />
                 </AppButton>
@@ -96,7 +96,7 @@ const defaultMenuStyle = computed(() => ({
 }))
 
 const handleKeydown = (event) => {
-    if (event.key !== 'Escape' || !isOpen.value) return
+    if (event.defaultPrevented || event.key !== 'Escape' || !isOpen.value) return
     isOpen.value = false
 }
 

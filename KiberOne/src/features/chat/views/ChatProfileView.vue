@@ -1,5 +1,6 @@
 <script setup>
 import { fetchChatUserProfile } from '@/features/chat/services/chatApi.js'
+import { formatLastVisitSentence } from '@/shared/lib/dateHelpers.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChatIdentityHeader from '@/features/chat/components/ChatIdentityHeader.vue'
@@ -131,29 +132,7 @@ function goToChat() {
 }
 
 function formatLastVisitForProfile(value) {
-    if (!value) return ''
-
-    const date = new Date(String(value).replace(' ', 'T'))
-    if (Number.isNaN(date.getTime())) return ''
-
-    const now = new Date()
-    const startOfDay = (target) =>
-        new Date(target.getFullYear(), target.getMonth(), target.getDate())
-    const msInDay = 24 * 60 * 60 * 1000
-    const daysDiff = Math.floor((startOfDay(now) - startOfDay(date)) / msInDay)
-    const timePart = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-
-    if (daysDiff <= 0) return `был(а) сегодня в ${timePart}`
-    if (daysDiff === 1) return `был(а) вчера в ${timePart}`
-    if (daysDiff === 2) return `был(а) позавчера в ${timePart}`
-
-    const datePart = date.toLocaleDateString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-    })
-
-    return `был(а) ${datePart} в ${timePart}`
+    return formatLastVisitSentence(value, { pastWithTime: true })
 }
 
 function formatDate(value) {

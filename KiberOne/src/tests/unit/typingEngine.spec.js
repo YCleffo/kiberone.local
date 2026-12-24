@@ -6,7 +6,9 @@ import {
     computeCharacterStates,
     defaultTypingConfig,
     generateTypingPrompt,
-    splitGraphemes
+    NUMBERS,
+    splitGraphemes,
+    WORDS
 } from '@/features/typing/typingEngine.js'
 
 describe('typingEngine', () => {
@@ -86,6 +88,27 @@ describe('typingEngine', () => {
         )
         expect(/[.,!?;:]/u.test(prompt)).toBe(true)
         expect(/\d/u.test(prompt)).toBe(true)
+    })
+
+    it('draws number tokens from the exported NUMBERS pool of the selected difficulty', () => {
+        const prompt = generateTypingPrompt(
+            defaultTypingConfig({
+                language: 'en',
+                submode: 'words',
+                wordCount: 100,
+                difficulty: 2,
+                numbers: true
+            }),
+            21
+        )
+        const tokens = prompt.split(' ')
+        const wordPool = new Set(WORDS.en[2])
+        const numberPool = new Set(NUMBERS[2].join(' ').split(/\s+/u))
+        expect(tokens.length).toBe(100)
+        for (const token of tokens) {
+            expect(wordPool.has(token) || numberPool.has(token)).toBe(true)
+        }
+        expect(tokens.some((token) => !wordPool.has(token))).toBe(true)
     })
 
     it('splits graphemes, marks character states and computes stats', () => {

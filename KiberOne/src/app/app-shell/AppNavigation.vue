@@ -44,7 +44,7 @@ const {
     resetShadow,
     clickShadow,
     clickShadowUp
-} = useNavigationShadow(navigationRef, props.type === 'mobile')
+} = useNavigationShadow(navigationRef)
 
 const navItems = computed(() => {
     if (props.role === 'student') return studentPrimaryLinks
@@ -121,7 +121,7 @@ defineEmits(['open-top-menu'])
                 class="nav__link__a f faic fjcc h-100 w-100"
                 @click="navigateTo(item.to, $event)"
             >
-                <div class="nav-icon-wrap">
+                <div class="nav-icon-wrap if">
                     <AppIcon :name="item.icon" size="36" stroke-width="1" />
                     <span
                         v-if="item.to === '/chat' && unreadChatsCount > 0"
@@ -144,98 +144,10 @@ defineEmits(['open-top-menu'])
             aria-hidden="true"
         />
     </div>
-
-    <div v-if="type === 'mobile' && !isFullscreen" class="nav__mobile f faic u__s">
-        <div ref="navigationRef" class="nav__mobile__links f fdc faic fjcc relative" @mouseleave="resetShadow">
-            <div
-                v-for="item in navItems"
-                :key="item.to"
-                class="nav__link nav__link__a__mob f faic fjcc"
-                @mouseenter="updateShadow"
-                @mousedown="clickShadow"
-                @mouseup="clickShadowUp"
-            >
-                <RouterLink
-                    :to="item.to"
-                    :aria-label="item.text"
-                    :hint-u="item.text"
-                    class="nav__link__a f faic fjcc h-100 w-100"
-                    @click="navigateTo(item.to, $event)"
-                >
-                    <div class="nav-icon-wrap">
-                        <AppIcon :name="item.iconMobile || item.icon" />
-                        <span
-                            v-if="item.to === '/chat' && unreadChatsCount > 0"
-                            class="nav-chat-badge f faic fjcc"
-                        >
-                            {{ unreadChatsCount }}
-                        </span>
-                    </div>
-                </RouterLink>
-            </div>
-            <span
-                class="nav__shadow__mobile"
-                :class="{
-                    'nav__shadow--hidden': !isVisible,
-                    'nav__shadow--snap': snapPosition,
-                    'nav__shadow--preview': isPreview,
-                    'nav__shadow--pressed': isPressed
-                }"
-                :style="{ '--nav-shadow-offset': offset, height: size }"
-                aria-hidden="true"
-            />
-        </div>
-    </div>
-    <nav
-        v-if="type === 'mobile' && !isFullscreen"
-        class="phone-nav"
-        aria-label="Основная навигация"
-    >
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" :aria-label="item.text" :hint-u="item.text" class="phone-nav-link">
-            <div class="nav-icon-wrap">
-                <AppIcon :name="item.icon" size="28" />
-                <span v-if="item.to === '/chat' && unreadChatsCount" class="nav-chat-badge">
-                    {{ unreadChatsCount }}
-                </span>
-            </div>
-        </RouterLink>
-    </nav>
 </template>
 <style scoped>
-.phone-nav {
-    display: none;
-}
-
-@media (max-width: 768px) {
-    .phone-nav {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        flex: 0 0 auto;
-        gap: var(--gap-4);
-        margin: var(--padding-6) var(--padding-6) 0;
-        padding: var(--padding-4);
-        border-radius: var(--ui-radius);
-        background: var(--surface-primary);
-    }
-
-    .phone-nav-link {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 48px;
-        color: var(--interactive-color);
-        border-radius: var(--ui-radius);
-    }
-
-    .phone-nav-link.router-link-exact-active {
-        background: var(--surface-selected);
-        font-weight: 600;
-    }
-}
-
 .nav-icon-wrap {
     position: relative;
-    display: inline-flex;
 }
 
 .nav-chat-badge {

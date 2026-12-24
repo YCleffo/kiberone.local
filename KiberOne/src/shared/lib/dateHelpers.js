@@ -86,21 +86,31 @@ export const formatDateForRequest = (value) => {
 }
 
 export const formatDateRu = (value) => {
+    const raw = typeof value === 'string' ? value.trim() : ''
+    // Календарная дата школы: не сдвигается часовым поясом клиента.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        if (!toValidDate(raw)) return ''
+        const [year, month, day] = raw.split('-')
+        return `${day}.${month}.${year}`
+    }
     const date = toValidDate(value)
     if (!date) return ''
-
-    return date.toLocaleDateString('ru-RU', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-    })
+    const parts = schoolParts(date)
+    return `${parts.day}.${parts.month}.${parts.year}`
 }
 
 export const formatDateTime = (value) => {
+    const raw = typeof value === 'string' ? value.trim() : ''
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        if (!toValidDate(raw)) return '—'
+        return `${formatDateRu(raw)}, 00:00`
+    }
+
     const date = toValidDate(value)
     if (!date) return '—'
 
     return new Intl.DateTimeFormat('ru-RU', {
+        timeZone: SCHOOL_TIME_ZONE,
         day: '2-digit',
         month: '2-digit',
         year: '2-digit',
@@ -131,4 +141,32 @@ export const formatLastVisit = (value, isOnline = false, fallback = '—') => {
         year: 'numeric'
     })
     return `${datePart} в ${timePart}`
+}
+
+const schoolDayKey = (value) => {
+    const date = toValidDate(value)
+    if (!date) return null
+    const parts = schoolParts(date)
+    return `${parts.year}-${parts.month}-${parts.day}`
+}
+
+// Единая разговорная форма «последний визит» для чата и профиля.
+export const formatLastVisitSentence = (value, { prefix = 'был(а) ', pastWithTime = true, fallback = '' } = {}) => {
+    const raw = typeof value === 'string' ? value.trim() : ''
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw) && Boolean(toValidDate(raw))
+    const dayKey = isDateOnly ? raw : schoolDayKey(value)
+    if (!dayKey) return fallback
+    const nowKey = schoolDayKey(new Date())
+    const daysDiff = Math.round((Date.parse(nowKey) - Date.parse(dayKey)) / 86400000)
+    const parts = isDateOnly
+        ? { hour: '00', minute: '00', day: raw.slice(8, 10), month: raw.slice(5, 7), year: raw.slice(0, 4) }
+        : schoolParts(toValidDate(value))
+    const timePart = `${parts.hour}:${parts.minute}`
+
+    if (daysDiff <= 0) return `${prefix}сегодня в ${timePart}`
+    if (daysDiff === 1) return `${prefix}вчера в ${timePart}`
+    if (daysDiff === 2) return `${prefix}позавчера в ${timePart}`
+
+    const datePart = `${parts.day}.${parts.month}.${parts.year}`
+    return pastWithTime ? `${prefix}${datePart} в ${timePart}` : `${prefix}${datePart}`
 }

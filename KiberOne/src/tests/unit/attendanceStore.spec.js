@@ -20,9 +20,6 @@ describe('attendanceStore deleteAttendanceRecord', () => {
             { id: 11, student_id: 1 },
             { id: 12, student_id: 2 }
         ]
-        store.records = {
-            '1': { '5': { a: { id: 11 }, b: { id: 12 } } }
-        }
         api.delete.mockResolvedValue({
             data: { success: true, message: 'Запись посещаемости удалена.' }
         })
@@ -32,7 +29,6 @@ describe('attendanceStore deleteAttendanceRecord', () => {
         expect(api.delete).toHaveBeenCalledWith(apiConfig.deleteAttendanceRecord(11))
         expect(result).toMatchObject({ success: true })
         expect(store.attendance).toEqual([{ id: 12, student_id: 2 }])
-        expect(store.records['1']['5']).toEqual({ b: { id: 12 } })
     })
 
     it('returns error message on failed deletion', async () => {

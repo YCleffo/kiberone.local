@@ -2,6 +2,10 @@
 import { computed, ref } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import GameCard from '@/features/games/public/GameCard.vue'
+import GameEmpty from '@/features/games/public/GameEmpty.vue'
+import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
+import '@/features/games/public/GameUi.css'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useMafiaSession } from './useMafiaSession.js'
 import MafiaLobby from './MafiaLobby.vue'
@@ -10,7 +14,7 @@ import MafiaHostSetup from './MafiaHostSetup.vue'
 
 const {
     isStaff, hosted, snapshot, group, game, loading, pollError, actionError, pending,
-    act, refresh, chooseGroup, chooseAnotherGroup, chooseHosted
+    canTakeHost, act, refresh, takeHost, chooseGroup, chooseAnotherGroup, chooseHosted
 } = useMafiaSession()
 const confirm = useConfirm()
 const busy = computed(() => pending.value || Boolean(pollError.value))
@@ -29,28 +33,37 @@ async function cancelGame() {
         confirmText: 'Закрыть игру'
     })) await act('cancel')
 }
+
+async function takeHostGame() {
+    if (await confirm({
+        title: 'Забрать игру себе?',
+        message: 'Вы станете ведущим этой партии, а текущий ведущий потеряет управление.',
+        confirmText: 'Забрать игру'
+    })) await takeHost()
+}
 </script>
 
 <template>
-    <section class="mafia-view">
-        <div v-if="group || hosted || game?.can_cancel" class="mafia-header">
-                <div v-if="group || hosted" class="mafia-group-label">
+    <section class="game-view app-table-scroll-region f fdc">
+        <div v-if="group || hosted || game?.can_cancel" class="mafia-header f faic g12 fjce">
+                <div v-if="group || hosted" class="mafia-group-label f faic g12">
                     <AppIcon name="group" size="20" />
                     <strong>{{ hosted ? 'Очная игра' : group.name }}</strong>
                     <span v-if="game?.host_name">· Ведущий {{ game.host_name }}</span>
                 </div>
-            <div class="mafia-actions">
+            <div class="mafia-actions f faic g12">
+                <AppButton v-if="canTakeHost" variant="outline" :disabled="busy" @click="takeHostGame">Забрать игру себе</AppButton>
                 <AppButton v-if="isStaff && (group || hosted)" variant="outline" :disabled="pending" @click="chooseAnotherGroup">Другой формат игры</AppButton>
                 <AppButton v-if="game?.can_cancel" variant="outline" :disabled="busy" @click="cancelGame">Закрыть игру</AppButton>
             </div>
         </div>
 
-        <div v-if="pollError" class="mafia-panel mafia-error" role="alert">
+        <GameErrorBanner v-if="pollError">
             <span>{{ pollError }} Действия будут доступны после обновления.</span>
             <AppButton variant="outline" @click="refresh">Обновить</AppButton>
-        </div>
-        <p v-if="actionError" class="mafia-panel mafia-error" role="alert">{{ actionError }}</p>
-        <div v-if="loading && !snapshot" class="mafia-panel mafia-empty" role="status">Загружаем игру…</div>
+        </GameErrorBanner>
+        <GameErrorBanner v-if="actionError">{{ actionError }}</GameErrorBanner>
+        <GameEmpty v-if="loading && !snapshot">Загружаем игру…</GameEmpty>
         <template v-else-if="hosted && snapshot">
             <MafiaHostSetup v-if="!game || (finished && newHostedGame)" :key="game?.game_key || 'new'"
                 :initial-players="game?.players || []" :busy="busy" @start="startHosted" />
@@ -59,31 +72,42 @@ async function cancelGame() {
                 <AppButton v-if="finished" variant="primary" @click="newHostedGame = true">Новая игра</AppButton>
             </template>
         </template>
-        <div v-else-if="!group && snapshot" class="mafia-choose f fdc g24">
-            <div v-if="isStaff" class="mafia-format-options">
-                <AppButton class="mafia-format" @click="chooseHosted">
-                    <AppIcon name="group" size="28" />
-                    <span><strong>Очная игра</strong><small>Ученики, друзья и гости. Ходами управляет ведущий.</small></span>
-                </AppButton>
-                <AppButton class="mafia-format" :class="{ 'mafia-format-active': showGroups }" :aria-pressed="showGroups" @click="showGroups = !showGroups">
-                    <AppIcon name="monitor" size="28" />
-                    <span><strong>Через личные кабинеты</strong><small>Учебная группа, каждый играет со своего устройства.</small></span>
-                </AppButton>
+        <div v-else-if="!group && snapshot" class="mafia-choose f fdc g16">
+            <div v-if="isStaff" class="mafia-format-options g12">
+                <GameCard
+                    icon="group"
+                    title="Очная игра"
+                    description="Ученики, друзья и гости. Ходами управляет ведущий."
+                    @click="chooseHosted"
+                />
+                <GameCard
+                    icon="monitor"
+                    title="Через личные кабинеты"
+                    description="Учебная группа, каждый играет со своего устройства."
+                    :active="showGroups"
+                    :aria-pressed="showGroups"
+                    @click="showGroups = !showGroups"
+                />
             </div>
             <span v-if="!isStaff">У вас пока нет группы</span>
             <span v-else-if="showGroups && !snapshot.groups?.length">Нет доступных учебных групп</span>
-            <div v-else-if="showGroups && snapshot.groups?.length" class="mafia-group-grid">
-                <AppButton v-for="item in snapshot.groups" :key="item.id" class="mafia-group-tile" @click="chooseGroup(item.id)">
-                    <AppIcon name="group" size="28" /> {{ item.name }}
-                </AppButton>
+            <div v-else-if="showGroups && snapshot.groups?.length" class="mafia-group-grid g12">
+                <GameCard
+                    v-for="item in snapshot.groups"
+                    :key="item.id"
+                    tile
+                    icon="group"
+                    :title="item.name"
+                    @click="chooseGroup(item.id)"
+                />
             </div>
         </div>
-        <div v-else-if="group && !game" class="mafia-panel mafia-empty">
+        <GameEmpty v-else-if="group && !game">
             <span class="mafia-phase-symbol" aria-hidden="true">☾</span>
             <strong>{{ isStaff ? 'Начните игру в группе' : 'Ожидайте ведущего' }}</strong>
             <p>{{ isStaff ? 'Откройте лобби. Ученики присоединятся из своего личного кабинета.' : 'Когда ведущий откроет лобби, оно появится здесь автоматически.' }}</p>
             <AppButton v-if="snapshot.can_create" variant="primary" :disabled="busy" @click="act('create')">Создать лобби</AppButton>
-        </div>
+        </GameEmpty>
         <MafiaLobby v-else-if="game?.phase === 'lobby'" :game="game" :is-staff="isStaff" :busy="busy" @act="act" />
         <template v-else-if="game">
             <MafiaRound :key="game.game_key" :game="game" :is-staff="isStaff" :busy="busy" @act="act" />

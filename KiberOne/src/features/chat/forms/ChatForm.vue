@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
-                        <div v-if="isGroupComputed" class="checkbox-control" @click.stop>
+                        <div v-if="isGroupComputed" class="if faic fjcc f-sh checkbox-control" @click.stop>
                             <AppCheckbox
                                 :id="'student-' + student.id"
                                 :model-value="isSelected(student.id)"
@@ -410,13 +410,13 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="f fdc g6 icon-actions">
-                    <AppButton variant="primary" class="h-55" @click="openIconPicker">
+                    <AppButton variant="primary" size="lg" @click="openIconPicker">
                         Выбрать фото
                     </AppButton>
                     <AppButton
                         v-if="iconPreviewUrl"
                         variant="secondary"
-                        class="h-55"
+                        size="lg"
                         @click="clearIcon"
                     >
                         Убрать
@@ -439,7 +439,8 @@ onBeforeUnmount(() => {
             <template v-if="step === 2" #prepend>
                 <AppButton
                     variant="secondary"
-                    class="f-s-16 h-80 w-100"
+                    size="lg"
+                    class="f-s-16 w-100"
                     @click="backToParticipants"
                 >
                     Назад
@@ -511,13 +512,6 @@ onBeforeUnmount(() => {
     background-color: var(--interactive-color) !important;
     color: var(--white);
     box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
-.chat-wizard .checkbox-control {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
 }
 
 .chat-wizard .groups__checkbox__item {

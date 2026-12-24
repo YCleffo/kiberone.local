@@ -15,15 +15,40 @@ const UI_SHAPE_MAX_PX = 24
 const UI_SCALE_MIN = 75
 const UI_SCALE_MAX = 125
 const UI_SCALE_DEFAULT = 100
+export const DEFAULT_BASS_INTENSITY = 10
 const LEGACY_UI_SHAPE_SCALE_KEY = 'uiShapeScale'
 const RETIRED_LOCAL_SETTINGS = [
-    'allow_audio_calls', 'allow_video_calls', 'allow_screen_share',
-    'deviceViewMode', 'deviceGridDensity', 'deviceShowOffline', 'deviceShowRevoked', 'deviceAutoRefresh',
-    'timeColumn', 'symbolColumn', 'speedColumn', 'accuracyColumn', 'wordColumn', 'trainerColumn',
-    'bgType', 'bgVisRadius', 'bgVisBarLength', 'bgVisBarWidth', 'bgVisAudioCount',
-    'bgVisColorType', 'bgVisCustomColor', 'bgVisAutoRotate', 'bgVisRotateSpeed',
-    'bgVisParticles', 'bgVisParticleCount', 'bgVisParticleStyle', 'bgVisShowClock',
-    'bgVisShowText', 'bgVisTextString', 'uiPadding', 'uiPaddingMode'
+    'allow_audio_calls',
+    'allow_video_calls',
+    'allow_screen_share',
+    'deviceViewMode',
+    'deviceGridDensity',
+    'deviceShowOffline',
+    'deviceShowRevoked',
+    'deviceAutoRefresh',
+    'timeColumn',
+    'symbolColumn',
+    'speedColumn',
+    'accuracyColumn',
+    'wordColumn',
+    'trainerColumn',
+    'bgType',
+    'bgVisRadius',
+    'bgVisBarLength',
+    'bgVisBarWidth',
+    'bgVisAudioCount',
+    'bgVisColorType',
+    'bgVisCustomColor',
+    'bgVisAutoRotate',
+    'bgVisRotateSpeed',
+    'bgVisParticles',
+    'bgVisParticleCount',
+    'bgVisParticleStyle',
+    'bgVisShowClock',
+    'bgVisShowText',
+    'bgVisTextString',
+    'uiPadding',
+    'uiPaddingMode'
 ]
 
 const normalizeUiShapePx = (value, fallback = UI_SHAPE_BASE_PX) => {
@@ -43,6 +68,13 @@ const normalizeUiScale = (value, fallback = UI_SCALE_DEFAULT) => {
     const numeric = Number(value)
     if (!Number.isFinite(numeric)) return fallback
     return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, Math.round(numeric)))
+}
+
+export const normalizeBassIntensity = (value) => {
+    const numeric = Number(value)
+    return value == null || !Number.isFinite(numeric)
+        ? DEFAULT_BASS_INTENSITY
+        : Math.min(100, Math.max(0, Math.round(numeric)))
 }
 
 const parseStoredSetting = (raw) => {
@@ -155,7 +187,9 @@ export const uiPreferenceActions = {
             this.syncWithDatabase()
         } else if (LOCAL_SETTING_KEYS.includes(key)) {
             useToastStore().addToast({
-                message: saved ? 'Настройки сохранены' : 'Не удалось сохранить настройки в браузере',
+                message: saved
+                    ? 'Настройки сохранены'
+                    : 'Не удалось сохранить настройки в браузере',
                 groupKey: 'settings-saved'
             })
         }
@@ -201,8 +235,13 @@ export const uiPreferenceActions = {
         this.applyUiScale(scale)
     },
 
-    setUiRadius(radius) {
+    setUiRadius(radius, { persist = true } = {}) {
         const safe = normalizeUiShapePx(radius)
+        if (!persist) {
+            this.uiRadius = safe
+            this.applyUiRadius(safe)
+            return true
+        }
         return this.setAndPersistSetting('uiRadius', safe, {
             apply: (value) => this.applyUiRadius(value)
         })
@@ -310,6 +349,7 @@ export const uiPreferenceActions = {
         })
         this.uiRadius = normalizeUiShapePx(this.uiRadius)
         this.uiScale = normalizeUiScale(this.uiScale)
+        this.bgVisBassIntensity = normalizeBassIntensity(this.bgVisBassIntensity)
 
         syncSystemSoundsEnabled(this.isNotificationSoundEnabled === true)
         if (typeof this.isHapticsEnabled === 'boolean') {
@@ -340,7 +380,7 @@ export const uiPreferenceActions = {
         if (!payload || typeof payload !== 'object') payload = {}
 
         const defaults = createDefaultUiPreferences()
-        DATABASE_SETTING_KEYS.forEach(key => {
+        DATABASE_SETTING_KEYS.forEach((key) => {
             this[key] = defaults[key]
         })
         if (!payload.theme) useThemeStore().resetTheme({ sync: false })
@@ -378,6 +418,7 @@ export const uiPreferenceActions = {
         removeRetiredLocalSettings()
         this.uiRadius = normalizeUiShapePx(this.uiRadius)
         this.uiScale = normalizeUiScale(this.uiScale)
+        this.bgVisBassIntensity = normalizeBassIntensity(this.bgVisBassIntensity)
 
         if (migrateNotificationSoundDefaults()) {
             this.isNotificationSoundEnabled = false
@@ -399,7 +440,7 @@ export const uiPreferenceActions = {
         this.bgAudioReactive = false
         this.bgSensitivity = 1.2
         this.bgVisBassShake = true
-        this.bgVisBassIntensity = 10
+        this.bgVisBassIntensity = DEFAULT_BASS_INTENSITY
         this.bgWaveSpeed = 0.22
         this.bgWaveInnerLines = 41
         this.bgWaveOuterLines = 16
@@ -446,7 +487,7 @@ const createDefaultUiPreferences = () => ({
     bgAudioReactive: false,
     bgSensitivity: 1.2,
     bgVisBassShake: true,
-    bgVisBassIntensity: 10,
+    bgVisBassIntensity: DEFAULT_BASS_INTENSITY,
     bgWaveSpeed: 0.22,
     bgWaveInnerLines: 41,
     bgWaveOuterLines: 16,

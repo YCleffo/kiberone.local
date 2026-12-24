@@ -441,7 +441,7 @@ export const useUserStore = defineStore('user', () => {
 
     const updateUserGroups = async (groups) => {
         return requestAndPatchUserState({
-            url: apiConfig.updateUsersGroups,
+            url: apiConfig.updateUserGroups,
             payload: {
                 id: user.value.id,
                 groups
@@ -471,6 +471,7 @@ export const useUserStore = defineStore('user', () => {
     const SETTINGS_DEBOUNCE_MS =
         typeof process !== 'undefined' && process.env?.NODE_ENV === 'test' ? 0 : 600
 
+    let settingsRetryDelay = 0
     let settingsSyncRevision = 0
     let isSavingSettings = false
     let saveSettingsTimer = null
@@ -480,6 +481,7 @@ export const useUserStore = defineStore('user', () => {
 
     const resetSettingsSync = () => {
         settingsSyncRevision++
+        settingsRetryDelay = 0
         if (saveSettingsTimer) {
             clearTimeout(saveSettingsTimer)
             saveSettingsTimer = null
@@ -536,7 +538,7 @@ export const useUserStore = defineStore('user', () => {
             const response = await api.post(
                 url,
                 { settings: payloadToSend },
-                { timeout: 15000, skipUnauthorizedLogout: false }
+                { timeout: 60000, skipUnauthorizedLogout: false }
             )
 
             if (revision !== settingsSyncRevision) {
@@ -545,6 +547,7 @@ export const useUserStore = defineStore('user', () => {
                 return result
             }
             if (isSuccessResponse(response?.data)) {
+                settingsRetryDelay = 0
                 lastSavedSettingsSerialized = serialized
                 const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
                 useToastStore().addToast({ message: 'Настройки сохранены', groupKey: 'settings-saved' })
@@ -552,6 +555,11 @@ export const useUserStore = defineStore('user', () => {
             resolvers.forEach((r) => r.resolve(response?.data))
             return response?.data
         } catch (error) {
+            const status = error?.response?.status
+            if (revision === settingsSyncRevision && (!status || status === 429 || status >= 500)) {
+                pendingSettingsPayload ??= payloadToSend
+                settingsRetryDelay = Math.min(30000, Math.max(1000, settingsRetryDelay * 2))
+            }
             resolvers.forEach((r) => r.resolve({ success: false, error }))
             return { success: false, error }
         } finally {
@@ -562,7 +570,7 @@ export const useUserStore = defineStore('user', () => {
                     saveSettingsTimer = setTimeout(() => {
                         saveSettingsTimer = null
                         void flushPendingSettings()
-                    }, 300)
+                    }, settingsRetryDelay || 300)
                 }
             }
         }

@@ -1,7 +1,9 @@
-<script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import AppButton from './AppButton.vue'
 
+/**
+ * Состояние полноэкранного режима контента. Singleton-модуль: пункт меню
+ * быстрых действий использует одно состояние.
+ */
 const active = ref(false)
 let requestedNative = false
 
@@ -39,24 +41,15 @@ function onKeydown(event) {
     if (active.value && event.key === 'Escape' && !document.fullscreenElement && !event.defaultPrevented) reset()
 }
 
-onMounted(() => {
-    document.addEventListener('fullscreenchange', onFullscreenChange)
-    window.addEventListener('keydown', onKeydown)
-})
-onBeforeUnmount(() => {
-    document.removeEventListener('fullscreenchange', onFullscreenChange)
-    window.removeEventListener('keydown', onKeydown)
-    if (active.value) void exit()
-})
-</script>
-
-<template>
-    <AppButton
-        :icon="active ? 'fullscreen-off' : 'fullscreen-on'"
-        icon-only
-        :aria-label="active ? 'Выйти из полноэкранного режима' : 'На полный экран'"
-        :hint-u="active ? 'Выйти из полноэкранного режима' : 'На полный экран'"
-        :aria-pressed="active"
-        @click="toggle"
-    />
-</template>
+export function useContentFullscreen() {
+    onMounted(() => {
+        document.addEventListener('fullscreenchange', onFullscreenChange)
+        window.addEventListener('keydown', onKeydown)
+    })
+    onBeforeUnmount(() => {
+        document.removeEventListener('fullscreenchange', onFullscreenChange)
+        window.removeEventListener('keydown', onKeydown)
+        if (active.value) void exit()
+    })
+    return { active, toggle, exit }
+}

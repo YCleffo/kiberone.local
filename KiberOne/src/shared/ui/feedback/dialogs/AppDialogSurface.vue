@@ -57,7 +57,7 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
 <template>
     <div
         ref="dialogRef"
-        class="app-dialog-surface"
+        class="app-dialog-surface f faic fjcc"
         :class="`app-dialog-surface--${variant}`"
         :role="role"
         :aria-modal="blocking && isVisible ? 'true' : undefined"
@@ -79,11 +79,11 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
         <slot name="background" />
         <slot name="panel">
             <div
-                class="app-dialog-surface__layout"
+                class="app-dialog-surface__layout f fdc faic g12"
                 :style="{ maxWidth: width }"
             >
                 <div
-                    class="app-dialog-surface__card app-modal-panel"
+                    class="app-dialog-surface__card app-modal-panel f fdc faic g12"
                     :class="cardClass"
                     :style="{ maxWidth: width }"
                     tabindex="-1"
@@ -106,9 +106,6 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     width: 100%;
     height: 100%;
     background: var(--overlay-backdrop);
-    display: flex;
-    justify-content: center;
-    align-items: center;
     z-index: 2147482300;
     padding: var(--padding-24);
     box-sizing: border-box;
@@ -122,13 +119,9 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     pointer-events: none !important;
 }
 .app-dialog-surface__layout {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     width: 100%;
     min-height: 0;
     max-height: 100%;
-    gap: var(--gap-12);
 }
 .app-dialog-surface__footer {
     width: 100%;
@@ -155,11 +148,7 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     border-radius: var(--ui-radius);
     padding: var(--padding-24);
     box-shadow: var(--shadow-elevation-large);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     text-align: center;
-    gap: var(--gap-12);
     box-sizing: border-box;
     outline: none;
 }

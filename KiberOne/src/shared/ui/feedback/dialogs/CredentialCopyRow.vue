@@ -28,7 +28,8 @@ const emit = defineEmits(['copy'])
                 v-if="copyLabel"
                 type="button"
                 variant="primary"
-                class="h-44 px-12 f faic g6"
+                size="md"
+                class="px-12 f faic g6"
                 :aria-label="copied ? copiedLabel : copyLabel"
                 @click="emit('copy')"
             >

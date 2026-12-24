@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
 import { useUserStore } from '@/features/student/public/user.js'
@@ -9,14 +9,13 @@ const SETTINGS_ROOT_KEY = 'chatAudioEqualizer'
 import {
     EQ_BAND_FREQUENCIES, EQ_PREAMP_MIN_DB, EQ_NORMALIZATION_TARGET_MIN_DEFAULT, EQ_NORMALIZATION_TARGET_MAX_DEFAULT,
     EQ_PREAMP_SAFETY_RATIO, EQ_PREAMP_SAFETY_MAX_CUT_DB, EQ_NORMALIZATION_MIN_DB, EQ_NORMALIZATION_MAX_DB,
-    SYSTEM_PRESETS, clamp, normalizeEqBandGain, normalizeEqBandGains,
-    normalizeEqPreampDb, normalizePresetName, normalizePreset, normalizeCustomPresets,
-    parseObjectSafe
-} from './audioEqualizerPresets.js'
+    clamp, normalizeEqBandGain, normalizeEqBandGains, normalizeEqPreampDb,
+    AUDIO_EFFECT_PARAMETERS, normalizeEffectValue, COMPRESSOR_PARAMETERS, normalizeCompressorSettings, parseObjectSafe
+} from './audioEqualizerSettings.js'
 export {
     EQ_BAND_FREQUENCIES, EQ_BAND_MIN_DB, EQ_BAND_MAX_DB, EQ_PREAMP_MIN_DB,
     EQ_PREAMP_MAX_DB, EQ_NORMALIZATION_TARGET_MIN_DEFAULT, EQ_NORMALIZATION_TARGET_MAX_DEFAULT
-} from './audioEqualizerPresets.js'
+} from './audioEqualizerSettings.js'
 
 export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () => {
     const isVisible = ref(false)
@@ -25,22 +24,24 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         teleportTarget.value = value || 'body'
     }
     const trackId = ref('')
+    const isVoiceTrack = computed(() => trackId.value.startsWith('voice:'))
     const src = ref('')
     const fileName = ref('')
 
     const isPlaying = ref(false)
     const currentTime = ref(0)
     const duration = ref(0)
+    const durationHint = ref(0)
 
     const showEqualizer = ref(false)
-    const playbackRate = ref(1)
+    const playbackRate = ref(AUDIO_EFFECT_PARAMETERS.playbackRate.default)
     const loopEnabled = ref(false)
     const repeatMode = ref('none') // 'none' | 'all' | 'one'
-    const pitchSemitone = ref(0)
+    const pitchSemitone = ref(AUDIO_EFFECT_PARAMETERS.pitchSemitone.default)
     const volume = ref(1)
 
     const eqBandGains = ref(normalizeEqBandGains([]))
-    const eqPreampDb = ref(0)
+    const eqPreampDb = ref(AUDIO_EFFECT_PARAMETERS.eqPreampDb.default)
     const eqEnabled = ref(true)
     const eqBandsEnabled = ref(true)
     const eqDynamicsEnabled = ref(true)
@@ -50,22 +51,20 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     const eqRealtimeCompressionDb = ref(0)
 
     const reverbEnabled = ref(false)
-    const reverbDryWet = ref(0.15)
-    const reverbDecay = ref(2)
-    const reverbPreDelay = ref(20)
-    const reverbMode = ref('simple')
-
-    const eqCustomPresets = ref([])
-    const eqSelectedPresetId = ref('system-flat')
+    const reverbDryWet = ref(AUDIO_EFFECT_PARAMETERS.reverbDryWet.default)
+    const reverbDecay = ref(AUDIO_EFFECT_PARAMETERS.reverbDecay.default)
+    const reverbPreDelay = ref(AUDIO_EFFECT_PARAMETERS.reverbPreDelay.default)
+    const eqAdvanced = ref(false)
+    const compressorSettings = ref(normalizeCompressorSettings())
     const isSavingSettings = ref(false)
 
     const playRequestId = ref(0)
     const pauseRequestId = ref(0)
+    const seekRequest = ref(null)
 
-    const eqPresets = computed(() => [
-        ...SYSTEM_PRESETS.map((item) => normalizePreset({ ...item, system: true }, item.id)),
-        ...eqCustomPresets.value
-    ])
+    const effectivePlaybackRate = computed(() =>
+        clamp(playbackRate.value * Math.pow(2, pitchSemitone.value / 12), 0.25, 4)
+    )
 
     const currentTrack = computed(() => {
         if (!src.value) return null
@@ -110,8 +109,14 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         Number(Math.pow(10, Number(eqCurrentCompensationDb.value || 0) / 20).toFixed(4))
     )
 
+    const eqAppliedCompensationDb = computed(() => {
+        if (!eqEnabled.value) return 0
+        if (eqNormalizeEnabled.value) return eqCurrentCompensationDb.value
+        return eqDynamicsEnabled.value ? eqSafetyCompensationDb.value : 0
+    })
+
     const eqTargetLoudnessDb = computed(() =>
-        Number((eqPreampDb.value + eqCurrentCompensationDb.value).toFixed(2))
+        eqEnabled.value ? Number((eqPreampDb.value + eqAppliedCompensationDb.value).toFixed(2)) : 0
     )
 
     const equalizerBands = computed(() =>
@@ -125,57 +130,42 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         }))
     )
 
-    const eqPresetOptions = computed(() =>
-        eqPresets.value.map((preset) => ({
-            value: preset.id,
-            label: preset.name,
-            deletable: !preset.system
-        }))
-    )
-
     const setEqBand = (index, value) => {
         const target = Number(index)
         if (!Number.isInteger(target) || target < 0 || target >= eqBandGains.value.length) return
         const next = [...eqBandGains.value]
         next[target] = normalizeEqBandGain(value)
         eqBandGains.value = next
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqBands = (values) => {
         eqBandGains.value = normalizeEqBandGains(values)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqPreamp = (value) => {
         eqPreampDb.value = normalizeEqPreampDb(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqEnabled = (value) => {
         eqEnabled.value = Boolean(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqBandsEnabled = (value) => {
         eqBandsEnabled.value = Boolean(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqDynamicsEnabled = (value) => {
         eqDynamicsEnabled.value = Boolean(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setEqNormalizeEnabled = (value) => {
         eqNormalizeEnabled.value = Boolean(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
@@ -188,7 +178,6 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         if (eqNormalizationTargetMinDb.value > eqNormalizationTargetMaxDb.value) {
             eqNormalizationTargetMaxDb.value = eqNormalizationTargetMinDb.value
         }
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
@@ -201,42 +190,45 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         if (eqNormalizationTargetMaxDb.value < eqNormalizationTargetMinDb.value) {
             eqNormalizationTargetMinDb.value = eqNormalizationTargetMaxDb.value
         }
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setReverbEnabled = (value) => {
         reverbEnabled.value = Boolean(value)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
     const setReverbDryWet = (value) => {
-        reverbDryWet.value = clamp(value, 0, 1)
-        autoDeselectPreset()
+        reverbDryWet.value = normalizeEffectValue('reverbDryWet', value)
         queueSettingsPersist()
     }
 
     const setReverbDecay = (value) => {
-        reverbDecay.value = clamp(value, 0.1, 10)
-        autoDeselectPreset()
+        reverbDecay.value = normalizeEffectValue('reverbDecay', value)
         queueSettingsPersist()
     }
 
     const setReverbPreDelay = (value) => {
-        reverbPreDelay.value = clamp(value, 0, 100)
-        autoDeselectPreset()
+        reverbPreDelay.value = normalizeEffectValue('reverbPreDelay', value)
         queueSettingsPersist()
     }
 
-    const setReverbMode = (value) => {
-        reverbMode.value = String(value || '') === 'advanced' ? 'advanced' : 'simple'
+    const setEqAdvanced = (value) => {
+        eqAdvanced.value = Boolean(value)
+        queueSettingsPersist()
+    }
+
+    const setCompressorSetting = (key, value) => {
+        if (!Object.hasOwn(COMPRESSOR_PARAMETERS, key)) return
+        compressorSettings.value = normalizeCompressorSettings({
+            ...compressorSettings.value,
+            [key]: value
+        })
         queueSettingsPersist()
     }
 
     const setPlaybackRate = (value) => {
-        playbackRate.value = clamp(value, 0.5, 2)
-        autoDeselectPreset()
+        playbackRate.value = normalizeEffectValue('playbackRate', value)
         queueSettingsPersist()
     }
 
@@ -254,130 +246,25 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     }
 
     const setPitchSemitone = (value) => {
-        pitchSemitone.value = clamp(value, -12, 12)
-        autoDeselectPreset()
+        pitchSemitone.value = normalizeEffectValue('pitchSemitone', value)
         queueSettingsPersist()
     }
 
     const setVolume = (value) => {
         volume.value = clamp(value, 0, 1)
-        autoDeselectPreset()
         queueSettingsPersist()
     }
 
-    const applyEqPresetById = (presetId) => {
-        const normalizedId = String(presetId || '').trim()
-        const preset = eqPresets.value.find((item) => item.id === normalizedId)
-        if (!preset) {
-            eqSelectedPresetId.value = ''
-            return
-        }
-        eqSelectedPresetId.value = preset.id
-        eqBandGains.value = normalizeEqBandGains(preset.bands)
-        eqPreampDb.value = normalizeEqPreampDb(preset.preampDb)
-        eqEnabled.value = Boolean(preset.eqEnabled)
-        eqBandsEnabled.value = Boolean(preset.eqBandsEnabled)
-        eqDynamicsEnabled.value = Boolean(preset.eqDynamicsEnabled)
-        eqNormalizeEnabled.value = Boolean(preset.normalizeEnabled)
-        eqNormalizationTargetMinDb.value = clamp(
-            preset.normalizationTargetMinDb,
-            EQ_NORMALIZATION_MIN_DB,
-            EQ_NORMALIZATION_MAX_DB
-        )
-        eqNormalizationTargetMaxDb.value = clamp(
-            preset.normalizationTargetMaxDb,
-            EQ_NORMALIZATION_MIN_DB,
-            EQ_NORMALIZATION_MAX_DB
-        )
-        volume.value = clamp(preset.volume, 0, 1)
-        reverbEnabled.value = Boolean(preset.reverbEnabled)
-        reverbDryWet.value = clamp(preset.reverbDryWet, 0, 1)
-        reverbDecay.value = clamp(preset.reverbDecay, 0.1, 10)
-        reverbPreDelay.value = clamp(preset.reverbPreDelay, 0, 100)
-        reverbMode.value =
-            String(preset.reverbMode || 'simple') === 'advanced' ? 'advanced' : 'simple'
-        playbackRate.value = clamp(preset.playbackRate, 0.5, 2)
-        pitchSemitone.value = clamp(preset.pitchSemitone, -12, 12)
-        loopEnabled.value = Boolean(preset.loopEnabled)
-        repeatMode.value = String(preset.repeatMode || (preset.loopEnabled ? 'one' : 'none'))
+    const resetEqBands = () => {
+        eqBandGains.value = normalizeEqBandGains([])
+        eqPreampDb.value = AUDIO_EFFECT_PARAMETERS.eqPreampDb.default
+        eqBandsEnabled.value = true
         queueSettingsPersist()
-    }
-
-    const buildCurrentPresetPayload = () => ({
-        bands: [...eqBandGains.value],
-        preampDb: eqPreampDb.value,
-        eqEnabled: eqEnabled.value,
-        eqBandsEnabled: eqBandsEnabled.value,
-        eqDynamicsEnabled: eqDynamicsEnabled.value,
-        normalizeEnabled: eqNormalizeEnabled.value,
-        normalizationTargetMinDb: eqNormalizationTargetMinDb.value,
-        normalizationTargetMaxDb: eqNormalizationTargetMaxDb.value,
-        volume: volume.value,
-        reverbEnabled: reverbEnabled.value,
-        reverbDryWet: reverbDryWet.value,
-        reverbDecay: reverbDecay.value,
-        reverbPreDelay: reverbPreDelay.value,
-        reverbMode: reverbMode.value,
-        playbackRate: playbackRate.value,
-        pitchSemitone: pitchSemitone.value,
-        loopEnabled: loopEnabled.value,
-        repeatMode: repeatMode.value
-    })
-
-    const addEqPreset = (name) => {
-        const title = normalizePresetName(name, `Пресет ${eqCustomPresets.value.length + 1}`)
-        const next = normalizePreset(
-            {
-                id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                name: title,
-                ...buildCurrentPresetPayload(),
-                system: false
-            },
-            ''
-        )
-        eqCustomPresets.value = normalizeCustomPresets([...eqCustomPresets.value, next])
-        eqSelectedPresetId.value = next.id
-        queueSettingsPersist()
-        return next
-    }
-
-    const saveCurrentToSelectedPreset = () => {
-        const selectedId = String(eqSelectedPresetId.value || '').trim()
-        if (!selectedId) return addEqPreset('')
-        const index = eqCustomPresets.value.findIndex((item) => item.id === selectedId)
-        if (index === -1) return addEqPreset('')
-        const updated = normalizePreset(
-            {
-                ...eqCustomPresets.value[index],
-                ...buildCurrentPresetPayload(),
-                system: false
-            },
-            selectedId
-        )
-        const next = [...eqCustomPresets.value]
-        next[index] = updated
-        eqCustomPresets.value = normalizeCustomPresets(next)
-        queueSettingsPersist()
-        return updated
-    }
-
-    const deleteEqPreset = (presetId) => {
-        const targetId = String(presetId || '').trim()
-        if (!targetId) return
-        eqCustomPresets.value = normalizeCustomPresets(
-            eqCustomPresets.value.filter((item) => item.id !== targetId)
-        )
-        if (eqSelectedPresetId.value === targetId) {
-            eqSelectedPresetId.value = 'system-flat'
-            applyEqPresetById('system-flat')
-        } else {
-            queueSettingsPersist()
-        }
     }
 
     const resetEqualizer = () => {
         eqBandGains.value = normalizeEqBandGains([])
-        eqPreampDb.value = 0
+        eqPreampDb.value = AUDIO_EFFECT_PARAMETERS.eqPreampDb.default
         eqEnabled.value = true
         eqBandsEnabled.value = true
         eqDynamicsEnabled.value = true
@@ -386,15 +273,15 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         eqNormalizationTargetMaxDb.value = EQ_NORMALIZATION_TARGET_MAX_DEFAULT
         volume.value = 1
         reverbEnabled.value = false
-        reverbDryWet.value = 0.15
-        reverbDecay.value = 2
-        reverbPreDelay.value = 20
-        reverbMode.value = 'simple'
-        playbackRate.value = 1
-        pitchSemitone.value = 0
+        reverbDryWet.value = AUDIO_EFFECT_PARAMETERS.reverbDryWet.default
+        reverbDecay.value = AUDIO_EFFECT_PARAMETERS.reverbDecay.default
+        reverbPreDelay.value = AUDIO_EFFECT_PARAMETERS.reverbPreDelay.default
+        eqAdvanced.value = false
+        compressorSettings.value = normalizeCompressorSettings()
+        playbackRate.value = AUDIO_EFFECT_PARAMETERS.playbackRate.default
+        pitchSemitone.value = AUDIO_EFFECT_PARAMETERS.pitchSemitone.default
         loopEnabled.value = false
         repeatMode.value = 'none'
-        eqSelectedPresetId.value = 'system-flat'
         queueSettingsPersist()
     }
 
@@ -409,7 +296,14 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     const setTrack = (track) => {
         const nextSrc = normalizeMediaUrl(track?.src || '')
         if (!nextSrc) return false
-        trackId.value = String(track?.id || nextSrc)
+        const nextId = String(track?.id || nextSrc)
+        if (nextId !== trackId.value || nextSrc !== src.value) {
+            seekRequest.value = null
+            durationHint.value = 0
+        }
+        const hintedDuration = Number(track?.duration)
+        if (Number.isFinite(hintedDuration) && hintedDuration > 0) durationHint.value = hintedDuration
+        trackId.value = nextId
         src.value = nextSrc
         fileName.value = String(track?.fileName || '')
         isVisible.value = true
@@ -427,12 +321,42 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         const nextTrackId = String(track?.id || nextSrc)
         const sameTrack = nextTrackId === trackId.value && src.value === nextSrc
         if (sameTrack) {
-            if (!isVisible.value) isVisible.value = true
+            setTrack(track)
             if (isPlaying.value) requestPause()
             else requestPlay()
             return
         }
         playTrack(track)
+    }
+
+    const requestSeekFraction = (fraction, track = null) => {
+        if (!Number.isFinite(Number(fraction))) return
+        if (track) {
+            const nextSrc = normalizeMediaUrl(track.src)
+            if (!nextSrc) return
+            const sameTrack = String(track.id || nextSrc) === trackId.value && nextSrc === src.value
+            if (!sameTrack) {
+                requestPause()
+                setTrack(track)
+                isPlaying.value = false
+                currentTime.value = 0
+                setDuration(0)
+            } else {
+                setTrack(track)
+                if (!duration.value) setDuration(0)
+            }
+        }
+        if (!isVisible.value || !src.value) return
+
+        const position = clamp(fraction, 0, 1)
+        if (Number.isFinite(duration.value) && duration.value > 0) {
+            currentTime.value = position * duration.value
+        }
+        seekRequest.value = { trackId: trackId.value, fraction: position }
+    }
+
+    const completeSeekRequest = (request) => {
+        if (seekRequest.value === request) seekRequest.value = null
     }
 
     const close = () => {
@@ -441,7 +365,9 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         isPlaying.value = false
         currentTime.value = 0
         duration.value = 0
+        durationHint.value = 0
         showEqualizer.value = false
+        seekRequest.value = null
     }
 
     const resetOnLogout = () => {
@@ -462,7 +388,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     }
 
     const setDuration = (value) => {
-        duration.value = Math.max(0, Number(value || 0))
+        const numeric = Number(value)
+        duration.value = Number.isFinite(numeric) && numeric > 0 ? numeric : durationHint.value
     }
 
     const setRealtimeCompressionDb = (value) => {
@@ -470,7 +397,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     }
 
     const buildEqSettingsSnapshot = () => ({
-        version: 1,
+        version: 2,
         eqBandGains: [...eqBandGains.value],
         eqPreampDb: eqPreampDb.value,
         eqEnabled: eqEnabled.value,
@@ -479,8 +406,6 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         eqNormalizeEnabled: eqNormalizeEnabled.value,
         eqNormalizationTargetMinDb: eqNormalizationTargetMinDb.value,
         eqNormalizationTargetMaxDb: eqNormalizationTargetMaxDb.value,
-        eqCustomPresets: eqCustomPresets.value.map((item) => ({ ...item })),
-        eqSelectedPresetId: eqSelectedPresetId.value,
         playbackRate: playbackRate.value,
         pitchSemitone: pitchSemitone.value,
         volume: volume.value,
@@ -488,7 +413,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         reverbDryWet: reverbDryWet.value,
         reverbDecay: reverbDecay.value,
         reverbPreDelay: reverbPreDelay.value,
-        reverbMode: reverbMode.value,
+        eqAdvanced: eqAdvanced.value,
+        compressorSettings: { ...compressorSettings.value },
         loopEnabled: loopEnabled.value,
         repeatMode: repeatMode.value
     })
@@ -516,6 +442,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             EQ_NORMALIZATION_MAX_DB
         )
         const hasLegacyNormalizationRange =
+            Number(data.version || 1) < 2 &&
             Number(data.eqNormalizationTargetMinDb) === -25 &&
             Number(data.eqNormalizationTargetMaxDb) === 0
         if (hasLegacyNormalizationRange) {
@@ -524,27 +451,22 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         }
         const hasFlatBands = eqBandGains.value.every((item) => Math.abs(Number(item || 0)) < 0.001)
         const looksLikeLegacySilentPreamp =
-            Number(eqPreampDb.value) <= EQ_PREAMP_MIN_DB && hasFlatBands
+            Number(data.version || 1) < 2 && Number(eqPreampDb.value) <= EQ_PREAMP_MIN_DB && hasFlatBands
         if (looksLikeLegacySilentPreamp) {
-            eqPreampDb.value = 0
+            eqPreampDb.value = AUDIO_EFFECT_PARAMETERS.eqPreampDb.default
         }
         if (eqNormalizationTargetMinDb.value > eqNormalizationTargetMaxDb.value) {
             eqNormalizationTargetMaxDb.value = eqNormalizationTargetMinDb.value
         }
-        eqCustomPresets.value = normalizeCustomPresets(data.eqCustomPresets)
-        const selectedPreset = String(data.eqSelectedPresetId || '').trim()
-        eqSelectedPresetId.value = eqPresets.value.some((item) => item.id === selectedPreset)
-            ? selectedPreset
-            : 'system-flat'
-        playbackRate.value = clamp(data.playbackRate ?? 1, 0.5, 2)
-        pitchSemitone.value = clamp(data.pitchSemitone ?? 0, -12, 12)
+        playbackRate.value = normalizeEffectValue('playbackRate', data.playbackRate)
+        pitchSemitone.value = normalizeEffectValue('pitchSemitone', data.pitchSemitone)
         volume.value = clamp(data.volume ?? 1, 0, 1)
         reverbEnabled.value = Boolean(data.reverbEnabled)
-        reverbDryWet.value = clamp(data.reverbDryWet ?? 0.15, 0, 1)
-        reverbDecay.value = clamp(data.reverbDecay ?? 2, 0.1, 10)
-        reverbPreDelay.value = clamp(data.reverbPreDelay ?? 20, 0, 100)
-        reverbMode.value =
-            String(data.reverbMode || 'simple') === 'advanced' ? 'advanced' : 'simple'
+        reverbDryWet.value = normalizeEffectValue('reverbDryWet', data.reverbDryWet)
+        reverbDecay.value = normalizeEffectValue('reverbDecay', data.reverbDecay)
+        reverbPreDelay.value = normalizeEffectValue('reverbPreDelay', data.reverbPreDelay)
+        eqAdvanced.value = Boolean(data.eqAdvanced ?? (data.reverbMode === 'advanced'))
+        compressorSettings.value = normalizeCompressorSettings(data.compressorSettings)
         loopEnabled.value = Boolean(data.loopEnabled)
         if (data.repeatMode !== undefined) {
             const mode = String(data.repeatMode)
@@ -578,7 +500,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             restored = applyEqSettingsSnapshot(localStorage.getItem(resolveLocalSettingsKey()))
         }
         if (!restored) {
-            applyEqPresetById('system-flat')
+            resetEqualizer()
         }
     }
 
@@ -586,6 +508,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     let persistInProgress = false
     let persistQueued = false
     let suppressAutoPersist = false
+    let lastSettingsScope = null
+    let lastSettingsSerialized = null
 
     const persistEqToLocal = () => {
         if (typeof localStorage === 'undefined') return
@@ -630,6 +554,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
             }
 
             persistEqToLocal()
+            lastSettingsScope = resolveLocalSettingsKey()
+            lastSettingsSerialized = JSON.stringify(merged[SETTINGS_ROOT_KEY])
             await userStore.saveSettings(merged, { immediate: true })
         } finally {
             isSavingSettings.value = false
@@ -650,6 +576,8 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
 
     if (typeof window !== 'undefined') {
         window.addEventListener('pagehide', flushPendingEqPersist)
+        // Стор живёт в effect scope: снимаем слушатель при диспозиции (тесты, HMR).
+        onScopeDispose(() => window.removeEventListener('pagehide', flushPendingEqPersist))
     }
 
     const queueSettingsPersist = () => {
@@ -665,49 +593,17 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         }, 300)
     }
 
-    const autoDeselectPreset = () => {
-        const selectedId = String(eqSelectedPresetId.value || '').trim()
-        if (!selectedId) return
-        const selectedPreset = eqPresets.value.find((item) => item.id === selectedId)
-        if (!selectedPreset) {
-            eqSelectedPresetId.value = ''
-            return
-        }
-        const currentSnapshot = buildCurrentPresetPayload()
-        const isSame =
-            JSON.stringify(normalizeEqBandGains(selectedPreset.bands)) ===
-                JSON.stringify(normalizeEqBandGains(currentSnapshot.bands)) &&
-            Number(selectedPreset.preampDb || 0) === Number(currentSnapshot.preampDb || 0) &&
-            Boolean(selectedPreset.eqEnabled) === Boolean(currentSnapshot.eqEnabled) &&
-            Boolean(selectedPreset.eqBandsEnabled) === Boolean(currentSnapshot.eqBandsEnabled) &&
-            Boolean(selectedPreset.eqDynamicsEnabled) ===
-                Boolean(currentSnapshot.eqDynamicsEnabled) &&
-            Boolean(selectedPreset.normalizeEnabled) ===
-                Boolean(currentSnapshot.normalizeEnabled) &&
-            Number(selectedPreset.normalizationTargetMinDb || 0) ===
-                Number(currentSnapshot.normalizationTargetMinDb || 0) &&
-            Number(selectedPreset.normalizationTargetMaxDb || 0) ===
-                Number(currentSnapshot.normalizationTargetMaxDb || 0) &&
-            Number(selectedPreset.volume || 1) === Number(currentSnapshot.volume || 1) &&
-            Boolean(selectedPreset.reverbEnabled) === Boolean(currentSnapshot.reverbEnabled) &&
-            Number(selectedPreset.reverbDryWet || 0) ===
-                Number(currentSnapshot.reverbDryWet || 0) &&
-            Number(selectedPreset.reverbDecay || 0) === Number(currentSnapshot.reverbDecay || 0) &&
-            Number(selectedPreset.reverbPreDelay || 0) ===
-                Number(currentSnapshot.reverbPreDelay || 0) &&
-            String(selectedPreset.reverbMode || 'simple') ===
-                String(currentSnapshot.reverbMode || 'simple') &&
-            Number(selectedPreset.playbackRate || 1) ===
-                Number(currentSnapshot.playbackRate || 1) &&
-            Number(selectedPreset.pitchSemitone || 0) ===
-                Number(currentSnapshot.pitchSemitone || 0) &&
-            Boolean(selectedPreset.loopEnabled) === Boolean(currentSnapshot.loopEnabled) &&
-            String(selectedPreset.repeatMode || 'none') ===
-                String(currentSnapshot.repeatMode || 'none')
-        if (!isSame) eqSelectedPresetId.value = ''
-    }
-
     const initFromUserSettings = (settingsRaw) => {
+        const scope = resolveLocalSettingsKey()
+        const serialized = JSON.stringify(parseObjectSafe(settingsRaw)?.[SETTINGS_ROOT_KEY] ?? null)
+        if (scope === lastSettingsScope && serialized === lastSettingsSerialized) return
+        if (lastSettingsScope !== null && scope !== lastSettingsScope) {
+            clearTimeout(persistTimer)
+            persistTimer = 0
+            persistQueued = false
+        }
+        lastSettingsScope = scope
+        lastSettingsSerialized = serialized
         suppressAutoPersist = true
         try {
             loadEqFromUserSettings(settingsRaw)
@@ -719,6 +615,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
     return {
         isVisible,
         trackId,
+        isVoiceTrack,
         src,
         fileName,
         currentTrack,
@@ -727,6 +624,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         duration,
         showEqualizer,
         playbackRate,
+        effectivePlaybackRate,
         pitchSemitone,
         volume,
         eqBandGains,
@@ -743,18 +641,18 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         eqNormalizationMultiplier,
         eqTargetLoudnessDb,
         equalizerBands,
-        eqPresets,
-        eqPresetOptions,
-        eqSelectedPresetId,
-        eqCustomPresets,
         reverbEnabled,
         reverbDryWet,
         reverbDecay,
         reverbPreDelay,
-        reverbMode,
+        eqAdvanced,
+        compressorSettings,
         isSavingSettings,
         playRequestId,
         pauseRequestId,
+        seekRequest,
+        requestSeekFraction,
+        completeSeekRequest,
         playTrack,
         toggleTrack,
         loopEnabled,
@@ -782,12 +680,10 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         setReverbDryWet,
         setReverbDecay,
         setReverbPreDelay,
-        setReverbMode,
-        applyEqPresetById,
-        addEqPreset,
-        saveCurrentToSelectedPreset,
-        deleteEqPreset,
+        setEqAdvanced,
+        setCompressorSetting,
         resetEqualizer,
+        resetEqBands,
         resetOnLogout,
         initFromUserSettings,
         persistEqToBackend,

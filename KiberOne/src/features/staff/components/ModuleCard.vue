@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed } from 'vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
@@ -165,13 +165,12 @@ const formatDate = (dateString) => {
                     variant="danger"
                     size="sm"
                     icon-only
-                    class="module-delete-btn"
                     title="Удалить модуль из группы"
                     aria-label="Удалить модуль из группы"
                     hint-u="Удалить модуль из группы"
                     @click.stop="emit('delete')"
                 >
-                    <AppIcon name="trash" size="18" color="var(--white)" />
+                    <AppIcon name="trash" size="18" color="currentColor" />
                 </AppButton>
             </div>
 
@@ -318,16 +317,8 @@ const formatDate = (dateString) => {
     padding-top: var(--padding-6);
 }
 
-.module-actions .module-action-btn,
-.module-actions .module-delete-btn {
+.module-actions .module-action-btn {
     flex: 0 0 auto;
-    height: var(--control-height-small);
-    min-height: var(--control-height-small);
-}
-
-.module-actions .module-delete-btn {
-    width: var(--control-height-small);
-    flex-basis: var(--control-height-small);
 }
 
 .module-lessons-dropdown {
@@ -341,8 +332,8 @@ const formatDate = (dateString) => {
     }
 
     .module-card-head {
-        padding: var(--padding-10) var(--padding-12);
-        gap: var(--gap-10);
+        padding: var(--padding-12) var(--padding-12);
+        gap: var(--gap-12);
     }
 
     .module-position {

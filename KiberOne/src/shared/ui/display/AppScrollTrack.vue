@@ -10,6 +10,7 @@ const props = defineProps({
 const maximum = ref(0)
 const thumbSize = ref(24)
 const track = ref(null)
+const input = ref(null)
 const inputId = useId()
 const horizontal = computed(() => props.axis === 'horizontal')
 let observer
@@ -25,15 +26,17 @@ function updateGeometry() {
     const total = horizontal.value ? target.scrollWidth : target.scrollHeight
     const trackSize = (horizontal.value ? track.value?.clientWidth : track.value?.clientHeight) || size
     maximum.value = Math.max(0, total - size)
-    thumbSize.value = Math.min(trackSize, Math.max(24, trackSize * size / Math.max(1, total)))
+    // Бегунок не делаем «мизерным»: минимум 40px и не меньше 12% трека.
+    const ratio = Math.max(size / Math.max(1, total), 0.12)
+    thumbSize.value = Math.min(trackSize, Math.max(40, trackSize * ratio))
 }
 
 function updatePosition() {
     const target = props.target
-    const input = track.value
-    if (!target || !input) return
+    const range = input.value
+    if (!target || !range) return
     const position = horizontal.value ? target.scrollLeft : target.scrollTop
-    if (Math.abs(input.valueAsNumber - position) >= 0.5) input.value = String(position)
+    if (Math.abs(range.valueAsNumber - position) >= 0.5) range.value = String(position)
 }
 
 function scheduleUpdate() {
@@ -102,50 +105,80 @@ onBeforeUnmount(() => disconnect(props.target))
 </script>
 
 <template>
-    <input
+    <span
         ref="track"
         v-show="maximum > 0"
-        :id="inputId"
-        :name="inputId"
         class="app-scroll-track"
         :class="{ 'app-scroll-track--vertical': !horizontal }"
-        :data-scrollable="maximum > 0"
-        :style="{ '--scroll-thumb-size': `${thumbSize}px` }"
-        type="range"
-        min="0"
-        :max="maximum"
-        value="0"
-        :aria-label="label"
-        @input="scroll"
-    />
+    >
+        <input
+            ref="input"
+            :id="inputId"
+            :name="inputId"
+            class="app-scroll-track__input"
+            :data-scrollable="maximum > 0"
+            :style="{ '--scroll-thumb-size': `${thumbSize}px` }"
+            type="range"
+            min="0"
+            :max="maximum"
+            value="0"
+            :aria-label="label"
+            @input="scroll"
+        />
+    </span>
 </template>
 
 <style scoped>
+/* Обёртка задаёт геометрию оверлея: абсолютное позиционирование от краёв
+   контейнера и полный размер по оси. Инпут внутри растянут на 100%, поэтому
+   полоса всегда на полный размер, а не по внутреннему содержимому. */
 .app-scroll-track {
     --scroll-thumb-size: 24px;
-    appearance: none;
-    width: max(0px, calc(100% - 2 * var(--ui-radius)));
+    position: absolute;
+    z-index: 40;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-duration-moderate) var(--motion-ease-standard);
+}
+
+.app-scroll-track--vertical {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--scrollbar-size);
+    height: auto;
+}
+
+.app-scroll-track:not(.app-scroll-track--vertical) {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
     height: var(--scrollbar-size);
-    justify-self: center;
+}
+
+.app-scroll-track__input {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 100%;
     min-width: 0;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    background: var(--surface-primary);
+    background: var(--transparent);
     border-radius: var(--ui-pill-radius);
     cursor: pointer;
 }
 
-.app-scroll-track--vertical {
+.app-scroll-track--vertical .app-scroll-track__input {
     writing-mode: vertical-lr;
     direction: ltr;
-    width: var(--scrollbar-size);
-    height: max(0px, calc(100% - 2 * var(--ui-radius)));
-    align-self: center;
-    min-height: 0;
 }
 
-.app-scroll-track::-webkit-slider-thumb {
+.app-scroll-track__input::-webkit-slider-thumb {
     appearance: none;
     width: var(--scroll-thumb-size);
     height: 6px;
@@ -153,12 +186,12 @@ onBeforeUnmount(() => disconnect(props.target))
     background: var(--interactive-color);
 }
 
-.app-scroll-track--vertical::-webkit-slider-thumb {
+.app-scroll-track--vertical .app-scroll-track__input::-webkit-slider-thumb {
     width: 6px;
     height: var(--scroll-thumb-size);
 }
 
-.app-scroll-track::-moz-range-thumb {
+.app-scroll-track__input::-moz-range-thumb {
     width: var(--scroll-thumb-size);
     height: 6px;
     border: 0;
@@ -166,7 +199,7 @@ onBeforeUnmount(() => disconnect(props.target))
     background: var(--interactive-color);
 }
 
-.app-scroll-track--vertical::-moz-range-thumb {
+.app-scroll-track--vertical .app-scroll-track__input::-moz-range-thumb {
     width: 6px;
     height: var(--scroll-thumb-size);
 }

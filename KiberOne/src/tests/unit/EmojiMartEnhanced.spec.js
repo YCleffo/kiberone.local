@@ -114,16 +114,16 @@ describe('EmojiMart Enhanced & Optimization Tests', () => {
                 }
             })
 
+            expect(wrapper.findAll('.emoji-mart-skin-swatch')).toHaveLength(0)
+            await wrapper.get('.emoji-mart-skin-trigger').trigger('click')
             const swatches = wrapper.findAll('.emoji-mart-skin-swatch')
             expect(swatches.length).toBe(6)
-
-            // First click opens dropdown if closed
-            await swatches[1].trigger('click')
-            // Second click selects skin tone
             await swatches[1].trigger('click')
 
             expect(wrapper.emitted('change')).toBeTruthy()
             expect(wrapper.emitted('change')[0]).toEqual([2])
+            expect(wrapper.find('.emoji-mart-skin-palette').exists()).toBe(false)
+            wrapper.unmount()
         })
     })
 

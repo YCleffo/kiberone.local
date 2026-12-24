@@ -11,6 +11,7 @@ export const studentMenuLinks = [
     { to: '/notifications', text: 'Уведомления', icon: 'notification' },
     { to: '/quiz', text: 'Квиз', icon: 'module' },
     { to: '/mafia', text: 'Мафия', icon: 'group' },
+    { to: '/gartic', text: 'Gartic Phone', icon: 'palette' },
     { to: '/cps', text: 'Тест скорости кликов', icon: 'cursor-on' },
     { to: '/settings', text: 'Настройки', icon: 'settings' }
 ]

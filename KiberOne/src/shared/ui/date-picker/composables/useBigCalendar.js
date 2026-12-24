@@ -1,7 +1,6 @@
 import { useCalendarDrag } from './useCalendarDrag.js'
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 import { cloneBigCalendarDate } from '../bigCalendarUtils.js'
@@ -9,8 +8,6 @@ import { cloneBigCalendarDate } from '../bigCalendarUtils.js'
 export function useBigCalendar({ props, emit }) {
     const taskStore = props.taskSource
     const openViewTaskModal = (task) => emit('view-task', task)
-
-    const { isFloatingActionsReady, floatingActionsTarget } = useFloatingActionsTarget()
 
     const isFullscreen = computed(() => props.fullscreen)
 
@@ -690,8 +687,6 @@ export function useBigCalendar({ props, emit }) {
 
     return {
         openViewTaskModal,
-        isFloatingActionsReady,
-        floatingActionsTarget,
         isFullscreen,
         isDragging,
         draggedTask,

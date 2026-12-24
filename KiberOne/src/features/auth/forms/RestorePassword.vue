@@ -143,13 +143,14 @@ const goLogin = () => {
             <AppButton
                 :type="'submit'"
                 variant="primary"
-                class="w-100 h-55"
+                size="lg"
+                class="w-100"
                 :disabled="passwordsMismatch"
                 :loading="isSubmitting"
             >
                 {{ isResetMode ? 'Сохранить пароль' : 'Отправить ссылку' }}
             </AppButton>
-            <AppButton variant="secondary" class="f-s-14 w-100 h-55" @click="goLogin">
+            <AppButton variant="secondary" size="lg" class="f-s-14 w-100" @click="goLogin">
                 Авторизация
             </AppButton>
         </template>

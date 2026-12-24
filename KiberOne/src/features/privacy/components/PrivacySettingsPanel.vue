@@ -24,7 +24,7 @@ const rows = computed(() => [
 </script>
 
 <template>
-    <div class="overlay-list no-box-shadow">
+    <div class="overlay-list settings-list">
         <AppLoading v-if="isLoading" text="Загружаем настройки" />
         <SettingsRow
             v-for="row in rows"

@@ -121,7 +121,8 @@ const requestClose = () => {
             <div class="f g12 w-100">
                 <AppButton
                     variant="outline"
-                    class="w-100 h-44"
+                    size="md"
+                    class="w-100"
                     :disabled="!isReady || isSaving"
                     @click="reset"
                 >
@@ -129,7 +130,8 @@ const requestClose = () => {
                 </AppButton>
                 <AppButton
                     variant="primary"
-                    class="w-100 h-44"
+                    size="md"
+                    class="w-100"
                     :loading="isSaving"
                     :disabled="!isReady"
                     @click="handleSave"

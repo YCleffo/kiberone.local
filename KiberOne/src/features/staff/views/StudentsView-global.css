@@ -50,13 +50,9 @@
 .student-name-cell {
     min-width: 0;
     width: 100%;
-    align-items: center;
 }
 
 .student-name-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-8);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -66,8 +62,6 @@
 }
 
 .student-placeholder-icon {
-    display: inline-flex;
-    align-items: center;
     flex-shrink: 0;
     color: var(--status-warning-text, var(--status-warning));
 }
@@ -135,7 +129,7 @@
 
 .students-filter-panel {
     flex-shrink: 0;
-    padding: var(--padding-10) var(--padding-12);
+    padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
     box-shadow: var(--shadow-outline-surface);
@@ -149,20 +143,8 @@
     color: var(--blue__white-mutted-6);
 }
 
-.students-filter-panel__grid {
-    gap: var(--gap-6);
-}
-
 .students-sort-btn {
     flex: 1 1 140px;
-    min-height: 38px !important;
-    height: auto !important;
-    padding: var(--padding-6) var(--padding-10) !important;
-    border-radius: var(--ui-radius) !important;
-    font-size: var(--font-size-10) !important;
-    line-height: 1.15;
-    white-space: normal;
-    gap: var(--gap-5);
 }
 
 .students-sort-btn__dir {
@@ -181,33 +163,9 @@
     }
 }
 
-.admin-list-header,
-.groups-list-header,
-.group-students-header {
-    position: sticky;
-    top: -12px;
-    z-index: 2;
-    padding: var(--padding-12) var(--padding-12);
-    background-color: var(--surface-primary);
-    color: var(--interactive-color);
-    font-size: var(--font-size-12);
-    font-weight: 700;
-    text-transform: uppercase;
-}
-
-.admin-user-row:hover,
-.group-row-card:hover,
-.student-row-card:hover {
-    background-color: var(--surface-control);
-    box-shadow: 0 0 0 2px var(--main-color) inset;
-}
-
 .student-selection-check {
     width: 24px;
     height: 24px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     color: var(--interactive-color);
     font-size: var(--font-size-14);
     line-height: 1;
@@ -245,8 +203,6 @@
 }
 
 .student-online-badge {
-    display: inline-flex;
-    align-items: center;
     color: var(--green);
     font-weight: 600;
     font-size: var(--font-size-13);
@@ -269,29 +225,22 @@
 }
 
 .student-card-section {
-    box-shadow: 0 0 0 1px var(--main-color);
-    border-radius: var(--ui-radius);
     overflow: hidden;
-    padding: 0 var(--padding-6);
 }
 
 .student-card-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--padding-12) var(--padding-12);
-    min-height: 44px;
-    gap: var(--gap-6);
+    padding: var(--padding-6) var(--padding-4);
+    min-height: var(--control-height-small);
 }
 
 .student-card-col {
-    padding: var(--padding-12) var(--padding-12);
+    padding: var(--padding-6) var(--padding-4);
 }
 
 .student-card-divider {
     height: 1px;
     background-color: var(--border-color-card);
-    margin: 0 var(--padding-10);
+    margin: 0;
 }
 
 .student-card-label {
@@ -329,17 +278,4 @@
 .student-status-inactive {
     color: var(--status-danger) !important;
     font-weight: 600;
-}
-
-.student-btn-info,
-.student-btn-edit,
-.student-btn-delete {
-    height: 46px;
-    letter-spacing: 0.5px !important;
-    text-transform: none !important;
-    transition: opacity var(--motion-duration-standard);
-}
-
-.student-btn-info {
-    flex-shrink: 0;
 }

@@ -79,7 +79,8 @@ onMounted(() => {
                 v-if="loading"
                 type="button"
                 variant="secondary"
-                class="w-100 h-55"
+                size="lg"
+                class="w-100"
                 loading
                 disabled
             >
@@ -89,7 +90,8 @@ onMounted(() => {
                 v-else-if="error"
                 type="button"
                 variant="primary"
-                class="w-100 h-55"
+                size="lg"
+                class="w-100"
                 @click="goLogin"
             >
                 Перейти ко входу

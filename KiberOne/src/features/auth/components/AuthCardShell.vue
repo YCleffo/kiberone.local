@@ -1,5 +1,5 @@
 <template>
-    <div class="restore-page f faic fjcc">
+    <div class="restore-page f falis fjcc">
         <AppForm
             class="restore-card f fdc g24 w-100"
             :aria-labelledby="titleId"
@@ -75,7 +75,6 @@ const titleId = useId()
 .restore-page {
     height: 100%;
     overflow: auto;
-    align-items: flex-start;
     padding: clamp(var(--padding-4), var(--padding-2vw), var(--padding-24));
     color: var(--text-primary);
 }

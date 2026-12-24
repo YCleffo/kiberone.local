@@ -10,7 +10,8 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 const props = defineProps({
     excludedIds: { type: Array, default: () => [] },
     limit: { type: Number, default: 100 },
-    initialGroup: { type: [Number, String], default: '' }
+    initialGroup: { type: [Number, String], default: '' },
+    groupSelect: Boolean
 })
 const participants = defineModel({ type: Array, required: true })
 const directory = useStudentDirectoryStore()
@@ -20,6 +21,7 @@ const search = ref('')
 const guest = ref('')
 const loading = ref(false)
 const error = ref('')
+const checkedGroups = ref([])
 const columns = [
     { key: 'selected', label: '', width: 48, align: 'center' },
     { key: 'name', label: 'Ученик', width: '2fr' },
@@ -35,6 +37,7 @@ const rows = computed(() => directory.students
     }))
     .filter(person => !props.excludedIds.includes(person.id) &&
         (!filter.value || person.groupId === filter.value) &&
+        (!props.groupSelect || !checkedGroups.value.length || checkedGroups.value.includes(person.groupId)) &&
         person.name.toLowerCase().includes(search.value.trim().toLowerCase())))
 
 async function load() {
@@ -58,6 +61,36 @@ function toggle(person) {
     else if (participants.value.length < props.limit) {
         participants.value = [...participants.value, { id: person.id, name: person.name }]
     }
+}
+
+function isGroupChecked(groupId) {
+    return checkedGroups.value.includes(String(groupId))
+}
+
+function toggleGroup(groupId) {
+    const key = String(groupId)
+    if (isGroupChecked(key)) {
+        checkedGroups.value = checkedGroups.value.filter(item => item !== key)
+        const ids = new Set(
+            directory.students
+                .filter(student => String(student.current_membership?.group_id || '') === key)
+                .map(student => `student-${student.id}`)
+        )
+        participants.value = participants.value.filter(person => !ids.has(person.id))
+        return
+    }
+    checkedGroups.value = [...checkedGroups.value, key]
+    const room = props.limit - participants.value.length
+    if (room <= 0) return
+    const additions = directory.students
+        .filter(student => String(student.current_membership?.group_id || '') === key)
+        .map(student => ({
+            id: `student-${student.id}`,
+            name: [student.first_name, student.last_name].filter(Boolean).join(' ')
+        }))
+        .filter(person => !selected.value.has(person.id))
+        .slice(0, room)
+    participants.value = [...participants.value, ...additions]
 }
 
 function addVisible() {
@@ -88,7 +121,21 @@ onMounted(load)
                 {{ person.name }} ×
             </AppButton>
         </div>
-        <div class="f faic g6 fw" aria-label="Учебные группы">
+        <div v-if="groupSelect" class="f faic g6 fw" aria-label="Группы">
+            <label
+                v-for="group in groupStore.groups"
+                :key="group.id"
+                class="game-picker-group f faic g6 pointer u__s"
+            >
+                <AppCheckbox
+                    :model-value="isGroupChecked(group.id)"
+                    :aria-label="`Группа ${group.name}`"
+                    @update:model-value="toggleGroup(group.id)"
+                />
+                <span>{{ group.name }}</span>
+            </label>
+        </div>
+        <div v-else class="f faic g6 fw" aria-label="Учебные группы">
             <AppButton :variant="filter === '' ? 'primary' : 'secondary'" size="sm" @click="filter = ''">Все ученики</AppButton>
             <AppButton v-for="group in groupStore.groups" :key="group.id" size="sm"
                 :variant="filter === String(group.id) ? 'primary' : 'secondary'" @click="filter = String(group.id)">
@@ -114,6 +161,13 @@ onMounted(load)
 </template>
 
 <style scoped>
-.game-participant-table { max-height: 320px; }
+.game-participant-table { max-height: 260px; }
 .game-picker-input { flex: 1 1 200px; width: auto; min-width: 0; }
+.game-picker-group {
+    padding: var(--padding-4) var(--padding-12);
+    border-radius: var(--ui-pill-radius);
+    background: var(--surface-subtle);
+    font-size: var(--font-size-13);
+    white-space: nowrap;
+}
 </style>

@@ -98,6 +98,7 @@ export function useMessageMutations({
         try {
             const response = await api.post(apiConfig.sendMessage, {
                 chat_id: chatId,
+                client_message_id: options.optimisticId || globalThis.crypto?.randomUUID?.() || `msg_${Date.now()}_${Math.random().toString(36).slice(2)}`,
                 sender_id: getChatIdentityUserId(),
                 encrypted_text: encrypted,
                 type: 'text',

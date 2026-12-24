@@ -244,15 +244,8 @@ defineEmits([
     box-shadow: inset 0 0 0 1px var(--border-control);
     border-radius: var(--ui-radius);
     cursor: pointer;
+    height: var(--control-height-standard);
     transition: all var(--app-transition-speed);
-}
-
-.date-picker-dropdown .dropdown__button.h-80 {
-    height: var(--control-height-standard);
-}
-
-.date-picker-dropdown .dropdown__button.h-55 {
-    height: var(--control-height-standard);
 }
 
 .date-picker-dropdown.dropdown__open .dropdown__button,
@@ -475,6 +468,10 @@ defineEmits([
 }
 
 @media (max-width: 768px) {
+    .date-picker-dropdown .dropdown__button {
+        height: var(--control-height-medium);
+    }
+
     .date-picker-dropdown .month-cell::after,
     .date-picker-dropdown .year-cell::after,
     .date-picker-dropdown .calendar-grid .day__cell::after {
@@ -491,7 +488,7 @@ defineEmits([
     .calendar-picker-panel > .header .month-btn,
     .calendar-picker-panel > .header .year-btn {
         font-size: var(--font-size-14);
-        padding: var(--padding-4) var(--padding-10);
+        padding: var(--padding-4) var(--padding-12);
         border-radius: var(--ui-radius);
     }
 

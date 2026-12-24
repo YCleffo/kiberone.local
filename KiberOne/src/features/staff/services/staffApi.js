@@ -3,9 +3,10 @@ import apiConfig from '@/apiConfig'
 
 export const fetchStaffProfile = (staffId, ...options) =>
     api.get(apiConfig.staffProfile(staffId), ...options)
+export const fetchStudentTypingResults = (studentId, ...options) =>
+    api.get(apiConfig.staffStudentTypingResults(studentId), ...options)
 export const fetchLessonDetails = (lessonId, ...options) =>
     api.get(apiConfig.lessonDetails(lessonId), ...options)
-export const fetchTrainers = (...options) => api.get(apiConfig.trainers, ...options)
 export const fetchStaffReports = (...options) => api.get(apiConfig.staffReports, ...options)
 export const createStaff = (payload, ...options) =>
     api.post(apiConfig.createStaff, payload, ...options)

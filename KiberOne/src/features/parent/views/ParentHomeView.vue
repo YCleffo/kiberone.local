@@ -139,23 +139,18 @@ onMounted(async () => {
                                 variant="primary"
                                 block
                                 @click="parentStore.setSelectedChild(child)"
-                                class="parent-select-btn"
                             >
                                 Выбрать ребенка
                             </AppButton>
                             <div v-else class="parent-active-actions f fdc g12">
-                                <AppButton
-                                    to="/progress"
-                                    variant="primary"
-                                    class="parent-action-btn parent-action-btn--progress g12"
-                                >
+                                <AppButton to="/progress" variant="primary" class="g12">
                                     <AppIcon name="module" />
                                     <span>Успеваемость</span>
                                 </AppButton>
                                 <AppButton
                                     to="/homework-parent"
                                     variant="primary"
-                                    class="parent-action-btn parent-action-btn--homework g12"
+                                    class="g12"
                                 >
                                     <AppIcon name="homework" />
                                     <span>Домашние задания</span>
@@ -275,7 +270,7 @@ onMounted(async () => {
 }
 
 .parent-child-card__header {
-    margin-bottom: var(--padding-20);
+    margin-bottom: var(--padding-24);
     padding-right: var(--padding-96);
 }
 
@@ -309,7 +304,7 @@ onMounted(async () => {
 
 .parent-child-card__body {
     padding: var(--padding-12) 0;
-    margin-bottom: var(--padding-20);
+    margin-bottom: var(--padding-24);
 }
 
 .parent-info-label {
@@ -345,7 +340,7 @@ onMounted(async () => {
     .parent-home-page .parent-child-badge {
         position: static;
         align-self: flex-start;
-        margin-bottom: var(--padding-14);
+        margin-bottom: var(--padding-16);
     }
 }
 </style>

@@ -49,7 +49,7 @@ const isOptionActive = (option, value) => {
                 <section
                     v-for="group in optionGroups"
                     :key="group.title"
-                    class="choice-picker-group"
+                    class="choice-picker-group f fdc g6"
                     :aria-label="group.title || undefined"
                 >
                     <h3
@@ -102,6 +102,7 @@ const isOptionActive = (option, value) => {
 
 <style scoped>
 .choice-picker-scroll-frame {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr);
@@ -109,11 +110,14 @@ const isOptionActive = (option, value) => {
     min-height: 0;
 }
 
+.choice-picker-scroll-frame:hover > .app-scroll-track,
+.choice-picker-scroll-frame > .app-scroll-track:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
 .choice-picker-group {
-    display: flex;
-    flex-direction: column;
     flex-shrink: 0;
-    gap: var(--gap-6);
 }
 
 .choice-picker-group__title {
@@ -123,7 +127,7 @@ const isOptionActive = (option, value) => {
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-    padding: var(--padding-6) var(--padding-14);
+    padding: var(--padding-6) var(--padding-16);
 }
 
 .choice-theme-preview {

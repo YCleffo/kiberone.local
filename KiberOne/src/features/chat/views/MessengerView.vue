@@ -97,7 +97,7 @@ onMounted(() => {
 watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFromRoute)
 </script>
 <template>
-    <div class="messenger-layout">
+    <div class="messenger-layout f fdc">
         <p v-if="connectionInterrupted" class="chat-connection-notice" role="status">
             Чат временно не обновляется. Повторим попытку автоматически.
         </p>
@@ -115,9 +115,7 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
 </template>
 <style scoped>
 .messenger-layout {
-    display: flex;
     flex: 1 1 auto;
-    flex-direction: column;
     width: 100%;
     height: 100%;
     min-width: 0;
@@ -146,9 +144,15 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .chat__view.open .chat__list {
+        padding-inline-end: 0;
+    }
+
     .chat__view.open .chat__window {
         width: 100%;
         height: 100%;
+        border-inline-start: 0;
+        padding-inline-start: 0;
     }
 
     .chat__view.open.has-current-chat .chat__list {

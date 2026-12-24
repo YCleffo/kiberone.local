@@ -53,7 +53,7 @@ const handlePaste = (event) => {
 
 const keepFocus = () => {
     if (editor.value) {
-        editor.value.focus()
+        editor.value.focus({ preventScroll: true })
     }
 }
 
@@ -82,7 +82,7 @@ const insertText = (text) => {
         range = range.cloneRange()
     }
 
-    editor.value.focus()
+    editor.value.focus({ preventScroll: true })
     range.deleteContents()
     const textNode = document.createTextNode(text)
     range.insertNode(textNode)
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="f fdc g6 w-100">
-        <div class="message__input__text relative">
+        <div class="message__input__text f faic relative">
             <div
                 id="chat-message-editor"
                 ref="editor"
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
             />
 
             <transition name="k-fade">
-                <div v-if="showPlaceholder" class="placeholder" @click="keepFocus">
+                <div v-if="showPlaceholder" class="placeholder f faic" @click="keepFocus">
                     Введите сообщение...
                 </div>
             </transition>

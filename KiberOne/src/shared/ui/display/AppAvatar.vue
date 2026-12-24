@@ -23,7 +23,7 @@ const props = defineProps({
         default: ''
     },
     online: {
-        type: [Boolean, null],
+        type: [Boolean, Number, String, null],
         default: null
     },
     showDot: {
@@ -121,12 +121,9 @@ const computedInitials = computed(() => {
 })
 
 const isOnline = computed(() => {
-    if (props.online !== null && props.online !== undefined) {
-        return Boolean(props.online)
-    }
-    if (props.user && (props.user.online !== undefined || props.user.is_online !== undefined)) {
-        return Boolean(props.user.online ?? props.user.is_online)
-    }
+    const value = props.online ?? props.user?.online ?? props.user?.is_online
+    if ([true, 1, '1', 'true'].includes(value)) return true
+    if ([false, 0, '0', 'false'].includes(value)) return false
     return null
 })
 
@@ -174,14 +171,15 @@ const handleImageError = (event) => {
 
 <template>
     <div
-        class="user-avatar-wrap app-avatar"
+        class="user-avatar-wrap app-avatar u__s"
         :class="[
             sizeClass,
             `app-avatar--${shape}`,
             {
                 small: size === 'sm',
                 'has-image': hasValidImage,
-                'no-image': !hasValidImage
+                'no-image': !hasValidImage,
+                'app-avatar--with-dot': hasDot
             },
             wrapClass,
             $attrs.class

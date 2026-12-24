@@ -3,15 +3,16 @@ import { computed } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import {
-    getFileItemName,
     getMessageFileItems,
     isAudioFileItem,
-    isVisualFileItem
+    isVisualFileItem,
+    isVoiceFileItem
 } from '@/shared/media/useFileItems.js'
 import { calculateSingleVisualBox } from '@/features/chat/composables/useMessageMediaLayout.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import MessageMediaTile from './MessageMediaTile.vue'
+import MessageReference from './MessageReference.vue'
 
 const props = defineProps({
     message: {
@@ -41,17 +42,14 @@ const attachmentCounts = computed(() => ({
     visual: attachments.value.filter(isVisualFileItem).length,
     audio: attachments.value.filter(isAudioFileItem).length
 }))
-const mediaOnly = computed(() =>
-    attachments.value.length > 0 && !messageText.value && attachmentCounts.value.audio !== attachments.value.length
-)
+const voiceOnly = computed(() => attachments.value.length > 0 && attachments.value.every(isVoiceFileItem))
+const mediaOnly = computed(() => attachments.value.length > 0 && !messageText.value)
+const plainText = computed(() => Boolean(messageText.value) && !attachments.value.length &&
+    !props.message.reply_to && !props.message.forwarded_from && !props.message._failed)
 const orderedAttachments = computed(() => {
     const rank = (attachment) => isAudioFileItem(attachment) ? 2 : isVisualFileItem(attachment) ? 0 : 1
     return [...attachments.value].sort((a, b) => rank(a) - rank(b))
 })
-
-function shouldOverlayMessageMeta() {
-    return false
-}
 
 const attachmentsContainerStyle = computed(() => {
     const items = attachments.value
@@ -75,8 +73,7 @@ const mediaGridClass = computed(() => {
         `message-media-grid--count-${Math.min(count, 10)}`,
         visual === count ? 'message-media-grid--visual-only' : 'message-media-grid--mixed',
         visual === 1 && count > 1 ? 'message-media-grid--single-visual' : '',
-        audio === count ? 'message-media-grid--audio-only' : '',
-        mediaOnly.value ? 'message-media-grid--media-only' : ''
+        audio === count ? 'message-media-grid--audio-only' : ''
     ]
 })
 
@@ -95,27 +92,20 @@ const deliveryState = computed(() => {
     return 'sent'
 })
 
-const selectionStyle = computed(() => {
-    const message = props.message
-    if (!message?.isSelected) return null
-    const index = Number(message.selectionAnimationIndex || 0)
-    return {
-        '--selection-delay': `${Math.max(0, index) * 45}ms`
-    }
-})
-
-function getFileName(url) {
-    return getFileItemName({ url })
+function handleSelectionClick(event) {
+    if (!chatStore.getSelectedMessages?.length || props.message._pending || props.message._failed) return
+    if (event.target.closest('.message-selection-check')) return
+    event.preventDefault()
+    event.stopPropagation()
+    chatStore.toggleSelection(props.message.id)
 }
 
-function getMessageReferenceText(reference) {
-    if (!reference) return ''
-    const text = String(reference.text || '').trim()
-    if (text) return text
-    if (reference.media_url && reference.media_url !== 'none') {
-        return getFileName(reference.media_url) || 'Файл'
-    }
-    return 'Сообщение'
+function replyOnDoubleClick(event) {
+    if (!event.target.closest('.message__item')) return
+    if (event.target.closest('button, input, a, [contenteditable], [role="slider"], .message-media-tile')) return
+    if (props.message._pending || props.message._failed || props.message.isSelected || chatStore.getSelectedMessages?.length) return
+    window.getSelection()?.removeAllRanges()
+    emit('reply-to-message', props.message)
 }
 </script>
 
@@ -130,51 +120,43 @@ function getMessageReferenceText(reference) {
             isSearchResultMessage ? 'message__item__content--search-result' : '',
             isActiveSearchMessage ? 'message__item__content--search-active' : ''
         ]"
-        :style="selectionStyle"
+        @click.capture="handleSelectionClick"
+        @dblclick="replyOnDoubleClick"
     >
+        <AppCheckbox
+            v-if="message.isSelected"
+            :id="`checkbox-${message.id}`"
+            :model-value="true"
+            class="message-selection-check"
+            aria-label="Снять выделение сообщения"
+            @update:model-value="chatStore.toggleSelection(message.id)"
+        />
         <div
-            class="message__item f fdc g6"
+            class="message__item f fdc g2"
             :class="[
                 message.direction === 'from' ? 'received' : 'sent',
-                mediaOnly ? 'message__item--media-only' : ''
+                mediaOnly ? 'message__item--media-only' : '',
+                voiceOnly ? 'message__item--voice-only' : '',
+                plainText ? 'message__item--plain' : ''
             ]"
         >
-            <div class="checkbox__input">
-                <AppCheckbox
-                    :id="'checkbox-' + message.id"
-                    :name="'chat_message_selected_' + message.id"
-                    :model-value="Boolean(message.isSelected)"
-                    aria-label="Выбрать сообщение"
-                    @update:model-value="chatStore.toggleSelection(message.id)"
-                />
-            </div>
-                <AppButton
+                <MessageReference
                     v-if="message.reply_to"
-                    type="button"
-                    class="message-quote message-quote--button"
-                    @click.stop="emit('scroll-to-message', message.reply_to.id)"
-                >
-                    <span class="message-quote__label">Ответ</span>
-                    <span class="message-quote__author">{{
-                        message.reply_to.author || 'Участник'
-                    }}</span>
-                    <span class="message-quote__text">{{
-                        getMessageReferenceText(message.reply_to)
-                    }}</span>
-                </AppButton>
-                <div v-if="message.forwarded_from" class="message-forward-label">Переслано</div>
-                <div v-if="message.forwarded_from" class="message-quote message-quote--forwarded">
-                    <span class="message-quote__author">{{
-                        message.forwarded_from.author || 'Участник'
-                    }}</span>
-                    <span class="message-quote__text">{{
-                        getMessageReferenceText(message.forwarded_from)
-                    }}</span>
-                </div>
+                    :reference="message.reply_to"
+                    :owner-direction="message.direction"
+                    clickable
+                    @activate="emit('scroll-to-message', message.reply_to.id)"
+                />
+                <MessageReference
+                    v-if="message.forwarded_from"
+                    :reference="message.forwarded_from"
+                    :owner-direction="message.direction"
+                    context-label="Переслано от"
+                />
 
                 <div
                     v-if="attachments.length > 0"
-                    class="message-attachments-container"
+                    class="message-attachments-container g4"
                     :class="mediaGridClass"
                     :style="attachmentsContainerStyle"
                 >
@@ -188,54 +170,19 @@ function getMessageReferenceText(reference) {
                         @reply-to-message="emit('reply-to-message', $event)"
                     />
 
-                    <div
-                        v-if="shouldOverlayMessageMeta(message)"
-                        class="message-media-meta f faic g4"
-                        :class="
-                            message.direction === 'to'
-                                ? 'message-media-meta--sent'
-                                : 'message-media-meta--received'
-                        "
-                    >
-                        <span>{{ formatDate(message.date) }}</span>
-                        <span
-                            v-if="message.direction === 'to' && !message._failed"
-                            :key="`message-status-overlay-${message.id}-${deliveryState}`"
-                            :class="[
-                                'message__item__content__check',
-                                'message__item__content__check--overlay',
-                                deliveryState
-                            ]"
-                        >
-                            <template v-if="deliveryState === 'pending'">
-                                <AppIcon name="clock" :size="13" />
-                            </template>
-                            <template v-else-if="deliveryState === 'sent'">
-                                <AppIcon name="check" :size="14" :stroke-width="2.4" />
-                            </template>
-                            <template v-else>
-                                <AppIcon name="check-double" :size="18" :stroke-width="1.8" />
-                            </template>
-                        </span>
-                    </div>
                 </div>
 
                 <p v-if="messageText" class="message__item__content__text">
                     {{ messageText }}
                 </p>
-                <div
-                    v-if="!shouldOverlayMessageMeta(message)"
-                    class="f g6 w-100 message__item__footer"
-                >
-                    <p
-                        class="message__item__time w-100 f"
-                        :class="[message.direction === 'to' ? 'fjce' : 'fjcs']"
-                    >
+                <div class="f g2 faic fjcs message__item__footer">
+                    <p class="message__item__time">
                         {{ formatDate(message.date) }}
                     </p>
                     <div
                         v-if="message.direction === 'to' && !message._failed"
                         :key="`message-status-${message.id}-${deliveryState}`"
+                        class="if faic fjcc"
                         :class="['message__item__content__check', deliveryState]"
                     >
                         <template v-if="deliveryState === 'pending'">
@@ -249,7 +196,7 @@ function getMessageReferenceText(reference) {
                         </template>
                     </div>
                 </div>
-                <div v-if="message._failed" class="f faic g12 mt-4 failed-message-options">
+                <div v-if="message._failed" class="f faic g12 mt-4 fjce failed-message-options">
                     <span class="failed-message-text">Не отправлено</span>
                     <AppButton
                         type="button"

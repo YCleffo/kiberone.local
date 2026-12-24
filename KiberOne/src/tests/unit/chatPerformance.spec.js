@@ -93,7 +93,7 @@ describe('chat and background performance', () => {
             decodeAudioData(bytes) { return decode(bytes) }
             close() { return close() }
         })
-        decode.mockResolvedValue({})
+        decode.mockResolvedValue({ duration: 2 })
         const extract = vi.fn(() => [0.25, 0.75])
         const controller = new AbortController()
         const a = loadVoiceWaveform('/a.ogg', new AbortController().signal, extract)
@@ -101,11 +101,17 @@ describe('chat and background performance', () => {
         const c = loadVoiceWaveform('/c.ogg', controller.signal, extract)
         expect(fetches.map(({ url }) => url)).toEqual(['/a.ogg', '/b.ogg'])
         controller.abort()
-        expect(await c).toEqual([])
+        expect(await c).toBeNull()
         for (const { resolve } of fetches) resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) })
-        expect(await Promise.all([a, b])).toEqual([[0.25, 0.75], [0.25, 0.75]])
+        expect(await Promise.all([a, b])).toEqual([
+            { peaks: [0.25, 0.75], duration: 2 },
+            { peaks: [0.25, 0.75], duration: 2 }
+        ])
         expect(close).toHaveBeenCalledTimes(2)
-        expect(await loadVoiceWaveform('/a.ogg', new AbortController().signal, extract)).toEqual([0.25, 0.75])
+        expect(await loadVoiceWaveform('/a.ogg', new AbortController().signal, extract)).toEqual({
+            peaks: [0.25, 0.75],
+            duration: 2
+        })
         expect(fetches).toHaveLength(2)
     })
 

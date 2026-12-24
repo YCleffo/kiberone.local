@@ -89,7 +89,7 @@ const selectTab = (item, index) => {
 
 <template>
     <nav
-        class="app-tabs"
+        class="app-tabs f fw faic g6"
         :class="[`app-tabs--${variant}`, `app-tabs--${size}`]"
         role="tablist"
         :aria-label="ariaLabel"
@@ -99,7 +99,7 @@ const selectTab = (item, index) => {
             :key="item.value ?? index"
             type="button"
             role="tab"
-            class="app-tabs__item tab-link"
+            class="app-tabs__item tab-link f faic fjcc g6"
             :class="[
                 itemClass,
                 {
@@ -149,21 +149,13 @@ const selectTab = (item, index) => {
 
 <style scoped>
 .app-tabs {
-    display: flex;
     flex: 1 1 0%;
     width: 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--gap-6);
     min-width: 0;
 }
 
 :where(.app-tabs__item) {
     min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-6);
     color: var(--interactive-color);
     font: inherit;
     cursor: pointer;
@@ -177,7 +169,7 @@ const selectTab = (item, index) => {
 .app-tabs__item {
     flex: 1 1 0%;
     min-height: 40px;
-    padding: 0 var(--padding-14);
+    padding: 0 var(--padding-16);
     border: none;
     border-radius: var(--ui-radius);
     background-color: var(--surface-primary);
@@ -228,13 +220,13 @@ const selectTab = (item, index) => {
 
 .app-tabs--sm .app-tabs__item {
     min-height: 34px;
-    padding: 0 var(--padding-10);
+    padding: 0 var(--padding-12);
     font-size: var(--font-size-11);
 }
 
 .app-tabs--lg .app-tabs__item {
     min-height: 46px;
-    padding: 0 var(--padding-18);
+    padding: 0 var(--padding-16);
     font-size: var(--font-size-13);
 }
 
@@ -250,7 +242,7 @@ const selectTab = (item, index) => {
 
 .app-tabs--pills .app-tabs__item {
     min-height: 34px;
-    padding: 0 var(--padding-14);
+    padding: 0 var(--padding-16);
     border-radius: var(--ui-radius);
     background-color: var(--transparent);
     box-shadow: none;
@@ -276,7 +268,7 @@ const selectTab = (item, index) => {
 
 .app-tabs--pills.app-tabs--sm .app-tabs__item {
     min-height: 28px;
-    padding: 0 var(--padding-10);
+    padding: 0 var(--padding-12);
     font-size: var(--font-size-12);
 }
 </style>

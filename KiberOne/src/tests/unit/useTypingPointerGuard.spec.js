@@ -4,6 +4,30 @@ import { ref } from 'vue'
 import { useTypingPointerGuard } from '@/features/typing/useTypingPointerGuard.js'
 
 describe('typing pointer protection', () => {
+    it('pauses the session on Escape and restores protection on a fresh input', () => {
+        localStorage.setItem('kiberone.typing.pointerGuard.v1', 'on')
+        const typing = ref(true)
+        const epoch = ref(0)
+        let guard
+        const pause = vi.fn(() => { typing.value = false })
+        const wrapper = mount({
+            setup() {
+                guard = useTypingPointerGuard(typing, epoch, pause)
+            },
+            template: '<div />'
+        })
+        try {
+            expect(guard.active.value).toBe(true)
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+            expect(pause).toHaveBeenCalledOnce()
+            expect(guard.active.value).toBe(false)
+            typing.value = true
+            expect(guard.active.value).toBe(true)
+        } finally {
+            wrapper.unmount()
+            localStorage.removeItem('kiberone.typing.pointerGuard.v1')
+        }
+    })
     it('blocks mouse actions only while typing and releases them on Escape or completion', () => {
         localStorage.removeItem('kiberone.typing.pointerGuard.v1')
         const typing = ref(false)

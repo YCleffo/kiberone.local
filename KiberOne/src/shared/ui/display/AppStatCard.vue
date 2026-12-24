@@ -99,7 +99,7 @@ const handleClick = (event) => {
 @media (max-width: 768px) {
     .admin-summary-card {
         min-height: 72px;
-        padding: var(--padding-10) var(--padding-12);
+        padding: var(--padding-12);
         gap: var(--gap-4);
         border-radius: var(--ui-radius);
     }

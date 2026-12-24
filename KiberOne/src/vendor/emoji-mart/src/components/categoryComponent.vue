@@ -128,7 +128,8 @@ onBeforeUnmount(() => {
 .emoji-glyph {
     display: block;
     font-family: var(--kiberone-emoji-font-family);
-    font-size: 26px;
+    font-size: clamp(18px, 7.3cqi, 26px);
+    max-width: 100%;
     font-weight: 400;
     line-height: 1;
 }

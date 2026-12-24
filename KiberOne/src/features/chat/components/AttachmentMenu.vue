@@ -1,129 +1,84 @@
 <script setup>
-import { ref } from 'vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppFileInput from '@/shared/ui/forms/files/AppFileInput.vue'
+import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 
-const imageInputRef = ref(null)
-const audioInputRef = ref(null)
-const videoInputRef = ref(null)
-const documentInputRef = ref(null)
-
-defineProps({
-    showAttachmentMenu: {
-        type: Boolean,
-        required: true
-    }
+const props = defineProps({
+    modelValue: { type: Boolean, required: true }
 })
 
-const emit = defineEmits(['change'])
+const emit = defineEmits(['update:modelValue', 'change'])
+const inputs = new Map()
+const attachmentTypes = [
+    { type: 'image', label: 'Фото', icon: 'attach-image', accept: 'image/*' },
+    { type: 'audio', label: 'Музыка', icon: 'attach-audio', accept: 'audio/*' },
+    { type: 'video', label: 'Видео', icon: 'attach-video', accept: 'video/*' },
+    { type: 'document', label: 'Документы', icon: 'attach-doc', accept: '.pdf,.doc,.docx,.txt' }
+]
+
+function registerInput(type, input) {
+    if (input) inputs.set(type, input)
+    else inputs.delete(type)
+}
+
+function selectFile(type) {
+    inputs.get(type)?.click()
+    emit('update:modelValue', false)
+}
+
+function handleEscape(event) {
+    if (!props.modelValue) return
+    event.preventDefault()
+    event.stopPropagation()
+    emit('update:modelValue', false)
+}
 </script>
 
 <template>
-    <div class="attachment-menu-anchor">
-        <AppButton
-            type="button"
-            variant="ghost"
-            size="sm"
-            icon-only
-            title="Прикрепить файл"
-            aria-label="Прикрепить файл"
+    <div class="attachment-menu-anchor if f-sh" @keydown.esc="handleEscape">
+        <AppDropdown
+            :model-value="modelValue"
+            menu-class="chat-attachment-menu"
+            menu-top="auto"
+            @update:model-value="emit('update:modelValue', $event)"
         >
-            <AppIcon name="paperclip" />
-        </AppButton>
-        <transition name="k-scale">
-            <div
-                v-if="showAttachmentMenu"
-                class="attachment-menu f faic g6"
+            <template #header="{ isOpen }">
+                <AppButton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    :aria-expanded="isOpen"
+                    aria-label="Прикрепить файл"
+                    hint-u="Прикрепить файл"
+                >
+                    <AppIcon name="paperclip" size="18" />
+                </AppButton>
+            </template>
+            <AppButton
+                v-for="item in attachmentTypes"
+                :key="item.type"
+                type="button"
+                variant="unstyled"
+                class="content__menu__item f faic w-100"
+                @click="selectFile(item.type)"
             >
-                <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon-only
-                    title="Фото"
-                    aria-label="Прикрепить фото"
-                    @click="imageInputRef?.click()"
-                >
-                    <AppIcon name="attach-image" />
-                </AppButton>
-                <AppFileInput
-                    ref="imageInputRef"
-                    id="chat-attachment-image"
-                    name="chat_attachment_image"
-                    accept="image/*"
-                    title="Фото"
-                    aria-label="Прикрепить фото"
-                    hidden
-                    @change="(e) => emit('change', e, 'image')"
-                    multiple
-                />
-                <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon-only
-                    title="Музыка"
-                    aria-label="Прикрепить музыку"
-                    @click="audioInputRef?.click()"
-                >
-                    <AppIcon name="attach-audio" />
-                </AppButton>
-                <AppFileInput
-                    ref="audioInputRef"
-                    id="chat-attachment-audio"
-                    name="chat_attachment_audio"
-                    accept="audio/*"
-                    title="Музыка"
-                    aria-label="Прикрепить музыку"
-                    hidden
-                    @change="(e) => emit('change', e, 'audio')"
-                    multiple
-                />
-                <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon-only
-                    title="Видео"
-                    aria-label="Прикрепить видео"
-                    @click="videoInputRef?.click()"
-                >
-                    <AppIcon name="attach-video" />
-                </AppButton>
-                <AppFileInput
-                    ref="videoInputRef"
-                    id="chat-attachment-video"
-                    name="chat_attachment_video"
-                    accept="video/*"
-                    title="Видео"
-                    aria-label="Прикрепить видео"
-                    hidden
-                    @change="(e) => emit('change', e, 'video')"
-                    multiple
-                />
-                <AppButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    icon-only
-                    title="Документы"
-                    aria-label="Прикрепить документы"
-                    @click="documentInputRef?.click()"
-                >
-                    <AppIcon name="attach-doc" />
-                </AppButton>
-                <AppFileInput
-                    ref="documentInputRef"
-                    id="chat-attachment-document"
-                    name="chat_attachment_document"
-                    accept=".pdf,.doc,.docx,.txt"
-                    title="Документы"
-                    aria-label="Прикрепить документы"
-                    hidden
-                    @change="(e) => emit('change', e, 'document')"
-                    multiple
-                />
-            </div>
-        </transition>
+                <AppIcon :name="item.icon" size="16" />
+                <span class="content__menu__label">{{ item.label }}</span>
+            </AppButton>
+        </AppDropdown>
+        <AppFileInput
+            v-for="item in attachmentTypes"
+            :id="`chat-attachment-${item.type}`"
+            :key="item.type"
+            :ref="(input) => registerInput(item.type, input)"
+            :name="`chat_attachment_${item.type}`"
+            :accept="item.accept"
+            :aria-label="item.label"
+            hidden
+            multiple
+            @change="emit('change', $event, item.type)"
+        />
     </div>
 </template>

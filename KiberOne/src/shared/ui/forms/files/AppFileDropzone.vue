@@ -24,11 +24,12 @@
         />
 
         <div v-if="variant === 'compact'" class="app-file-dropzone__compact f faic fjcsb g12">
-            <div class="f faic g10 min-w-0 flex-1">
+            <div class="f faic g12 min-w-0 flex-1">
                 <AppButton
                     type="button"
                     variant="secondary"
-                    class="app-file-dropzone__compact-btn h-44 f faic g6 flex-shrink-0"
+                    size="md"
+                    class="app-file-dropzone__compact-btn f faic g6 flex-shrink-0"
                     :disabled="disabled || loading"
                     v-vibrate="10"
                     @click="triggerFileInput"

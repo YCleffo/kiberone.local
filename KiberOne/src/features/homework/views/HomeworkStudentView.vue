@@ -36,8 +36,8 @@ const submitHomework = async (homework) => {
 <template>
     <div class="homework-student-page">
         <section class="section section-p homework-student-page__section">
-            <div class="homework-page__container">
-                <div class="f faic fjcsb section__head homework-page__head">
+            <div class="homework-page__container f fdc g24">
+                <div class="f faic fjcsb g12 section__head homework-page__head">
                     <h2
                         class="title__section title__section-two homework-page__title"
                         data-aos="fade-up"
@@ -63,7 +63,7 @@ const submitHomework = async (homework) => {
                         <template #submission-form="{ homework: hw }">
                             <div
                                 v-if="canSubmitHomework(hw.submission?.status)"
-                                class="homework-submission-form"
+                                class="homework-submission-form f fdc g12"
                             >
                                 <div class="homework-submission-form__answer">
                                     <AppTextarea
@@ -76,7 +76,7 @@ const submitHomework = async (homework) => {
                                         aria-label="Ответ на домашнее задание"
                                     />
                                 </div>
-                                <div class="homework-submission-form__file">
+                                <div class="homework-submission-form__file f fdc g6">
                                     <label
                                         class="homework-submission-form__label"
                                         :for="`homework-file-${hw.id}`"
@@ -125,9 +125,6 @@ const submitHomework = async (homework) => {
 }
 
 .homework-page__container {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-24);
     width: 100%;
     max-width: 1320px;
     margin: 0 auto;
@@ -135,10 +132,6 @@ const submitHomework = async (homework) => {
 }
 
 .homework-page__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--gap-12);
     min-width: 0;
 }
 
@@ -157,9 +150,6 @@ const submitHomework = async (homework) => {
 }
 
 .homework-submission-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-10);
     margin-top: auto;
     padding-top: var(--padding-12);
     color: var(--interactive-color);
@@ -172,10 +162,7 @@ const submitHomework = async (homework) => {
 }
 
 .homework-submission-form__file {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-6);
-    padding: var(--padding-10);
+    padding: var(--padding-12);
     border-radius: var(--ui-radius);
     background: var(--surface-raised);
     box-shadow: var(--shadow-outline-surface);

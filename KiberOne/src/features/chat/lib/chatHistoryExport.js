@@ -1,290 +1,113 @@
-import { isAudioFileItem } from '@/shared/media/useFileItems.js'
+import { getMessageFileItems } from '@/shared/media/useFileItems.js'
+import { describeMessageReference, getMessageReferenceAuthor } from './messagePayload.js'
+import { CHAT_MEDIA_TABS, classifyChatFile, collectChatMedia } from './chatMedia.js'
 
-const MAX_INLINE_TEXT_LENGTH = 120000
-const EXPORT_SHAPE_TOKENS = {
-    '--ui-radius': '12px',
-    '--ui-pill-radius': '9999px',
-    '--padding-7': '7px',
-    '--padding-8': '8px',
-    '--padding-10': '10px',
-    '--padding-12': '12px',
-    '--padding-14': '14px',
-    '--padding-18': '18px',
-    '--padding-20': '20px',
-    '--padding-24': '24px',
-    '--padding-32': '32px',
-    '--padding-60': '60px'
-}
+const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
-const getExportShapeTokens = () => {
-    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
-        return EXPORT_SHAPE_TOKENS
-    }
-    const style = window.getComputedStyle(document.documentElement)
-    return Object.fromEntries(
-        Object.entries(EXPORT_SHAPE_TOKENS).map(([token, fallback]) => [
-            token,
-            style.getPropertyValue(token).trim() || fallback
-        ])
-    )
-}
+const safeFileName = (value) => String(value || 'chat').trim()
+    .replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').slice(0, 70) || 'chat'
 
-const escapeHtml = (value) =>
-    String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;')
-
-const safeFileName = (value) =>
-    String(value || 'chat')
-        .trim()
-        .replace(/[\\/:*?"<>|]+/g, '-')
-        .replace(/\s+/g, ' ')
-        .slice(0, 70) || 'chat'
-
-const normalizeUrl = (url, baseUrl) => {
-    const raw = String(url || '').trim()
-    if (!raw || raw === 'none') return ''
-
+function safeUrl(raw, baseUrl) {
     try {
-        return new URL(raw, baseUrl || window.location.origin).href
-    } catch {
-        return raw
+        const url = new URL(raw, baseUrl || window.location.origin)
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : ''
+    } catch { return '' }
+}
+
+function themeCss() {
+    const style = window.getComputedStyle(document.documentElement)
+    const tokens = {
+        '--bg': ['--surface-primary', '#ebe8e0'],
+        '--bubble': ['--surface-selected', '#e3e0da'],
+        '--card': ['--surface-raised', '#f4f2ee'],
+        '--text': ['--text-primary', '#302820'],
+        '--muted': ['--text-secondary', '#6b6259'],
+        '--line': ['--divider-color', '#c9c4bb'],
+        '--accent': ['--interactive-color', '#513a2a'],
+        '--on-accent': ['--text-on-interactive', '#fff']
     }
-}
-
-const getExtension = (value) => {
-    const clean = String(value || '')
-        .split('?')[0]
-        .split('#')[0]
-    const dot = clean.lastIndexOf('.')
-    return dot === -1 ? '' : clean.slice(dot + 1).toLowerCase()
-}
-
-const isImage = (attachment) => {
-    const mime = String(attachment.mime || attachment.mime_type || '').toLowerCase()
-    return (
-        mime.startsWith('image/') ||
-        ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(
-            getExtension(attachment.name || attachment.url)
-        )
-    )
-}
-
-const isVideo = (attachment) => {
-    if (isAudioFileItem(attachment)) return false
-    const mime = String(attachment.mime || attachment.mime_type || '').toLowerCase()
-    return (
-        mime.startsWith('video/') ||
-        ['mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv'].includes(
-            getExtension(attachment.name || attachment.url)
-        )
-    )
-}
-
-const isAudio = (attachment) => {
-    const mime = String(attachment.mime || attachment.mime_type || '').toLowerCase()
-    return (
-        isAudioFileItem(attachment) || mime.startsWith('audio/') ||
-        ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(
-            getExtension(attachment.name || attachment.url)
-        )
-    )
-}
-
-const getMessageDate = (message) => {
-    const raw = message.created_at || message.date || ''
-    const date = new Date(String(raw).replace(' ', 'T'))
-    return Number.isNaN(date.getTime()) ? null : date
-}
-
-const formatDate = (message) => {
-    const date = getMessageDate(message)
-    if (!date) return ''
-    return date.toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
+    const colors = Object.entries(tokens).map(([name, [token, fallback]]) => {
+        const value = style.getPropertyValue(token).trim()
+        return name + ':' + (value && !/[;{}<>]/.test(value) && CSS.supports('color', value) ? value : fallback)
     })
+    const radius = Math.max(0, Math.min(8, parseFloat(style.getPropertyValue('--ui-radius')) || 0))
+    const scheme = style.getPropertyValue('--theme-color-scheme').trim() === 'dark' ? 'dark' : 'light'
+    return [...colors, '--radius:' + radius + 'px', 'color-scheme:' + scheme].join(';')
 }
 
-const getAuthorName = (message) => {
-    if (message.direction === 'to') return 'Вы'
-    return message.user?.name || message.author || message.sender_name || 'Собеседник'
+function renderAttachment(file, baseUrl) {
+    const url = escapeHtml(safeUrl(file.url, baseUrl))
+    const kind = classifyChatFile(file)
+    const name = escapeHtml(kind === 'voice' ? 'Голосовое сообщение' : file.name || 'Файл')
+    if (!url) return '<span>Нет</span>'
+    const link = '<a href="' + url + '" target="_blank" rel="noopener">' + name + '</a>'
+    const media = kind === 'image' ? '<a href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="' + name + '" loading="lazy"></a>'
+        : kind === 'video' ? '<video src="' + url + '" controls preload="metadata"></video>' + link
+        : ['voice', 'audio'].includes(kind) ? link + '<audio src="' + url + '" controls preload="none"></audio>'
+        : link
+    return '<div class="attachment attachment--' + kind + '">' + media + '</div>'
 }
 
-const getMessageAttachments = (message, baseUrl) => {
-    const list = Array.isArray(message.attachments) ? message.attachments : []
-    const normalized = list
-        .map((attachment, index) => {
-            const url = normalizeUrl(
-                attachment.url ||
-                    attachment.download_url ||
-                    attachment.media_url ||
-                    attachment.preview,
-                baseUrl
-            )
-            if (!url) return null
-            return {
-                ...attachment,
-                url,
-                name:
-                    attachment.name ||
-                    attachment.original_name ||
-                    attachment.file_name ||
-                    `Файл ${index + 1}`
-            }
-        })
-        .filter(Boolean)
-
-    if (normalized.length) return normalized
-
-    const fallbackUrl = normalizeUrl(message.media_url, baseUrl)
-    if (!fallbackUrl) return []
-
-    return [
-        {
-            url: fallbackUrl,
-            name: fallbackUrl.split('/').pop() || 'Файл'
-        }
-    ]
+function renderMessage(message, baseUrl, chat, messagesById) {
+    const author = message.direction === 'to' ? 'Вы' : message.user?.name || message.author || message.sender_name || 'Собеседник'
+    const text = String(message.text || '')
+    const files = getMessageFileItems(message)
+    const date = new Date(String(message.created_at || message.date || '').replace(' ', 'T'))
+    const time = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('ru-RU')
+    const reference = message.reply_to && (messagesById.get(String(message.reply_to.id)) || message.reply_to)
+    const quote = reference ? '<blockquote>' + escapeHtml(getMessageReferenceAuthor(reference, chat, message.direction)) + '<br>' + escapeHtml(describeMessageReference(reference).text) + '</blockquote>' : ''
+    const forward = message.forwarded_from ? '<small>Переслано от ' + escapeHtml(message.forwarded_from.author || 'участника') + '</small>' : ''
+    return `<article class="message ${message.direction === 'to' ? 'sent' : ''}" data-search="${escapeHtml([author, text, ...files.map(f=>f.name)].join(' ').toLowerCase())}">
+    <div class="bubble"><small>${escapeHtml(author)}</small>${quote}${forward}
+    ${text ? '<div class="text">' + escapeHtml(text) + '</div>' : ''}
+    ${files.length ? '<div class="attachments">' + files.map(file => renderAttachment(file, baseUrl)).join('') + '</div>' : ''}
+    <time>${escapeHtml(time)}</time></div></article>`
 }
 
-const renderAttachment = (attachment) => {
-    const url = escapeHtml(attachment.url)
-    const name = escapeHtml(attachment.name || 'Файл')
-
-    if (isImage(attachment)) {
-        return `<a class="attachment attachment--image" href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${name}"><span>${name}</span></a>`
-    }
-
-    if (isVideo(attachment)) {
-        return `<div class="attachment attachment--media"><video src="${url}" controls preload="metadata"></video><a href="${url}" target="_blank" rel="noopener">${name}</a></div>`
-    }
-
-    if (isAudio(attachment)) {
-        return `<div class="attachment attachment--audio"><audio src="${url}" controls preload="metadata"></audio><a href="${url}" target="_blank" rel="noopener">${name}</a></div>`
-    }
-
-    return `<a class="attachment attachment--file" href="${url}" target="_blank" rel="noopener"><span class="file-icon">📎</span><span>${name}</span></a>`
-}
-
-const renderMessage = (message, baseUrl) => {
-    const directionClass = message.direction === 'to' ? 'message--sent' : 'message--received'
-    const text = String(message.text || '').slice(0, MAX_INLINE_TEXT_LENGTH)
-    const attachments = getMessageAttachments(message, baseUrl)
-    const attachmentHtml = attachments.length
-        ? `<div class="attachments">${attachments.map(renderAttachment).join('')}</div>`
-        : ''
-    const quote = message.reply_to
-        ? `<div class="quote"><b>Ответ ${escapeHtml(message.reply_to.author || '')}</b><span>${escapeHtml(message.reply_to.text || 'Сообщение')}</span></div>`
-        : ''
-    const forwarded = message.forwarded_from
-        ? `<div class="forwarded">Переслано от ${escapeHtml(message.forwarded_from.author || 'участника')}</div>`
-        : ''
-
-    return `
-        <article class="message ${directionClass}" data-search="${escapeHtml(`${getAuthorName(message)} ${text} ${attachments.map((a) => a.name).join(' ')}`.toLowerCase())}">
-            <div class="bubble">
-                <div class="meta"><b>${escapeHtml(getAuthorName(message))}</b><time>${escapeHtml(formatDate(message))}</time></div>
-                ${quote}
-                ${forwarded}
-                ${text ? `<div class="text">${escapeHtml(text).replace(/\n/g, '<br>')}</div>` : ''}
-                ${attachmentHtml}
-            </div>
-        </article>`
-}
-
-function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
-    const sortedMessages = [...messages].sort((a, b) => {
-        const aDate = getMessageDate(a)?.getTime() || Number(a.id || 0)
-        const bDate = getMessageDate(b)?.getTime() || Number(b.id || 0)
-        return aDate - bDate
-    })
-
-    const exportedAt = new Date().toLocaleString('ru-RU')
-    const chatName = chat?.name || 'Чат'
-    const title = `История чата — ${chatName}`
-    const body = sortedMessages.map((message) => renderMessage(message, baseUrl)).join('\n')
-    const shapeTokensCss = Object.entries(getExportShapeTokens())
-        .map(([token, value]) => `${token}:${value}`)
-        .join(';')
-
-    return `<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
+export function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
+    const sorted = [...messages].sort((a, b) => Number(a.id) - Number(b.id))
+    const name = escapeHtml(chat?.name || 'Чат')
+    const messagesById = new Map(sorted.map(message => [String(message.id), message]))
+    const gallery = collectChatMedia(sorted).reverse().map(file =>
+        `<article class="media-item" data-kind="${file.kind}" data-search="${escapeHtml(String(file.name || '').toLowerCase())}">${renderAttachment(file, baseUrl)}</article>`).join('')
+    const tabs = [{ value: 'history', label: 'История' }, ...CHAT_MEDIA_TABS.map(tab => tab.value === 'all' ? { ...tab, label: 'Медиа' } : tab)]
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>
 <style>
-:root{--bg:#101827;--panel:#172235;--panel2:#1e2b42;--text:#eef4ff;--muted:#96a3b8;--brand:#2f7dff;--sent:#2260ff;--recv:#26354d;--border:rgba(255,255,255,.12);${shapeTokensCss}}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:radial-gradient(circle at top left,rgba(47,125,255,.28),transparent 34rem),var(--bg);color:var(--text)}
-.header{position:sticky;top:0;z-index:5;padding:var(--padding-18) clamp(var(--padding-14),3vw,var(--padding-32));background:rgba(16,24,39,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
-.header__top{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.brand{display:flex;flex-direction:column;gap:4px}.brand h1{margin:0;font-size:clamp(20px,3vw,34px)}.brand span{color:var(--muted);font-size:13px}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.controls input{min-width:min(420px,82vw);height:42px;border:1px solid var(--border);border-radius:var(--ui-radius);padding:0 var(--padding-14);background:var(--panel);color:var(--text);outline:none}.controls button{height:42px;border:0;border-radius:var(--ui-radius);padding:0 var(--padding-14);background:var(--brand);color:#fff;font-weight:800;cursor:pointer}.controls button.secondary{background:var(--panel2)}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pill{padding:var(--padding-7) var(--padding-10);border-radius:var(--ui-pill-radius);background:rgba(255,255,255,.08);color:var(--muted);font-size:12px}.pill b{color:var(--text)}
-.chat{width:min(960px,100%);margin:0 auto;padding:var(--padding-24) clamp(var(--padding-12),3vw,var(--padding-32)) var(--padding-60)}.message{display:flex;margin:8px 0}.message--sent{justify-content:flex-end}.message--received{justify-content:flex-start}.bubble{max-width:min(720px,86%);padding:var(--padding-12) var(--padding-14);border-radius:var(--ui-radius);background:var(--recv);box-shadow:0 10px 30px rgba(0,0,0,.18)}.message--sent .bubble{background:linear-gradient(135deg,var(--sent),#4f8dff)}
-.meta{display:flex;gap:14px;justify-content:space-between;align-items:center;margin-bottom:6px;color:rgba(255,255,255,.78);font-size:12px}.meta b{font-size:13px;color:#fff}.text{white-space:normal;word-break:break-word;line-height:1.45}.quote,.forwarded{margin:0 0 8px;padding:var(--padding-8) var(--padding-10);border-left:3px solid rgba(255,255,255,.5);border-radius:var(--ui-radius);background:rgba(0,0,0,.14);font-size:12px}.quote span{display:block;margin-top:3px;color:rgba(255,255,255,.8)}
-.attachments{display:grid;gap:8px;margin-top:10px}.attachment{display:flex;gap:8px;align-items:center;color:#fff;text-decoration:none}.attachment--image{display:block}.attachment--image img,.attachment--media video{display:block;max-width:min(420px,100%);max-height:420px;border-radius:var(--ui-radius);object-fit:cover}.attachment--image span,.attachment--media a,.attachment--audio a{display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:12px}.attachment--audio audio{width:100%;max-width:420px}.attachment--file{padding:var(--padding-10);border-radius:var(--ui-radius);background:rgba(0,0,0,.18)}
-.empty{padding:var(--padding-60) var(--padding-20);text-align:center;color:var(--muted)}body.light{--bg:#eef3ff;--panel:#fff;--panel2:#e6eeff;--text:#132033;--muted:#64748b;--recv:#fff;--border:rgba(15,23,42,.12)}body.light .bubble{color:var(--text)}body.light .message--sent .bubble{color:#fff}body.light .meta b{color:inherit}body.light .message--received .meta{color:var(--muted)}
-.hidden{display:none!important}@media print{.header{position:static}.controls{display:none}.chat{width:100%;padding:var(--padding-12)}.bubble{box-shadow:none}}
-</style>
-</head>
-<body>
-<header class="header">
-    <div class="header__top">
-        <div class="brand">
-            <h1>${escapeHtml(chatName)}</h1>
-            <span>Экспорт истории KiberOne · ${escapeHtml(exportedAt)}</span>
-        </div>
-        <div class="controls">
-            <input id="search" type="search" placeholder="Поиск по истории, авторам и файлам">
-            <button class="secondary" id="themeBtn" type="button">Светлая тема</button>
-            <button id="printBtn" type="button">Печать</button>
-        </div>
-    </div>
-    <div class="stats">
-        <span class="pill">Сообщений: <b id="visibleCount">${sortedMessages.length}</b>/<b>${sortedMessages.length}</b></span>
-        <span class="pill">Файлы: <b>${sortedMessages.reduce((count, message) => count + getMessageAttachments(message, baseUrl).length, 0)}</b></span>
-        <span class="pill">Источник: <b>${escapeHtml(baseUrl || 'локальный файл')}</b></span>
-    </div>
-</header>
-<main class="chat" id="chat">
-${body || '<div class="empty">В истории чата нет сообщений</div>'}
-</main>
+:root{${themeCss()};scrollbar-color:var(--accent,#513a2a) var(--bg,#ebe8e0)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg,#ebe8e0);color:var(--text,#302820);font:14px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg,#ebe8e0);border-bottom:1px solid var(--line,#c9c4bb);padding:10px 14px;z-index:1}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:18px;margin:0 auto 0 0}
+input,button{font:inherit;color:inherit;background:var(--card,#f4f2ee);border:1px solid var(--line,#c9c4bb);padding:6px 12px;border-radius:var(--radius)}button{cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}nav button{border-radius:999px}nav button[aria-selected="true"]{background:var(--accent,#513a2a);color:var(--on-accent,#fff)}
+main{max-width:880px;margin:auto;padding:12px}.message{display:flex;margin:4px 0}.sent{justify-content:flex-end}
+.bubble{background:var(--card,#f4f2ee);border-radius:var(--radius);padding:6px 9px;min-width:90px;max-width:min(100%,440px);overflow-wrap:anywhere}.sent .bubble{background:var(--bubble,#e3e0da)}
+small,time{color:var(--muted,#6b6259);font-size:11px;display:block}time{text-align:right;margin-top:4px}.text{white-space:pre-wrap}blockquote{margin:4px 0;padding-left:7px;border-left:2px solid var(--accent,#513a2a)}
+.attachments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0}.attachment{min-width:0;overflow-wrap:anywhere}.attachment--audio,.attachment--voice,.attachment--file,.attachment:only-child{grid-column:1/-1}
+img,video{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:var(--radius)}.attachments img,.attachments video{max-width:420px}.attachment--audio,.attachment--voice{min-width:min(280px,100%)}audio{display:block;width:100%;height:34px;margin-top:3px}a{color:var(--accent,#513a2a)}
+.media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}.media-item{padding:8px;background:var(--card,#f4f2ee);border-radius:var(--radius);min-width:0}.empty{text-align:center;color:var(--muted,#6b6259)}
+@media print{header{position:static}nav,input,#print{display:none}body{background:white;color:black}}
+</style></head><body><header><div class="toolbar"><h1>${name}</h1><input id="search" type="search" placeholder="Поиск"><button id="print">Печать</button></div>
+<nav aria-label="Разделы">${tabs.map(tab=>`<button data-tab="${tab.value}" aria-selected="${tab.value === 'history'}">${tab.label}</button>`).join('')}</nav></header>
+<main><section id="history">${sorted.map(message=>renderMessage(message, baseUrl, chat, messagesById)).join('')}</section><section id="media" class="media-grid" hidden>${gallery}</section><p id="empty" class="empty" hidden>Нет</p></main>
 <script>
-(function(){
-    var search = document.getElementById('search');
-    var visibleCount = document.getElementById('visibleCount');
-    var messages = Array.prototype.slice.call(document.querySelectorAll('.message'));
-    var themeBtn = document.getElementById('themeBtn');
-    var printBtn = document.getElementById('printBtn');
-
-    function applySearch(){
-        var q = (search.value || '').trim().toLowerCase();
-        var count = 0;
-        messages.forEach(function(item){
-            var ok = !q || (item.getAttribute('data-search') || '').indexOf(q) !== -1;
-            item.classList.toggle('hidden', !ok);
-            if (ok) count += 1;
-        });
-        visibleCount.textContent = String(count);
-    }
-
-    search.addEventListener('input', applySearch);
-    themeBtn.addEventListener('click', function(){
-        document.body.classList.toggle('light');
-        themeBtn.textContent = document.body.classList.contains('light') ? 'Тёмная тема' : 'Светлая тема';
-    });
-    printBtn.addEventListener('click', function(){ window.print(); });
-})();
-</script>
-</body>
-</html>`
+const search=document.getElementById('search'), history=document.getElementById('history'), media=document.getElementById('media');
+let tab='history';
+function update(){
+const query=search.value.trim().toLowerCase();
+history.hidden=tab!=='history';media.hidden=tab==='history';
+let count=0;
+for(const item of (tab==='history'?history:media).children){
+item.hidden=!(item.dataset.search.includes(query)&&(tab==='history'||tab==='all'||item.dataset.kind===tab));
+if(!item.hidden)count++;
+}
+document.getElementById('empty').hidden=count>0;
+for(const button of document.querySelectorAll('[data-tab]'))button.setAttribute('aria-selected',String(button.dataset.tab===tab));
+}
+for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>{tab=button.dataset.tab;update()});
+search.addEventListener('input',update);document.getElementById('print').addEventListener('click',()=>window.print());update();
+</script></body></html>`
 }
 
 export function downloadChatHistoryHtml({ chat, messages, baseUrl }) {

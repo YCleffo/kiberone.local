@@ -148,6 +148,12 @@ export function useAppShell({ props }) {
         modalStore.closeSetting('isMenuOpenRight')
     }
 
+    const toggleMobileHeadMenu = () => {
+        modalStore.toggleSetting('isMobileHeadMenuOpen')
+        modalStore.closeSetting('isMenuOpenRight')
+        modalStore.closeSetting('isMenuOpenLeft')
+    }
+
     const closeMenusBeforeNavigation = (event) => {
         const hadMenuHistory = Boolean(
             modalStore.isMenuOpenRight ||
@@ -292,7 +298,6 @@ export function useAppShell({ props }) {
             attendanceStore.refreshNavigationStats()
             void groupsStore.loadGroups().catch(() => {})
             void studentDirectoryStore.loadStudents().catch(() => {})
-            void attendanceStore.loadTrainers().catch(() => {})
             statsInterval = setInterval(() => {
                 if (userStore.isAuthenticated && isTutor.value) {
                     attendanceStore.refreshNavigationStats()
@@ -372,6 +377,7 @@ export function useAppShell({ props }) {
         openLeftMenu,
         openRightMenu,
         closeRightMenu,
+        toggleMobileHeadMenu,
         closeMenusBeforeNavigation,
         isAuthenticated,
         isGuestLayout,

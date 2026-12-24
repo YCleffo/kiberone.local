@@ -329,7 +329,7 @@ onMounted(async () => {
                     <button
                         ref="birthdayTrigger"
                         type="button"
-                        class="app-select-trigger student-birthday-trigger w-100 f faic fjcsb pointer"
+                        class="app-select-trigger student-birthday-trigger w-100 f faic fjcsb pointer u__s"
                         aria-label="День рождения"
                         :aria-expanded="formState.isCalendarOpen.value"
                         @focus="openBirthdayOnFocus"

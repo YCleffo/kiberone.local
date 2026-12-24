@@ -1,5 +1,5 @@
 <script setup>
-import { fetchStaffReports, fetchTrainers } from '@/features/staff/services/staffApi.js'
+import { fetchStaffReports, fetchStaffList } from '@/features/staff/services/staffApi.js'
 import { computed, onMounted, ref } from 'vue'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
@@ -9,6 +9,8 @@ import {
     formatReportDate,
     normalizeReportPayload
 } from '@/features/staff/lib/reportHelpers.js'
+import { HOMEWORK_STATUS } from '@/shared/lib/homeworkStatus.js'
+import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
@@ -33,7 +35,7 @@ const moduleId = ref('')
 const tutorId = ref('')
 const stuckHours = ref(48)
 
-const trainers = ref([])
+const tutors = ref([])
 const isLoading = ref(false)
 const error = ref('')
 const report = ref(normalizeReportPayload({}))
@@ -56,27 +58,25 @@ const moduleOptions = computed(() => [
     }))
 ])
 
-const tutorOptions = computed(() => [{ value: '', label: 'Все преподаватели' }, ...trainers.value])
+const tutorOptions = computed(() => [{ value: '', label: 'Все преподаватели' }, ...tutors.value])
 
-const extractTrainers = (response) => {
+const extractStaffOptions = (response) => {
     const data = unwrapApiData(response, [])
     const list = Array.isArray(data)
         ? data
-        : Array.isArray(data?.trainers)
-          ? data.trainers
-          : Array.isArray(data?.staff)
-            ? data.staff
-            : Array.isArray(data?.users)
-              ? data.users
-              : []
+        : Array.isArray(data?.staff)
+          ? data.staff
+          : Array.isArray(data?.users)
+            ? data.users
+            : []
     return list
-        .map((trainer) => {
-            const fullName = [trainer.first_name, trainer.last_name]
+        .map((staff) => {
+            const fullName = [staff.first_name, staff.last_name]
                 .filter(Boolean)
                 .join(' ')
                 .trim()
-            const label = trainer.name || trainer.full_name || fullName || trainer.email
-            const id = trainer.id ?? trainer.user_id ?? trainer.value
+            const label = staff.name || staff.full_name || fullName || staff.email
+            const id = staff.id ?? staff.user_id ?? staff.value
             if (!id || !label) return null
             return { value: String(id), label }
         })
@@ -87,8 +87,8 @@ const loadFilterData = async () => {
     await Promise.allSettled([
         groupsStore.loadGroups(),
         modulesStore.loadModules(),
-        fetchTrainers({ suppressErrorModal: true }).then((response) => {
-            trainers.value = extractTrainers(response)
+        fetchStaffList({ suppressErrorModal: true }).then((response) => {
+            tutors.value = extractStaffOptions(response)
         })
     ])
 }
@@ -211,6 +211,17 @@ const homeworkReportColumns = [
     }
 ]
 
+const STUCK_REVIEW_STATUS_META = {
+    [HOMEWORK_STATUS.SUBMITTED]: { label: 'Сдано', variant: 'info' },
+    [HOMEWORK_STATUS.IN_REVIEW]: { label: 'На проверке', variant: 'warning' }
+}
+
+const getStuckStatusMeta = (status) =>
+    STUCK_REVIEW_STATUS_META[String(status || '').toLowerCase()] || {
+        label: '—',
+        variant: 'muted'
+    }
+
 const stuckReviewColumns = [
     { key: 'homeworkTitle', label: 'Домашнее задание' },
     { key: 'studentName', label: 'Ученик', value: (row) => row.studentName || '—' },
@@ -228,7 +239,11 @@ const stuckReviewColumns = [
         value: (row) => row.stuckHours ?? '—',
         sortValue: (row) => Number(row.stuckHours ?? -1)
     },
-    { key: 'status', label: 'Статус', value: (row) => row.status || '—' }
+    {
+        key: 'status',
+        label: 'Статус',
+        value: (row) => getStuckStatusMeta(row.status).label
+    }
 ]
 
 const statItems = computed(() => [
@@ -262,7 +277,7 @@ onMounted(async () => {
 
 <template>
     <div class="reports-page f fdc g24 h-100">
-        <div class="scrollbar h-100 f fdc g24 reports-scroll">
+        <div class="scrollbar h-100 f fdc g24 reports-scroll app-table-scroll-region">
             <AppForm
                 class="reports-filters f fdc g12"
                 aria-label="Фильтры отчёта"
@@ -333,7 +348,8 @@ onMounted(async () => {
                     <AppButton
                         type="submit"
                         variant="primary"
-                        class="h-44 px-24"
+                        size="md"
+                        class="px-24"
                         :loading="isLoading"
                         :disabled="isLoading"
                     >
@@ -342,7 +358,8 @@ onMounted(async () => {
                     <AppButton
                         type="button"
                         variant="outline"
-                        class="h-44 px-24"
+                        size="md"
+                        class="px-24"
                         :disabled="isLoading"
                         @click="resetFilters"
                     >
@@ -362,7 +379,7 @@ onMounted(async () => {
                 :description="error"
                 class="reports-state"
             >
-                <AppButton variant="primary" class="h-44 px-24" @click="fetchReport"
+                <AppButton variant="primary" size="md" class="px-24" @click="fetchReport"
                     >Повторить</AppButton
                 >
             </AppEmptyState>
@@ -462,7 +479,13 @@ onMounted(async () => {
                             v-if="stuckReviews.length > 0"
                             :columns="stuckReviewColumns"
                             :rows="stuckReviews"
-                        />
+                        >
+                            <template #cell-status="{ row }">
+                                <AppBadge :variant="getStuckStatusMeta(row.status).variant" size="sm">
+                                    {{ getStuckStatusMeta(row.status).label }}
+                                </AppBadge>
+                            </template>
+                        </ReportTable>
                         <p v-else class="report-muted">Зависших проверок нет.</p>
                     </section>
                 </template>
@@ -477,10 +500,6 @@ onMounted(async () => {
     min-height: 0;
 }
 
-.reports-scroll {
-    padding-bottom: var(--padding-84);
-}
-
 .reports-filters,
 .report-section,
 .reports-state {
@@ -493,7 +512,7 @@ onMounted(async () => {
 .reports-filters-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--gap-10);
+    gap: var(--gap-12);
 }
 
 .reports-filters-grid :deep(.app-input-label),
@@ -555,7 +574,7 @@ onMounted(async () => {
 }
 
 .reports-alert {
-    padding: var(--padding-10) var(--padding-14);
+    padding: var(--padding-12) var(--padding-16);
     border-radius: var(--ui-radius);
     background: var(--surface-selected);
     color: var(--status-danger-text);
@@ -633,14 +652,14 @@ onMounted(async () => {
     .reports-filters-grid :deep(.input) {
         height: 40px;
         min-height: 40px;
-        padding: 0 var(--padding-10);
+        padding: 0 var(--padding-12);
         font-size: var(--font-size-12);
     }
 
     .reports-filters-grid :deep(.app-select-trigger) {
         height: 40px;
         min-height: 40px;
-        padding: 0 var(--padding-10);
+        padding: 0 var(--padding-12);
         font-size: var(--font-size-12);
     }
 
@@ -651,7 +670,7 @@ onMounted(async () => {
     .reports-filters :deep(.date-only-trigger) {
         height: 40px !important;
         min-height: 40px !important;
-        padding: 0 var(--padding-10) !important;
+        padding: 0 var(--padding-12) !important;
         border-radius: var(--ui-radius) !important;
         font-size: var(--font-size-12) !important;
     }

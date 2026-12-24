@@ -7,9 +7,9 @@ import { useMessageActions } from '../composables/useMessageActions.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import {
     formatFileItemSize,
-    getFileItemExtensionLabel,
     getFileItemIcon,
     getFileItemName,
+    isVoiceFileItem,
     getMediaOrientation,
     getMessageFileItems,
     isAudioFileItem,
@@ -105,25 +105,6 @@ function getAttachmentTileTag(attachment) {
     return isAudioAttachment(attachment) ? 'div' : 'button'
 }
 
-function isAttachmentSelectionMode(message) {
-    // If the message is selected and has more than 1 attachment
-    const attachments = getMessageAttachments(message)
-    return Boolean(message?.isSelected && attachments.length > 1)
-}
-
-function isAttachmentDeselected(message, index) {
-    return Boolean(
-        (chatStore.attachmentSelectionState || {})[getAttachmentSelectionKey(message, index)]
-    )
-}
-
-function toggleAttachmentDeselected(message, index) {
-    const key = getAttachmentSelectionKey(message, index)
-    if (chatStore.attachmentSelectionState) {
-        chatStore.attachmentSelectionState[key] = !chatStore.attachmentSelectionState[key]
-    }
-}
-
 function clearAttachmentClickTimer(key) {
     const timer = attachmentClickTimers.get(key)
     if (timer) {
@@ -134,22 +115,20 @@ function clearAttachmentClickTimer(key) {
 
 function handleAttachmentTileClick(message, attachment, index) {
     if (isAudioAttachment(attachment)) return
-    if (isAttachmentSelectionMode(message)) {
-        toggleAttachmentDeselected(message, index)
-        return
-    }
-
     const key = getAttachmentSelectionKey(message, index)
     clearAttachmentClickTimer(key)
     const timer = window.setTimeout(() => {
         attachmentClickTimers.delete(key)
         openAttachmentPreview(attachment, message)
-    }, 180)
+    }, 300)
     attachmentClickTimers.set(key, timer)
 }
 
-function handleAttachmentTileDblClick(message, index) {
+function handleAttachmentTileDblClick(event, message, index) {
     clearAttachmentClickTimer(getAttachmentSelectionKey(message, index))
+    if (message._pending || message._failed || message.isSelected) return
+    const control = event.target.closest('button, input, [role="slider"]')
+    if (control && control !== event.currentTarget) return
     emit('reply-to-message', message)
 }
 
@@ -163,6 +142,7 @@ function handleAttachmentContextMenu(event, message, attachment) {
     const items = [
         { label: 'Скачать', action: () => downloadAttachment(attachment) },
         { label: 'Ответить', action: () => emit('reply-to-message', message) },
+        { label: message.isSelected ? 'Снять выделение' : 'Выбрать', action: () => chatStore.toggleSelection(message.id) },
         {
             label: 'Переслать',
             action: () => {
@@ -241,10 +221,6 @@ function getAttachmentTileStyle(message, attachment, index) {
     }
 }
 
-function getFileExtensionLabel(attachment) {
-    return getFileItemExtensionLabel(attachment)
-}
-
 function getAttachmentFileIcon(attachment) {
     return getFileItemIcon(attachment)
 }
@@ -286,13 +262,6 @@ function openAttachmentPreview(attachment, message) {
     modalStore.openPreview(buildPreviewNode(attachment, message), url)
 }
 
-function isVoiceMessage(attachment) {
-    if (attachment?.type === 'voice') return true
-    const name = String(getAttachmentName(attachment)).toLowerCase()
-    if (name.includes('голосовое')) return true
-    return false
-}
-
 onBeforeUnmount(() => {
     attachmentClickTimers.forEach((timer) => window.clearTimeout(timer))
     attachmentClickTimers.clear()
@@ -303,16 +272,14 @@ onBeforeUnmount(() => {
     <component
         :is="getAttachmentTileTag(att)"
         :type="isAudioAttachment(att) ? null : 'button'"
-        class="message-media-tile"
+        class="message-media-tile u__s"
         :data-attachment-index="idx"
         :class="[
-            getAttachmentTileClass(message, att, idx),
-            isAttachmentSelectionMode(message) ? 'message-media-tile--selectable' : '',
-            isAttachmentDeselected(message, idx) ? 'message-media-tile--deselected' : ''
+            getAttachmentTileClass(message, att, idx)
         ]"
         :style="getAttachmentTileStyle(message, att, idx)"
         @click.stop="handleAttachmentTileClick(message, att, idx)"
-        @dblclick.stop.prevent="handleAttachmentTileDblClick(message, idx)"
+        @dblclick.stop.prevent="handleAttachmentTileDblClick($event, message, idx)"
         @contextmenu.stop.prevent="handleAttachmentContextMenu($event, message, att)"
         @mouseenter="handleVideoTileMouseEnter($event, att)"
         @mouseleave="handleVideoTileMouseLeave($event, att)"
@@ -341,7 +308,7 @@ onBeforeUnmount(() => {
         </template>
         <template v-else-if="isAudioAttachment(att)">
             <ChatVoiceMessage
-                v-if="isVoiceMessage(att)"
+                v-if="isVoiceFileItem(att)"
                 :src="normalizeMediaUrl(att.url)"
                 :file-name="getAttachmentName(att)"
             />
@@ -354,10 +321,7 @@ onBeforeUnmount(() => {
         </template>
         <template v-else>
             <span class="message-media-doc-preview f fdc faic fjcc g6">
-                <span class="message-media-doc-icon-wrap f faic fjcc">
-                    <AppIcon :name="getAttachmentFileIcon(att)" size="42" />
-                    <span class="message-media-doc-ext">{{ getFileExtensionLabel(att) }}</span>
-                </span>
+                <AppIcon :name="getAttachmentFileIcon(att)" size="32" class="message-media-doc-icon" />
                 <span class="message-media-doc-name">{{ getAttachmentName(att) }}</span>
                 <span v-if="getAttachmentSize(att)" class="message-media-doc-size">{{
                     getAttachmentSize(att)

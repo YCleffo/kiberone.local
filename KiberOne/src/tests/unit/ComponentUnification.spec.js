@@ -9,7 +9,6 @@ import {
     useCalendarGrid
 } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
-import AppFloatingPopover from '@/shared/ui/navigation/menus/AppFloatingPopover.vue'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
 import AppFormDialog from '@/shared/ui/feedback/dialogs/AppFormDialog.vue'
@@ -163,33 +162,6 @@ describe('unified components', () => {
         expect(await third).toBe(true)
         wrapper.unmount()
         confirm.resetConfirmQueue()
-    })
-
-    it('closes the floating panel on outside click and Escape, including teleported select protection', async () => {
-        const target = document.createElement('div')
-        target.id = 'floating-test-target'
-        document.body.append(target)
-        const wrapper = mount(AppFloatingPopover, {
-            props: { target: '#floating-test-target', modelValue: true },
-            slots: {
-                trigger: '<button>Open</button>',
-                default: '<div id="nested-trigger">Content</div>'
-            }
-        })
-        document.querySelector('#nested-trigger').click()
-        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-        const panel = document.createElement('div')
-        panel.className = 'app-select-dropdown'
-        panel.innerHTML =
-            '<div role="listbox" aria-labelledby="nested-trigger"><button>Option</button></div>'
-        document.body.append(panel)
-        panel.querySelector('button').click()
-        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-        document.body.click()
-        expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-        expect(wrapper.emitted('update:modelValue')).toEqual([[false], [false]])
-        wrapper.unmount()
     })
 
     it('uses the same mobile list header and exposes expanded state', async () => {

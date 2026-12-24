@@ -139,8 +139,7 @@ const handleKeydown = (e) => {
 
 <style scoped>
 .search-spotlight-header {
-    padding: var(--padding-12) var(--padding-24);
-    box-shadow: 0 1px 0 var(--border__line);
+    padding: var(--padding-6) var(--padding-12);
 }
 
 .search-spotlight-header :deep(.app-modal-header__main),
@@ -155,7 +154,7 @@ const handleKeydown = (e) => {
 
 .search-spotlight-search :deep(.search-spotlight-input) {
     background: var(--transparent);
-    font-size: var(--font-size-18);
+    font-size: var(--font-size-14);
     color: var(--interactive-color);
     outline: none;
 }

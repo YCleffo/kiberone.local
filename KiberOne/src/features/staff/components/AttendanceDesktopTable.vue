@@ -87,7 +87,7 @@ const columns = [
         headerClass: 'table__grid__cell',
         sortable: true,
         class: (student) => [
-            'table__grid__cell student-name-cell',
+            'table__grid__cell student-name-cell f faic fjcsb',
             { non__active: isInactiveStudent(student) }
         ]
     },
@@ -222,7 +222,7 @@ const pasteRange = (event) => {
             <AppCheckbox
                 :model-value="isAllSelected"
                 id="attendance-select-all"
-                class="attendance-selection-check"
+                class="attendance-selection-check if-center"
                 :disabled="filteredStudents.length === 0"
                 aria-label="Выбрать всех учеников"
                 @update:model-value="emit('toggle-all-selection')"
@@ -233,7 +233,7 @@ const pasteRange = (event) => {
             <AppCheckbox
                 :model-value="isStudentSelected(row)"
                 :id="`attendance-student-${row.id}`"
-                class="attendance-selection-check"
+                class="attendance-selection-check if-center"
                 :aria-label="`Выбрать ученика ${row.first_name} ${row.last_name}`"
                 @update:model-value="emit('toggle-student-selection', row)"
                 @click.stop
@@ -241,7 +241,7 @@ const pasteRange = (event) => {
         </template>
 
         <template #cell-index="{ row, index }">
-            <span class="table__cell-fill f faic fjcc pointer" @click="emit('open-view-student', row)">
+            <span class="table__cell-fill f faic fjcc pointer u__s" @click="emit('open-view-student', row)">
                 {{ index + 1 }}
             </span>
         </template>
@@ -258,7 +258,7 @@ const pasteRange = (event) => {
             >
                 {{ auditCaption(attendanceValues[index]) }}
             </span>
-            <div class="student-name-actions f faic">
+            <div class="student-name-actions f faic g6">
                 <AppButton
                     v-if="canGenerateLoginLink"
                     type="button"

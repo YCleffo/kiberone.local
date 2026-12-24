@@ -1,10 +1,9 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import AppScrollTrack from '@/shared/ui/display/AppScrollTrack.vue'
-import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useBigCalendar } from './composables/useBigCalendar.js'
 import BigCalendarScheduleView from './BigCalendarScheduleView.vue'
 import { translateTaskType } from './bigCalendarUtils.js'
+import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 const props = defineProps({
     taskSource: { type: Object, required: true },
@@ -26,11 +25,6 @@ const props = defineProps({
 const emit = defineEmits(['month-change', 'delete-task', 'edit-task', 'add-task', 'view-task', 'notify', 'toggle-datepicker', 'update:calendarViewMode', 'update:gridSize'])
 
 const calendarRef = ref(null)
-const showGridSettings = ref(false)
-const gridMenuStyle = {
-    top: 'auto', bottom: 'calc(100% + 10px)', left: 'auto', right: '0',
-    width: 'min(240px, 85vw)', padding: 'var(--padding-12)', zIndex: 120
-}
 const gridSizes = [
     { value: 'compact', label: 'Мелкая', width: 180, height: 128 },
     { value: 'normal', label: 'Средняя', width: 248, height: 208 },
@@ -60,11 +54,15 @@ onMounted(() => {
     }
 })
 
-onBeforeUnmount(() => calendarResizeObserver?.disconnect())
+onBeforeUnmount(() => {
+    calendarResizeObserver?.disconnect()
+    quickActions.unregisterAction('calendar-grid-settings')
+    quickActions.unregisterAction('calendar-view-toggle')
+})
 watch(gridSize, fitDayColumns, { flush: 'post' })
 
 const {
-    openViewTaskModal, isFloatingActionsReady, floatingActionsTarget, isFullscreen, isDragging,
+    openViewTaskModal, isFullscreen, isDragging,
     draggedTask, dragDimensions, startDragTimer, dragPreviewRef, datepickerOpen, isMenuOpenRight,
     isDatepickerOpen, isDatepickerToggle, handleWrapperContextMenu, hours, isScheduleView,
     datesToShow, timeZoneOffset, formatTime, formatDayName, formatDayNumber, formatMonthName,
@@ -74,20 +72,48 @@ const {
 } = useBigCalendar({
     props, emit
 })
+
+const quickActions = useQuickActionsStore()
+
+watchEffect(() => {
+    quickActions.registerAction({
+        id: 'calendar-grid-settings',
+        label: 'Настройки сетки',
+        icon: 'settings',
+        order: 10,
+        hidden: isScheduleView.value,
+        children: () => gridSizes.map(size => ({
+            label: size.label,
+            icon: gridSize.value.value === size.value ? 'check' : '',
+            action: () => emit('update:gridSize', size.value)
+        }))
+    })
+    quickActions.registerAction({
+        id: 'calendar-view-toggle',
+        label: isScheduleView.value ? 'Показать календарь' : 'Показать расписание',
+        icon: isScheduleView.value ? 'calendar' : 'list',
+        order: 20,
+        hidden: isMenuOpenRight.value || isDatepickerOpen.value,
+        action: () => { isScheduleView.value = !isScheduleView.value }
+    })
+})
 </script>
 <template>
-    <div class="calendar-wrapper relative" :style="{ '--cal-cell-height': `${gridSize.height}px` }">
+    <div
+        class="calendar-wrapper relative f fdc"
+        :style="{ '--cal-cell-height': `${gridSize.height}px` }"
+    >
         <div v-show="!isScheduleView" class="calendar-grid-frame">
         <div
             ref="calendarRef"
-            class="event-calendar relative scrollbar scrollbar--hidden"
+            class="event-calendar relative scrollbar"
             :class="[
                 { full__screen: isFullscreen },
                 { open__datepicker: !isDatepickerToggle && !isMenuOpenRight && !isFullscreen },
                 { 'is-dragging': isDragging }
             ]"
         >
-            <div class="time__bar__container">
+            <div class="time__bar__container f fdc g6">
                 <div class="time__zone__header f faic fjcc">
                     <div
                         class="time__zone f faic fjcc g6 pointer"
@@ -110,7 +136,7 @@ const {
                         </div>
                     </transition>
                 </div>
-                <div class="time__bar">
+                <div class="time__bar f fdc g6">
                     <div
                         v-for="hour in hours"
                         :key="hour"
@@ -124,7 +150,7 @@ const {
                     </div>
                 </div>
             </div>
-            <div class="f fdc relative event-calendar__content">
+            <div class="f fdc g6 relative event-calendar__content">
                 <div class="day__header__container f">
                     <div
                         v-for="date in datesToShow"
@@ -141,7 +167,7 @@ const {
                     </div>
                 </div>
                 <div class="task__container relative">
-                    <div class="task">
+                    <div class="task f g6">
                         <div
                             v-for="(date, dateIndex) in datesToShow"
                             :key="date"
@@ -280,8 +306,6 @@ const {
                 </div>
             </Teleport>
         </div>
-        <AppScrollTrack class="calendar-track-y" :target="calendarRef" label="Вертикальная прокрутка календаря" />
-        <AppScrollTrack class="calendar-track-x" :target="calendarRef" axis="horizontal" label="Горизонтальная прокрутка календаря" />
         </div>
 
         <BigCalendarScheduleView
@@ -294,43 +318,6 @@ const {
             @open-task="openViewTaskModal"
         />
 
-        <teleport v-if="isFloatingActionsReady" :to="floatingActionsTarget">
-            <AppDropdown
-                v-if="!isScheduleView"
-                v-model="showGridSettings"
-                :menu-style="gridMenuStyle"
-                class="calendar-grid-dropdown"
-            >
-                <template #header="{ isOpen }">
-                    <AppButton class="floating-action-btn f faic fjcc pointer"
-                        aria-label="Настройки сетки календаря"
-                        hint-u="Настройки сетки календаря"
-                        :aria-expanded="isOpen"
-                    ><AppIcon name="settings" size="24" color="var(--white)" /></AppButton>
-                </template>
-                <AppButton v-for="size in gridSizes" :key="size.value" variant="outline" size="sm"
-                    :class="{ active: size.value === gridSize.value }"
-                    :aria-pressed="size.value === gridSize.value"
-                    @click="emit('update:gridSize', size.value); showGridSettings = false"
-                >{{ size.label }}</AppButton>
-            </AppDropdown>
-            <AppButton
-                class="floating-action-btn f faic fjcc pointer"
-                :class="[
-                    { d__none__important: isMenuOpenRight },
-                    { d__none__important: isDatepickerOpen }
-                ]"
-                :aria-label="isScheduleView ? 'Показать календарь' : 'Показать расписание'"
-                :hint-u="isScheduleView ? 'Показать календарь' : 'Показать расписание'"
-                @click="isScheduleView = !isScheduleView"
-            >
-                <AppIcon
-                    :name="isScheduleView ? 'calendar' : 'list'"
-                    size="24"
-                    color="var(--white)"
-                />
-            </AppButton>
-        </teleport>
     </div>
 </template>
 <style scoped src="./BigCalendar-scoped.css"></style>

@@ -27,6 +27,7 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
     let positionPending = false
     let programmaticTop = null
     let scrollAnchor = null
+    let viewportTop = null
     let disposed = false
 
     const viewportScale = (root) => root?.currentCSSZoom ||
@@ -39,10 +40,14 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
             viewportScale(root) + root.scrollTop - root.clientTop
     }
 
+    const visibleHeight = () => rootRef.value?.clientHeight
+        ? rootRef.value.clientHeight
+        : viewport.value.height
+
     const readViewport = () => {
         const root = rootRef.value
         if (!root || positionPending) return
-        const height = root.clientHeight || viewport.value.height
+        const height = visibleHeight()
         const offset = Math.max(0, root.scrollTop - contentOrigin(root))
         if (height !== viewport.value.height || offset !== viewport.value.offset) {
             viewport.value = { height, offset }
@@ -52,7 +57,7 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
     const positionWindow = (offset, { end = false } = {}) => {
         const version = ++positionVersion
         positionPending = true
-        const height = rootRef.value?.clientHeight || viewport.value.height
+        const height = visibleHeight()
         const maxOffset = Math.max(0, layout.value.totalHeight - height)
         const target = end ? maxOffset : Math.min(Math.max(0, offset), maxOffset)
         if (end || target !== offset) scrollAnchor = null
@@ -106,6 +111,9 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
     const resizeViewport = () => {
         const root = rootRef.value
         if (!root) return
+        const top = root.getBoundingClientRect().top / viewportScale(root)
+        const topDelta = viewportTop === null ? 0 : top - viewportTop
+        viewportTop = top
         const measuredWidth = root.clientWidth
         const changedWidth = measuredWidth > 0 && measuredWidth !== width.value
         if (changedWidth) {
@@ -114,10 +122,17 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
             // Mounted rows have already been laid out at the new width.
             measureMountedRows()
         }
-        const height = root.clientHeight || viewport.value.height
+        const height = visibleHeight()
         if (height !== viewport.value.height) {
+            const offset = viewport.value.offset
             viewport.value = { ...viewport.value, height }
-            if (shouldPin() && !changedWidth) void positionWindow(0, { end: true })
+            if (!changedWidth) {
+                if (shouldPin()) void positionWindow(0, { end: true })
+                else if (Math.abs(topDelta) >= 0.5) {
+                    scrollAnchor = null
+                    void positionWindow(offset + topDelta)
+                }
+            }
         }
         readViewport()
     }
@@ -212,7 +227,7 @@ export function useVirtualMessageWindow({ rows, rootRef, contentRef, chatId, sho
         if (!actual) return null
         const rect = actual.getBoundingClientRect()
         const rootRect = root.getBoundingClientRect()
-        const delta = (rect.top + rect.height / 2 - rootRect.top) / viewportScale(root) - root.clientHeight / 2
+        const delta = (rect.top + rect.height / 2 - rootRect.top) / viewportScale(root) - visibleHeight() / 2
         if (Math.abs(delta) > 1) {
             scrollAnchor = null
             await positionWindow(root.scrollTop - contentOrigin(root) + delta)
