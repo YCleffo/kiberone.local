@@ -9,7 +9,7 @@ import {
     NUMBERS,
     splitGraphemes,
     WORDS
-} from '@/features/typing/typingEngine.js'
+} from '@/features/typing/public/typingEngine.js'
 
 describe('typingEngine', () => {
     it('uses a valid default word count', () => {

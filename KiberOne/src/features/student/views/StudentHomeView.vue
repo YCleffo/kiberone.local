@@ -8,7 +8,7 @@ import { useAttendanceStore } from '@/features/staff/public/attendance.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
 import { buildWpmChartGeometry } from '@/features/typing/public/chart.js'
-import { TYPING_SUBMODE_LABELS } from '@/features/typing/typingEngine.js'
+import { TYPING_SUBMODE_LABELS } from '@/features/typing/public/typingEngine.js'
 
 const modalStore = useModalStore()
 const authStore = useAuthStore()

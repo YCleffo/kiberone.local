@@ -16,7 +16,7 @@ import {
     diffInputUpdate,
     generateTypingPrompt,
     splitGraphemes
-} from './typingEngine.js'
+} from './public/typingEngine.js'
 
 const CONFIG_KEY = 'kiberone.typing.config.v1'
 const HISTORY_KEY = 'kiberone.typing.history.v1'

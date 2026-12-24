@@ -9,7 +9,7 @@ import {
     TYPING_SUBMODE_LABELS,
     buildWpmChartGeometry,
     formatTypingSeconds
-} from '../typingEngine.js'
+} from '../public/typingEngine.js'
 
 const props = defineProps({
     history: {

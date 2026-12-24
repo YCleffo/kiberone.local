@@ -1,1 +1,1 @@
-export { buildWpmChartGeometry } from '@/features/typing/typingEngine.js'
+export { buildWpmChartGeometry } from '@/features/typing/public/typingEngine.js'

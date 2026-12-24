@@ -89,7 +89,10 @@ onBeforeUnmount(() => {
             <input
                 v-if="canSearch"
                 v-model="submenuQuery"
+                id="context-menu-search"
+                name="context-menu-search"
                 type="search"
+                autocomplete="off"
                 class="content__menu__search"
                 placeholder="Поиск…"
                 aria-label="Поиск по пунктам меню"

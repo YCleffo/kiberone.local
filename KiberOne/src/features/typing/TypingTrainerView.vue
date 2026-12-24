@@ -19,7 +19,7 @@ import {
     TYPING_TIME_LIMITS,
     TYPING_WORD_COUNTS,
     formatTypingSeconds as formatTime
-} from './typingEngine.js'
+} from './public/typingEngine.js'
 
 const {
     config,

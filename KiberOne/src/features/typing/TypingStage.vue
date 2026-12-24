@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
-import { characterStateClass } from './typingEngine.js'
+import { characterStateClass } from './public/typingEngine.js'
 
 const props = defineProps({
     typedText: { type: String, default: '' },
