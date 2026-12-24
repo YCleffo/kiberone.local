@@ -115,8 +115,11 @@ final class ApiHttpBoundaryTest extends TestCase
         $routes = array_values(array_filter($this->routes(), fn($route) => in_array($route['target'], self::PUBLIC_ACTIONS, true)));
         self::assertCount(count(self::PUBLIC_ACTIONS), $routes);
         foreach ($this->send($routes) as $result) {
-            self::assertGreaterThanOrEqual(200, $result['status'], $result['path']);
-            self::assertLessThan(500, $result['status'], $result['path']);
+            $diagnostic = $result['path'] . ' body=' . (is_array($result['body'])
+                ? json_encode($result['body'], JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)
+                : substr((string)($result['raw'] ?? ''), 0, 800));
+            self::assertGreaterThanOrEqual(200, $result['status'], $diagnostic);
+            self::assertLessThan(500, $result['status'], $diagnostic);
             if ($result['target'] === 'api/v1/media/download') self::assertSame(404, $result['status']);
         }
     }
@@ -280,8 +283,9 @@ final class ApiHttpBoundaryTest extends TestCase
             foreach ($handles as $index => $handle) {
                 $spec = $batch[$index];
                 unset($spec['token']);
+                $raw = (string)curl_multi_getcontent($handle);
                 $results[] = $spec + ['status' => (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
-                    'body' => json_decode((string)curl_multi_getcontent($handle), true)];
+                    'body' => json_decode($raw, true), 'raw' => $raw];
                 curl_multi_remove_handle($multi, $handle);
                 curl_close($handle);
             }

@@ -354,7 +354,7 @@ $config = require $root . '/common/config/main-local.php';
 new yii\console\Application(['id' => 'rate-limit-worker', 'basePath' => $root . '/backend', 'components' => ['db' => $config['components']['db']]]);
 while (microtime(true) < (float)$argv[4]) { usleep(1000); }
 $result = (new backend\services\security\RateLimitService())->attempt($argv[2], $argv[3], 4, 3600);
-echo $result['allowed'] ? '1' : '0';
+echo ($result['allowed'] ? '1' : '0') . '|' . (string)Yii::$app->db->createCommand('SELECT DATABASE()')->queryScalar();
 PHP;
         $workers = [];
         try {
@@ -366,17 +366,22 @@ PHP;
                 $workers[] = [$process, $pipes[1], $pipes[2]];
             }
             $allowed = 0;
+            $outputs = [];
             foreach ($workers as [$process, $stdout, $stderr]) {
                 $result = stream_get_contents($stdout);
                 fclose($stdout);
                 $errors = stream_get_contents($stderr);
                 fclose($stderr);
                 self::assertSame(0, proc_close($process), $errors);
-                self::assertContains($result, ['0', '1']);
-                $allowed += (int)$result;
+                self::assertMatchesRegularExpression('/^[01]\|/', $result);
+                [$flag] = explode('|', $result);
+                $outputs[] = $result;
+                $allowed += (int)$flag;
             }
-            self::assertSame(4, $allowed);
-            self::assertSame(4, (new RateLimitService())->currentHits($bucket, $scope, 3600));
+            $diagnostic = 'db=' . (string)Yii::$app->db->createCommand('SELECT DATABASE()')->queryScalar()
+                . ' outputs=' . implode(',', $outputs);
+            self::assertSame(4, $allowed, $diagnostic);
+            self::assertSame(4, (new RateLimitService())->currentHits($bucket, $scope, 3600), $diagnostic);
         } finally {
             foreach ($workers as [$process, $stdout, $stderr]) {
                 if (is_resource($stdout)) fclose($stdout);
