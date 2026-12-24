@@ -17,6 +17,7 @@
         "check:forms": "node ./scripts/check-form-attributes.mjs",
         "lint": "eslint .",
         "check:styles": "node ./scripts/check-style-architecture.mjs",
+        "check:z-index": "node ./scripts/check-z-index.mjs",
         "check:components": "node ./scripts/check-component-usage.mjs",
         "check:imports": "node ./scripts/check-imports.mjs",
         "check:api": "node ./scripts/check-api-contracts.mjs",

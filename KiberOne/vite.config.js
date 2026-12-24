@@ -1,4 +1,4 @@
-﻿import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -22,6 +22,11 @@ export default defineConfig(({ mode }) => ({
         host: process.env.VITE_DEV_SERVER_HOST || '0.0.0.0',
         strictPort: true,
         allowedHosts: true,
+        watch: {
+            // Атомарные записи редактора/агентов создают временные .tmpdir-файлы;
+            // на Windows попытка смотреть их роняет watcher (EBUSY).
+            ignored: ['**/node_modules/**', '**/.git/**', '**/.*.tmpdir/**', '**/*.tmp']
+        },
         hmr: {
             protocol: devHttps ? 'wss' : 'ws',
             host: process.env.VITE_DEV_HMR_HOST || undefined,
