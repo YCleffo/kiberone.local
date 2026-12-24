@@ -1,43 +1,65 @@
-.quiz-view {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-24);
-    padding: var(--padding-24);
-    width: 100%;
+/* Контейнер страницы — общий .game-view (GameUi.css); здесь только
+   специфичные для квиза правила. */
+
+/* Лобби. */
+.quiz-lobby-main {
     min-width: 0;
-    color: var(--text-primary);
-    overflow: auto;
-    padding-bottom: calc(var(--control-height-medium) + var(--padding-24));
 }
 
-.quiz-header, .quiz-scorebar, .quiz-editor-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+/* Конструктор: список тем + редактор выбранной темы. */
+.quiz-editor {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+    align-items: start;
+}
+
+.quiz-editor-nav,
+.quiz-editor-main {
+    min-width: 0;
+}
+
+.quiz-view .quiz-topic-button {
+    width: 100%;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-transform: none;
+    white-space: normal;
+}
+
+.quiz-topic-button small {
+    font-size: var(--font-size-10);
+    font-weight: 500;
+    opacity: 0.75;
+}
+
+.quiz-question-card {
+    background: var(--surface-subtle);
+}
+
+.quiz-question-card :deep(.form-field-frame) {
+    min-width: 0;
+}
+
+/* Формат: редакторы команд. */
+.quiz-team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    align-items: start;
+}
+
+.quiz-team,
+.quiz-team-add {
+    min-width: 0;
+}
+
+/* Игра. */
+.quiz-play-bar {
     flex-wrap: wrap;
-    gap: var(--gap-12);
 }
 
-.quiz-question-team {
-    color: var(--interactive-color);
-    font-weight: 700;
-    font-size: var(--font-size-24);
-    margin: 0;
-}
-
-.quiz-age, .quiz-actions {
-    display: flex;
-    gap: var(--gap-6);
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.quiz-age {
+.quiz-play-bar .quiz-scorebar {
     flex: 1 1 auto;
-}
-
-.quiz-age > .btn {
-    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .quiz-scorebar {
@@ -46,10 +68,7 @@
     background: var(--surface-subtle);
 }
 
-.quiz-scorebar > div:not(.quiz-actions) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-6);
+.quiz-scorebar > div {
     min-width: 95px;
 }
 
@@ -66,27 +85,16 @@
     font-weight: 700;
 }
 
-.quiz-team-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: var(--gap-12);
-    align-items: start;
-}
-
-.quiz-team {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-}
-
-.quiz-team :deep(.form-field-frame) {
-    min-width: 0;
+.quiz-question-team {
+    color: var(--interactive-color);
+    font-weight: 700;
+    font-size: var(--font-size-24);
+    margin: 0;
 }
 
 .quiz-board {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--gap-12);
     flex: 1 1 auto;
 }
 
@@ -94,7 +102,6 @@
     --quiz-color: var(--quiz-blue);
     display: grid;
     grid-template-rows: minmax(60px, auto) repeat(5, minmax(72px, 1fr));
-    gap: var(--gap-6);
     min-width: 0;
 }
 
@@ -104,9 +111,6 @@
 .quiz-column-4 { --quiz-color: var(--quiz-rose); }
 
 .quiz-column h2 {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     text-align: center;
     line-height: 1.2;
     font-size: clamp(14px, 1.9vw, 21px);
@@ -127,11 +131,6 @@
     padding: var(--padding-6);
     font-size: clamp(22px, 3vw, 40px);
     font-weight: 700;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: var(--gap-6);
 }
 
 .quiz-tile:not(:disabled):hover {
@@ -166,7 +165,6 @@
     display: grid;
     justify-items: start;
     align-content: center;
-    gap: var(--gap-24);
     padding: var(--padding-24);
 }
 
@@ -180,13 +178,9 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: var(--gap-12);
 }
 
 .quiz-option {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-12);
     white-space: normal;
     text-align: left;
     padding: var(--padding-12);
@@ -199,9 +193,6 @@
 }
 
 .quiz-option-letter {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
     width: 34px;
     height: 34px;
     flex-shrink: 0;
@@ -228,92 +219,44 @@
     opacity: 1;
 }
 
-.quiz-result, .quiz-finish {
+.quiz-result {
     display: grid;
-    gap: var(--gap-12);
     justify-items: start;
 }
 
-.quiz-finish {
-    grid-column: 1 / -1;
-    justify-items: center;
-    text-align: center;
-    padding: var(--padding-24);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
-}
-
-.quiz-editor {
-    display: grid;
-    grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
-    gap: var(--gap-24);
-}
-
-.quiz-editor-nav, .quiz-editor-group, .quiz-edit-fields, .quiz-field, .quiz-answer-editor {
-    display: flex;
-    flex-direction: column;
-    gap: var(--gap-12);
-    min-width: 0;
-}
-
-.quiz-editor-group {
-    padding: var(--padding-12);
-    background: var(--surface-subtle);
-    border-radius: var(--ui-radius);
-}
-
-.quiz-editor-cells {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--gap-6);
-}
-
-.quiz-editor-cells > * {
+/* Результаты. */
+.quiz-results {
     width: 100%;
-    min-width: 0;
-    padding-inline: 0;
+    max-width: 1100px;
+    margin-inline: auto;
 }
 
-.quiz-edit-fields {
-    padding: var(--padding-24);
+.quiz-result-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.quiz-result-stats strong {
+    font-size: var(--font-size-24);
+}
+
+.quiz-team-row {
+    padding: var(--padding-6) var(--padding-12);
+    border-radius: var(--ui-radius);
     background: var(--surface-subtle);
-    border-radius: var(--ui-radius);
 }
 
-.quiz-answer-editor {
-    border: 0;
-    padding: 0;
-    margin: 0;
+.quiz-team-winner {
+    box-shadow: inset 0 0 0 2px var(--interactive-color);
 }
 
-.quiz-edit-option {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-12);
-}
-
-.quiz-field textarea, .quiz-edit-option input[type='text'] {
-    width: 100%;
-    min-width: 0;
-    padding: var(--padding-12);
-    background: var(--surface-primary);
-    color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px var(--border-control);
-    border-radius: var(--ui-radius);
-    font: inherit;
-}
-
-.quiz-view :is(button, input, textarea):focus-visible {
+/* Фокус кнопок даёт общий .game-view; здесь — только поля ввода. */
+.quiz-view :is(input, textarea):focus-visible {
     outline: 2px solid var(--interactive-color);
     outline-offset: 3px;
 }
 
 @media (max-width: 768px) {
-    .quiz-view {
-        padding: var(--padding-12);
-        padding-bottom: calc(var(--control-height-medium) + var(--padding-12));
-    }
-
     .quiz-board, .quiz-editor, .quiz-options {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -338,7 +281,12 @@
         font-size: 10px;
     }
 
-    .quiz-question, .quiz-edit-fields {
+    .quiz-question, .quiz-editor-main {
         padding: var(--padding-12);
     }
+}
+
+/* Освобождаем правый нижний угол под фиксированную кнопку быстрых действий (FAB). */
+.quiz-wizard-footer {
+    padding-inline-end: var(--padding-72);
 }

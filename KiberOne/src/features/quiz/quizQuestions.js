@@ -131,6 +131,39 @@ export function createQuiz(age) {
     }))
 }
 
+export function createEmptyQuestion() {
+    return { text: '', options: ['', '', '', ''], correct: 0 }
+}
+
+// Возвращает копию вопроса с перемешанными вариантами; correct пересчитывается.
+export function shuffleOptions(question) {
+    const order = question.options.map((_, index) => index)
+    for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1))
+        const swap = order[i]
+        order[i] = order[j]
+        order[j] = swap
+    }
+    return {
+        ...question,
+        options: order.map(index => question.options[index]),
+        correct: order.indexOf(question.correct)
+    }
+}
+
+export function buildSummary(ageLabel, groups, teamMode, teams) {
+    const questionCount = groups.reduce((sum, group) => sum + group.questions.length, 0)
+    return {
+        age: ageLabel,
+        structure: `${groups.length} тем · ${questionCount} вопросов`,
+        mode: teamMode ? 'С командами' : 'Без команд',
+        teams: teams.map(team => ({
+            name: team.name,
+            members: team.members.map(person => person.name)
+        }))
+    }
+}
+
 export function validateQuiz(groups) {
     return Array.isArray(groups) && groups.length === 5 && groups.every(group =>
         typeof group?.title === 'string' && group.title.trim() &&
