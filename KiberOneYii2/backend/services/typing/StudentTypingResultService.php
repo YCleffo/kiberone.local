@@ -5,8 +5,13 @@ namespace backend\services\typing;
 use app\models\StudentGroupMembership;
 use app\models\StudentTypingResult;
 use app\models\Users;
+use backend\components\LockedQuery;
+use backend\services\audit\MutationInbox;
+use backend\services\audit\MutationOutbox;
+use InvalidArgumentException;
 use Yii;
 use yii\db\Query;
+use yii\web\ConflictHttpException;
 
 class StudentTypingResultService
 {
@@ -35,34 +40,45 @@ class StudentTypingResultService
      */
     public function save(Users $student, array $payload): array
     {
-        $wpm = $this->clampFloat($payload['wpm'] ?? 0, 0, 400);
-        $rawWpm = $this->clampFloat($payload['raw_wpm'] ?? $payload['rawWpm'] ?? $wpm, 0, 500);
-        $accuracy = $this->clampFloat($payload['accuracy'] ?? 0, 0, 100);
-        $consistency = $this->clampFloat($payload['consistency'] ?? 0, 0, 100);
-        $errors = max(0, (int)($payload['errors'] ?? 0));
-        $corrections = max(0, (int)($payload['corrections'] ?? 0));
-        $elapsedMs = max(0, (int)($payload['elapsed_ms'] ?? $payload['elapsedMs'] ?? 0));
-        $chars = max(0, (int)($payload['chars'] ?? $payload['totalTypedChars'] ?? 0));
-        $words = max(0, (int)($payload['words'] ?? 0));
+        return $this->saveAttempt($student, $payload, 0);
+    }
+
+    private function saveAttempt(Users $student, array $payload, int $attempt): array
+    {
+        $attemptId = $payload['attempt_id'] ?? null;
+        if ($attemptId !== null && (!is_string($attemptId) || !preg_match('/^[a-z0-9_-]{1,64}$/D', $attemptId))) {
+            return ['success' => false, 'message' => 'Некорректный идентификатор попытки.'];
+        }
+        try {
+            $wpm = $this->clampFloat($payload['wpm'] ?? 0, 0, 400);
+            $rawWpm = $this->clampFloat($payload['raw_wpm'] ?? $payload['rawWpm'] ?? $wpm, 0, 500);
+            $accuracy = $this->clampFloat($payload['accuracy'] ?? 0, 0, 100);
+            $consistency = $this->clampFloat($payload['consistency'] ?? 0, 0, 100);
+            $errors = $this->counter($payload['errors'] ?? 0);
+            $corrections = $this->counter($payload['corrections'] ?? 0);
+            $elapsedMs = $this->counter($payload['elapsed_ms'] ?? $payload['elapsedMs'] ?? 0);
+            $chars = $this->counter($payload['chars'] ?? $payload['totalTypedChars'] ?? 0);
+            $words = $this->counter($payload['words'] ?? 0);
+            $samples = $this->samples($payload['wpm_samples'] ?? $payload['wpmSamples'] ?? []);
+        } catch (InvalidArgumentException $exception) {
+            return ['success' => false, 'message' => 'Некорректные данные результата печати.'];
+        }
 
         if ($wpm <= 0 && $chars <= 0) {
             return ['success' => false, 'message' => 'Пустой результат печати.'];
         }
 
-        $mode = (string)($payload['mode'] ?? $payload['submode'] ?? 'time');
+        $mode = $payload['mode'] ?? $payload['submode'] ?? 'time';
+        $language = $payload['language'] ?? 'en';
+        if (!is_string($mode) || !is_string($language)) {
+            return ['success' => false, 'message' => 'Некорректный режим или язык печати.'];
+        }
         if (!in_array($mode, self::ALLOWED_MODES, true)) {
             $mode = 'time';
         }
-        $language = (string)($payload['language'] ?? 'en');
         if (!in_array($language, self::ALLOWED_LANGUAGES, true)) {
             $language = 'en';
         }
-
-        $samples = $payload['wpm_samples'] ?? $payload['wpmSamples'] ?? [];
-        if (!is_array($samples)) {
-            $samples = [];
-        }
-        $samples = array_slice(array_values($samples), -300);
 
         $timezone = new \DateTimeZone(Yii::$app->timeZone ?: 'Asia/Yekaterinburg');
         $now = new \DateTimeImmutable('now', $timezone);
@@ -81,18 +97,80 @@ class StudentTypingResultService
         $model->language = $language;
         $model->words = $words;
         $model->chars = $chars;
-        $model->wpm_samples = json_encode($samples, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $model->wpm_samples = json_encode($samples, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $model->created_at = $now->format('Y-m-d H:i:s');
 
-        if (!$model->save(false)) {
-            return ['success' => false, 'message' => 'Не удалось сохранить результат.'];
+        if ($attemptId !== null) {
+            $model->attempt_id = $attemptId;
+            $model->attempt_hash = hash('sha256', json_encode($model->getAttributes([
+                'wpm', 'raw_wpm', 'accuracy', 'consistency', 'errors', 'corrections',
+                'elapsed_ms', 'mode', 'language', 'words', 'chars', 'wpm_samples',
+            ]), JSON_THROW_ON_ERROR));
         }
 
-        return [
-            'success' => true,
-            'record' => $this->serialize($model),
-            'monthly_record' => $this->monthlyRecordContext((int)$student->id, $model),
-        ];
+        $studentId = (int)$student->id;
+        $inbox = new MutationInbox();
+        $outbox = new MutationOutbox();
+        $outboxId = null;
+        $db = Yii::$app->db;
+        $transaction = $db->beginTransaction();
+        try {
+            if (LockedQuery::all((new Query())->select('id')->from(Users::tableName())->where(['id' => $studentId]), $db) === []) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Ученик не найден.', 'status' => 404];
+            }
+            $created = true;
+            if ($attemptId !== null) {
+                $receipt = $inbox->replay('student', $studentId, 'typing.save', $attemptId, $model->attempt_hash);
+                // The student row is already locked. Avoid locking an absent unique-key
+                // range, which makes independent students' concurrent inserts deadlock.
+                $rows = (new Query())->from($model::tableName())->where([
+                    'student_id' => $studentId, 'attempt_id' => $attemptId,
+                ])->all($db);
+                if ($receipt !== null) {
+                    $transaction->commit();
+                    return $rows !== [] && (int)($receipt['record']['id'] ?? 0) === (int)$rows[0]['id']
+                        ? $receipt : ['success' => false, 'message' => 'Результат этой попытки удалён.', 'status' => 409, 'code' => 'conflict'];
+                }
+                if ($rows !== []) {
+                    if (!hash_equals((string)$rows[0]['attempt_hash'], $model->attempt_hash)) {
+                        throw new ConflictHttpException('Попытка с таким идентификатором уже сохранена.');
+                    }
+                    StudentTypingResult::populateRecord($model, $rows[0]);
+                    $created = false;
+                }
+            }
+            if ($created && !$model->save(false)) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Не удалось сохранить результат.'];
+            }
+            $result = [
+                'success' => true,
+                'record' => $this->serialize($model),
+                'monthly_record' => $this->monthlyRecordContext($studentId, $model),
+            ];
+            if ($attemptId !== null) {
+                $inbox->complete('student', $studentId, 'typing.save', $attemptId, $model->attempt_hash, $result);
+            }
+            if ($created) {
+                $outboxId = $outbox->enqueue('typing.result.saved', 'student', $studentId, 'student_typing_result', (string)$model->id);
+            }
+            $transaction->commit();
+        } catch (ConflictHttpException $exception) {
+            $transaction->rollBack();
+            return ['success' => false, 'message' => $exception->getMessage(), 'status' => 409, 'code' => 'conflict'];
+        } catch (\Throwable $exception) {
+            if ($transaction->isActive) $transaction->rollBack();
+            if ($attempt < 2 && $exception instanceof \yii\db\Exception && in_array((int)($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                usleep(random_int(10000, 50000) * ($attempt + 1));
+                return $this->saveAttempt($student, $payload, $attempt + 1);
+            }
+            throw $exception;
+        }
+        if ($outboxId !== null) {
+            $outbox->publish($outboxId);
+        }
+        return $result;
     }
 
     /**
@@ -108,12 +186,19 @@ class StudentTypingResultService
             ->all();
 
         $records = array_map(fn (StudentTypingResult $row): array => $this->serialize($row), $rows);
-        $chartRows = array_reverse($records);
+
+        // Агрегаты (график, рекорды) считаем по всей истории, а не только по последней выборке.
+        $allRows = StudentTypingResult::find()
+            ->where(['student_id' => (int)$student->id])
+            ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+        $all = array_map(fn (StudentTypingResult $row): array => $this->serialize($row), $allRows);
+        $chartRows = $all;
 
         $today = (new \DateTimeImmutable('now', new \DateTimeZone(Yii::$app->timeZone ?: 'Asia/Yekaterinburg')))->format('Y-m-d');
-        $todayRecords = array_values(array_filter($records, static fn (array $row): bool => $row['date'] === $today));
-        $bestWpm = $records === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['wpm'], $records));
-        $bestAccuracy = $records === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['accuracy'], $records));
+        $todayRecords = array_values(array_filter($all, static fn (array $row): bool => $row['date'] === $today));
+        $bestWpm = $all === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['wpm'], $all));
+        $bestAccuracy = $all === [] ? 0.0 : max(array_map(static fn (array $row): float => (float)$row['accuracy'], $all));
 
         $byDate = [];
         foreach ($chartRows as $row) {
@@ -143,21 +228,22 @@ class StudentTypingResultService
      */
     public function clear(Users $student): array
     {
-        $deleted = StudentTypingResult::deleteAll(['student_id' => (int)$student->id]);
-
-        return [
-            'success' => true,
-            'deleted' => (int)$deleted,
-        ];
+        return Yii::$app->db->transaction(function () use ($student): array {
+            LockedQuery::all((new Query())->select('id')->from(Users::tableName())->where(['id' => (int)$student->id]), Yii::$app->db);
+            $this->preserveDeletedAttempts((int)$student->id);
+            $deleted = StudentTypingResult::deleteAll(['student_id' => (int)$student->id]);
+            return ['success' => true, 'deleted' => $deleted];
+        });
     }
 
     public function deleteOne(Users $student, int $id): array
     {
-        $model = StudentTypingResult::findOne([
-            'id' => $id,
-            'student_id' => (int)$student->id,
-        ]);
-        if (!$model instanceof StudentTypingResult) {
+        $deleted = Yii::$app->db->transaction(function () use ($student, $id): int {
+            LockedQuery::all((new Query())->select('id')->from(Users::tableName())->where(['id' => (int)$student->id]), Yii::$app->db);
+            $this->preserveDeletedAttempts((int)$student->id, $id);
+            return StudentTypingResult::deleteAll(['id' => $id, 'student_id' => (int)$student->id]);
+        });
+        if ($deleted === 0) {
             return [
                 'success' => false,
                 'status' => 404,
@@ -166,8 +252,6 @@ class StudentTypingResultService
             ];
         }
 
-        $deleted = $model->delete();
-
         return [
             'success' => true,
             'id' => $id,
@@ -175,17 +259,33 @@ class StudentTypingResultService
         ];
     }
 
+    private function preserveDeletedAttempts(int $studentId, ?int $id = null): void
+    {
+        $inbox = new MutationInbox();
+        $query = (new Query())->select(['id', 'attempt_id', 'attempt_hash'])->from(StudentTypingResult::tableName())
+            ->where(['student_id' => $studentId])->andWhere(['not', ['attempt_id' => null]])->andWhere(['not', ['attempt_hash' => null]]);
+        if ($id !== null) $query->andWhere(['id' => $id]);
+        foreach ($query->each() as $row) {
+            if ($inbox->replay('student', $studentId, 'typing.save', $row['attempt_id'], $row['attempt_hash']) === null) {
+                $inbox->complete('student', $studentId, 'typing.save', $row['attempt_id'], $row['attempt_hash'], ['deleted' => true]);
+            } else {
+                $inbox->replaceResult('student', $studentId, 'typing.save', $row['attempt_id'], ['deleted' => true]);
+            }
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
     private function serialize(StudentTypingResult $row): array
     {
-        $samples = [];
-        if (is_string($row->wpm_samples) && $row->wpm_samples !== '') {
-            $decoded = json_decode($row->wpm_samples, true);
-            if (is_array($decoded)) {
-                $samples = $decoded;
-            }
+        $samples = $row->wpm_samples;
+        // MySQL JSON typecasting may return an array or a historical JSON string.
+        if (is_string($samples)) {
+            $samples = json_decode($samples, true);
+        }
+        if (is_string($samples)) {
+            $samples = json_decode($samples, true);
         }
 
         return [
@@ -203,7 +303,8 @@ class StudentTypingResultService
             'language' => (string)$row->language,
             'words' => (int)$row->words,
             'chars' => (int)$row->chars,
-            'wpm_samples' => $samples,
+            'wpm_samples' => is_array($samples) ? $samples : [],
+            'attempt_id' => $row->attempt_id,
         ];
     }
 
@@ -267,7 +368,7 @@ class StudentTypingResultService
             ->from(['{{%student_typing_results}}'])
             ->where(['student_id' => $studentId])
             ->andWhere(['between', 'practice_date', $monthStart, $monthEnd])
-            ->andWhere(['<>', 'id', (int)$model->id])
+            ->andWhere(['<', 'id', (int)$model->id])
             ->one();
 
         $previousBest = isset($aggregate['best']) && $aggregate['best'] !== null
@@ -305,8 +406,59 @@ class StudentTypingResultService
 
     private function clampFloat(mixed $value, float $min, float $max): float
     {
-        $number = is_numeric($value) ? (float)$value : 0.0;
+        $number = $this->finiteNumber($value);
 
         return max($min, min($max, round($number, 2)));
+    }
+
+    private function finiteNumber(mixed $value): float
+    {
+        if (!is_numeric($value) || !is_finite((float)$value) || (float)$value < 0) {
+            throw new InvalidArgumentException('Expected a finite nonnegative number.');
+        }
+        return (float)$value;
+    }
+
+    private function counter(mixed $value): int
+    {
+        $number = $this->finiteNumber($value);
+        if ($number > 2147483647 || floor($number) !== $number) {
+            throw new InvalidArgumentException('Counter outside signed integer range.');
+        }
+        return (int)$number;
+    }
+
+    private function samples(mixed $samples): array
+    {
+        if (!is_array($samples) || !array_is_list($samples)) {
+            throw new InvalidArgumentException('Invalid samples.');
+        }
+        $samples = array_slice($samples, -300);
+        foreach ($samples as $sample) {
+            if (is_numeric($sample)) {
+                $this->sampleNumber($sample);
+                continue;
+            }
+            if (!is_array($sample) || !array_key_exists('wpm', $sample)
+                || (!array_key_exists('second', $sample) && !array_key_exists('time', $sample))
+                || array_diff(array_keys($sample), ['second', 'time', 'wpm', 'rawWpm', 'errors']) !== []) {
+                throw new InvalidArgumentException('Invalid sample fields.');
+            }
+            foreach ($sample as $key => $value) {
+                if ($key === 'errors') {
+                    $this->counter($value);
+                } else {
+                    $this->sampleNumber($value);
+                }
+            }
+        }
+        return $samples;
+    }
+
+    private function sampleNumber(mixed $value): void
+    {
+        if ((is_string($value) && strlen($value) > 32) || $this->finiteNumber($value) > 2147483647) {
+            throw new InvalidArgumentException('Sample outside supported range.');
+        }
     }
 }

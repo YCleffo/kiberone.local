@@ -3,9 +3,11 @@
 namespace backend\services\auth;
 
 use app\models\Admins;
+use backend\components\LockedQuery;
 use RuntimeException;
 use Throwable;
 use Yii;
+use yii\db\Query;
 
 final class TwoFactorService
 {
@@ -170,29 +172,41 @@ final class TwoFactorService
             return ['success' => false, 'message' => 'Требуется код двухфакторной аутентификации.'];
         }
 
-        $encryptedSecret = trim((string)($admin->getAttribute('totp_secret') ?? ''));
-        if ($encryptedSecret !== '') {
-            $secret = $this->decryptSecret($encryptedSecret);
-            if ($secret !== null && TotpService::verifyCode($secret, $code)) {
-                return ['success' => true, 'method' => 'totp'];
+        $db = Admins::getDb();
+        return $db->transaction(function () use ($admin, $code, $db): array {
+            // Read the latest state of the account while serializing recovery-code use.
+            $rows = LockedQuery::all((new Query())->from(Admins::tableName())->where(['id' => (int)$admin->id]), $db);
+            if ($rows === []) {
+                return ['success' => false, 'message' => 'Аккаунт не найден.'];
             }
-        }
+            $current = Admins::instantiate($rows[0]);
+            Admins::populateRecord($current, $rows[0]);
+            if (!$this->isEnabled($current) || !hash_equals((string)$admin->password, (string)$current->password)) {
+                return ['success' => false, 'message' => 'Данные аутентификации изменились. Войдите заново.'];
+            }
 
-        $hashes = $this->recoveryCodeHashes($admin);
-        if ($hashes !== []) {
-            $remaining = TotpService::consumeRecoveryCode($code, $hashes);
+            $encryptedSecret = trim((string)($current->getAttribute('totp_secret') ?? ''));
+            if ($encryptedSecret !== '') {
+                $secret = $this->decryptSecret($encryptedSecret);
+                if ($secret !== null && TotpService::verifyCode($secret, $code)) {
+                    return ['success' => true, 'method' => 'totp'];
+                }
+            }
+
+            $remaining = TotpService::consumeRecoveryCode($code, $this->recoveryCodeHashes($current));
             if ($remaining !== null) {
-                $admin->setAttribute(
-                    'totp_recovery_codes',
-                    json_encode($remaining, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
-                );
-                $admin->save(false, ['totp_recovery_codes']);
-
+                $value = json_encode($remaining, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $current->setAttribute('totp_recovery_codes', $value);
+                if (!$current->save(false, ['totp_recovery_codes'])) {
+                    return ['success' => false, 'message' => 'Не удалось сохранить использование резервного кода.'];
+                }
+                $admin->setAttribute('totp_recovery_codes', $value);
+                $admin->setOldAttribute('totp_recovery_codes', $value);
                 return ['success' => true, 'method' => 'recovery'];
             }
-        }
 
-        return ['success' => false, 'message' => 'Неверный код двухфакторной аутентификации.'];
+            return ['success' => false, 'message' => 'Неверный код двухфакторной аутентификации.'];
+        });
     }
 
     /**

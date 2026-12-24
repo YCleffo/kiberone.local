@@ -68,7 +68,7 @@ final class ActivityLogAuditRegressionTest extends TestCase
         $webCode = $this->repoFile('backend/controllers/AuditEventsController.php');
         $this->assertStringContainsString('class AuditEventsController extends AdminCrudController', $webCode);
         $this->assertStringContainsString('crudModelClass', $webCode);
-        $this->assertStringContainsString('Журнал активности', $webCode);
+        $this->assertStringContainsString('Журнал действий', $webCode);
 
         $apiCode = $this->repoFile('backend/controllers/api/v1/staff/AuditEventsController.php');
         $this->assertStringContainsString('class AuditEventsController extends BaseStaffApiController', $apiCode);

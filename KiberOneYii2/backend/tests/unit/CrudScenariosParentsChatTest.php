@@ -6,11 +6,12 @@ use app\models\AccountSettings;
 use app\models\AdminNotifications;
 use app\models\Admins;
 use app\models\ApiSession;
-use app\models\AuthEmailChallenge;
 use app\models\Chat;
 use app\models\ChatParticipant;
 use app\models\EmailChangeChallenge;
 use app\models\Message;
+use app\models\MediaAsset;
+use app\models\MessageAttachment;
 use app\models\ParentInvites;
 use app\models\ParentStudent;
 use app\models\Parents;
@@ -21,13 +22,18 @@ use backend\controllers\api\v1\chat\ChatController;
 use backend\controllers\api\v1\chat\MessageController;
 use backend\controllers\api\v1\staff\ParentInvitesController;
 use backend\services\chat\ChatParticipantService;
+use backend\services\chat\ChatDirectoryService;
 use backend\services\chat\CallService;
 use backend\services\chat\ChatService;
 use backend\services\chat\MessageService;
 use backend\services\settings\SettingsService;
+use backend\services\parent\ParentRegistrationService;
+use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 use backend\services\staff\StaffParentInvitesService;
 use backend\services\staff\StaffParentsService;
+use backend\policies\MediaAccessPolicy;
+use yii\web\ForbiddenHttpException;
 use PHPUnit\Framework\TestCase;
 use Yii;
 
@@ -227,15 +233,6 @@ final class CrudScenariosParentsChatTest extends TestCase
             'created_at' => date('Y-m-d H:i:s'),
         ]);
         self::assertTrue($resetToken->save(false), json_encode($resetToken->getErrors()));
-        $emailChallenge = new AuthEmailChallenge([
-            'actor_type' => 'parent',
-            'actor_id' => $parentId,
-            'email_normalized' => $email,
-            'code_hash' => hash('sha256', random_bytes(32)),
-            'expires_at' => date('Y-m-d H:i:s', time() + 3600),
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
-        self::assertTrue($emailChallenge->save(false), json_encode($emailChallenge->getErrors()));
         $changeChallenge = new EmailChangeChallenge([
             'actor_type' => 'parent',
             'actor_id' => $parentId,
@@ -255,7 +252,6 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertFalse(AccountSettings::find()->where(['actor_type' => 'parent', 'actor_id' => $parentId])->exists());
         self::assertFalse(AdminNotifications::find()->where(['recipient_type' => 'parent', 'recipient_id' => $parentId])->exists());
         self::assertFalse(PasswordResetToken::find()->where(['actor_type' => 'parent', 'actor_id' => $parentId])->exists());
-        self::assertFalse(AuthEmailChallenge::find()->where(['actor_type' => 'parent', 'actor_id' => $parentId])->exists());
         self::assertFalse(EmailChangeChallenge::find()->where(['actor_type' => 'parent', 'actor_id' => $parentId])->exists());
         $inviteAfter = ParentInvites::findOne((int)$usedInvite->id);
         self::assertNotNull($inviteAfter);
@@ -494,15 +490,18 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertTrue($sentAdmin['success'], json_encode($sentAdmin, JSON_UNESCAPED_UNICODE));
         $adminMessageId = (int)$sentAdmin['message']['id'];
         self::assertSame($emojiText, $sentAdmin['message']['text']);
+        self::assertSame(trim($admin->first_name . ' ' . $admin->last_name), $sentAdmin['message']['sender_name']);
         self::assertSame($emojiText, Message::findOne($adminMessageId)->encrypted_text);
         $receivedMessages = $messageService->listMessages($chatId, (int)$student1->id)['messages'];
         self::assertSame($emojiText, $receivedMessages[0]['text']);
+        self::assertSame($sentAdmin['message']['sender_name'], $receivedMessages[0]['sender_name']);
 
         $sentStudent = $messageService->sendMessage([
             'chat_id' => $chatId,
             'encrypted_text' => 'Student original message',
         ], (int)$student1->id);
         self::assertTrue($sentStudent['success'], json_encode($sentStudent, JSON_UNESCAPED_UNICODE));
+        self::assertSame(trim($student1->first_name . ' ' . $student1->last_name), $sentStudent['message']['sender_name']);
         $studentMessageId = (int)$sentStudent['message']['id'];
 
         for ($i = 0; $i < 25; $i++) {
@@ -623,6 +622,246 @@ final class CrudScenariosParentsChatTest extends TestCase
         $messageResponse = $messageController->actionUpdate($adminMessageId);
         self::assertTrue($messageResponse['success'], json_encode($messageResponse, JSON_UNESCAPED_UNICODE));
         self::assertSame('Controller edited message', Message::findOne($adminMessageId)->encrypted_text);
+    }
+
+    public function testParentInviteIsConsumedOnlyByCommittedRegistration(): void
+    {
+        $staff = $this->createAdmin('admin');
+        $student = $this->createStudent('registration-invite');
+        $code = 'INV-' . bin2hex(random_bytes(5));
+        $invite = $this->createInviteFixture($staff, $student);
+        $invite->token_hash = ParentInvites::hashCode($code);
+        self::assertTrue($invite->save(false));
+
+        $service = new ParentRegistrationService();
+        $registration = [
+            'first_name' => 'Invite', 'last_name' => 'Parent', 'password' => 'SecurePassword123!',
+            'invite_code' => $code,
+        ];
+        $failed = $service->register($registration + ['email' => 'invalid-address']);
+        self::assertFalse($failed['success']);
+        $invite->refresh();
+        self::assertSame(5, (int)$invite->attempts_left);
+        self::assertNull($invite->consumed_at);
+
+        $first = $service->register($registration + ['email' => 'first_' . bin2hex(random_bytes(5)) . '@functional.test']);
+        self::assertTrue($first['success'], json_encode($first, JSON_UNESCAPED_UNICODE));
+        $invite->refresh();
+        self::assertSame((int)$first['parent_id'], (int)$invite->used_by);
+        self::assertNotNull($invite->consumed_at);
+        self::assertSame(4, (int)$invite->attempts_left);
+
+        $replayEmail = 'replay_' . bin2hex(random_bytes(5)) . '@functional.test';
+        $replay = $service->register($registration + ['email' => $replayEmail]);
+        self::assertFalse($replay['success']);
+        self::assertNull(Parents::findOne(['email' => $replayEmail]));
+        self::assertSame(1, (int)ParentStudent::find()->where(['student_id' => (int)$student->id])->count());
+        $invite->refresh();
+        self::assertSame((int)$first['parent_id'], (int)$invite->used_by);
+        self::assertSame(4, (int)$invite->attempts_left);
+    }
+
+    public function testParentFindChildRequiresProofAndReturnsOnlyInvitedChild(): void
+    {
+        $staff = $this->createAdmin('admin');
+        $child = $this->createStudent('private-child');
+        $this->createStudent('other-child');
+        $code = 'INV-' . bin2hex(random_bytes(5));
+        $invite = $this->createInviteFixture($staff, $child);
+        $invite->token_hash = ParentInvites::hashCode($code);
+        self::assertTrue($invite->save(false));
+
+        $service = new ParentRegistrationService();
+        self::assertSame(['success' => true, 'results' => []], $service->findChild('Functional'));
+        self::assertSame(['success' => true, 'results' => []], $service->findChild('Functional', 'incorrect-code'));
+        $found = $service->findChild('Functional', $code);
+        self::assertTrue($found['success']);
+        self::assertSame([(int)$child->id], array_column($found['results'], 'id'));
+        self::assertSame(['success' => true, 'results' => []], $service->findChild('other-child', $code));
+        $invite->refresh();
+        self::assertSame(5, (int)$invite->attempts_left);
+        self::assertNull($invite->consumed_at);
+
+        $invite->revoked_at = date('Y-m-d H:i:s');
+        self::assertTrue($invite->save(false));
+        self::assertSame(['success' => true, 'results' => []], $service->findChild('Functional', $code));
+    }
+
+    public function testAttendanceGroupMetadataIsLimitedToStudentHistory(): void
+    {
+        $student = $this->createStudent('attendance-scope');
+        $parent = $this->createParent('attendance-scope');
+        $this->linkParentToStudent($parent, $student);
+        $groupA = $this->createGroup('Own group');
+        $groupB = $this->createGroup('Other group');
+        $this->attachStudentToGroup($student, $groupA);
+        $service = new ProfileService();
+
+        $allowed = $service->studentAttendance($student, ['group_id' => (int)$groupA->id]);
+        self::assertTrue($allowed['success']);
+        self::assertSame((int)$groupA->id, (int)$allowed['group']->id);
+        $denied = $service->studentAttendance($student, ['group_id' => (int)$groupB->id]);
+        self::assertFalse($denied['success']);
+        self::assertSame(403, $denied['status']);
+        self::assertArrayNotHasKey('group', $denied);
+
+        $parentAllowed = $service->parentAttendance($parent, (int)$student->id, (int)$groupA->id);
+        self::assertTrue($parentAllowed['success']);
+        $parentDenied = $service->parentAttendance($parent, (int)$student->id, (int)$groupB->id);
+        self::assertFalse($parentDenied['success']);
+        self::assertSame(403, $parentDenied['status']);
+    }
+
+    public function testChatMediaRequiresActiveMembershipEvenForStaff(): void
+    {
+        $this->envBackup = $this->setEnvValues(['CHAT_KEY_ALLOW_DEV_FALLBACK' => '1']);
+        $owner = $this->createAdmin('admin');
+        $outsideAdmin = $this->createAdmin('admin');
+        $outsideTutor = $this->createAdmin('tutor');
+        $student = $this->createStudent('private-media');
+        $ownerId = ChatParticipantService::ADMIN_CHAT_ID_OFFSET + (int)$owner->id;
+        $chat = (new ChatService())->createChat(['is_group' => 0, 'user_ids' => [(int)$student->id]], $ownerId);
+        self::assertTrue($chat['success']);
+        $chatId = (int)$chat['chat_id'];
+        $sent = (new MessageService())->sendMessage(['chat_id' => $chatId, 'encrypted_text' => 'Private attachment'], $ownerId);
+        self::assertTrue($sent['success']);
+        $asset = new MediaAsset([
+            'owner_type' => 'staff', 'owner_id' => (int)$owner->id,
+            'purpose' => MediaAsset::PURPOSE_CHAT_MESSAGE, 'storage_disk' => 'private',
+            'storage_key' => 'test/' . bin2hex(random_bytes(12)), 'mime_type' => 'application/pdf',
+            'size_bytes' => 10, 'checksum_sha256' => str_repeat('a', 64),
+            'status' => MediaAsset::STATUS_ATTACHED, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        self::assertTrue($asset->save(false));
+        $attachment = new MessageAttachment([
+            'message_id' => (int)$sent['message']['id'], 'media_asset_id' => (int)$asset->id,
+            'sort_order' => 0, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        self::assertTrue($attachment->save(false));
+
+        $policy = new MediaAccessPolicy();
+        $policy->assertCanDownloadAsset($this->staffContextFor($owner), $asset);
+        $policy->assertCanDownloadAsset($this->studentContextFor($student), $asset);
+        foreach ([$outsideAdmin, $outsideTutor] as $staff) {
+            try {
+                $policy->assertCanDownloadAsset($this->staffContextFor($staff), $asset);
+                self::fail('Staff outside chat received private attachment.');
+            } catch (ForbiddenHttpException $exception) {
+                self::assertSame(403, $exception->statusCode);
+            }
+        }
+
+        ChatParticipant::updateAll(['left_at' => date('Y-m-d H:i:s')], [
+            'chat_id' => $chatId, 'participant_type' => 'staff', 'participant_id' => (int)$owner->id,
+        ]);
+        $this->expectException(ForbiddenHttpException::class);
+        $policy->assertCanDownloadAsset($this->staffContextFor($owner), $asset);
+    }
+
+    public function testStudentDirectoryAndChatCreationRespectGroupScope(): void
+    {
+        $this->envBackup = $this->setEnvValues(['CHAT_KEY_ALLOW_DEV_FALLBACK' => '1']);
+        $admin = $this->createAdmin('admin');
+        $student = $this->createStudent('directory-viewer');
+        $classmate = $this->createStudent('directory-classmate');
+        $other = $this->createStudent('directory-other');
+        $unassigned = $this->createStudent('directory-unassigned');
+        $groupA = $this->createGroup('Directory Group A');
+        $groupB = $this->createGroup('Directory Group B');
+        $this->attachStudentToGroup($student, $groupA);
+        $this->attachStudentToGroup($classmate, $groupA);
+        $this->attachStudentToGroup($other, $groupB);
+        $context = $this->studentContextFor($student);
+        $directory = new ChatDirectoryService();
+        $query = ['q' => 'directory-', 'role' => 'student', 'limit' => 100];
+        $listed = $directory->listProfiles($context, $query);
+        self::assertSame([(int)$classmate->id], array_column($listed['data'], 'id'));
+        self::assertFalse($directory->profile($context, (int)$other->id)['success']);
+        $chats = new ChatService();
+        foreach ([$other, $unassigned] as $target) {
+            $denied = $chats->createChat(['is_group' => 0, 'user_ids' => [(int)$target->id]], (int)$student->id);
+            self::assertFalse($denied['success']);
+            self::assertSame(403, $denied['_status']);
+        }
+
+        $staffId = ChatParticipantService::ADMIN_CHAT_ID_OFFSET + (int)$admin->id;
+        $shared = $chats->createChat(['is_group' => 1, 'title' => 'Shared class chat', 'user_ids' => [(int)$student->id, (int)$other->id]], $staffId);
+        self::assertTrue($shared['success']);
+        $ids = array_column($directory->listProfiles($context, $query)['data'], 'id');
+        self::assertEqualsCanonicalizing([(int)$classmate->id, (int)$other->id], $ids);
+        self::assertTrue($directory->profile($context, (int)$other->id)['success']);
+    }
+
+    public function testDirectChatIsReusedInBothDirectionsAndGroupIsIndependent(): void
+    {
+        $this->envBackup = $this->setEnvValues(['CHAT_KEY_ALLOW_DEV_FALLBACK' => '1']);
+        $first = $this->createStudent('dialog-first');
+        $second = $this->createStudent('dialog-second');
+        $classmate = $this->createStudent('dialog-classmate');
+        $outsider = $this->createStudent('dialog-outsider');
+        $group = $this->createGroup('Dialogue group');
+        $this->attachStudentToGroup($first, $group);
+        $this->attachStudentToGroup($second, $group);
+        $this->attachStudentToGroup($classmate, $group);
+        $firstId = (int)$first->id;
+        $secondId = (int)$second->id;
+
+        $service = new ChatService();
+        $initial = $service->createChat(['is_group' => 0, 'user_ids' => [$secondId]], $firstId);
+        self::assertTrue($initial['success']);
+        self::assertFalse($initial['existing']);
+        $reversed = $service->createChat(['is_group' => 0, 'user_ids' => [$firstId]], $secondId);
+        self::assertTrue($reversed['success']);
+        self::assertTrue($reversed['existing']);
+        self::assertSame($initial['chat_id'], $reversed['chat_id']);
+        $participants = new ChatParticipantService();
+        self::assertSame(2, $participants->activeParticipantCount((int)$initial['chat_id']));
+
+        $groupChat = $service->createChat(['is_group' => 1, 'title' => 'Independent group', 'user_ids' => [$secondId]], $firstId);
+        self::assertTrue($groupChat['success']);
+        self::assertNotSame($initial['chat_id'], $groupChat['chat_id']);
+        $groupId = (int)$groupChat['chat_id'];
+        $messages = new MessageService();
+        self::assertTrue($messages->listMessages($groupId, $secondId)['success']);
+        self::assertFalse($messages->listMessages($groupId, (int)$outsider->id)['success']);
+        self::assertFalse($service->assignParticipants(['chat_id' => $groupId, 'user_ids' => [(int)$classmate->id]], $secondId)['success']);
+        self::assertFalse($service->assignParticipants(['chat_id' => $groupId, 'user_ids' => [(int)$outsider->id]], $firstId)['success']);
+        $added = $service->assignParticipants(['chat_id' => $groupId, 'user_ids' => [(int)$classmate->id]], $firstId);
+        self::assertTrue($added['success']);
+        self::assertSame(3, $participants->activeParticipantCount($groupId));
+    }
+
+    public function testGroupParticipantLimitAndRepeatedInvitation(): void
+    {
+        $this->envBackup = $this->setEnvValues(['CHAT_KEY_ALLOW_DEV_FALLBACK' => '1']);
+        $staff = $this->createAdmin('admin');
+        $staffId = ChatParticipantService::ADMIN_CHAT_ID_OFFSET + (int)$staff->id;
+        $students = [];
+        for ($i = 0; $i < 50; $i++) {
+            $email = 'limit_' . bin2hex(random_bytes(5)) . '@functional.test';
+            $student = new Users([
+                'first_name' => 'Test', 'last_name' => 'Group limit', 'email' => $email,
+                'email_normalized' => $email, 'password' => $staff->password, 'status' => 'active', 'contract' => 'yes',
+            ]);
+            self::assertTrue($student->save(false));
+            $students[] = (int)$student->id;
+        }
+        $service = new ChatService();
+        $created = $service->createChat(['is_group' => 1, 'title' => 'Limit test', 'user_ids' => array_slice($students, 0, 48)], $staffId);
+        self::assertTrue($created['success']);
+        $chatId = (int)$created['chat_id'];
+        $participants = new ChatParticipantService();
+        self::assertSame(49, $participants->activeParticipantCount($chatId));
+        $last = $service->assignParticipants(['chat_id' => $chatId, 'user_ids' => [$students[48]]], $staffId);
+        self::assertTrue($last['success']);
+        self::assertSame(1, $last['addedCount']);
+        $retry = $service->assignParticipants(['chat_id' => $chatId, 'user_ids' => [$students[48]]], $staffId);
+        self::assertTrue($retry['success']);
+        self::assertSame(0, $retry['addedCount']);
+        $rejected = $service->assignParticipants(['chat_id' => $chatId, 'user_ids' => [$students[49]]], $staffId);
+        self::assertFalse($rejected['success']);
+        self::assertSame(403, $rejected['_status']);
+        self::assertSame(50, $participants->activeParticipantCount($chatId));
     }
 
     private function createInviteFixture(Admins $creator, Users $student, array $attributes = []): ParentInvites

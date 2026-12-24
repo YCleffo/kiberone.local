@@ -5,6 +5,8 @@
 /** @var array $summary */
 /** @var array $schema */
 /** @var array|null $report */
+/** @var string $search */
+/** @var string $statusFilter */
 
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -28,6 +30,18 @@ $reportIsRollback = is_array($report) && ($report['action'] ?? '') === 'rollback
 ?>
 <div class="admin-dashboard migrations-page">
     <div class="dashboard-actions-bar">
+        <form method="get" action="<?= Html::encode(Url::to(['/migrations'])) ?>" class="db-inline-search">
+            <input type="text" name="search" class="index-search-input" value="<?= Html::encode($search ?? '') ?>" placeholder="Поиск по версии или описанию...">
+            <select name="status" class="db-select" aria-label="Статус миграций">
+                <option value="" <?= ($statusFilter ?? '') === '' ? 'selected' : '' ?>>Все статусы</option>
+                <option value="applied" <?= ($statusFilter ?? '') === 'applied' ? 'selected' : '' ?>>Применённые</option>
+                <option value="pending" <?= ($statusFilter ?? '') === 'pending' ? 'selected' : '' ?>>Ожидают</option>
+            </select>
+            <button type="submit" class="btn btn__secondary" title="Поиск" aria-label="Поиск">Найти</button>
+            <?php if (($search ?? '') !== '' || ($statusFilter ?? '') !== ''): ?>
+                <a class="btn btn__blue" href="<?= Html::encode(Url::to(['/migrations'])) ?>">Сброс</a>
+            <?php endif; ?>
+        </form>
         <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Обновить</a>
         <?php if ($summary['pending_count'] > 0): ?>
             <form method="post" action="<?= Html::encode(Url::to(['/migrations/apply'])) ?>" class="dashboard-inline-form js-confirm-submit"
@@ -173,7 +187,11 @@ $reportIsRollback = is_array($report) && ($report['action'] ?? '') === 'rollback
         <?php if (!empty($summary['error'])): ?>
             <p class="dashboard-empty-text">Список миграций временно недоступен.</p>
         <?php elseif ($items === []): ?>
-            <p class="dashboard-empty-text">Файлы миграций не найдены в каталоге console/migrations.</p>
+            <?php if (($search ?? '') !== '' || ($statusFilter ?? '') !== ''): ?>
+                <p class="dashboard-empty-text">По текущим фильтрам ничего не найдено. Измените условие поиска или статус и нажмите «Найти», либо сбросьте фильтры.</p>
+            <?php else: ?>
+                <p class="dashboard-empty-text">Файлы миграций не найдены в каталоге console/migrations.</p>
+            <?php endif; ?>
         <?php else: ?>
             <div class="migration-list">
                 <?php foreach ($items as $item): ?>

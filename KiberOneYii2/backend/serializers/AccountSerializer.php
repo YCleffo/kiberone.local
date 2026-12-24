@@ -39,9 +39,8 @@ final class AccountSerializer
             'last_visit' => $actor instanceof ActiveRecord && $actor->hasAttribute('last_visit')
                 ? $actor->getAttribute('last_visit')
                 : null,
-            'online' => $actor instanceof ActiveRecord && $actor->hasAttribute('online')
-                ? ((int)$actor->getAttribute('online') === 1)
-                : false,
+            'online' => $actor instanceof ActiveRecord && $actor->hasAttribute('last_visit')
+                && \backend\services\chat\PresenceService::isOnline($actor->getAttribute('last_visit'), !$actor->hasAttribute('online') || (bool)$actor->getAttribute('online')),
             'mustChangePassword' => $mustChangePassword,
             'emailIsPlaceholder' => $emailIsPlaceholder,
             'needsEmailSetup' => $actorType === PrincipalResolver::ACTOR_STUDENT

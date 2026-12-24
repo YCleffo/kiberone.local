@@ -22,6 +22,8 @@ use yii\db\ActiveRecord;
  * @property int $chars
  * @property string|null $wpm_samples
  * @property string $created_at
+ * @property string|null $attempt_id
+ * @property string|null $attempt_hash
  *
  * @property Users $student
  */
@@ -41,6 +43,7 @@ class StudentTypingResult extends ActiveRecord
             [['wpm_samples'], 'safe'],
             [['mode'], 'string', 'max' => 32],
             [['language'], 'string', 'max' => 8],
+            [['attempt_id', 'attempt_hash'], 'string', 'max' => 64],
             [['student_id'], 'exist', 'targetClass' => Users::class, 'targetAttribute' => ['student_id' => 'id']],
         ];
     }
@@ -48,5 +51,29 @@ class StudentTypingResult extends ActiveRecord
     public function getStudent(): ActiveQuery
     {
         return $this->hasOne(Users::class, ['id' => 'student_id']);
+    }
+
+    public function attributeLabels(): array
+    {
+        return [
+            'id' => 'ИД',
+            'student_id' => 'Ученик',
+            'practice_date' => 'Дата практики',
+            'wpm' => 'Скорость, слов/мин',
+            'raw_wpm' => 'Исходная скорость, слов/мин',
+            'accuracy' => 'Точность, %',
+            'consistency' => 'Стабильность',
+            'errors' => 'Ошибки',
+            'corrections' => 'Исправления',
+            'elapsed_ms' => 'Время, мс',
+            'mode' => 'Режим',
+            'language' => 'Язык',
+            'words' => 'Слов',
+            'chars' => 'Символов',
+            'wpm_samples' => 'Замеры скорости',
+            'created_at' => 'Создано',
+            'attempt_id' => 'ИД попытки',
+            'attempt_hash' => 'Хэш попытки',
+        ];
     }
 }

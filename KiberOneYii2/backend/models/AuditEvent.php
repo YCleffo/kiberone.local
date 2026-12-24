@@ -51,4 +51,29 @@ class AuditEvent extends ActiveRecord
             [['ip_hash', 'user_agent_hash'], 'string', 'length' => 64],
         ];
     }
+
+    public function attributeLabels(): array
+    {
+        return [
+            'id' => 'ИД',
+            'request_id' => 'ИД запроса',
+            'occurred_at' => 'Дата события',
+            'channel' => 'Канал',
+            'actor_type' => 'Тип субъекта',
+            'actor_id' => 'ИД субъекта',
+            'subject_type' => 'Тип объекта',
+            'subject_id' => 'ИД объекта',
+            'action' => 'Действие',
+            'summary' => 'Описание',
+            'result' => 'Результат',
+            'http_method' => 'HTTP-метод',
+            'route' => 'Маршрут',
+            'session_id' => 'ИД сессии',
+            'ip_hash' => 'Хэш IP',
+            'user_agent_hash' => 'Хэш User-Agent',
+            'changes_json' => 'Изменения (JSON)',
+            'metadata_json' => 'Метаданные (JSON)',
+            'created_at' => 'Создано',
+        ];
+    }
 }

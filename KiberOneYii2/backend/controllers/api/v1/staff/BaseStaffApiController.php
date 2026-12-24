@@ -74,4 +74,10 @@ class BaseStaffApiController extends BaseApiController
 
         return null;
     }
+
+    protected function requireAdminOrTutor(): ?array
+    {
+        if ($this->getActor()->isAdmin() || in_array('tutor', $this->staffContext->roles, true)) return null;
+        return $this->fail('forbidden', 'Требуется роль администратора или тьютора.', 403);
+    }
 }

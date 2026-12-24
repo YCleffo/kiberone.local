@@ -50,7 +50,20 @@ class MessageController extends AdminCrudController
             'id',
             [
                 'attribute' => 'chat_id',
-                'label' => 'ID чата',
+                'label' => 'Чат',
+                'format' => 'raw',
+                'value' => static function (Message $model): string {
+                    $chat = $model->chat;
+                    if (!$chat) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $chat->title ?: ('Чат #' . $chat->id),
+                        (int)$chat->id,
+                        ['chat/view', 'id' => (int)$chat->id]
+                    );
+                },
             ],
             [
                 'attribute' => 'sender_id',
@@ -70,6 +83,9 @@ class MessageController extends AdminCrudController
             [
                 'attribute' => 'type',
                 'label' => 'Тип',
+                'value' => static function (Message $model): string {
+                    return self::typeLabel($model->type);
+                },
             ],
         ], true, true);
     }
@@ -90,7 +106,13 @@ class MessageController extends AdminCrudController
                 },
             ],
             'encrypted_text:ntext',
-            'type',
+            [
+                'attribute' => 'type',
+                'label' => 'Тип',
+                'value' => static function (Message $model): string {
+                    return self::typeLabel($model->type);
+                },
+            ],
             'media_url:url',
             [
                 'attribute' => 'created_at',
@@ -127,5 +149,18 @@ class MessageController extends AdminCrudController
 
         $model->sender_id = 1000000000 + (int)Yii::$app->user->id;
         $model->created_at = $model->created_at ?: date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Русская метка типа сообщения; неизвестный тип показывается как есть.
+     */
+    private static function typeLabel(?string $type): string
+    {
+        $labels = [
+            'text' => 'Текст',
+            'image' => 'Изображение',
+        ];
+
+        return $labels[(string)$type] ?? (string)$type;
     }
 }

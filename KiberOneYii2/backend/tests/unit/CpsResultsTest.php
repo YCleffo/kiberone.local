@@ -5,6 +5,7 @@ namespace backend\tests\unit;
 use backend\controllers\api\v1\CpsResultsController;
 use PHPUnit\Framework\TestCase;
 use Yii;
+use yii\db\Query;
 
 require_once __DIR__ . '/Support/FunctionalDbTestSupport.php';
 
@@ -96,5 +97,49 @@ final class CpsResultsTest extends TestCase
 
         $this->setApiAuthContext($this->staffContextFor($staff));
         self::assertCount(1, $controller->actionIndex()['data']['records']);
+    }
+
+    public function testDeletedAndClearedAttemptsCannotBeRestoredByRetry(): void
+    {
+        $student = $this->createStudent('cps-receipts');
+        $controller = new CpsResultsController('functional', Yii::$app);
+        $this->setApiAuthContext($this->studentContextFor($student));
+        $attempt = [
+            'attempt_id' => bin2hex(random_bytes(16)), 'mode' => 'time', 'target' => 5,
+            'clicks' => 40, 'elapsed_ms' => 5000,
+        ];
+        Yii::$app->request->setBodyParams($attempt);
+        $first = $controller->actionSave();
+        self::assertTrue($first['success']);
+        self::assertSame($first['data']['record']['id'], $controller->actionSave()['data']['record']['id']);
+        $events = (new Query())->from('outbox_event')->where([
+            'actor_type' => 'student', 'actor_id' => (int)$student->id, 'event_type' => 'cps.result.save',
+        ]);
+        self::assertSame(1, (int)$events->count());
+        Yii::$app->request->setBodyParams(array_merge($attempt, ['clicks' => 41]));
+        self::assertFalse($controller->actionSave()['success']);
+        self::assertSame(409, Yii::$app->response->statusCode);
+        Yii::$app->request->setBodyParams($attempt);
+        self::assertTrue($controller->actionDelete($first['data']['record']['id'])['success']);
+        self::assertFalse($controller->actionSave()['success']);
+        self::assertSame(409, Yii::$app->response->statusCode);
+        self::assertSame([], $controller->actionIndex()['data']['records']);
+        self::assertSame(1, (int)$events->count());
+
+        $second = array_merge($attempt, ['attempt_id' => bin2hex(random_bytes(16))]);
+        Yii::$app->request->setBodyParams($second);
+        self::assertTrue($controller->actionSave()['success']);
+        $legacy = array_merge($attempt, ['attempt_id' => bin2hex(random_bytes(16))]);
+        Yii::$app->db->createCommand()->insert('cps_results', $legacy + [
+            'student_id' => (int)$student->id, 'created_at' => date('Y-m-d H:i:s'),
+        ])->execute();
+        self::assertSame([], $controller->actionClear()['data']['records']);
+        foreach ([$second, $legacy] as $request) {
+            Yii::$app->request->setBodyParams($request);
+            self::assertFalse($controller->actionSave()['success']);
+            self::assertSame(409, Yii::$app->response->statusCode);
+        }
+        self::assertSame([], $controller->actionIndex()['data']['records']);
+        self::assertSame(2, (int)$events->count());
     }
 }

@@ -28,7 +28,10 @@ final class SettingsCanonicalRegressionTest extends TestCase
 
     public function testNestedEqualizerListsSurviveSettingsNormalization(): void
     {
-        $payload = ['chatAudioEqualizer' => ['bandGains' => [1, -2, 3], 'presets' => [['name' => 'Custom', 'bands' => [0, 5]]]]];
+        $payload = ['chatAudioEqualizer' => [
+            'eqBandGains' => [1, -2, 3],
+            'compressorSettings' => ['threshold' => -18, 'ratio' => 4],
+        ]];
         self::assertSame($payload, (new SettingsService())->normalizePayload($payload));
     }
 
@@ -38,6 +41,21 @@ final class SettingsCanonicalRegressionTest extends TestCase
         self::assertSame('dark', $resolved['theme']);
         self::assertSame('default', $resolved['tableDensity']);
         self::assertArrayNotHasKey('defaultLanding', $resolved);
+    }
+
+    public function testAdminThemeAndGeometryPreferencesAreValidated(): void
+    {
+        foreach (AdminPanelPreferences::themes() as $id => $theme) {
+            self::assertSame($id, AdminPanelPreferences::resolve(['theme' => $id])['theme']);
+            self::assertNotEmpty($theme['tokens']['--surface-primary']);
+            self::assertNotEmpty($theme['tokens']['--text-on-accent']);
+        }
+        $selected = AdminPanelPreferences::resolve(['theme' => 'hanok', 'uiRadius' => '24', 'uiSpacing' => '75', 'pageSize' => '100']);
+        self::assertSame(24, $selected['uiRadius']);
+        self::assertSame(75, $selected['uiSpacing']);
+        self::assertSame(100, $selected['pageSize']);
+        self::assertSame($selected, AdminPanelPreferences::resolve(['theme' => [], 'uiRadius' => 999, 'uiSpacing' => false, 'pageSize' => 500], $selected));
+        self::assertSame(0, AdminPanelPreferences::resolve(['uiRadius' => 0])['uiRadius']);
     }
 
     public function testSettingsServiceRequiresCanonicalTable(): void

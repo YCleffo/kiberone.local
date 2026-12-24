@@ -3,6 +3,7 @@
 namespace app\models;
 
 use app\models\traits\NormalizedEmailTrait;
+use app\models\traits\AccountDeletionCleanupTrait;
 use Yii;
 use yii\web\IdentityInterface;
 
@@ -32,6 +33,7 @@ use yii\web\IdentityInterface;
 class Parents extends \yii\db\ActiveRecord implements IdentityInterface
 {
     use NormalizedEmailTrait;
+    use AccountDeletionCleanupTrait;
 
     public function getFullName(): string
     {
@@ -88,7 +90,7 @@ class Parents extends \yii\db\ActiveRecord implements IdentityInterface
     public function attributeLabels(): array
     {
         return [
-            'id'         => 'ID',
+            'id'         => 'ИД',
             'first_name'       => 'Имя',
             'last_name'        => 'Фамилия',
             'email'           => 'Эл. почта',

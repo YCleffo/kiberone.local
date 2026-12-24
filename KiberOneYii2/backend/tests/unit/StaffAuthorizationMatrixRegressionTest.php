@@ -7,7 +7,6 @@ use app\models\Admins;
 use app\models\ApiSession;
 use app\models\Groups;
 use app\models\Tasks;
-use app\models\TrainerNotes;
 use app\models\Users;
 use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
@@ -31,14 +30,6 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
-        if (Yii::$app !== null) {
-            if (!Yii::$app->has('apiAuthContext')) {
-                Yii::$app->set('apiAuthContext', [
-                    'class' => CurrentAuthContext::class,
-                ]);
-            }
-            return;
-        }
 
         $_SERVER['SCRIPT_FILENAME'] = $_SERVER['SCRIPT_FILENAME'] ?? __FILE__;
         $_SERVER['SCRIPT_NAME'] = $_SERVER['SCRIPT_NAME'] ?? '/index-test.php';
@@ -520,7 +511,7 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $this->assertStringContainsString("'day' => \$group['day'] ?? \$group->day ?? null", $serializer);
         $this->assertStringContainsString("'time' => \$group['time'] ?? \$group->time ?? null", $serializer);
         $this->assertStringContainsString('api.patch(apiConfig.updateGroup(id), groupData)', $frontendStore);
-        $this->assertStringContainsString('class="group-picker-item', $frontendPage);
+        $this->assertStringContainsString('selectGroupFromPicker', $frontendPage);
         $this->assertStringContainsString('openEditGroupForm(selectedGroup)', $frontendPage);
         $this->assertStringContainsString('removeGroup(selectedGroup)', $frontendPage);
     }
@@ -573,29 +564,6 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         self::assertFalse($service->deleteStaff($actor, (int)$actor->id)['success']);
         self::assertFalse($service->deleteStaff($target, (int)$actor->id)['success']);
         self::assertFalse($service->deleteStaff($actor, 999999)['success']);
-    }
-
-    public function testStaffDeleteIsBlockedWhenTrainerNotesExist(): void
-    {
-        $actor = $this->createAdmin(200022, 'admin');
-        $target = $this->createAdmin(200023, 'tutor');
-        $group = $this->createGroup('Группа С Заметкой');
-        $student = $this->createStudent('StaffDeleteNoteStudent', (int)$group->id);
-
-        $note = new TrainerNotes();
-        $note->student_id = (int)$student->id;
-        $note->group_id = (int)$group->id;
-        $note->date = date('Y-m-d');
-        $note->note = 'Заметка тьютора';
-        $note->admin_id = (int)$target->id;
-        $note->save(false);
-
-        $service = new StaffApiService();
-        $result = $service->deleteStaff($actor, (int)$target->id);
-
-        self::assertFalse($result['success']);
-        self::assertStringContainsString('заметки тьютора', (string)$result['message']);
-        self::assertNotNull(Admins::findOne((int)$target->id));
     }
 
     /**

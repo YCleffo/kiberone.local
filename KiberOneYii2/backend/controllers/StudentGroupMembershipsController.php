@@ -5,6 +5,7 @@ namespace backend\controllers;
 use app\models\StudentGroupMembership;
 use app\models\StudentGroupMembershipSearch;
 use backend\components\crud\CrudGridConfig;
+use backend\components\crud\StatusBadge;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
@@ -23,7 +24,7 @@ class StudentGroupMembershipsController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Членство учеников в группах';
+        return 'Состав групп';
     }
 
     protected function crudCreateTitle(): string
@@ -48,6 +49,11 @@ class StudentGroupMembershipsController extends AdminCrudController
         return StudentGroupMembership::find()->with(['student', 'group']);
     }
 
+    protected function crudSearchAttribute(): ?string
+    {
+        return 'q';
+    }
+
     protected function crudColumns(): array
     {
         return CrudGridConfig::columns([
@@ -55,18 +61,43 @@ class StudentGroupMembershipsController extends AdminCrudController
             [
                 'attribute' => 'student_id',
                 'label' => 'Ученик',
+                'format' => 'raw',
                 'value' => static function (StudentGroupMembership $model): string {
-                    return $model->student ? ($model->student->first_name . ' ' . $model->student->last_name) : '-';
+                    if (!$model->student) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->student->first_name . ' ' . $model->student->last_name),
+                        (int)$model->student->id,
+                        ['users/view', 'id' => (int)$model->student->id]
+                    );
                 },
             ],
             [
                 'attribute' => 'group_id',
                 'label' => 'Группа',
+                'format' => 'raw',
                 'value' => static function (StudentGroupMembership $model): string {
-                    return $model->group ? $model->group->name : '-';
+                    if (!$model->group) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->group->name,
+                        (int)$model->group->id,
+                        ['groups/view', 'id' => (int)$model->group->id]
+                    );
                 },
             ],
-            'status',
+            [
+                'attribute' => 'status',
+                'label' => 'Статус',
+                'format' => 'raw',
+                'value' => static function (StudentGroupMembership $model): string {
+                    return StatusBadge::render($model->status, self::statusBadgeMap());
+                },
+            ],
             'joined_at',
             'left_at',
         ], true, true, true, static function (string $action, StudentGroupMembership $model): string {
@@ -81,22 +112,61 @@ class StudentGroupMembershipsController extends AdminCrudController
             [
                 'attribute' => 'student_id',
                 'label' => 'Ученик',
+                'format' => 'raw',
                 'value' => static function (StudentGroupMembership $model): string {
-                    return $model->student ? ($model->student->first_name . ' ' . $model->student->last_name) : '-';
+                    if (!$model->student) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->student->first_name . ' ' . $model->student->last_name),
+                        (int)$model->student->id,
+                        ['users/view', 'id' => (int)$model->student->id]
+                    );
                 },
             ],
             [
                 'attribute' => 'group_id',
                 'label' => 'Группа',
+                'format' => 'raw',
                 'value' => static function (StudentGroupMembership $model): string {
-                    return $model->group ? $model->group->name : '-';
+                    if (!$model->group) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->group->name,
+                        (int)$model->group->id,
+                        ['groups/view', 'id' => (int)$model->group->id]
+                    );
                 },
             ],
-            'status',
+            [
+                'attribute' => 'status',
+                'label' => 'Статус',
+                'format' => 'raw',
+                'value' => static function (StudentGroupMembership $model): string {
+                    return StatusBadge::render($model->status, self::statusBadgeMap());
+                },
+            ],
             'joined_at',
             'left_at',
             'created_at',
             'updated_at',
+        ];
+    }
+
+    /**
+     * Карта статусов членства в группе для плашек: значение => [русская метка, вариант].
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private static function statusBadgeMap(): array
+    {
+        return [
+            StudentGroupMembership::STATUS_ACTIVE => ['Активен', 'ok'],
+            StudentGroupMembership::STATUS_COMPLETED => ['Завершил', 'info'],
+            StudentGroupMembership::STATUS_TRANSFERRED => ['Переведён', 'warn'],
         ];
     }
 

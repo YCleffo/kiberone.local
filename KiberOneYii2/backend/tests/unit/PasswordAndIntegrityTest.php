@@ -65,15 +65,29 @@ final class PasswordAndIntegrityTest extends TestCase
 
     public function testAdminControllersUseTempPasswordFlashAndIssueAction(): void
     {
+        // Общие credential-действия (выдача временного пароля + flash) вынесены
+        // в CredentialActionsTrait; контроллеры подключают его, не дублируя код.
+        $trait = $this->repoFile('backend/controllers/trait/CredentialActionsTrait.php');
+        self::assertStringContainsString('actionIssueTemporaryPassword($id): Response', $trait);
+        self::assertStringContainsString('issueTemporaryPassword(', $trait);
+        self::assertStringContainsString("setFlash('temp_password'", $trait);
+
+        foreach ([
+            'backend/controllers/UsersController.php',
+            'backend/controllers/AdminsController.php',
+            'backend/controllers/ParentsController.php',
+        ] as $path) {
+            $source = $this->repoFile($path);
+            self::assertStringContainsString('use CredentialActionsTrait;', $source, "В $path нет подключения общего trait'а");
+            self::assertStringNotContainsString('function actionIssueTemporaryPassword', $source, "Экшен выдачи не должен дублироваться в $path");
+        }
+
         foreach ([
             'backend/controllers/UsersController.php',
             'backend/controllers/AdminsController.php',
         ] as $path) {
             $source = $this->repoFile($path);
             self::assertStringContainsString('PasswordGenerator::generate()', $source);
-            self::assertStringContainsString("setFlash('temp_password'", $source);
-            self::assertStringContainsString('actionIssueTemporaryPassword($id): Response', $source);
-            self::assertStringContainsString('issueTemporaryPassword(', $source);
             self::assertStringContainsString("'method' => 'post'", $source);
             self::assertStringContainsString('Email-заглушка', $source);
             self::assertStringContainsString('must_change = 1', $source);

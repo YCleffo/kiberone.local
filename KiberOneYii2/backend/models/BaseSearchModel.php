@@ -5,6 +5,7 @@ namespace app\models;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\ActiveQuery;
+use yii\validators\NumberValidator;
 
 final class BaseSearchModel
 {
@@ -76,10 +77,7 @@ final class BaseSearchModel
         ], $dataProviderConfig));
 
         $model->load($params, $formName);
-
-        if (!$model->validate()) {
-            return $dataProvider;
-        }
+        self::sanitizeIntegerFilters($model);
 
         foreach ($exactAttributes as $attribute) {
             $query->andFilterWhere([$attribute => self::value($model, $attribute)]);
@@ -90,6 +88,29 @@ final class BaseSearchModel
         }
 
         return $dataProvider;
+    }
+
+    /**
+     * Фильтры — не граница валидации: нечисловые значения для integer-атрибутов
+     * молча игнорируются, вместо провала всего поиска с ошибкой в строке фильтров.
+     * Safe-ограничение загрузки остаётся на стороне Model::load().
+     */
+    private static function sanitizeIntegerFilters(Model $model): void
+    {
+        foreach ($model->getValidators() as $validator) {
+            if (!($validator instanceof NumberValidator) || !$validator->integerOnly) {
+                continue;
+            }
+
+            foreach ($validator->attributes as $attribute) {
+                $value = self::value($model, $attribute);
+                if ($value === null || $value === '' || is_numeric($value)) {
+                    continue;
+                }
+
+                $model->{$attribute} = null;
+            }
+        }
     }
 
     private static function value(Model $model, string $attribute): mixed

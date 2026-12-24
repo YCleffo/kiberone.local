@@ -4,6 +4,7 @@ namespace backend\controllers\api\v1;
 
 use backend\components\ApiCors;
 use backend\components\auth\ApiBearerAuth;
+use backend\components\auth\ApiSessionResolver;
 use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
 use backend\components\auth\PrincipalResolver;
@@ -72,6 +73,12 @@ class BaseApiController extends Controller
      */
     public function beforeAction($action)
     {
+        if (!$this->isUnsafeRequestOriginAllowed($action->id)) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            Yii::$app->response->data = $this->fail('csrf_origin_denied', 'Источник запроса не разрешён.', 403);
+            return false;
+        }
+
         if (!parent::beforeAction($action)) {
             return false;
         }
@@ -87,6 +94,34 @@ class BaseApiController extends Controller
         }
 
         return true;
+    }
+
+    protected function createsBrowserSession(string $actionId): bool
+    {
+        return false;
+    }
+
+    private function isUnsafeRequestOriginAllowed(string $actionId): bool
+    {
+        $request = Yii::$app->request;
+        if (in_array($request->method, ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return true;
+        }
+
+        if ($this->createsBrowserSession($actionId)) {
+            // A native client without Origin/Referer may receive a bearer token in the configured bearer mode.
+            if (!ApiCors::hasOriginHeaders($request)
+                && ApiSessionResolver::getCookieToken($request) === null
+                && !empty(Yii::$app->params['api.sessionReturnBearer'])) {
+                return true;
+            }
+            return ApiCors::hasTrustedRequestOrigin($request);
+        }
+
+        if (ApiSessionResolver::getBearerToken($request) !== null || ApiSessionResolver::getCookieToken($request) === null) {
+            return true;
+        }
+        return ApiCors::hasTrustedRequestOrigin($request);
     }
 
     protected function publicActions(): array
@@ -144,7 +179,7 @@ class BaseApiController extends Controller
 
             // Do not disclose internal exception text or SQL errors on 500
             $message = 'Произошла внутренняя ошибка сервера.';
-            if ($status !== 500) {
+            if ($status < 500) {
                 $message = $exception->getMessage();
             }
 
@@ -287,12 +322,10 @@ class BaseApiController extends Controller
     {
         foreach ($keys as $key) {
             $value = Yii::$app->request->get($key);
-            if ($value !== null && (int)$value > 0) {
-                return (int)$value;
-            }
-            if (array_key_exists($key, $body) && (int)$body[$key] > 0) {
-                return (int)$body[$key];
-            }
+            $id = $this->positiveIdentifier($value);
+            if ($id !== null) return $id;
+            $id = $this->positiveIdentifier($body[$key] ?? null);
+            if ($id !== null) return $id;
         }
 
         return 0;
@@ -308,13 +341,18 @@ class BaseApiController extends Controller
         ];
 
         foreach ($candidates as $candidate) {
-            $studentId = (int) $candidate;
-            if ($studentId > 0) {
-                return $studentId;
-            }
+            $studentId = $this->positiveIdentifier($candidate);
+            if ($studentId !== null) return $studentId;
         }
 
         return null;
+    }
+
+    private function positiveIdentifier(mixed $value): ?int
+    {
+        if (!is_int($value) && !is_string($value)) return null;
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : $id;
     }
 
     private function mustChangePasswordIsBlocking(string $route): bool

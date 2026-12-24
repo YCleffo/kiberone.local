@@ -133,6 +133,8 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
         $group = $this->createGroup('HomeworkFlow');
         $student = $this->createStudent('homeworkflow');
         $otherStudent = $this->createStudent('homeworkother');
+        $parent = $this->createParent('homeworkflow');
+        $this->linkParentToStudent($parent, $student);
         $this->attachStudentToGroup($student, $group, '2026-09-01 00:00:00');
 
         $module = new Module(['name' => 'Homework Module ' . bin2hex(random_bytes(3)), 'lessons_count' => 8]);
@@ -156,17 +158,44 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
 
         $service = new HomeworkService();
         $token = bin2hex(random_bytes(4));
+        $requestKey = 'homework-' . $token;
 
-        $created = $service->createForStaff($admin, [
+        $homeworkPayload = [
             'lesson_id' => (int)$lesson->id,
             'title' => 'Homework ' . $token,
             'description' => 'Solve task ' . $token,
             'deadline_at' => '2026-10-08T05:00:00Z',
-        ], []);
+        ];
+        // Simulate failure after the student notification has already been inserted.
+        $rejectParentNotification = static function (\yii\base\ModelEvent $event): void {
+            if ($event->sender->recipient_type === AdminNotifications::RECIPIENT_PARENT) {
+                $event->isValid = false;
+            }
+        };
+        \yii\base\Event::on(AdminNotifications::class, AdminNotifications::EVENT_BEFORE_INSERT, $rejectParentNotification);
+        try {
+            $failed = $service->createForStaff($admin, $homeworkPayload, [], null, $requestKey);
+            self::assertFalse($failed['success']);
+            self::assertSame(500, $failed['status'] ?? null, json_encode($failed, JSON_UNESCAPED_UNICODE));
+            self::assertSame(0, (int)Homework::find()->where(['lesson_id' => $lesson->id])->count());
+            self::assertSame(0, (int)AdminNotifications::find()->where(['recipient_type' => AdminNotifications::RECIPIENT_STUDENT, 'recipient_id' => $student->id])->count());
+        } finally {
+            \yii\base\Event::off(AdminNotifications::class, AdminNotifications::EVENT_BEFORE_INSERT, $rejectParentNotification);
+        }
+
+        $created = $service->createForStaff($admin, $homeworkPayload, [], null, $requestKey);
         self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
         $homeworkId = (int)($created['homework']['id'] ?? 0);
         self::assertGreaterThan(0, $homeworkId);
         self::assertSame(1, (int)($created['homework']['assigned_count'] ?? 0));
+        $replay = $service->createForStaff($admin, $homeworkPayload, [], null, $requestKey);
+        self::assertTrue($replay['success']);
+        self::assertTrue($replay['replayed']);
+        self::assertSame($homeworkId, (int)$replay['homework']['id']);
+        $conflict = $service->createForStaff($admin, array_replace($homeworkPayload, ['title' => 'Changed title']), [], null, $requestKey);
+        self::assertSame(409, $conflict['status']);
+        self::assertSame(1, (int)Homework::find()->where(['lesson_id' => $lesson->id])->count());
+        self::assertSame(1, (int)AdminNotifications::find()->where(['type' => AdminNotifications::TYPE_HOMEWORK_CREATED, 'recipient_type' => AdminNotifications::RECIPIENT_STUDENT, 'recipient_id' => $student->id])->count());
 
         $homework = Homework::findOne($homeworkId);
         self::assertNotNull($homework);
@@ -212,6 +241,15 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
         self::assertFalse($duplicateSubmit['success']);
 
         $comment = 'Accepted ' . $token;
+        \yii\base\Event::on(AdminNotifications::class, AdminNotifications::EVENT_BEFORE_INSERT, $rejectParentNotification);
+        try {
+            $failed = $service->gradeSubmission($submissionId, HomeworkSubmission::STATUS_ACCEPTED, $comment);
+            self::assertFalse($failed['success']);
+            self::assertSame(HomeworkSubmission::STATUS_SUBMITTED, HomeworkSubmission::findOne($submissionId)->status);
+            self::assertSame(0, (int)AdminNotifications::find()->where(['type' => AdminNotifications::TYPE_HOMEWORK_CHECKED, 'recipient_type' => AdminNotifications::RECIPIENT_STUDENT, 'recipient_id' => $student->id])->count());
+        } finally {
+            \yii\base\Event::off(AdminNotifications::class, AdminNotifications::EVENT_BEFORE_INSERT, $rejectParentNotification);
+        }
         $graded = $service->gradeSubmission($submissionId, HomeworkSubmission::STATUS_ACCEPTED, $comment);
         self::assertTrue($graded['success'], json_encode($graded, JSON_UNESCAPED_UNICODE));
         self::assertSame(HomeworkSubmission::STATUS_ACCEPTED, $graded['submission']['status'] ?? null);
@@ -222,6 +260,9 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
         self::assertSame(HomeworkSubmission::STATUS_ACCEPTED, $submission->status);
         self::assertSame($comment, $submission->tutor_comment);
         self::assertNotEmpty($submission->checked_at);
+        self::assertTrue($service->gradeSubmission($submissionId, HomeworkSubmission::STATUS_ACCEPTED, $comment)['success']);
+        self::assertSame(1, (int)AdminNotifications::find()->where(['type' => AdminNotifications::TYPE_HOMEWORK_CHECKED, 'recipient_type' => AdminNotifications::RECIPIENT_STUDENT, 'recipient_id' => $student->id])->count());
+        self::assertSame(1, (int)AdminNotifications::find()->where(['type' => AdminNotifications::TYPE_HOMEWORK_CHECKED, 'recipient_type' => AdminNotifications::RECIPIENT_PARENT, 'recipient_id' => $parent->id])->count());
 
         self::assertTrue(AdminNotifications::existsForRecipient(
             AdminNotifications::TYPE_HOMEWORK_CHECKED,
@@ -257,6 +298,45 @@ final class FunctionalLessonHomeworkFlowTest extends TestCase
         }
         self::assertNotNull($staffHomework);
         self::assertSame(1, (int)($staffHomework['assigned_count'] ?? 0));
+
+        $uploadPath = tempnam(sys_get_temp_dir(), 'hw-replay-');
+        $fileKey = 'file-' . $token;
+        $assetPath = null;
+        try {
+            file_put_contents($uploadPath, 'First attachment');
+            $upload = static function () use ($uploadPath): \yii\web\UploadedFile {
+                clearstatcache(true, $uploadPath);
+                return new \yii\web\UploadedFile([
+                    'name' => 'attachment.txt', 'tempName' => $uploadPath, 'type' => 'text/plain',
+                    'size' => filesize($uploadPath), 'error' => UPLOAD_ERR_OK,
+                    'tempResource' => fopen($uploadPath, 'rb'),
+                ]);
+            };
+            $uploaded = $service->createForStaff($admin, $homeworkPayload, [$upload()], null, $fileKey);
+            $asset = \app\models\MediaAsset::find()->where(['owner_type' => 'staff', 'owner_id' => $admin->id])->one();
+            $assetPath = $asset?->storage_key;
+            self::assertTrue($uploaded['success'], json_encode($uploaded, JSON_UNESCAPED_UNICODE));
+            self::assertNotNull($asset);
+            $uploadedId = (int)$uploaded['homework']['id'];
+            $fileReplay = $service->createForStaff($admin, $homeworkPayload, [$upload()], null, $fileKey);
+            self::assertSame($uploadedId, (int)$fileReplay['homework']['id']);
+            self::assertSame(1, (int)\app\models\MediaAsset::find()->where(['owner_type' => 'staff', 'owner_id' => $admin->id])->count());
+            file_put_contents($uploadPath, 'Other attachment');
+            $fileConflict = $service->createForStaff($admin, $homeworkPayload, [$upload()], null, $fileKey);
+            self::assertSame(409, $fileConflict['status']);
+            self::assertSame(1, (int)\app\models\HomeworkMediaAttachment::find()->where(['homework_id' => $uploadedId])->count());
+            self::assertSame(1, (int)(new \yii\db\Query())->from('outbox_event')->where(['event_type' => 'homework.create', 'subject_type' => 'homework', 'subject_id' => (string)$uploadedId])->count());
+            self::assertTrue($service->deleteForStaff($admin, $uploadedId)['success']);
+            file_put_contents($uploadPath, 'First attachment');
+            $deletedReplay = $service->createForStaff($admin, $homeworkPayload, [$upload()], null, $fileKey);
+            self::assertSame(409, $deletedReplay['status']);
+            self::assertSame(1, (int)Homework::find()->where(['lesson_id' => $lesson->id])->count());
+        } finally {
+            if ($assetPath !== null) {
+                (new \backend\services\media\MediaStorageService())->deleteStoredPath($assetPath);
+            }
+            @unlink($uploadPath);
+        }
     }
 
     public function testTutorCanManageLessonsAndHomeworkOnlyForAssignedGroups(): void

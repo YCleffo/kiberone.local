@@ -40,6 +40,10 @@ final class AdminPanelAccessPolicy
             return;
         }
 
+        if (in_array($controllerId, ['database', 'migrations'], true) && !$actor->isSuperAdmin()) {
+            throw new ForbiddenHttpException('Управление базой данных доступно только системному суперадминистратору.');
+        }
+
         $role = $this->scope->role($actor);
         if ($role === 'admin') {
             return;

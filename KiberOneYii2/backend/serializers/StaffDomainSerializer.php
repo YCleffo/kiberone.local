@@ -13,10 +13,7 @@ use app\models\Homework;
 use app\models\Lesson;
 use app\models\Module;
 use app\models\Tasks;
-use app\models\TrainerNotes;
 use app\models\Users;
-use app\models\Trainers;
-use app\models\TypingRecords;
 use backend\services\attendance\AttendanceRecordsService;
 use backend\services\avatar\AvatarService;
 
@@ -72,7 +69,7 @@ final class StaffDomainSerializer
             'avatar' => $admin['avatar'] ?? $admin->avatar ?? null,
             'birthdate' => $admin['birthdate'] ?? $admin->birthdate ?? null,
             'last_visit' => $admin['last_visit'] ?? $admin->last_visit ?? null,
-            'online' => (int)($admin['online'] ?? $admin->online ?? 0),
+            'online' => \backend\services\chat\PresenceService::isOnline($admin['last_visit'] ?? $admin->last_visit ?? null, (bool)($admin['online'] ?? $admin->online ?? 0)),
         ];
     }
 
@@ -97,56 +94,6 @@ final class StaffDomainSerializer
         $data['groups'] = $groups;
 
         return $data;
-    }
-
-    public static function trainerRecord(Trainers $trainer): array
-    {
-        return [
-            'id' => (int)$trainer->id,
-            'name' => $trainer->name,
-            'value' => $trainer->value,
-            'url' => $trainer->url,
-            'is_active' => (int)$trainer->is_active,
-            'created_at' => $trainer->created_at,
-            'updated_at' => $trainer->updated_at,
-        ];
-    }
-
-    public static function trainerNote(TrainerNotes $note): array
-    {
-        $student = $note->student;
-        $group = $note->group;
-        $admin = $note->admin;
-
-        return [
-            'id' => (int)$note->id,
-            'student_id' => (int)$note->student_id,
-            'group_id' => (int)$note->group_id,
-            'date' => $note->date,
-            'note' => $note->note,
-            'admin_id' => (int)$note->admin_id,
-            'created_at' => $note->created_at,
-            'updated_at' => $note->updated_at,
-            'student' => $student ? [
-                'id' => (int)$student->id,
-                'first_name' => $student->first_name,
-                'last_name' => $student->last_name,
-                'full_name' => trim((string)$student->first_name . ' ' . (string)$student->last_name),
-            ] : null,
-            'group' => $group ? [
-                'id' => (int)$group->id,
-                'name' => $group->name,
-            ] : null,
-            'admin' => $admin ? [
-                'id' => (int)$admin->id,
-                'first_name' => $admin->first_name,
-                'last_name' => $admin->last_name,
-                'full_name' => trim((string)$admin->first_name . ' ' . (string)$admin->last_name),
-            ] : null,
-            'student_name' => $student ? trim((string)$student->first_name . ' ' . (string)$student->last_name) : null,
-            'group_name' => $group ? $group->name : null,
-            'admin_name' => $admin ? trim((string)$admin->first_name . ' ' . (string)$admin->last_name) : null,
-        ];
     }
 
     /**
@@ -202,7 +149,7 @@ final class StaffDomainSerializer
             'birthdate' => $student['birthdate'] ?? $student->birthdate ?? null,
             'level' => $student['level'] ?? $student->level ?? null,
             'last_visit' => $lastVisit,
-            'is_online' => 0,
+            'is_online' => \backend\services\chat\PresenceService::isOnline($lastVisit),
             'status' => $student['status'] ?? $student->status ?? null,
             'contract' => $student['contract'] ?? $student->contract ?? null,
             'full_name_of_parents' => $student['full_name_of_parents'] ?? $student->full_name_of_parents ?? null,
@@ -226,10 +173,15 @@ final class StaffDomainSerializer
 
         $userIds = array_values(array_unique($userIds));
         $metricsByUserId = AttendanceRecordsService::metricsForUsers($userIds);
+        $privacy = (new \backend\services\settings\PrivacySettingsService())->loadMany('student', $userIds);
 
-        return array_map(static function (\app\models\Users|array $student) use ($metricsByUserId): array {
+        return array_map(static function (\app\models\Users|array $student) use ($metricsByUserId, $privacy): array {
             $serialized = self::student($student);
             $uid = (int)($serialized['id'] ?? 0);
+            if (!($privacy[$uid]['show_online_status'] ?? true)) {
+                $serialized['last_visit'] = null;
+                $serialized['is_online'] = false;
+            }
             $metrics = $metricsByUserId[$uid] ?? null;
 
             $serialized['cyberons'] = $metrics['cyberons'] ?? 0;
@@ -292,7 +244,7 @@ final class StaffDomainSerializer
         $totalLessons = $groupModule->getTotalLessonsCount();
         $module = $groupModule->module;
         $progress = $totalLessons > 0
-            ? min(100, round(($completedLessons / $totalLessons) * 100, 1))
+            ? min(100, (int)round(($completedLessons / $totalLessons) * 100))
             : 0;
 
         return [
@@ -387,22 +339,6 @@ final class StaffDomainSerializer
     }
 
     /**
-     * Typing Simulator Trainer.
-     *
-     * @param Trainers|array<string,mixed> $trainer
-     * @return array<string,mixed>
-     */
-    public static function typingTrainer($trainer): array
-    {
-        return [
-            'id' => (int)($trainer['id'] ?? $trainer->id ?? 0),
-            'name' => $trainer['name'] ?? $trainer->name ?? null,
-            'value' => $trainer['value'] ?? $trainer->value ?? null,
-            'url' => $trainer['url'] ?? $trainer->url ?? null,
-        ];
-    }
-
-    /**
      * Attendance record.
      *
      * @param Attendance|array<string,mixed> $record
@@ -471,16 +407,6 @@ final class StaffDomainSerializer
             'group_id' => $lesson->groupId,
             'present' => (int)$present,
             'absent' => (int)!$present,
-            'typingRecords' => array_map(static fn (TypingRecords $entry): array => [
-                'id' => (int)$entry->id,
-                'trainer_id' => (int)$entry->trainer_id,
-                'selected_trainer' => $entry->trainer?->value ?: (int)$entry->trainer_id,
-                'typing_time' => $entry->typing_time,
-                'typing_typed' => $entry->typing_typed,
-                'typed_word' => $entry->typed_word,
-                'typing_speed' => $entry->typing_speed,
-                'typing_accuracy' => $entry->typing_accuracy,
-            ], $record->typingRecords),
         ];
     }
 

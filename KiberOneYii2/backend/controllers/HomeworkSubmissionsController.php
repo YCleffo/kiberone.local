@@ -5,6 +5,7 @@ namespace backend\controllers;
 use app\models\HomeworkSubmission;
 use app\models\HomeworkSubmissionSearch;
 use backend\components\crud\CrudGridConfig;
+use backend\components\crud\StatusBadge;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
 
@@ -27,7 +28,7 @@ class HomeworkSubmissionsController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Ответы ДЗ';
+        return 'Ответы на задания';
     }
 
     protected function crudCreateTitle(): string
@@ -53,14 +54,45 @@ class HomeworkSubmissionsController extends AdminCrudController
             'homework_assignment_id',
             [
                 'label' => 'Домашнее задание',
-                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->homeworkId,
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $submission): string {
+                    $homework = $submission->homework;
+                    if (!$homework) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $homework->title,
+                        (int)$homework->id,
+                        ['homeworks/view', 'id' => (int)$homework->id]
+                    );
+                },
             ],
             [
                 'label' => 'Ученик',
-                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->studentId,
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $submission): string {
+                    $student = $submission->student;
+                    if (!$student) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($student->first_name . ' ' . $student->last_name),
+                        (int)$student->id,
+                        ['users/view', 'id' => (int)$student->id]
+                    );
+                },
             ],
             'content:ntext',
-            'status',
+            [
+                'attribute' => 'status',
+                'label' => 'Статус',
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $model): string {
+                    return StatusBadge::render($model->status, self::statusBadgeMap());
+                },
+            ],
         ], true, false, true, static function (string $action, HomeworkSubmission $model): string {
             return Url::toRoute([$action, 'id' => $model->id]);
         });
@@ -73,14 +105,45 @@ class HomeworkSubmissionsController extends AdminCrudController
             'homework_assignment_id',
             [
                 'label' => 'Домашнее задание',
-                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->homeworkId,
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $submission): string {
+                    $homework = $submission->homework;
+                    if (!$homework) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $homework->title,
+                        (int)$homework->id,
+                        ['homeworks/view', 'id' => (int)$homework->id]
+                    );
+                },
             ],
             [
                 'label' => 'Ученик',
-                'value' => static fn(HomeworkSubmission $submission): ?int => $submission->studentId,
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $submission): string {
+                    $student = $submission->student;
+                    if (!$student) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($student->first_name . ' ' . $student->last_name),
+                        (int)$student->id,
+                        ['users/view', 'id' => (int)$student->id]
+                    );
+                },
             ],
             'content:ntext',
-            'status',
+            [
+                'attribute' => 'status',
+                'label' => 'Статус',
+                'format' => 'raw',
+                'value' => static function (HomeworkSubmission $model): string {
+                    return StatusBadge::render($model->status, self::statusBadgeMap());
+                },
+            ],
             'tutor_comment:ntext',
             [
                 'attribute' => 'submitted_at',
@@ -114,7 +177,7 @@ class HomeworkSubmissionsController extends AdminCrudController
                     HomeworkSubmission::STATUS_SUBMITTED => 'Сдано',
                     HomeworkSubmission::STATUS_IN_REVIEW => 'На проверке',
                     HomeworkSubmission::STATUS_ACCEPTED => 'Принято',
-                    HomeworkSubmission::STATUS_REVISION_REQUIRED => 'Требуется доработка',
+                    HomeworkSubmission::STATUS_REVISION_REQUIRED => 'На доработку',
                 ],
             ],
             'tutor_comment' => [
@@ -130,6 +193,22 @@ class HomeworkSubmissionsController extends AdminCrudController
                 'type' => 'textInput',
                 'label' => 'Дата проверки',
             ],
+        ];
+    }
+
+    /**
+     * Карта статусов сдачи ДЗ для плашек: значение => [русская метка, вариант].
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private static function statusBadgeMap(): array
+    {
+        return [
+            HomeworkSubmission::STATUS_NOT_SUBMITTED => ['Не сдано', 'info'],
+            HomeworkSubmission::STATUS_SUBMITTED => ['Сдано', 'warn'],
+            HomeworkSubmission::STATUS_IN_REVIEW => ['На проверке', 'warn'],
+            HomeworkSubmission::STATUS_ACCEPTED => ['Принято', 'ok'],
+            HomeworkSubmission::STATUS_REVISION_REQUIRED => ['На доработку', 'bad'],
         ];
     }
 

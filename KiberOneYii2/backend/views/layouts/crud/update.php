@@ -18,5 +18,6 @@ $this->params['breadcrumbs'][] = $this->title;
         'fields' => $fields ?? [],
         'formOptions' => $formOptions ?? [],
         'extraActions' => $extraActions ?? [],
+        'cancelRoute' => $cancelRoute ?? ['index'],
     ]) ?>
 </div>

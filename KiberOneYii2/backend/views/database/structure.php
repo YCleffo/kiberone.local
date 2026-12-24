@@ -23,7 +23,6 @@ $this->title = 'Структура ' . $table . ' — База данных';
     <section class="dashboard-card">
         <div class="dashboard-card__head">
             <div class="dashboard-card__heading">
-                <span class="dashboard-card__icon"><svg><use xlink:href="#icon-database"></use></svg></span>
                 <div>
                     <h2>Колонки (<?= count($columns) ?>)</h2>
                     <p>Типы, значения по умолчанию и признаки</p>
@@ -31,7 +30,7 @@ $this->title = 'Структура ' . $table . ' — База данных';
             </div>
         </div>
         <div class="db-grid-wrap">
-            <table class="db-grid">
+            <div class="grid-view"><table class="table">
                 <thead>
                     <tr>
                         <th>Колонка</th>
@@ -56,14 +55,13 @@ $this->title = 'Структура ' . $table . ' — База данных';
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         </div>
     </section>
 
     <section class="dashboard-card">
         <div class="dashboard-card__head">
             <div class="dashboard-card__heading">
-                <span class="dashboard-card__icon"><svg><use xlink:href="#icon-database"></use></svg></span>
                 <div>
                     <h2>Индексы (<?= count($indexes) ?>)</h2>
                     <p>Ключи и составные индексы</p>
@@ -74,7 +72,7 @@ $this->title = 'Структура ' . $table . ' — База данных';
             <p class="dashboard-empty-text">Индексы не найдены.</p>
         <?php else: ?>
             <div class="db-grid-wrap">
-                <table class="db-grid">
+                <div class="grid-view"><table class="table">
                     <thead>
                         <tr>
                             <th>Имя</th>
@@ -91,7 +89,7 @@ $this->title = 'Структура ' . $table . ' — База данных';
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         <?php endif; ?>
     </section>
@@ -99,7 +97,6 @@ $this->title = 'Структура ' . $table . ' — База данных';
     <section class="dashboard-card">
         <div class="dashboard-card__head">
             <div class="dashboard-card__heading">
-                <span class="dashboard-card__icon"><svg><use xlink:href="#icon-database"></use></svg></span>
                 <div>
                     <h2>Внешние ключи (<?= count($foreignKeys) ?>)</h2>
                     <p>Связи с другими таблицами</p>
@@ -110,7 +107,7 @@ $this->title = 'Структура ' . $table . ' — База данных';
             <p class="dashboard-empty-text">Внешние ключи отсутствуют.</p>
         <?php else: ?>
             <div class="db-grid-wrap">
-                <table class="db-grid">
+                <div class="grid-view"><table class="table">
                     <thead>
                         <tr>
                             <th>Колонка</th>
@@ -131,7 +128,7 @@ $this->title = 'Структура ' . $table . ' — База данных';
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         <?php endif; ?>
     </section>

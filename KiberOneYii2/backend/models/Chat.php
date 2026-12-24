@@ -56,16 +56,16 @@ class Chat extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'created_by' => 'Автор',
             'created_by_type' => 'Тип создателя',
-            'created_by_id' => 'ID создателя',
+            'created_by_id' => 'ИД создателя',
             'is_group' => 'Групповой чат',
             'title' => 'Заголовок',
             'icon' => 'Иконка',
             'encryption_key' => 'Ключ шифрования',
             'encryption_key_ciphertext' => 'Зашифрованный ключ шифрования',
-            'encryption_key_kid' => 'ID ключа шифрования',
+            'encryption_key_kid' => 'ИД ключа шифрования',
             'crypto_version' => 'Версия шифрования',
             'created_at' => 'Создано',
             'updated_at' => 'Обновлено',

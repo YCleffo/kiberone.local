@@ -42,10 +42,10 @@ final class MediaAssetService
         return $this->createAsset($stored, $ownerType, $ownerId, MediaAsset::PURPOSE_HOMEWORK_SUBMISSION);
     }
 
-    public function findAttachableForOwner(int $assetId, string $ownerType, int $ownerId, string $purpose): ?MediaAsset
+    public function findAttachableForOwner(int $assetId, string $ownerType, int $ownerId, string $purpose, bool $lock = false): ?MediaAsset
     {
         /** @var MediaAsset|null $asset */
-        $asset = MediaAsset::find()
+        $query = MediaAsset::find()
             ->where([
                 'id' => $assetId,
                 'owner_type' => $ownerType,
@@ -53,8 +53,17 @@ final class MediaAssetService
                 'purpose' => $purpose,
                 'deleted_at' => null,
             ])
-            ->andWhere(['in', 'status', [MediaAsset::STATUS_UPLOADED, MediaAsset::STATUS_PENDING]])
-            ->one();
+            ->andWhere(['in', 'status', [MediaAsset::STATUS_UPLOADED, MediaAsset::STATUS_PENDING]]);
+
+        if ($lock) {
+            $rows = \backend\components\LockedQuery::all($query, Yii::$app->db);
+            if ($rows === []) return null;
+            $asset = MediaAsset::instantiate($rows[0]);
+            MediaAsset::populateRecord($asset, $rows[0]);
+            $asset->afterFind();
+            return $asset;
+        }
+        $asset = $query->one();
 
         return $asset;
     }

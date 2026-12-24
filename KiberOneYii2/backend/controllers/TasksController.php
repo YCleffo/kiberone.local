@@ -25,7 +25,7 @@ class TasksController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Задачи';
+        return 'Календарь';
     }
 
     protected function crudViewTitle(ActiveRecord $model): string
@@ -68,8 +68,17 @@ class TasksController extends AdminCrudController
             ],
             [
                 'attribute' => 'admin_id',
+                'format' => 'raw',
                 'value' => static function (Tasks $model): string {
-                    return $model->admin ? $model->admin->first_name . ' ' . $model->admin->last_name : '(не задан)';
+                    if (!$model->admin) {
+                        return '(не задан)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->admin->first_name . ' ' . $model->admin->last_name),
+                        (int)$model->admin->id,
+                        ['admins/view', 'id' => (int)$model->admin->id]
+                    );
                 },
                 'label' => 'Администратор',
             ],
@@ -102,8 +111,17 @@ class TasksController extends AdminCrudController
             ],
             [
                 'attribute' => 'admin_id',
+                'format' => 'raw',
                 'value' => static function (Tasks $model): string {
-                    return $model->admin ? $model->admin->first_name . ' ' . $model->admin->last_name : '(не задан)';
+                    if (!$model->admin) {
+                        return '(не задан)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->admin->first_name . ' ' . $model->admin->last_name),
+                        (int)$model->admin->id,
+                        ['admins/view', 'id' => (int)$model->admin->id]
+                    );
                 },
                 'label' => 'Администратор',
             ],

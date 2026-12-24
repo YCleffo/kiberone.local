@@ -19,11 +19,10 @@ final class ChatAccessPolicy
 
     public function assertCanAccessChat(AuthContext $context, int $chatId, ?int $actingStudentId = null): void
     {
-        if ($context->isStaff()) {
-            return;
-        }
-
         $participantUserId = null;
+        if ($context->isStaff()) {
+            $participantUserId = $this->participants->legacyChatUserIdForPrincipal('staff', $context->actorId);
+        }
         if ($context->isStudent()) {
             $participantUserId = $context->actorId;
         }

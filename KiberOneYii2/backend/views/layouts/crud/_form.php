@@ -13,4 +13,5 @@ use backend\widgets\CrudForm;
     'fields' => $fields ?? [],
     'formOptions' => $formOptions ?? [],
     'extraActions' => $extraActions ?? [],
+    'cancelRoute' => $cancelRoute ?? ['index'],
 ]) ?>

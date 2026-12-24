@@ -9,11 +9,15 @@ use app\models\Message;
 use app\models\MessageStatus;
 use backend\policies\MessageAccessPolicy;
 use backend\serializers\MessageSerializer;
+use backend\services\audit\MutationInbox;
+use backend\services\audit\MutationOutbox;
 use backend\services\media\MediaAssetService;
 use backend\services\settings\PrivacySettingsService;
 use Yii;
 use yii\db\Expression;
+use yii\db\Query;
 use yii\web\ForbiddenHttpException;
+use yii\web\ConflictHttpException;
 
 final class MessageService
 {
@@ -23,24 +27,27 @@ final class MessageService
      */
     public function sendMessage(array $data, int $actor_chat_user_id): array
     {
-        $chatId = (int)($data['chat_id'] ?? 0);
-        $text = (string)($data['encrypted_text'] ?? '');
+        return $this->sendMessageAttempt($data, $actor_chat_user_id, 0);
+    }
+
+    private function sendMessageAttempt(array $data, int $actor_chat_user_id, int $attempt): array
+    {
+        $chatId = filter_var($data['chat_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $text = $data['encrypted_text'] ?? '';
         if ($actor_chat_user_id <= 0) {
             return $this->fail('Не авторизован', 401);
         }
-        if ($chatId <= 0 || $text === '') {
+        if ($chatId <= 0 || !is_string($text) || $text === '' || !mb_check_encoding($text, 'UTF-8') || mb_strlen($text, 'UTF-8') > 10000) {
             return $this->fail('Недостаточно данных');
         }
         if (!$this->hasChatAccess($chatId, $actor_chat_user_id)) {
             return $this->fail('Доступ к чату запрещен.', 403);
         }
 
-        try {
-            (new PrivacySettingsService())->assertCanSendMessage($chatId, $actor_chat_user_id);
-        } catch (ForbiddenHttpException $exception) {
-            return $this->fail($exception->getMessage(), 403);
+        $clientId = $data['client_message_id'] ?? null;
+        if ($clientId !== null && (!is_string($clientId) || !preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $clientId))) {
+            return $this->fail('Некорректный идентификатор отправки.');
         }
-
         $mediaIds = [];
         if (isset($data['media_asset_ids']) && is_array($data['media_asset_ids'])) {
             $mediaIds = $data['media_asset_ids'];
@@ -50,20 +57,24 @@ final class MessageService
             $mediaIds = [$data['media_id']];
         }
 
-        $resolvedMediaList = [];
-        foreach ($mediaIds as $mId) {
-            $resolved = $this->resolveAttachableMedia($mId, $actor_chat_user_id, $chatId);
-            if (is_array($resolved)) {
-                return $resolved;
-            }
-            if ($resolved !== null) {
-                $resolvedMediaList[] = $resolved;
-            }
+        $normalizedMedia = [];
+        foreach ($mediaIds as $mediaId) {
+            if ($mediaId === null || $mediaId === '' || $mediaId === 0 || $mediaId === '0') continue;
+            $id = filter_var($mediaId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false || in_array($id, $normalizedMedia, true)) return $this->fail('Некорректное вложение.');
+            $normalizedMedia[] = $id;
         }
+        $mediaIds = $normalizedMedia;
+        if (count($mediaIds) > 100) return $this->fail('Слишком много вложений.', 422);
 
-        $rejectedMediaUrl = trim((string)($data['media_url'] ?? 'none'));
-        if (empty($resolvedMediaList) && $rejectedMediaUrl !== '' && $rejectedMediaUrl !== 'none') {
+        $rejectedMediaUrl = $data['media_url'] ?? 'none';
+        if ($mediaIds === [] && (!is_string($rejectedMediaUrl) || !in_array(trim($rejectedMediaUrl), ['', 'none'], true))) {
             return $this->fail('Для вложений сообщения требуется media_id');
+        }
+        $requestHash = $this->requestHash($text, $mediaIds);
+        if ($clientId !== null) {
+            $existing = $this->findClientMessage($chatId, $actor_chat_user_id, $clientId);
+            if ($existing !== null) return $this->repeatMessageResult($existing, $requestHash);
         }
 
         $message = new Message();
@@ -73,50 +84,143 @@ final class MessageService
         $message->sender_type = $sender['type'];
         $message->sender_principal_id = $sender['id'];
         $message->encrypted_text = $text;
+        $message->client_message_id = $clientId;
+        $message->client_request_hash = $clientId !== null ? $requestHash : null;
         $message->type = 'text';
         $message->media_url = 'none';
         $message->created_at = date('Y-m-d H:i:s');
+        $senderName = $this->senderNames([$message])[$actor_chat_user_id] ?? '';
 
         $transaction = Yii::$app->db->beginTransaction();
         $committed = false;
         try {
+            // Serialize message ID allocation and commit within each chat. A cursor must
+            // never pass an earlier uncommitted message from the same chat.
+            $locked = LockedQuery::all((new Query())->select('id')->from('chat')->where(['id' => $chatId]), Yii::$app->db);
+            if ($locked === [] || !$this->hasChatAccess($chatId, $actor_chat_user_id)) {
+                $transaction->rollBack();
+                return $this->fail('Доступ к чату запрещен.', 403);
+            }
+            if ($clientId !== null) {
+                $existing = $this->findClientMessage($chatId, $actor_chat_user_id, $clientId);
+                if ($existing !== null) {
+                    $transaction->commit();
+                    return $this->repeatMessageResult($existing, $requestHash);
+                }
+                $receipt = (new MutationInbox())->replay($sender['type'], (int)$sender['id'], 'chat.message.send:' . $chatId, $clientId, $requestHash);
+                if ($receipt !== null) {
+                    throw new ConflictHttpException('Сообщение этой отправки уже было сохранено и удалено.');
+                }
+            }
+            try {
+                (new PrivacySettingsService())->assertCanSendMessage($chatId, $actor_chat_user_id);
+            } catch (ForbiddenHttpException $exception) {
+                $transaction->rollBack();
+                return $this->fail($exception->getMessage(), 403);
+            }
+            $mediaService = new MediaAssetService();
+            $resolvedMedia = [];
+            $lockOrder = $mediaIds;
+            sort($lockOrder, SORT_NUMERIC);
+            foreach ($lockOrder as $mediaId) {
+                $asset = $mediaService->findAttachableForOwner($mediaId, $sender['type'], (int)$sender['id'], MediaAsset::PURPOSE_CHAT_MESSAGE, true);
+                if ($asset === null) {
+                    $transaction->rollBack();
+                    return $this->fail('Медиафайл не найден или уже прикреплён');
+                }
+                $resolvedMedia[$mediaId] = $asset;
+            }
             if (!$message->save()) {
                 $transaction->rollBack();
                 return $this->fail('Не удалось сохранить сообщение', 400, ['errors' => $message->getErrors()]);
             }
 
             $sortOrder = 0;
-            foreach ($resolvedMediaList as $resolvedMedia) {
-                (new MediaAssetService())->attachToMessage($resolvedMedia, (int)$message->id, $sortOrder++);
+            $attachments = [];
+            foreach ($mediaIds as $mediaId) {
+                $mediaService->attachToMessage($resolvedMedia[$mediaId], (int)$message->id, $sortOrder++);
+                $attachments[] = $mediaService->serialize($resolvedMedia[$mediaId]);
             }
 
+            if ($clientId !== null) {
+                (new MutationInbox())->complete($sender['type'], (int)$sender['id'], 'chat.message.send:' . $chatId,
+                    $clientId, $requestHash, ['id' => (int)$message->id]);
+            }
+
+            $outbox = new MutationOutbox();
+            $eventId = $outbox->enqueue('chat.message.send', $sender['type'], (int)$sender['id'], 'message', (string)$message->id,
+                ['chat_id' => $chatId, 'attachment_count' => count($mediaIds)]);
+            $payload = MessageSerializer::serialize($message, $attachments[0]['url'] ?? 'none', false, $attachments, $senderName);
             $transaction->commit();
             $committed = true;
-
-            $messageForPayload = Message::find()
-                ->where(['id' => (int)$message->id])
-                ->with(['messageAttachments.mediaAsset', 'messageStatuses'])
-                ->one() ?: $message;
-            $payload = $this->broadcastStoredMessage($messageForPayload);
+            $outbox->publish($eventId);
 
             return [
                 'success' => true,
                 'message' => $payload,
                 '_status' => 201,
             ];
+        } catch (ConflictHttpException $exception) {
+            if (!$committed && $transaction->isActive) {
+                $transaction->rollBack();
+            }
+            return $this->fail($exception->getMessage(), 409);
         } catch (\Throwable $exception) {
             if (!$committed && $transaction->isActive) {
                 $transaction->rollBack();
+            }
+            $driverCode = $exception instanceof \yii\db\Exception ? (int)($exception->errorInfo[1] ?? 0) : 0;
+            if (!$committed && $attempt < 2 && in_array($driverCode, [1205, 1213], true)) {
+                usleep(random_int(10000, 50000) * ($attempt + 1));
+                return $this->sendMessageAttempt($data, $actor_chat_user_id, $attempt + 1);
             }
             Yii::error([
                 'event' => 'chat.message.save_failed',
                 'chat_id' => $chatId,
                 'actor_chat_user_id' => $actor_chat_user_id,
                 'exception' => get_class($exception),
-                'message' => $exception->getMessage(),
+                'driver_code' => $driverCode,
             ], __METHOD__);
 
             return $this->fail('Не удалось сохранить сообщение', 500);
+        }
+    }
+
+    private function findClientMessage(int $chatId, int $senderId, string $clientId): ?Message
+    {
+        return Message::findOne(['chat_id' => $chatId, 'sender_id' => $senderId, 'client_message_id' => $clientId]);
+    }
+
+    private function requestHash(string $text, array $mediaIds): string
+    {
+        return hash('sha256', json_encode([$text, $mediaIds], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    }
+
+    private function repeatMessageResult(Message $existing, string $requestHash): array
+    {
+        $storedHash = $this->storedRequestHash($existing);
+        if (!hash_equals($storedHash, $requestHash)) {
+            return $this->fail('Идентификатор отправки уже использован для другого сообщения.', 409);
+        }
+        return ['success' => true, 'message' => $this->serializeStoredMessage($existing), '_status' => 200];
+    }
+
+    private function storedRequestHash(Message $message): string
+    {
+        return $message->client_request_hash ?? $this->requestHash($message->encrypted_text,
+            array_map('intval', $message->getMessageAttachments()->select('media_asset_id')->column()));
+    }
+
+    /** Preserve old keyed sends before deletion, under the parent chat lock. */
+    public function preserveSendReceipt(Message $message): void
+    {
+        if ($message->client_message_id === null) return;
+        $sender = (new ChatParticipantService())->principalFromLegacyChatUserId((int)$message->sender_id);
+        $operation = 'chat.message.send:' . (int)$message->chat_id;
+        $hash = $this->storedRequestHash($message);
+        $inbox = new MutationInbox();
+        if ($inbox->replay($sender['type'], (int)$sender['id'], $operation, $message->client_message_id, $hash) === null) {
+            $inbox->complete($sender['type'], (int)$sender['id'], $operation, $message->client_message_id, $hash, ['id' => (int)$message->id]);
         }
     }
 
@@ -189,7 +293,7 @@ final class MessageService
     /**
      * @return array<string,mixed>
      */
-    public function broadcastStoredMessage(Message $message): array
+    private function serializeStoredMessage(Message $message): array
     {
         $messageForPayload = Message::find()
             ->where(['id' => (int)$message->id])
@@ -199,7 +303,8 @@ final class MessageService
             $messageForPayload,
             $this->messageMediaUrl($messageForPayload),
             false,
-            $this->messageAttachments($messageForPayload)
+            $this->messageAttachments($messageForPayload),
+            $this->senderNames([$messageForPayload])[(int)$messageForPayload->sender_id] ?? ''
         );
         return $payload;
     }
@@ -445,28 +550,31 @@ final class MessageService
             return $this->fail('Требуются message_ids');
         }
 
-        $messages = Message::find()
-            ->where(['id' => $ids, 'chat_id' => $chatId])
-            ->all();
-        if ($messages === []) {
-            return ['success' => true, 'deletedCount' => 0];
-        }
-
-        $policy = new MessageAccessPolicy();
-        try {
-            foreach ($messages as $message) {
-                $policy->assertCanDeleteForAll($actor_chat_user_id, $message);
-            }
-        } catch (\yii\web\ForbiddenHttpException $exception) {
-            return $this->fail($exception->getMessage(), 403);
-        }
-
-        $deleteIds = array_map(static fn(Message $message): int => (int)$message->id, $messages);
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            $locked = LockedQuery::all((new Query())->select('id')->from('chat')->where(['id' => $chatId]), Yii::$app->db);
+            if ($locked === [] || !$this->hasChatAccess($chatId, $actor_chat_user_id)) {
+                throw new ForbiddenHttpException('Доступ к чату запрещен.');
+            }
+            $messages = Message::find()->where(['id' => $ids, 'chat_id' => $chatId])->all();
+            if ($messages === []) {
+                $transaction->commit();
+                return ['success' => true, 'deletedCount' => 0];
+            }
+            $policy = new MessageAccessPolicy();
+            foreach ($messages as $message) {
+                $policy->assertCanDeleteForAll($actor_chat_user_id, $message);
+                $this->preserveSendReceipt($message);
+            }
+            $deleteIds = array_map(static fn(Message $message): int => (int)$message->id, $messages);
             Yii::$app->db->createCommand()->delete('message_status', ['message_id' => $deleteIds])->execute();
             $deletedCount = Message::deleteAll(['id' => $deleteIds, 'chat_id' => $chatId]);
             $transaction->commit();
+        } catch (ForbiddenHttpException $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            return $this->fail($exception->getMessage(), 403);
         } catch (\Throwable $exception) {
             if ($transaction->isActive) {
                 $transaction->rollBack();
@@ -477,31 +585,6 @@ final class MessageService
         }
 
         return ['success' => true, 'deletedCount' => (int)$deletedCount];
-    }
-
-    /**
-     * @param mixed $mediaId
-     * @return MediaAsset|array<string,mixed>|null
-     */
-    private function resolveAttachableMedia($mediaId, int $actor_chat_user_id, int $chatId)
-    {
-        $mediaId = (int)$mediaId;
-        if ($mediaId <= 0) {
-            return null;
-        }
-
-        $principal = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
-        $asset = (new MediaAssetService())->findAttachableForOwner(
-            $mediaId,
-            $principal['type'],
-            (int)$principal['id'],
-            MediaAsset::PURPOSE_CHAT_MESSAGE
-        );
-        if ($asset instanceof MediaAsset) {
-            return $asset;
-        }
-
-        return $this->fail('Медиафайл не найден или уже прикреплён');
     }
 
     private function messageMediaUrl(Message $message): string
@@ -520,17 +603,50 @@ final class MessageService
      */
     private function serializeMessages(array $messages, int $actor_chat_user_id): array
     {
-        return array_map(fn(Message $message): array => $this->serializeMessage($message, $actor_chat_user_id), $messages);
+        $names = $this->senderNames($messages);
+        return array_map(fn(Message $message): array => $this->serializeMessage(
+            $message,
+            $actor_chat_user_id,
+            $names[(int)$message->sender_id] ?? ''
+        ), $messages);
+    }
+
+    /**
+     * @param Message[] $messages
+     * @return array<int,string>
+     */
+    private function senderNames(array $messages): array
+    {
+        $offset = ChatParticipantService::ADMIN_CHAT_ID_OFFSET;
+        $ids = array_unique(array_map(static fn(Message $message): int => (int)$message->sender_id, $messages));
+        $studentIds = array_values(array_filter($ids, static fn(int $id): bool => $id > 0 && $id < $offset));
+        $staffIds = array_values(array_map(
+            static fn(int $id): int => $id - $offset,
+            array_filter($ids, static fn(int $id): bool => $id > $offset)
+        ));
+        $names = [];
+        foreach ([['{{%users}}', $studentIds, 0], ['{{%admins}}', $staffIds, $offset]] as [$table, $principalIds, $prefix]) {
+            if ($principalIds === []) {
+                continue;
+            }
+            $rows = (new Query())->select(['id', 'first_name', 'last_name'])
+                ->from($table)->where(['id' => $principalIds])->all();
+            foreach ($rows as $row) {
+                $names[(int)$row['id'] + $prefix] = trim($row['first_name'] . ' ' . $row['last_name']);
+            }
+        }
+        return $names;
     }
 
     /**
      * @return array<string,mixed>
      */
-    private function serializeMessage(Message $message, int $actor_chat_user_id): array
+    private function serializeMessage(Message $message, int $actor_chat_user_id, ?string $senderName = null): array
     {
         $attachments = $this->messageAttachments($message);
+        $senderName ??= $this->senderNames([$message])[(int)$message->sender_id] ?? '';
 
-        return MessageSerializer::serialize($message, $this->messageMediaUrl($message), $this->isMessageRead($message), $attachments)
+        return MessageSerializer::serialize($message, $this->messageMediaUrl($message), $this->isMessageRead($message), $attachments, $senderName)
             + ['read_by_me' => $this->isReadByActor($message, $actor_chat_user_id)];
     }
 

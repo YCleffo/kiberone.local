@@ -14,8 +14,6 @@ class GroupsController extends BaseStaffApiController
             'create' => ['POST', 'OPTIONS'],
             'update' => ['PATCH', 'POST', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
-            'assign-students' => ['POST', 'OPTIONS'],
-            'transfer-student' => ['POST', 'OPTIONS'],
             'modules' => ['GET', 'OPTIONS'],
             'assign-module' => ['POST', 'OPTIONS'],
             'lessons' => ['GET', 'OPTIONS'],
@@ -46,20 +44,6 @@ class GroupsController extends BaseStaffApiController
         $body = $this->requestBody();
         $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->deleteGroup($this->getActor(), $id));
-    }
-
-    public function actionAssignStudents(): array
-    {
-        $body = $this->requestBody();
-        return $this->serviceResult((new StaffApiService())->assignStudents($this->getActor(), $body));
-    }
-
-    public function actionTransferStudent(): array
-    {
-        $body = $this->requestBody();
-        $studentId = $this->requestStudentId() ?? 0;
-        $newGroupId = (int)($body['group_id'] ?? $body['new_group_id'] ?? 0);
-        return $this->serviceResult((new StaffApiService())->transferStudent($this->getActor(), $studentId, $newGroupId));
     }
 
     public function actionModules(int $id = 0): array

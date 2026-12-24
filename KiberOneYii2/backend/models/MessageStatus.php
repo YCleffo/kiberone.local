@@ -50,9 +50,9 @@ class MessageStatus extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
-            'message_id' => 'ID сообщения',
-            'user_id' => 'ID ученика',
+            'id' => 'ИД',
+            'message_id' => 'ИД сообщения',
+            'user_id' => 'ИД ученика',
             'is_read' => 'Прочитано',
             'read_at' => 'Время прочтения',
         ];

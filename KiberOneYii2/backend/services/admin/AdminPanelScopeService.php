@@ -8,6 +8,7 @@ use app\models\AdminNotifications;
 use app\models\Admins;
 use app\models\Groups;
 use app\models\Module;
+use app\models\StudentGroupMembership;
 use app\models\Users;
 use Yii;
 use yii\db\ActiveQuery;
@@ -114,12 +115,6 @@ final class AdminPanelScopeService
                     ['group_modules.group_id' => $group_ids ?: [-1]],
                     ['homeworks.author_id' => $actorId],
                 ]);
-            case 'trainer-notes':
-                return $query->andWhere([
-                    'or',
-                    ['trainer_notes.group_id' => $group_ids ?: [-1]],
-                    ['trainer_notes.admin_id' => $actorId],
-                ]);
             case 'tasks':
                 return $query->andWhere(['tasks.admin_id' => $actorId]);
             case 'modules':
@@ -131,8 +126,14 @@ final class AdminPanelScopeService
                 $query->joinWith($controllerId === 'parents' ? ['students'] : ['student']);
                 return $query->innerJoin('student_group_memberships sgm', 'sgm.student_id = users.id AND sgm.status = "active" AND sgm.left_at IS NULL')
                     ->andWhere(['sgm.group_id' => $group_ids ?: [-1]]);
-            case 'trainers':
-                return $query;
+            case 'student-typing-results':
+                // Рекорды печати видны в области активных групп сотрудника.
+                return $query->andWhere([
+                    'student_id' => StudentGroupMembership::find()
+                        ->select('student_id')
+                        ->where(['status' => 'active', 'left_at' => null])
+                        ->andWhere(['group_id' => $group_ids ?: [-1]]),
+                ]);
         }
 
         return $query->andWhere('0=1');
@@ -153,7 +154,7 @@ final class AdminPanelScopeService
             throw new ForbiddenHttpException('Доступ запрещён.');
         }
 
-        if (in_array($controllerId, ['trainers', 'modules'], true)) {
+        if (in_array($controllerId, ['student-typing-results', 'modules'], true)) {
             if ($ability === 'read') {
                 return;
             }
@@ -196,7 +197,7 @@ final class AdminPanelScopeService
             throw new ForbiddenHttpException('Доступ запрещён.');
         }
 
-        if (in_array($controllerId, ['admin-notifications', 'trainers', 'modules'], true)) {
+        if (in_array($controllerId, ['admin-notifications', 'student-typing-results', 'modules'], true)) {
             throw new ForbiddenHttpException('Доступ запрещён.');
         }
 
@@ -215,9 +216,6 @@ final class AdminPanelScopeService
                 return;
             case 'lessons':
                 $this->assertDirectStaffTargetIsSelf($actor, $model, ['tutor_id'], false);
-                return;
-            case 'trainer-notes':
-                $this->assertDirectStaffTargetIsSelf($actor, $model, ['admin_id'], true);
                 return;
         }
 

@@ -14,6 +14,7 @@ use yii\helpers\Url;
         <?php foreach ($items as $id => $item): ?>
             <?php $active = $isActive($id); ?>
             <a href="<?= Html::encode(Url::to(['/' . $id])) ?>"
+               data-section-id="<?= Html::encode($id) ?>"
                class="nav__link<?= $active ? ' active' : '' ?><?= !empty($item[2]) ? ' has-badge' : '' ?>"
                title="<?= Html::encode($item[0]) ?>"
                <?= $active ? 'aria-current="page"' : '' ?>>

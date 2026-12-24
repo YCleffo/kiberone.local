@@ -8,12 +8,12 @@ use yii\helpers\Url;
 /** @var bool $showAdd */
 /** @var bool $showSearch */
 /** @var bool $showFilters */
-/** @var bool $showPageSize */
 /** @var yii\data\BaseDataProvider|null $dataProvider */
 /** @var string|null $emptyTitle */
 /** @var string|null $emptyText */
 /** @var string|null $emptyIcon */
 /** @var string|null $exportUrl */
+/** @var array|null $extraLinks */
 
 if (!isset($showAdd)) {
     $showAdd = true;
@@ -23,9 +23,6 @@ if (!isset($showSearch)) {
 }
 if (!isset($showFilters)) {
     $showFilters = false;
-}
-if (!isset($showPageSize)) {
-    $showPageSize = true;
 }
 if (!isset($dataProvider)) {
     $dataProvider = null;
@@ -48,10 +45,19 @@ $hasMeaningfulValue = function (mixed $value) use (&$hasMeaningfulValue): bool {
 $requestParams = Yii::$app->request->get();
 $hasQueryState = false;
 $hasContentFilters = false;
+$hasResetState = false;
 
 foreach ($requestParams as $key => $value) {
     if ($key !== 'page' && $hasMeaningfulValue($value)) {
         $hasQueryState = true;
+    }
+
+    if (in_array($key, ['page', 'pageSize', 'per-page'], true)) {
+        continue;
+    }
+
+    if ($hasMeaningfulValue($value)) {
+        $hasResetState = true;
     }
 
     if (!in_array($key, ['page', 'pageSize', 'per-page', 'sort'], true) && $hasMeaningfulValue($value)) {
@@ -59,14 +65,15 @@ foreach ($requestParams as $key => $value) {
     }
 }
 
-$isInitialEmpty = $dataProvider !== null
-    && (int)$dataProvider->getTotalCount() === 0
+$totalCount = $dataProvider !== null ? (int)$dataProvider->getTotalCount() : null;
+$isInitialEmpty = $totalCount === 0
     && !$hasContentFilters;
 
 if ($isInitialEmpty) {
-    $showSearch = false;
-    $showFilters = false;
-    $showPageSize = false;
+    if (empty($keepSearchOnEmpty)) {
+        $showSearch = false;
+        $showFilters = false;
+    }
     $hasQueryState = false;
 }
 ?>
@@ -74,17 +81,23 @@ if ($isInitialEmpty) {
 <div class="f fjcsb faic g12 fw-w header__controlls index-header">
     <?php if ($showSearch): ?>
         <div class="f g6 f-g-1 search-container">
-            <input type="search" id="searchInput" class="input f-g-1 h-44 index-search-input"
+            <input type="search" id="searchInput" class="input f-g-1 index-search-input"
                 placeholder="<?= Html::encode($searchPlaceholder ?? 'Поиск по списку') ?>"
                 aria-label="<?= Html::encode($searchPlaceholder ?? 'Поиск по списку') ?>"
                 value="<?= Html::encode(Yii::$app->request->get('search', '')) ?>">
-            <button type="button" id="searchBtn" class="btn btn__blue btn__secondary">Найти</button>
+            <button type="button" id="searchClearBtn" class="index-search-clear" hidden
+                aria-label="Очистить поиск" title="Очистить поиск"><svg aria-hidden="true"><use href="#icon-close-small"></use></svg></button>
+            <button type="button" id="searchBtn" class="btn btn__secondary" title="Поиск" aria-label="Поиск">Найти</button>
         </div>
     <?php endif; ?>
 
     <div class="f g6 fw-w index-header__actions">
+        <?= $this->render('@backend/views/layouts/_compact_pager.php', ['dataProvider' => $dataProvider]) ?>
+        <?php foreach ($extraLinks ?? [] as $link): ?>
+            <?= Html::a('<svg aria-hidden="true"><use href="#icon-' . Html::encode($link['icon']) . '"></use></svg>' . Html::encode($link['label']), $link['url'], ['class' => 'btn btn__secondary']) ?>
+        <?php endforeach; ?>
         <?php if ($showFilters): ?>
-            <?= Html::button('Фильтры', [
+            <?= Html::button('<svg aria-hidden="true"><use href="#icon-filter"></use></svg>Фильтры', [
                 'class' => 'btn btn__blue btn__secondary js-filter-toggle',
             ]) ?>
         <?php endif; ?>
@@ -98,7 +111,7 @@ if ($isInitialEmpty) {
         <?php endif; ?>
 
         <?php if ($showAdd): ?>
-            <?= Html::a('Добавить', ['create'], ['class' => 'btn btn__blue', 'id' => 'addRecordBtn']) ?>
+            <?= Html::a('<svg aria-hidden="true"><use href="#icon-plus"></use></svg>Добавить', ['create'], ['class' => 'btn btn__blue', 'id' => 'addRecordBtn']) ?>
         <?php endif; ?>
 
         <div class="form-group delete-button is-hidden">
@@ -109,23 +122,8 @@ if ($isInitialEmpty) {
         </div>
 
         <?= Html::a('Сбросить', ['index'], [
-            'class' => 'btn btn__blue btn__secondary reset-button' . ($hasQueryState ? '' : ' is-hidden'),
+            'class' => 'btn btn__blue btn__secondary reset-button' . ($hasResetState ? '' : ' is-hidden'),
         ]) ?>
-
-        <?php if ($showPageSize): ?>
-            <?= $this->render('_custom_select', [
-                'id' => 'page-size',
-                'name' => 'pageSize',
-                'options' => [
-                    10 => 10,
-                    20 => 20,
-                    50 => 50,
-                    100 => 100,
-                ],
-                'selectedValue' => Yii::$app->request->get('pageSize', 50),
-                'title' => 'Записей на страницу'
-            ]) ?>
-        <?php endif; ?>
     </div>
 </div>
 
@@ -148,7 +146,7 @@ $this->registerJs("
             url.searchParams.delete('search');
         }
         url.searchParams.set('page', 1);
-        window.location.href = url.toString();
+        window.KiberOneNavigate(url.toString());
     });
 
     $('#searchInput').on('keypress', function (e) {
@@ -157,29 +155,18 @@ $this->registerJs("
         }
     });
 
-    $('#page-size').on('change', function () {
-        let url = new URL(window.location.href);
-        url.searchParams.set('pageSize', $(this).val());
-        url.searchParams.set('page', 1);
-        window.location.href = url.toString();
-    });
-
     function toggleDeleteButton() {
         const checkedCount = $('input[name=\"selection[]\"]:checked').length;
         if (checkedCount > 0) {
             $('.delete-button').removeClass('is-hidden');
             $('#addRecordBtn').addClass('is-hidden');
-            $('.reset-button').removeClass('is-hidden');
         } else {
             $('.delete-button').addClass('is-hidden');
             $('#addRecordBtn').removeClass('is-hidden');
-            if (!window.location.search.includes('search=') && !window.location.search.includes('sort=') && !window.location.search.includes('pageSize=')) {
-                $('.reset-button').addClass('is-hidden');
-            }
         }
     }
 
-    $(document).on('change', 'input[name=\"selection[]\"], input[name=\"selection_all\"]', function () {
+    $('#admin-content').off('change.adminGrid').on('change.adminGrid', 'input[name=\"selection[]\"], input[name=\"selection_all\"]', function () {
         toggleDeleteButton();
     });
 

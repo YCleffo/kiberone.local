@@ -1,7 +1,16 @@
 <?php
 
+if (PHP_SAPI === 'cli-server') {
+    $_SERVER['SCRIPT_FILENAME'] = __FILE__;
+    $_SERVER['SCRIPT_NAME'] = '/index.php';
+}
+
 require_once __DIR__ . '/../../common/config/env.php';
 kiberone_env_bootstrap();
+
+// PHP не должен удалять файлы сессий раньше таймаута сессии Yii (14 дней):
+// иначе сессия «режется» через gc_maxlifetime по умолчанию (24 мин).
+@ini_set('session.gc_maxlifetime', '1209600');
 
 require __DIR__ . '/../config/bootstrap.php';
 

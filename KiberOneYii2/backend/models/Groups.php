@@ -15,7 +15,6 @@ use yii\web\ConflictHttpException;
  * @property string $name
  * @property string $day
  * @property string $time
- * @property string $groupName
  *
  * @property StudentGroupMembership[] $memberships
  * @property StudentGroupMembership[] $activeMemberships
@@ -24,6 +23,7 @@ use yii\web\ConflictHttpException;
  * @property GroupModule[] $groupModules
  * @property GroupModule|null $activeGroupModule
  * @property Lesson[] $lessons
+ * @property Admins[] $admins
  */
 class Groups extends ActiveRecord
 {
@@ -51,6 +51,8 @@ class Groups extends ActiveRecord
             'name' => 'Название группы',
             'day' => 'День',
             'time' => 'Время',
+            'teacher' => 'Преподаватель',
+            'users' => 'Ученики',
         ];
     }
 
@@ -92,7 +94,7 @@ class Groups extends ActiveRecord
                 return 0;
             }
 
-            foreach ([StudentGroupMembership::tableName(), GroupModule::tableName(), 'trainer_notes'] as $table) {
+            foreach ([StudentGroupMembership::tableName(), GroupModule::tableName()] as $table) {
                 $query = (new Query())->select('id')->from($table)->where(['group_id' => $this->id])->limit(1);
                 $command = $query->createCommand($db);
                 if ($db->driverName === 'mysql') {
@@ -156,5 +158,27 @@ class Groups extends ActiveRecord
     {
         return $this->hasMany(Lesson::class, ['group_module_id' => 'id'])->via('groupModules')
             ->orderBy(['starts_at' => SORT_ASC]);
+    }
+
+    /**
+     * Преподаватели, за которыми закреплена группа (связь admin_group).
+     */
+    public function getAdmins(): ActiveQuery
+    {
+        return $this->hasMany(Admins::class, ['id' => 'admin_id'])
+            ->viaTable('admin_group', ['group_id' => 'id']);
+    }
+
+    /**
+     * Имена преподавателей группы одной строкой для списков и выгрузки.
+     */
+    public function getTeacher(): string
+    {
+        $names = array_map(
+            static fn (Admins $admin): string => $admin->fullName,
+            $this->admins ?? []
+        );
+
+        return $names === [] ? '—' : implode(', ', $names);
     }
 }

@@ -36,9 +36,6 @@ final class AttendanceRecordForm extends Model
     /** @var string|null */
     public $comment;
 
-    /** @var array<int,array<string,mixed>>|null */
-    public $typing_records;
-
     public function rules(): array
     {
         return [
@@ -53,7 +50,6 @@ final class AttendanceRecordForm extends Model
                 Attendance::STATUS_EXCUSED,
             ]],
             [['comment'], 'string'],
-            [['typing_records'], 'safe'],
             [['student_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['student_id' => 'id']],
             [['lesson_id'], 'exist', 'skipOnError' => true, 'targetClass' => Lesson::class, 'targetAttribute' => ['lesson_id' => 'id']],
         ];

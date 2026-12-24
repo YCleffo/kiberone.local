@@ -2,8 +2,10 @@
 
 namespace backend\controllers;
 
+use backend\services\settings\AdminPanelPreferences;
 use app\models\Admins;
 use app\models\AuditEvent;
+use backend\components\audit\ActivityLabels;
 use backend\components\crud\CrudGridConfig;
 use backend\services\audit\AuditService;
 use Yii;
@@ -39,7 +41,7 @@ class AuditEventsController extends AdminCrudController
         }
 
         $accept = Yii::$app->request->headers->get('Accept', '');
-        if (Yii::$app->request->isAjax || stripos($accept, 'application/json') !== false || Yii::$app->request->get('format') === 'json') {
+        if ((Yii::$app->request->isAjax && !Yii::$app->request->isPjax) || stripos($accept, 'application/json') !== false || Yii::$app->request->get('format') === 'json') {
             Yii::$app->response->format = Response::FORMAT_JSON;
         }
 
@@ -53,7 +55,7 @@ class AuditEventsController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Журнал активности';
+        return 'Журнал действий';
     }
 
     protected function crudCreateTitle(): string
@@ -158,7 +160,7 @@ class AuditEventsController extends AdminCrudController
                         }
                     }
 
-                    return Html::encode($model->actor_type . ' #' . $model->actor_id) . $name;
+                    return Html::encode(ActivityLabels::actorType($model->actor_type) . ' #' . $model->actor_id) . $name;
                 },
                 'format' => 'raw',
             ],
@@ -181,7 +183,7 @@ class AuditEventsController extends AdminCrudController
                         return '<span class="status-text status-text--success">успешно</span>';
                     }
 
-                    return '<span class="status-text status-text--danger">' . Html::encode($model->result) . '</span>';
+                    return '<span class="status-text status-text--danger">' . Html::encode(ActivityLabels::result($model->result)) . '</span>';
                 },
                 'format' => 'raw',
             ],
@@ -197,7 +199,7 @@ class AuditEventsController extends AdminCrudController
             $this->applyCrudSearchTerm($query, trim((string) Yii::$app->request->get('search', '')));
             $total = (clone $query)->count('*', Yii::$app->db);
             $page = max(1, (int)Yii::$app->request->get('page', 1));
-            $pageSize = min(100, max(1, (int)Yii::$app->request->get('pageSize', 50)));
+            $pageSize = min(100, max(1, (int)Yii::$app->request->get('pageSize', AdminPanelPreferences::current()['pageSize'])));
 
             $items = $query
                 ->limit($pageSize)
@@ -265,7 +267,7 @@ class AuditEventsController extends AdminCrudController
      */
     public function actionCreate()
     {
-        throw new ForbiddenHttpException('Журнал активности доступен только для чтения.');
+        throw new ForbiddenHttpException('Журнал действий доступен только для чтения.');
     }
 
     /**
@@ -275,7 +277,7 @@ class AuditEventsController extends AdminCrudController
      */
     public function actionUpdate($id)
     {
-        throw new ForbiddenHttpException('Журнал активности доступен только для чтения.');
+        throw new ForbiddenHttpException('Журнал действий доступен только для чтения.');
     }
 
     /**
@@ -285,12 +287,12 @@ class AuditEventsController extends AdminCrudController
      */
     public function actionDelete($id): Response
     {
-        throw new ForbiddenHttpException('Журнал активности доступен только для чтения.');
+        throw new ForbiddenHttpException('Журнал действий доступен только для чтения.');
     }
 
     public function actionDeleteMultiple(): Response
     {
-        throw new ForbiddenHttpException('Журнал активности доступен только для чтения.');
+        throw new ForbiddenHttpException('Журнал действий доступен только для чтения.');
     }
 
     private function detailAttributes(AuditEvent $model): array
@@ -322,7 +324,7 @@ class AuditEventsController extends AdminCrudController
                         }
                     }
 
-                    return Html::encode($m->actor_type . ' #' . $m->actor_id) . $name;
+                    return Html::encode(ActivityLabels::actorType($m->actor_type) . ' #' . $m->actor_id) . $name;
                 },
                 'format' => 'raw',
             ],
@@ -346,7 +348,7 @@ class AuditEventsController extends AdminCrudController
                         return '<span class="status-text status-text--success">успешно</span>';
                     }
 
-                    return '<span class="status-text status-text--danger">' . Html::encode($m->result) . '</span>';
+                    return '<span class="status-text status-text--danger">' . Html::encode(ActivityLabels::result($m->result)) . '</span>';
                 },
                 'format' => 'raw',
             ],

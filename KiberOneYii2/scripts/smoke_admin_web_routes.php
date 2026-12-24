@@ -98,33 +98,39 @@ $routes = [
     'chat/create',
     'audit-events/index',
     'security-events/index',
-    'typing-records/index',
-    'typing-records/create',
-    'trainers/index',
-    'trainers/create',
-    'trainer-notes/index',
-    'trainer-notes/create',
+    'student-typing-results/index',
     'tasks/index',
     'tasks/create',
 ];
 
 $failed = false;
-foreach ($routes as $route) {
+$renderRoute = static function (string $route, array $params = []) use (&$failed): void {
     $_SERVER['REQUEST_URI'] = '/' . $route;
     Yii::$app->requestedRoute = null;
     Yii::$app->requestedAction = null;
     Yii::$app->controller = null;
     Yii::$app->response->clear();
-    Yii::$app->request->setQueryParams([]);
+    Yii::$app->request->setQueryParams($params);
 
     try {
-        $result = Yii::$app->runAction($route);
+        $result = Yii::$app->runAction($route, $params);
         echo "OK   {$route} " . strlen((string)$result) . " bytes\n";
     } catch (Throwable $e) {
         $failed = true;
         echo "FAIL {$route} " . get_class($e) . ': ' . $e->getMessage() . "\n";
     }
+};
+
+foreach ($routes as $route) {
+    $renderRoute($route);
 }
+
+$groupId = (int)app\models\Groups::find()->select('id')->orderBy(['id' => SORT_ASC])->scalar();
+if ($groupId > 0) {
+    $renderRoute('groups/view', ['id' => $groupId]);
+    $renderRoute('groups/view', ['id' => $groupId, 'member_q' => 'а']);
+}
+$renderRoute('admins/me');
 
 $transaction->rollBack();
 exit($failed ? 1 : 0);

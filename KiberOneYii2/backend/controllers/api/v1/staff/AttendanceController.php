@@ -13,10 +13,7 @@ class AttendanceController extends BaseStaffApiController
             'index' => ['GET', 'POST', 'OPTIONS'],
             'by-date' => ['GET', 'OPTIONS'],
             'restorative' => ['POST', 'OPTIONS'],
-            'records' => ['POST', 'OPTIONS'],
-            'records-select' => ['POST', 'OPTIONS'],
             'admin-groups' => ['POST', 'OPTIONS'],
-            'trainers' => ['GET', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
         ]);
     }
@@ -40,24 +37,9 @@ class AttendanceController extends BaseStaffApiController
         return $this->serviceResult((new StaffApiService())->saveRestorative($this->getActor(), $this->recordsPayload()));
     }
 
-    public function actionRecords(): array
-    {
-        return $this->serviceResult((new StaffApiService())->records($this->getActor(), Yii::$app->request->post()));
-    }
-
-    public function actionRecordsSelect(): array
-    {
-        return $this->serviceResult((new StaffApiService())->recordSelect($this->getActor(), Yii::$app->request->post()));
-    }
-
     public function actionAdminGroups(): array
     {
         return $this->serviceResult((new StaffApiService())->adminGroups($this->getActor(), Yii::$app->request->post()));
-    }
-
-    public function actionTrainers(): array
-    {
-        return $this->serviceResult((new StaffApiService())->trainers($this->getActor()));
     }
 
     public function actionDelete(?int $id = null): array

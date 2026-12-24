@@ -46,6 +46,42 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         parent::tearDown();
     }
 
+    public function testPresenceBatchHonorsPrivacyAndTypedIdentity(): void
+    {
+        $staff = $this->createAdmin('admin');
+        $student = $this->createStudent('presence' . bin2hex(random_bytes(4)));
+        $service = new \backend\services\chat\PresenceService();
+        $staffId = 1000000000 + (int)$staff->id;
+        $studentId = (int)$student->id;
+        self::assertTrue($service->updateLastVisit($staffId, true)['success']);
+        self::assertTrue($service->updateLastVisit($studentId, true)['success']);
+        $presence = $service->staffDirectoryPresence($staffId, [$staffId, $studentId])['presence'];
+        self::assertTrue($presence[$staffId]['is_online']);
+        self::assertTrue($presence[$studentId]['is_online']);
+        self::assertSame(403, $service->staffDirectoryPresence($studentId, [$staffId])['_status']);
+
+        (new SettingsService())->save('student', $studentId, SettingsService::SCOPE_PRIVACY, ['show_online_status' => false]);
+        $presence = $service->staffDirectoryPresence($staffId, [$studentId])['presence'][$studentId];
+        self::assertSame(['last_visit' => null, 'is_online' => false, 'hidden' => true], $presence);
+
+        $parent = $this->createParent('presence' . bin2hex(random_bytes(4)));
+        $session = new \app\models\ApiSession([
+            'actor_type' => 'parent', 'actor_id' => (int)$parent->id,
+            'token_hash' => hash('sha256', random_bytes(32)),
+            'created_at' => date('Y-m-d H:i:s'),
+            'last_used_at' => date('Y-m-d H:i:s', time() - 300),
+            'expires_at' => date('Y-m-d H:i:s', time() + 3600),
+        ]);
+        self::assertTrue($session->save(false));
+        $context = $this->parentContextFor($parent);
+        $context->sessionId = (int)$session->id;
+        $this->setApiAuthContext($context);
+        $controller = new \backend\controllers\api\v1\chat\PresenceController('presence', Yii::$app);
+        $controller->actionUpdateLastVisit();
+        $session->refresh();
+        self::assertTrue(\backend\services\chat\PresenceService::isOnline($session->last_used_at));
+    }
+
     public function testSearchControllerScopesStudentsParentsGroupsAndHomeworkByTutorGroups(): void
     {
         $token = 'srch' . bin2hex(random_bytes(4));

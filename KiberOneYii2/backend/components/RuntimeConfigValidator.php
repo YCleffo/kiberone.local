@@ -44,12 +44,9 @@ final class RuntimeConfigValidator implements BootstrapInterface
 
     private function report(string $message): void
     {
-        if (function_exists('Yii') && class_exists(Yii::class, false) && Yii::$app !== null) {
-            Yii::warning(['event' => 'runtime_config_violation', 'message' => $message], __METHOD__);
-            return;
-        }
-
-        error_log('KiberOne runtime config violation: ' . $message);
+        // Fail-closed: bootstrap вызывается только в production, небезопасная
+        // конфигурация останавливает приложение, а не остаётся предупреждением.
+        throw new \RuntimeException('KiberOne runtime config violation: ' . $message);
     }
 
     private function assertHttpsUrl(string $value, string $envName): void

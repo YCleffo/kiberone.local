@@ -2,20 +2,20 @@
 
 namespace backend\controllers;
 
+use backend\services\settings\AdminPanelPreferences;
 use Yii;
 use app\models\Users;
 use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
 use backend\components\StudentLoginLinkButton;
-use backend\policies\AdminPanelAccessPolicy;
-use backend\services\admin\AdminPanelScopeService;
+use backend\controllers\trait\CredentialActionsTrait;
 use backend\services\auth\PasswordGenerator;
 use backend\services\auth\PasswordService;
 use backend\services\admin\StudentAdminService;
 use backend\services\students\StudentLoginLinkService;
 use yii\data\ActiveDataProvider;
-use yii\web\Controller;
+use yii\db\ActiveRecord;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -23,18 +23,13 @@ use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
-use app\models\ChangePasswordForm;
 
 /**
  * UsersController implements the CRUD actions for Users model.
  */
-class UsersController extends Controller
+class UsersController extends AdminWebController
 {
-    /** @var AdminPanelAccessPolicy|null */
-    private $adminPanelPolicy;
-
-    /** @var AdminPanelScopeService|null */
-    private $adminPanelScope;
+    use CredentialActionsTrait;
 
     /**
      * @inheritDoc
@@ -70,66 +65,36 @@ class UsersController extends Controller
     }
 
     /**
-     * @param \yii\base\Action $action
-     * @return bool
-     */
-    public function beforeAction($action)
-    {
-        if (!parent::beforeAction($action)) {
-            return false;
-        }
-
-        $actionId = $action->id;
-
-        if (Yii::$app->user->isGuest) {
-            throw new ForbiddenHttpException('Доступ запрещен.');
-        }
-
-        $identity = $this->currentStaff();
-
-        if (!$identity->isAdmin()) {
-            throw new ForbiddenHttpException('Доступ в панель управления разрешён только администраторам и суперадминам.');
-        }
-
-        $this->adminPanelPolicy()->assertRouteAllowed($identity, 'users', $actionId, Yii::$app->request->get());
-
-        return true;
-    }
-
-    /**
      * Lists all Users models.
      *
      * @return string
      */
     public function actionIndex()
     {
-        $pageSize = Yii::$app->request->get('pageSize');
-        if ($pageSize) {
-            Yii::$app->response->cookies->add(new \yii\web\Cookie([
-                'name' => 'pageSize',
-                'value' => $pageSize,
-            ]));
-        } else {
-            $pageSize = Yii::$app->request->cookies->getValue('pageSize', 50);
-        }
+        $pageSize = AdminPanelPreferences::current()['pageSize'];
 
         $identity = $this->currentStaff();
         $query = $this->adminPanelScope()->scopeQuery(Users::find(), $identity, 'users');
 
-        $searchTerm = Yii::$app->request->get('search', '');
-        if ($searchTerm) {
+        $searchTerm = trim((string) Yii::$app->request->get('search', ''));
+        if ($searchTerm !== '') {
+            // Единый поиск по важным данным ученика: имя, телефон, родители.
             $query->andWhere([
                 'or',
                 ['like', 'first_name', $searchTerm],
                 ['like', 'last_name', $searchTerm],
                 ['like', 'email', $searchTerm],
+                ['like', 'phone_number', $searchTerm],
+                ['like', 'full_name_of_parents', $searchTerm],
             ]);
         }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => [
-                'pageSize' => (int) $pageSize,
+                'pageSize' => $pageSize,
+                'defaultPageSize' => $pageSize,
+                'params' => array_diff_key(Yii::$app->request->queryParams, array_flip(['pageSize', 'per-page'])),
             ],
         ]);
 
@@ -140,11 +105,12 @@ class UsersController extends Controller
             'headerParams' => [
                 'showAdd' => $this->isAdminStaff(),
                 'showSearch' => true,
-                'exportUrl' => Url::to(array_filter([
+                'searchPlaceholder' => 'Поиск: имя, телефон, родители',
+                'exportUrl' => $this->currentStaff()->isSuperAdmin() ? Url::to(array_filter([
                     '/database/export',
                     'table' => 'users',
                     'q' => trim((string)$searchTerm),
-                ], static fn(mixed $value): bool => $value !== '' && $value !== null)),
+                ], static fn(mixed $value): bool => $value !== '' && $value !== null)) : null,
             ],
         ]);
     }
@@ -330,27 +296,6 @@ class UsersController extends Controller
     }
 
     /**
-     * @param int $id
-     * @return string|\yii\web\Response
-     */
-    public function actionChangePassword($id)
-    {
-        $this->assertStaffOnly();
-        $user = $this->findModel($id);
-        $model = new ChangePasswordForm($user);
-
-        if ($model->load(data: Yii::$app->request->post()) && $model->changePassword()) {
-            Yii::$app->session->setFlash('success', 'Пароль успешно изменен.');
-            return $this->redirect(['view', 'id' => $user->id]);
-        }
-
-        return $this->render('@backend/views/layouts/crud/change-password', [
-            'model' => $model,
-            'title' => 'Изменить пароль',
-        ]);
-    }
-
-    /**
      * @param int|string $id
      * @return Response
      */
@@ -386,32 +331,78 @@ class UsersController extends Controller
         ]);
     }
 
+    // ------------------------------------------------------------------
+    // CredentialActionsTrait hooks: выдача временного пароля, смена пароля
+    // и массовое удаление учеников.
+    // ------------------------------------------------------------------
+
+    protected function credentialActorType(): string
+    {
+        return PrincipalResolver::ACTOR_STUDENT;
+    }
+
+    protected function credentialModelClass(): string
+    {
+        return Users::class;
+    }
+
     /**
      * @param int|string $id
      */
-    public function actionIssueTemporaryPassword($id): Response
+    protected function credentialGuardChangePassword($id): void
     {
         $this->assertStaffOnly();
-        $user = $this->findModel($id);
-        $issuer = $this->currentStaff();
+    }
 
-        $result = (new PasswordService())->issueTemporaryPassword(
-            $issuer,
-            PrincipalResolver::ACTOR_STUDENT,
-            (int)$user->id
-        );
+    /**
+     * @param int|string $id
+     */
+    protected function credentialGuardIssueTemporaryPassword($id): void
+    {
+        $this->assertStaffOnly();
+    }
 
-        if (($result['success'] ?? false) === true) {
-            $this->storeTemporaryPasswordFlash(
-                (string)$user->email,
-                (string)($result['tempPassword'] ?? ''),
-                (string)($result['message'] ?? 'Временный пароль создан.')
-            );
-        } else {
-            Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
+    protected function credentialResolveIssuer(): mixed
+    {
+        return $this->currentStaff();
+    }
+
+    protected function credentialGuardBulkDelete(): void
+    {
+        $this->assertStaffOnly();
+        $identity = $this->currentStaff();
+        $isAdmin = $identity->isAdmin();
+        if (!$isAdmin) {
+            throw new ForbiddenHttpException('Доступ запрещен.');
         }
+    }
 
-        return $this->redirect(['view', 'id' => $user->id]);
+    /**
+     * @param int|string $id
+     */
+    protected function credentialBulkFindModel($id): ?ActiveRecord
+    {
+        return Users::findOne($id);
+    }
+
+    protected function credentialBulkItemGuard(ActiveRecord $model, array $bulkIds): void
+    {
+        // Права на массовое удаление учеников проверены в credentialGuardBulkDelete.
+    }
+
+    protected function credentialChangePasswordView(): string
+    {
+        return '@backend/views/layouts/crud/change-password';
+    }
+
+    protected function credentialChangePasswordTitle(): string
+    {
+        return 'Изменить пароль';
+    }
+
+    protected function credentialBulkDeletedMessage(int $deleted): string
+    {
+        return 'Удалено учеников: ' . $deleted . '.';
     }
 
     /**
@@ -437,42 +428,6 @@ class UsersController extends Controller
         }
 
         return $this->redirect(['index']);
-    }
-
-    /**
-     * @return \yii\web\Response
-     */
-    public function actionDeleteMultiple()
-    {
-        $this->assertStaffOnly();
-        $identity = $this->currentStaff();
-        $isAdmin = $identity->isAdmin();
-        if (!$isAdmin) {
-            throw new ForbiddenHttpException('Доступ запрещен.');
-        }
-
-        $ids = Yii::$app->request->post('selection', []);
-        if (!empty($ids)) {
-            $deleted = 0;
-            $transaction = Yii::$app->db->beginTransaction();
-            try {
-                foreach ($ids as $id) {
-                    $model = Users::findOne($id);
-                    if ($model && $model->delete() > 0) {
-                        $deleted++;
-                    }
-                }
-                $transaction->commit();
-                if ($deleted > 0) {
-                    Yii::$app->session->setFlash('success', 'Удалено учеников: ' . $deleted . '.');
-                }
-            } catch (\Exception $e) {
-                $transaction->rollBack();
-                throw $e;
-            }
-        }
-
-        return $this->redirectSafe(Yii::$app->request->referrer, ['index']);
     }
 
     private function assertCanAccessUser(int $id): void
@@ -521,7 +476,18 @@ class UsersController extends Controller
             ],
             [
                 'attribute' => 'group_id',
-                'value' => static fn(Users $model): string => $model->currentGroup ? $model->currentGroup->name : '(не указана)',
+                'format' => 'raw',
+                'value' => static function (Users $model): string {
+                    if (!$model->currentGroup) {
+                        return '(не указана)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->currentGroup->name,
+                        (int)$model->currentGroup->id,
+                        ['groups/view', 'id' => (int)$model->currentGroup->id]
+                    );
+                },
                 'label' => 'Группа',
             ],
             [
@@ -573,8 +539,17 @@ class UsersController extends Controller
             $attributes[] = [
                 'attribute' => 'group_id',
                 'label' => 'Группа',
+                'format' => 'raw',
                 'value' => static function (Users $model): string {
-                    return $model->currentGroup ? $model->currentGroup->name : '(не указана)';
+                    if (!$model->currentGroup) {
+                        return '(не указана)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->currentGroup->name,
+                        (int)$model->currentGroup->id,
+                        ['groups/view', 'id' => (int)$model->currentGroup->id]
+                    );
                 },
             ];
         }
@@ -681,19 +656,11 @@ class UsersController extends Controller
     {
         $html = Html::encode($email);
         if (PasswordService::isPlaceholderEmail($email)) {
-            $html .= ' <span class="status-badge status-badge--pending email-placeholder-badge">Email-заглушка</span>';
+            $html .= ' <span class="email-placeholder-hint" title="Email-заглушка">'
+                . '<svg width="16" height="16" aria-hidden="true"><use href="#icon-help"></use></svg></span>';
         }
 
         return $html;
-    }
-
-    private function storeTemporaryPasswordFlash(string $login, string $password, string $message): void
-    {
-        Yii::$app->session->setFlash('temp_password', [
-            'login' => $login,
-            'password' => $password,
-            'message' => $message,
-        ]);
     }
 
     private function groupList(): array
@@ -728,47 +695,6 @@ class UsersController extends Controller
         }
 
         return $identity;
-    }
-
-    /**
-     * @param string|array|null $url
-     * @param string|array $fallback
-     * @return \yii\web\Response
-     */
-    private function redirectSafe($url, $fallback = ['index'])
-    {
-        if (empty($url)) {
-            return $this->redirect($fallback);
-        }
-
-        if (is_array($url)) {
-            return $this->redirect($url);
-        }
-
-        $hostInfo = Yii::$app->request->hostInfo;
-        if (strpos($url, $hostInfo) === 0 || (strpos($url, '/') === 0 && strpos($url, '//') !== 0)) {
-            return $this->redirect($url);
-        }
-
-        return $this->redirect($fallback);
-    }
-
-    private function adminPanelScope(): AdminPanelScopeService
-    {
-        if ($this->adminPanelScope === null) {
-            $this->adminPanelScope = new AdminPanelScopeService();
-        }
-
-        return $this->adminPanelScope;
-    }
-
-    private function adminPanelPolicy(): AdminPanelAccessPolicy
-    {
-        if ($this->adminPanelPolicy === null) {
-            $this->adminPanelPolicy = new AdminPanelAccessPolicy($this->adminPanelScope());
-        }
-
-        return $this->adminPanelPolicy;
     }
 
     /**

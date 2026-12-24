@@ -63,6 +63,11 @@ class AdminWebController extends Controller
     public function beforeAction($action)
     {
         $route = $this->route;
+        if ($this->request->isPjax) {
+            $params = $this->request->getQueryParams();
+            unset($params['_pjax'], $params['_']);
+            $this->request->setQueryParams($params);
+        }
 
         if (in_array($route, self::PUBLIC_ROUTES, true)) {
             return parent::beforeAction($action);
@@ -281,10 +286,29 @@ class AdminWebController extends Controller
                 $universalView = '@backend/views/layouts/crud/' . $view;
                 $universalFile = Yii::getAlias($universalView) . '.php';
                 if (file_exists($universalFile)) {
-                    return parent::render($universalView, $params);
+                    $view = $universalView;
                 }
             }
         }
+        if ($this->request->isGet && $this->request->isPjax
+            && $this->request->headers->get('X-Pjax-Container') === '#admin-content'
+            && !in_array($this->route, self::PUBLIC_ROUTES, true)) {
+            $content = $this->renderPartial($view, $params);
+            // AJAX rendering evaluates ready scripts globally unless explicitly scoped.
+            $ready = $this->view->js[\yii\web\View::POS_READY] ?? [];
+            if ($ready !== []) {
+                $this->view->js[\yii\web\View::POS_READY] = [
+                    'admin-content' => '(function ($) {' . "\n" . implode("\n", $ready) . "\n})(jQuery);",
+                ];
+            }
+            Yii::$app->response->headers->set('X-Pjax-Url', $this->request->url);
+            Yii::$app->response->headers->set('Cache-Control', 'no-store');
+            return $this->renderAjax('@backend/views/layouts/_main_content.php', [
+                'content' => $content,
+                'partial' => true,
+            ]);
+        }
+
         return parent::render($view, $params);
     }
 }

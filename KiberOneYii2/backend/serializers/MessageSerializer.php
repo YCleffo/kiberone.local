@@ -14,7 +14,7 @@ final class MessageSerializer
      * @param array $attachments
      * @return array<string,mixed>
      */
-    public static function serialize(Message $message, string $mediaUrl = 'none', bool $read = false, array $attachments = []): array
+    public static function serialize(Message $message, string $mediaUrl = 'none', bool $read = false, array $attachments = [], string $senderName = ''): array
     {
         $firstAttachment = $attachments[0] ?? null;
 
@@ -25,7 +25,9 @@ final class MessageSerializer
             'chat_id' => (int)$message->chat_id,
             'user_id' => (int)$message->sender_id,
             'sender_id' => (int)$message->sender_id,
+            'sender_name' => $senderName,
             'created_at' => ApiDateTime::iso($message->created_at),
+            'client_message_id' => $message->client_message_id,
             'encrypted_text' => $message->encrypted_text,
             'text' => $text,
             'type' => $message->type,

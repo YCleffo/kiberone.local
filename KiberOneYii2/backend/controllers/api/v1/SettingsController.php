@@ -71,7 +71,8 @@ class SettingsController extends BaseApiController
                 (string)$form->scope,
                 $payload,
                 $context->actorType,
-                $context->actorId
+                $context->actorId,
+                Yii::$app->request->headers->get('Idempotency-Key')
             );
         } catch (InvalidArgumentException $exception) {
             return $this->fail('validation_error', $exception->getMessage(), 422);
@@ -84,6 +85,7 @@ class SettingsController extends BaseApiController
             'settings' => $result['payload'],
             'changed_keys' => $result['changed_keys'],
             'scope' => (string)$form->scope,
+            'replayed' => $result['replayed'],
         ]);
     }
 }

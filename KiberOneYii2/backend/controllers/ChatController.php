@@ -6,6 +6,7 @@ use app\models\Chat;
 use backend\components\crud\CrudGridConfig;
 use Yii;
 use yii\db\ActiveRecord;
+use yii\helpers\Html;
 
 /**
  * ChatController keeps chat-specific save hooks while rendering through shared CRUD views.
@@ -57,6 +58,10 @@ class ChatController extends AdminCrudController
             [
                 'attribute' => 'title',
                 'label' => 'Название',
+                'format' => 'raw',
+                'value' => static function (Chat $model): string {
+                    return Html::a(Html::encode((string)$model->title), ['chat/view', 'id' => (int)$model->id]);
+                },
             ],
             [
                 'attribute' => 'encryption_key_kid',

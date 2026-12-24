@@ -98,7 +98,7 @@ $this->registerJs("
     const filterDrawerClose = document.getElementById('filterDrawerClose');
     const filterDrawerBackdrop = document.getElementById('filterDrawerBackdrop');
 
-    $(document).on('click', '.js-filter-toggle', function(e) {
+    $('.js-filter-toggle').on('click', function(e) {
         e.preventDefault();
         if (filterDrawer) {
             filterDrawer.style.display = 'block';

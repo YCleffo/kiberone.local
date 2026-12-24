@@ -53,7 +53,7 @@ class AuditEventsController extends BaseStaffApiController
         if ($category !== '' && $category !== 'all') {
             $categoryMap = [
                 'attendance' => ['attendance.save', 'attendance.saveRestorative'],
-                'note' => ['note.create', 'note.update', 'note.delete', 'trainernotes.create', 'trainernotes.update', 'trainernotes.delete'],
+                'note' => ['note.create', 'note.update', 'note.delete'],
                 'task' => ['task.create', 'task.update', 'task.delete', 'tasks.create', 'tasks.update', 'tasks.delete'],
                 'group' => ['group.create', 'group.update', 'group.delete', 'group.assign_students', 'groups.create', 'groups.update', 'groups.delete', 'admingroup.create', 'admingroup.delete'],
                 'student' => ['student.create', 'student.update', 'student.delete', 'users.create', 'users.update', 'users.delete', 'invite.create'],
@@ -296,7 +296,7 @@ class AuditEventsController extends BaseStaffApiController
     private function categorizeAction(string $action): string
     {
         if (str_starts_with($action, 'attendance.')) return 'attendance';
-        if (str_starts_with($action, 'note.') || str_starts_with($action, 'trainernotes.')) return 'note';
+        if (str_starts_with($action, 'note.')) return 'note';
         if (str_starts_with($action, 'task.') || str_starts_with($action, 'tasks.')) return 'task';
         if (str_starts_with($action, 'group.') || str_starts_with($action, 'groups.') || str_starts_with($action, 'admingroup.')) return 'group';
         if (str_starts_with($action, 'student.') || str_starts_with($action, 'users.') || str_starts_with($action, 'invite.')) return 'student';
@@ -326,9 +326,6 @@ class AuditEventsController extends BaseStaffApiController
             'note.create' => 'Создание заметки',
             'note.update' => 'Изменение заметки',
             'note.delete' => 'Удаление заметки',
-            'trainernotes.create' => 'Создание заметки тьютора',
-            'trainernotes.update' => 'Изменение заметки тьютора',
-            'trainernotes.delete' => 'Удаление заметки тьютора',
             'task.create' => 'Создание задачи',
             'task.update' => 'Изменение задачи',
             'task.delete' => 'Удаление задачи',

@@ -93,18 +93,12 @@ $adminOnlyTargets = [
     'api/v1/staff/parents/status' => true,
     'api/v1/staff/parents/students' => true,
     'api/v1/staff/parents/unlink-student' => true,
-    'api/v1/staff/trainers/create' => true,
-    'api/v1/staff/trainers/update' => true,
-    'api/v1/staff/trainers/delete' => true,
 ];
 
 $adminOrTutorTargets = [
     'api/v1/staff/users/create' => true,
     'api/v1/staff/users/update' => true,
-    'api/v1/staff/users/transfer' => true,
     'api/v1/staff/users/generate-invite' => true,
-    'api/v1/staff/groups/assign-students' => true,
-    'api/v1/staff/groups/transfer-student' => true,
     'api/v1/staff/lessons/reschedule' => true,
     'api/v1/staff/lessons/cancel-batch' => true,
     'api/v1/staff/parent-invites/index' => true,
@@ -114,6 +108,7 @@ $adminOrTutorTargets = [
 ];
 
 $create201Targets = [
+    'api/v1/chat/message/create' => true,
     'api/v1/chat/call/create' => true,
     'api/v1/parent/registration/register' => true,
     'api/v1/staff/group-modules/create-lesson' => true,
@@ -128,8 +123,6 @@ $create201Targets = [
     'api/v1/staff/users/create-staff' => true,
     'api/v1/staff/users/student-login-link' => true,
     'api/v1/staff/parents/create' => true,
-    'api/v1/staff/trainers/create' => true,
-    'api/v1/staff/trainer-notes/create' => true,
 ];
 
 /**
@@ -197,6 +190,14 @@ function accessMeta(string $target, string $path, string $method, array $publicT
         ];
     }
 
+    if ($target === 'api/v1/chat/presence/batch') {
+        return ['actor' => 'staff', 'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant'],
+            'scope' => 'staff-directory', 'description' => 'Пакетное получение онлайн-статусов с учётом приватности.'];
+    }
+    if ($target === 'api/v1/chat/presence/update-last-visit') {
+        return ['actor' => 'authenticated', 'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant', 'student', 'parent:approved'],
+            'scope' => 'self', 'description' => 'Подтверждение активности текущего аккаунта.'];
+    }
     if (str_starts_with($target, 'api/v1/chat/')) {
         return [
             'actor' => 'authenticated',
@@ -221,6 +222,15 @@ function accessMeta(string $target, string $path, string $method, array $publicT
             'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant', 'student'],
             'scope' => 'self',
             'description' => 'История теста скорости кликов текущего ученика или сотрудника.',
+        ];
+    }
+
+    if (str_starts_with($target, 'api/v1/gartic/')) {
+        return [
+            'actor' => 'authenticated',
+            'roles' => ['staff:superadmin', 'staff:admin', 'staff:tutor', 'staff:assistant', 'student'],
+            'scope' => 'game-participant',
+            'description' => 'Игра Gartic Phone: комната доступна участникам; лобби открытой игры — любому ученику или сотруднику. Родителям запрещено (403).',
         ];
     }
 
@@ -264,6 +274,7 @@ function tagFor(string $target, string $path): string
     if (str_starts_with($target, 'api/v1/media/')) return 'Media';
     if (str_starts_with($target, 'api/v1/mafia/')) return 'Mafia';
     if (str_starts_with($target, 'api/v1/cps-results/')) return 'CPS';
+    if (str_starts_with($target, 'api/v1/gartic/')) return 'Gartic';
     if (str_starts_with($target, 'api/v1/chat/') || str_starts_with($path, '/chats') || str_starts_with($path, '/chat-users') || str_starts_with($path, '/chat-') || str_starts_with($path, '/presence')) return 'Chat';
 
     if (str_starts_with($target, 'api/v1/staff/')) {
@@ -341,6 +352,8 @@ $summaries = [
     'POST /cps-results' => 'Сохранить результат теста скорости кликов',
     'DELETE /cps-results/{id}' => 'Удалить собственный результат CPS',
     'DELETE /cps-results' => 'Очистить собственную историю CPS',
+    'GET /games/gartic' => 'Состояние Gartic Phone: открытые лобби, активная комната и запрошенная комната',
+    'POST /games/gartic/action' => 'Действие Gartic Phone: create/join/leave/start/submit/skip/play_again',
     'GET /auth/sessions' => 'Список активных сессий',
     'DELETE /auth/sessions/{id}' => 'Отозвать сессию по ID',
     'POST /auth/sessions/revoke-others' => 'Отозвать все сессии кроме текущей',
@@ -361,8 +374,6 @@ $summaries = [
     'PATCH /staff/groups/{id}' => 'Обновить группу',
     'POST /staff/groups/{id}/update' => 'Обновить группу',
     'DELETE /staff/groups/{id}' => 'Удалить группу',
-    'POST /staff/groups/assign-students' => 'Назначить учеников в группу',
-    'POST /staff/groups/transfer-student' => 'Перевести ученика в другую группу',
     'GET /staff/groups/{id}/modules' => 'Модули группы',
     'POST /staff/groups/{id}/modules' => 'Назначить модуль группе',
     'GET /staff/groups/{id}/lessons' => 'Занятия группы',
@@ -377,10 +388,9 @@ $summaries = [
     'POST /staff/users/update' => 'Обновить ученика',
     'DELETE /staff/students/{id}' => 'Удалить ученика',
     'DELETE /staff/students/delete' => 'Удалить ученика',
-    'POST /staff/students/transfer' => 'Перевести ученика',
-    'POST /staff/students/{id}/transfer' => 'Перевести ученика',
     'POST /staff/students/generate-invite' => 'Сгенерировать приглашение для родителя',
     'POST /staff/students/login-link' => 'Сгенерировать одноразовую ссылку входа ученика (суперадмин)',
+    'GET /staff/students/{studentId}/typing-results' => 'История результатов тренажёра печати ученика',
     'POST /staff/users/groups' => 'Обновить группы сотрудника',
     'POST /staff/users/role' => 'Изменить роль сотрудника',
     'GET /staff/users/staff-list' => 'Список сотрудников',
@@ -408,18 +418,6 @@ $summaries = [
     'POST /staff/parent-invites/{id}/revoke' => 'Отозвать приглашение родителя',
     'DELETE /staff/parent-invites/{id}' => 'Удалить приглашение родителя',
     'POST /staff/parent-invites/delete' => 'Удалить приглашение родителя',
-    'GET /staff/trainers/{id}' => 'Тренажёр по ID',
-    'POST /staff/trainers' => 'Создать тренажёр',
-    'PATCH /staff/trainers/{id}' => 'Обновить тренажёр',
-    'POST /staff/trainers/{id}/update' => 'Обновить тренажёр',
-    'DELETE /staff/trainers/{id}' => 'Удалить тренажёр',
-    'POST /staff/trainers/delete' => 'Удалить тренажёр',
-    'GET /staff/trainer-notes' => 'Список заметок тьютора',
-    'POST /staff/trainer-notes' => 'Создать заметку тьютора',
-    'PATCH /staff/trainer-notes/{id}' => 'Обновить заметку тьютора',
-    'POST /staff/trainer-notes/{id}/update' => 'Обновить заметку тьютора',
-    'DELETE /staff/trainer-notes/{id}' => 'Удалить заметку тьютора',
-    'POST /staff/trainer-notes/delete' => 'Удалить заметку тьютора',
     'GET /staff/homeworks/{id}' => 'Детали домашнего задания',
     'PATCH /staff/homeworks/{id}' => 'Обновить домашнее задание',
     'POST /staff/homeworks/{id}/update' => 'Обновить домашнее задание',
@@ -455,10 +453,7 @@ $summaries = [
     'POST /staff/attendance' => 'Сохранить посещаемость',
     'GET /staff/attendance/by-date' => 'Посещаемость на дату',
     'POST /staff/attendance/restorative' => 'Сохранить восстановительные отметки',
-    'POST /staff/attendance/records' => 'Записи посещаемости группы на дату',
-    'POST /staff/attendance/records/select' => 'Записи тренажёра ученика',
     'POST /staff/admin-groups' => 'Связи сотрудник-группа',
-    'GET /staff/trainers' => 'Список тренажёров',
     'GET /staff/search' => 'Поиск по данным (с учётом области видимости)',
     'GET /staff/reports' => 'Отчёты (с учётом области видимости)',
     'GET /staff/bulk/students/export' => 'Экспорт учеников (CSV/XLSX)',
@@ -520,7 +515,6 @@ $summaries = [
     'POST /parents/me/email' => 'Подтвердить смену email родителя',
     'GET /parents/me/children' => 'Список детей родителя',
     'POST /parents/me/children/attendance' => 'Посещаемость ребёнка',
-    'POST /parents/me/children/notes' => 'Заметки тьютора о ребёнке',
     'GET /parents/me/children/homeworks' => 'Домашние задания ребёнка',
     'GET /parents/me/children/{studentId}/homeworks' => 'Домашние задания ребёнка',
     'GET /parents/me/children/progress' => 'Прогресс ребёнка',
@@ -554,6 +548,8 @@ $summaries = [
 ];
 
 $queryParams = [
+    'GET /presence/batch' => [['name' => 'ids', 'in' => 'query', 'required' => true,
+        'description' => 'До 200 идентификаторов через запятую.', 'schema' => ['type' => 'string']]],
     'GET /chats/calls' => [
         ['name' => 'client', 'in' => 'query', 'required' => true, 'schema' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$']],
         ['name' => 'call_id', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 0, 'default' => 0], 'description' => '0 — текущий или входящий звонок.'],
@@ -630,11 +626,6 @@ $queryParams = [
         ['name' => 'page', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'default' => 1]],
         ['name' => 'limit', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'default' => 50]],
     ],
-    'GET /staff/trainer-notes' => [
-        ['name' => 'student_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
-        ['name' => 'group_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
-        ['name' => 'date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
-    ],
 ];
 
 $requestSchemas = [
@@ -666,6 +657,7 @@ $requestSchemas = [
     'POST /students/me/homeworks/submit' => ['#/components/schemas/HomeworkSubmitRequest', true],
     'POST /students/me/homework-assignments/{id}/submission' => ['#/components/schemas/HomeworkSubmitRequest', false],
     'POST /students/me/typing-results' => ['#/components/schemas/TypingResultRequest', true],
+    'POST /chats/messages' => ['#/components/schemas/MessageSendRequest', true],
     'POST /mafia/action' => ['#/components/schemas/MafiaActionRequest', true],
     'POST /cps-results' => ['#/components/schemas/CpsResultRequest', true],
     'POST /me/settings' => ['#/components/schemas/SettingsSaveRequest', true],
@@ -679,12 +671,6 @@ $requestSchemas = [
     'POST /staff/parents/{id}/update' => ['#/components/schemas/ParentUpdateRequest', false],
     'POST /staff/parents/{id}/status' => ['#/components/schemas/ParentStatusRequest', true],
     'POST /staff/parents/{id}/students' => ['#/components/schemas/ParentLinkStudentRequest', true],
-    'POST /staff/trainers' => ['#/components/schemas/TrainerWriteRequest', true],
-    'PATCH /staff/trainers/{id}' => ['#/components/schemas/TrainerWriteRequest', false],
-    'POST /staff/trainers/{id}/update' => ['#/components/schemas/TrainerWriteRequest', false],
-    'POST /staff/trainer-notes' => ['#/components/schemas/TrainerNoteWriteRequest', true],
-    'PATCH /staff/trainer-notes/{id}' => ['#/components/schemas/TrainerNoteWriteRequest', false],
-    'POST /staff/trainer-notes/{id}/update' => ['#/components/schemas/TrainerNoteWriteRequest', false],
     'PATCH /chats/messages/{id}' => ['#/components/schemas/MessageUpdateRequest', true],
     'POST /chats/calls' => ['#/components/schemas/CallStartRequest', true],
     'POST /chats/calls/action' => ['#/components/schemas/CallActionRequest', true],
@@ -726,14 +712,6 @@ $successSchemas = [
     'GET /staff/parent-invites' => 'ParentInvitesListResponse',
     'GET /staff/parent-invites/{id}' => 'ParentInviteResponse',
     'POST /staff/parent-invites/{id}/revoke' => 'ParentInviteResponse',
-    'GET /staff/trainers/{id}' => 'TrainerResponse',
-    'POST /staff/trainers' => 'TrainerResponse',
-    'PATCH /staff/trainers/{id}' => 'TrainerResponse',
-    'POST /staff/trainers/{id}/update' => 'TrainerResponse',
-    'GET /staff/trainer-notes' => 'TrainerNotesListResponse',
-    'POST /staff/trainer-notes' => 'TrainerNoteResponse',
-    'PATCH /staff/trainer-notes/{id}' => 'TrainerNoteResponse',
-    'POST /staff/trainer-notes/{id}/update' => 'TrainerNoteResponse',
     'PATCH /chats/messages/{id}' => 'GenericSuccess',
     'GET /chats/calls' => 'CallResponse',
     'POST /chats/calls' => 'CallResponse',
@@ -745,6 +723,8 @@ $successSchemas = [
     'POST /cps-results' => 'CpsResultsResponse',
     'DELETE /cps-results/{id}' => 'CpsResultsResponse',
     'DELETE /cps-results' => 'CpsResultsResponse',
+    'GET /games/gartic' => 'GenericSuccess',
+    'POST /games/gartic/action' => 'GenericSuccess',
 ];
 
 $rawResponses = [
@@ -924,6 +904,8 @@ $schemas = [
         'required' => ['query', 'captcha_token', 'captcha_answer'],
         'properties' => [
             'query' => ['type' => 'string'],
+            'inviteCode' => ['type' => 'string', 'nullable' => true, 'description' => 'Действующий неиспользованный код приглашения (алиас: invite_code). Без него список результатов пуст.'],
+            'invite_code' => ['type' => 'string', 'nullable' => true],
             'captcha_token' => ['type' => 'string', 'description' => 'Токен капчи (алиасы: captchaToken, captcha).'],
             'captchaToken' => ['type' => 'string'],
             'captcha' => ['type' => 'string'],
@@ -1022,28 +1004,6 @@ $schemas = [
         'properties' => [
             'student_id' => ['type' => 'integer'],
             'relation' => ['type' => 'string', 'enum' => ['мама', 'папа', 'бабушка', 'дедушка', 'опекун']],
-        ],
-        'additionalProperties' => true,
-    ],
-    'TrainerWriteRequest' => [
-        'type' => 'object',
-        'required' => ['name', 'value'],
-        'properties' => [
-            'name' => ['type' => 'string'],
-            'value' => ['type' => 'string'],
-            'url' => ['type' => 'string', 'nullable' => true],
-            'is_active' => ['type' => 'integer', 'enum' => [0, 1], 'default' => 1],
-        ],
-        'additionalProperties' => true,
-    ],
-    'TrainerNoteWriteRequest' => [
-        'type' => 'object',
-        'required' => ['student_id', 'group_id', 'date'],
-        'properties' => [
-            'student_id' => ['type' => 'integer'],
-            'group_id' => ['type' => 'integer'],
-            'date' => ['type' => 'string', 'format' => 'date'],
-            'note' => ['type' => 'string', 'nullable' => true],
         ],
         'additionalProperties' => true,
     ],
@@ -1399,9 +1359,20 @@ $schemas = [
             ],
         ],
     ],
+    'MessageSendRequest' => [
+        'type' => 'object',
+        'required' => ['chat_id', 'encrypted_text'],
+        'properties' => [
+            'chat_id' => ['type' => 'integer', 'minimum' => 1],
+            'encrypted_text' => ['type' => 'string', 'maxLength' => 10000],
+            'client_message_id' => ['type' => 'string', 'pattern' => '^[a-zA-Z0-9_-]{1,64}$', 'description' => 'Стабильный идентификатор повторной отправки.'],
+            'media_asset_ids' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'integer', 'minimum' => 1]],
+        ],
+    ],
     'TypingResultRequest' => [
         'type' => 'object',
         'properties' => [
+            'attempt_id' => ['type' => 'string', 'pattern' => '^[a-z0-9_-]{1,64}$', 'description' => 'Стабильный идентификатор попытки.'],
             'wpm' => ['type' => 'number'],
             'raw_wpm' => ['type' => 'number', 'description' => 'Алиас: rawWpm.'],
             'rawWpm' => ['type' => 'number'],
@@ -1560,44 +1531,6 @@ $schemas = [
             ],
         ],
     ],
-    'TrainerResponse' => [
-        'allOf' => [
-            ['$ref' => '#/components/schemas/GenericSuccess'],
-            [
-                'type' => 'object',
-                'properties' => [
-                    'data' => ['type' => 'object', 'additionalProperties' => true],
-                    'trainer' => ['type' => 'object', 'additionalProperties' => true],
-                ],
-            ],
-        ],
-    ],
-    'TrainerNotesListResponse' => [
-        'allOf' => [
-            ['$ref' => '#/components/schemas/GenericSuccess'],
-            [
-                'type' => 'object',
-                'properties' => [
-                    'data' => ['type' => 'object', 'additionalProperties' => true],
-                    'notes' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => true]],
-                    'trainer_notes' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => true]],
-                ],
-            ],
-        ],
-    ],
-    'TrainerNoteResponse' => [
-        'allOf' => [
-            ['$ref' => '#/components/schemas/GenericSuccess'],
-            [
-                'type' => 'object',
-                'properties' => [
-                    'data' => ['type' => 'object', 'additionalProperties' => true],
-                    'note' => ['type' => 'object', 'additionalProperties' => true],
-                    'message' => ['type' => 'string'],
-                ],
-            ],
-        ],
-    ],
 ];
 
 $securitySchemes = [
@@ -1638,9 +1571,17 @@ foreach ($operations as $op) {
         'x-controller-action' => $target,
         'security' => $isPublic ? [] : [['bearerAuth' => []], ['apiSessionCookie' => []]],
     ];
+    if ($key === 'POST /parents/find-child') {
+        $operation['description'] .= ' Требуется капча. Данные ребёнка выдаются только по действующему неиспользованному приглашению для него. Без такого приглашения возвращается пустой список; ФИО можно указать вручную при регистрации.';
+    }
 
     if (isset($queryParams[$key])) {
         $operation['parameters'] = $queryParams[$key];
+    }
+    if (in_array($target, ['api/v1/settings/save', 'api/v1/staff/homework/create'], true)) {
+        $operation['parameters'][] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false,
+            'description' => 'Необязательный ключ безопасного повтора сохранения. Ключ действует для текущего аккаунта.',
+            'schema' => ['type' => 'string', 'pattern' => '^[a-zA-Z0-9_-]{1,64}$']];
     }
 
     if (preg_match_all('/\{([^}]+)\}/', $path, $pathVars)) {
@@ -1723,16 +1664,17 @@ foreach ($operations as $op) {
         if (preg_match('/\{[^}]+\}/', $path)) {
             $responses['404'] = $errorRef('NotFound');
         }
-        if (in_array($key, ['POST /cps-results', 'POST /chats/calls', 'POST /chats/calls/action'], true)) {
+        if (in_array($target, ['api/v1/settings/save', 'api/v1/staff/homework/create'], true) || in_array($key, ['POST /cps-results', 'POST /chats/calls', 'POST /chats/calls/action', 'POST /chats/messages', 'POST /students/me/typing-results'], true)) {
             $responses['409'] = $errorRef('Conflict');
         }
-        if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) || preg_match('/\{[^}]+\}/', $path) || $key === 'GET /chats/calls') {
+        if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) || preg_match('/\{[^}]+\}/', $path) || in_array($key, ['GET /chats/calls', 'GET /presence/batch'], true)) {
             $responses['422'] = $errorRef('ValidationError');
         }
         if (str_contains($target, 'auth/login') || str_contains($target, 'restore-password') || str_contains($target, 'password-reset/confirm') || $key === 'POST /chats/calls') {
             $responses['429'] = $errorRef('TooManyRequests');
         }
     }
+    if (in_array($target, ['api/v1/chat/message/create', 'api/v1/staff/homework/create'], true)) $responses['200'] = $responses['201'];
     $responses['500'] = $errorRef('InternalServerError');
 
     ksort($responses, SORT_NATURAL);
@@ -1813,6 +1755,11 @@ $spec = [
         'schemas' => $schemas,
     ],
 ];
+
+if (!function_exists('yaml_emit')) {
+    fwrite(STDERR, "ext-yaml is required to generate openapi.yaml\n");
+    exit(1);
+}
 
 $yaml = yaml_emit($spec, YAML_UTF8_ENCODING, YAML_ANY_BREAK);
 if (!is_string($yaml)) {

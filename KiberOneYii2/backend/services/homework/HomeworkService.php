@@ -3,6 +3,7 @@
 namespace backend\services\homework;
 
 use backend\components\ApiDateTime;
+use backend\components\LockedQuery;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\GroupModule;
@@ -19,6 +20,8 @@ use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\policies\HomeworkAccessPolicy;
 use backend\services\audit\AuditService;
+use backend\services\audit\MutationInbox;
+use backend\services\audit\MutationOutbox;
 use backend\services\media\MediaAssetService;
 use backend\services\media\MediaStorageService;
 use backend\services\notifications\HomeworkNotificationService;
@@ -26,6 +29,8 @@ use DomainException;
 use RuntimeException;
 use Throwable;
 use Yii;
+use yii\db\Query;
+use yii\web\ConflictHttpException;
 use yii\web\UploadedFile;
 
 final class HomeworkService
@@ -224,7 +229,7 @@ final class HomeworkService
             }
             $this->cleanupAssets($assets);
             Yii::error($exception->getMessage(), __METHOD__);
-            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание: ' . $exception->getMessage(), 'status' => 422, 'code' => 'validation_error'];
+            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание.', 'status' => 500, 'code' => 'server_error'];
         }
 
         $homework = Homework::find()
@@ -322,7 +327,7 @@ final class HomeworkService
     }
 
     /**
-     * @param MediaAsset[] $assets
+     * @param array<int, MediaAsset|null> $assets
      */
     private function cleanupAssets(array $assets): void
     {
@@ -375,7 +380,7 @@ final class HomeworkService
     /**
      * @param \app\models\Admins|int|string $actor
      */
-    public function createForStaff($actor, array $data, array $uploadedFiles, ?int $authorId = null): array
+    public function createForStaff($actor, array $data, array $uploadedFiles, ?int $authorId = null, ?string $requestKey = null): array
     {
         $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
         $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
@@ -383,26 +388,16 @@ final class HomeworkService
             return ['success' => false, 'message' => 'Недостаточно прав для выбора автора задания.'];
         }
 
-        $lessonId = !empty($data['lesson_id']) ? (int)$data['lesson_id'] : 0;
-        if ($lessonId <= 0) {
+        $lessonId = filter_var($data['lesson_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
+        if ($lessonId === false) {
             return ['success' => false, 'message' => 'Не указано занятие (lesson_id) для создания домашнего задания.'];
         }
-
-        $lesson = Lesson::findOne($lessonId);
-        if (!$lesson) {
-            return ['success' => false, 'message' => 'Занятие не найдено.'];
-        }
-
-        $groupId = $lesson->groupId;
-        if (!$isAdmin) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
-            if (!in_array($groupId, $allowed, true)) {
-                return ['success' => false, 'message' => 'Доступ к группе этого занятия запрещён.'];
-            }
+        if (!is_string($data['title'] ?? '') || !is_string($data['description'] ?? '')) {
+            return ['success' => false, 'message' => 'Некорректное название или описание задания.'];
         }
 
         $homework = new Homework();
-        $homework->lesson_id = (int)$lesson->id;
+        $homework->lesson_id = $lessonId;
         $homework->author_id = $authorId ?? $tutorId;
 
         $homework->title = trim((string)($data['title'] ?? ''));
@@ -423,18 +418,66 @@ final class HomeworkService
         }
 
         try {
-            $assets = $this->createHomeworkAssets($uploadedFiles, PrincipalResolver::ACTOR_STAFF, $tutorId);
-        } catch (DomainException $exception) {
+            $key = $requestKey !== null ? MutationInbox::requestKey($requestKey) : null;
+            $hash = $key !== null ? $this->createRequestHash($homework, $uploadedFiles) : null;
+        } catch (\InvalidArgumentException|DomainException $exception) {
             return ['success' => false, 'message' => $exception->getMessage()];
-        } catch (RuntimeException $exception) {
-            Yii::error('Не удалось сохранить медиа домашнего задания.', __METHOD__);
-            return ['success' => false, 'message' => 'Не удалось сохранить вложение домашнего задания.'];
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
+        $inbox = new MutationInbox();
+        $outbox = new MutationOutbox();
+        $assets = [];
+        $db = Yii::$app->db;
+        $transaction = $db->beginTransaction();
         try {
+            $staffRows = LockedQuery::all((new Query())->from(Admins::tableName())->where(['id' => $tutorId]), $db);
+            if ($staffRows === []) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Сотрудник не найден.', 'status' => 403];
+            }
+            $currentStaff = new Admins();
+            Admins::populateRecord($currentStaff, $staffRows[0]);
+
+            if ($key !== null) {
+                $receipt = $inbox->replay(PrincipalResolver::ACTOR_STAFF, $tutorId, 'homework.create', $key, $hash);
+                if ($receipt !== null) {
+                    $storedRows = LockedQuery::all((new Query())->select('id')->from(Homework::tableName())->where(['id' => (int)$receipt['homework_id']]), $db);
+                    if ($storedRows === []) {
+                        $transaction->commit();
+                        return ['success' => false, 'message' => 'Задание этой операции удалено.', 'status' => 409, 'code' => 'conflict'];
+                    }
+                    $stored = $this->viewForStaff($currentStaff, (int)$receipt['homework_id']);
+                    $transaction->commit();
+                    if (($stored['status'] ?? null) === 404) {
+                        return ['success' => false, 'message' => 'Задание этой операции удалено.', 'status' => 409, 'code' => 'conflict'];
+                    }
+                    return $stored + ['replayed' => true];
+                }
+            }
+
+            $lessonRows = LockedQuery::all((new Query())->from(Lesson::tableName())->where(['id' => $lessonId]), $db);
+            if ($lessonRows === []) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Занятие не найдено.', 'status' => 404];
+            }
+            $lesson = new Lesson();
+            Lesson::populateRecord($lesson, $lessonRows[0]);
+            if (!$currentStaff->isAdmin()) {
+                $allowed = array_map('intval', AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column());
+                if (!in_array((int)$lesson->groupId, $allowed, true) || (int)$homework->author_id !== $tutorId) {
+                    $transaction->rollBack();
+                    return ['success' => false, 'message' => 'Доступ к группе этого занятия запрещён.', 'status' => 403];
+                }
+            }
+            // Validate and claim the request before persisting any uploaded file.
+            if (!$homework->validate()) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Некорректные данные домашнего задания.', 'errors' => $homework->getErrors()];
+            }
+            $assets = $this->createHomeworkAssets($uploadedFiles, PrincipalResolver::ACTOR_STAFF, $tutorId);
             if (!$homework->save()) {
                 $transaction->rollBack();
+                $this->cleanupAssets($assets);
                 return [
                     'success' => false,
                     'message' => 'Не удалось сохранить домашнее задание.',
@@ -453,6 +496,7 @@ final class HomeworkService
                 ]);
                 if (!$assignment->save()) {
                     $transaction->rollBack();
+                    $this->cleanupAssets($assets);
                     return [
                         'success' => false,
                         'message' => 'Не удалось назначить задание ученику ' . $student->id . ': ' . json_encode($assignment->getErrors()),
@@ -466,25 +510,64 @@ final class HomeworkService
                 $assetService->attachToHomework($asset, (int)$homework->id, $index);
             }
 
-            $transaction->commit();
+            (new HomeworkNotificationService())->notifyHomeworkCreated($homework, $lesson, $assignedStudentIds);
             $homework = Homework::find()
                 ->where(['id' => (int)$homework->id])
                 ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'mediaAttachments.mediaAsset', 'assignments.student'])
                 ->one() ?: $homework;
 
-            (new HomeworkNotificationService())->notifyHomeworkCreated($homework, $lesson, $assignedStudentIds);
-
-            return [
+            $result = [
                 'success' => true,
                 'homework' => $this->serializeStaffHomework($homework),
             ];
+            if ($key !== null) {
+                $inbox->complete(PrincipalResolver::ACTOR_STAFF, $tutorId, 'homework.create', $key, $hash, ['homework_id' => (int)$homework->id]);
+            }
+            $eventId = $outbox->enqueue('homework.create', PrincipalResolver::ACTOR_STAFF, $tutorId, 'homework', (string)$homework->id, ['lesson_id' => $lessonId]);
+            $transaction->commit();
+        } catch (ConflictHttpException|DomainException $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+                $this->cleanupAssets($assets);
+            }
+            return ['success' => false, 'message' => $exception->getMessage(), 'status' => $exception instanceof ConflictHttpException ? 409 : 422, 'code' => $exception instanceof ConflictHttpException ? 'conflict' : 'validation_error'];
         } catch (Throwable $exception) {
             if ($transaction && $transaction->isActive) {
                 $transaction->rollBack();
+                $this->cleanupAssets($assets);
             }
             Yii::error($exception->getMessage(), __METHOD__);
-            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание: ' . $exception->getMessage()];
+            return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание.', 'status' => 500, 'code' => 'server_error'];
         }
+        $outbox->publish($eventId);
+        return $result;
+    }
+
+    /** The upload order and bytes are part of the idempotent request. */
+    private function createRequestHash(Homework $homework, array $uploadedFiles): string
+    {
+        $files = [];
+        foreach ($uploadedFiles as $file) {
+            if (!$file instanceof UploadedFile || $file->error !== UPLOAD_ERR_OK || $file->size <= 0 || $file->size > MediaStorageService::MAX_CHAT_FILE_SIZE) {
+                throw new DomainException('Недопустимый файл домашнего задания.');
+            }
+            if (!is_file((string)$file->tempName) || filesize((string)$file->tempName) !== (int)$file->size) {
+                throw new DomainException('Загружаемый файл недоступен или имеет неверный размер.');
+            }
+            $digest = @hash_file('sha256', (string)$file->tempName);
+            if (!is_string($digest)) {
+                throw new DomainException('Загружаемый файл недоступен.');
+            }
+            $files[] = ['name' => (string)$file->name, 'type' => (string)$file->type, 'size' => (int)$file->size, 'sha256' => $digest];
+        }
+        return hash('sha256', json_encode([
+            'lesson_id' => (int)$homework->lesson_id,
+            'author_id' => (int)$homework->author_id,
+            'title' => $homework->title,
+            'description' => $homework->description,
+            'deadline_at' => $homework->deadline_at,
+            'files' => $files,
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function listForStudent(Users $student): array
@@ -542,32 +625,12 @@ final class HomeworkService
             ];
         }
 
-        $existingSubmission = HomeworkSubmission::findOne(['homework_assignment_id' => $assignment->id]);
-        if ($existingSubmission && in_array($existingSubmission->status, [
-            HomeworkSubmission::STATUS_SUBMITTED,
-            HomeworkSubmission::STATUS_IN_REVIEW,
-            HomeworkSubmission::STATUS_ACCEPTED,
-        ], true)) {
-            return [
-                'success' => false,
-                'message' => 'Ответ уже отправлен на проверку или принят.',
-            ];
-        }
-
         if ($content === '' && !$uploadedFile) {
             return [
                 'success' => false,
                 'message' => 'Добавьте текст ответа или прикрепите файл.',
             ];
         }
-
-        $submission = $existingSubmission ?: new HomeworkSubmission();
-        $submission->homework_assignment_id = (int)$assignment->id;
-        $submission->content = $content !== '' ? $content : 'Файл прикреплён';
-        $submission->status = HomeworkSubmission::STATUS_SUBMITTED;
-        $submission->submitted_at = date('Y-m-d H:i:s');
-        $submission->checked_at = null;
-        $submission->tutor_comment = null;
 
         $asset = null;
         if ($uploadedFile) {
@@ -587,8 +650,41 @@ final class HomeworkService
 
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            // Competing retries must read the latest submission after taking the assignment lock.
+            $assignmentRows = LockedQuery::all((new Query())->select('id')->from(HomeworkAssignment::tableName())->where([
+                'id' => (int)$assignment->id,
+                'student_id' => (int)$student->id,
+            ]), Yii::$app->db);
+            $submissionRows = LockedQuery::all((new Query())->from(HomeworkSubmission::tableName())->where([
+                'homework_assignment_id' => (int)$assignment->id,
+            ]), Yii::$app->db);
+            if ($assignmentRows === []) {
+                $transaction->rollBack();
+                $this->cleanupAssets([$asset]);
+                return ['success' => false, 'message' => 'Назначение домашнего задания не найдено.'];
+            }
+            if ($submissionRows !== [] && in_array($submissionRows[0]['status'], [
+                HomeworkSubmission::STATUS_SUBMITTED,
+                HomeworkSubmission::STATUS_IN_REVIEW,
+                HomeworkSubmission::STATUS_ACCEPTED,
+            ], true)) {
+                $transaction->rollBack();
+                $this->cleanupAssets([$asset]);
+                return ['success' => false, 'message' => 'Ответ уже отправлен на проверку или принят.'];
+            }
+            $submission = new HomeworkSubmission();
+            if ($submissionRows !== []) {
+                HomeworkSubmission::populateRecord($submission, $submissionRows[0]);
+            }
+            $submission->homework_assignment_id = (int)$assignment->id;
+            $submission->content = $content !== '' ? $content : 'Файл прикреплён';
+            $submission->status = HomeworkSubmission::STATUS_SUBMITTED;
+            $submission->submitted_at = date('Y-m-d H:i:s');
+            $submission->checked_at = null;
+            $submission->tutor_comment = null;
             if (!$submission->save()) {
                 $transaction->rollBack();
+                $this->cleanupAssets([$asset]);
                 return [
                     'success' => false,
                     'message' => 'Не удалось сохранить ответ.',
@@ -600,22 +696,24 @@ final class HomeworkService
                 (new MediaAssetService())->attachToSubmission($asset, (int)$submission->id);
             }
 
-            $transaction->commit();
             $submission = HomeworkSubmission::find()
                 ->where(['id' => (int)$submission->id])
                 ->with(['assignment.student', 'mediaAttachments.mediaAsset'])
                 ->one() ?: $submission;
 
-            return [
+            $result = [
                 'success' => true,
                 'submission' => $this->serializeSubmission($submission),
             ];
+            $transaction->commit();
+            return $result;
         } catch (Throwable $exception) {
             if ($transaction && $transaction->isActive) {
                 $transaction->rollBack();
+                $this->cleanupAssets([$asset]);
             }
             Yii::error($exception->getMessage(), __METHOD__);
-            return ['success' => false, 'message' => 'Не удалось сохранить ответ: ' . $exception->getMessage()];
+            return ['success' => false, 'message' => 'Не удалось сохранить ответ.', 'status' => 500, 'code' => 'server_error'];
         }
     }
 
@@ -650,36 +748,38 @@ final class HomeworkService
             ];
         }
 
-        $submission = HomeworkSubmission::findOne($submissionId);
-        if (!$submission) {
-            return [
-                'success' => false,
-                'message' => 'Ответ не найден.',
-            ];
-        }
-
-        $oldStatus = (string)($submission->status ?? '');
-        $oldComment = (string)($submission->tutor_comment ?? '');
-        $submission->status = $status;
-        $submission->tutor_comment = $comment;
-        $submission->checked_at = date('Y-m-d H:i:s');
-
-        if ($submission->save()) {
-            if ($oldStatus !== $status || $oldComment !== $comment) {
-                (new HomeworkNotificationService())->notifyHomeworkChecked($submission, $status, $comment);
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $rows = LockedQuery::all((new Query())->from(HomeworkSubmission::tableName())->where(['id' => $submissionId]), Yii::$app->db);
+            if ($rows === []) {
+                $transaction->rollBack();
+                return ['success' => false, 'message' => 'Ответ не найден.', 'status' => 404];
             }
-
-            return [
-                'success' => true,
-                'submission' => $this->serializeSubmission($submission),
-            ];
+            $submission = new HomeworkSubmission();
+            HomeworkSubmission::populateRecord($submission, $rows[0]);
+            $changed = $submission->status !== $status || (string)$submission->tutor_comment !== $comment;
+            if ($changed || $submission->checked_at === null) {
+                $submission->status = $status;
+                $submission->tutor_comment = $comment;
+                $submission->checked_at = date('Y-m-d H:i:s');
+                if (!$submission->save()) {
+                    $transaction->rollBack();
+                    return ['success' => false, 'message' => 'Не удалось сохранить оценку ответа.', 'errors' => $submission->getErrors()];
+                }
+                if ($changed) {
+                    (new HomeworkNotificationService())->notifyHomeworkChecked($submission, $status, $comment, false);
+                }
+            }
+            $result = ['success' => true, 'submission' => $this->serializeSubmission($submission)];
+            $transaction->commit();
+            return $result;
+        } catch (Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            Yii::error($exception->getMessage(), __METHOD__);
+            return ['success' => false, 'message' => 'Не удалось сохранить оценку ответа.', 'status' => 500, 'code' => 'server_error'];
         }
-
-        return [
-            'success' => false,
-            'message' => 'Не удалось сохранить оценку ответа.',
-            'errors' => $submission->getErrors(),
-        ];
     }
 
     private function serializeStaffHomework(Homework $homework): array
@@ -802,13 +902,17 @@ final class HomeworkService
     {
         $assetService = new MediaAssetService();
         $assets = [];
-        foreach ($uploadedFiles as $uploadedFile) {
-            if ($uploadedFile instanceof UploadedFile) {
-                $assets[] = $assetService->createHomeworkAsset($uploadedFile, $ownerType, $ownerId);
+        try {
+            foreach ($uploadedFiles as $uploadedFile) {
+                if ($uploadedFile instanceof UploadedFile) {
+                    $assets[] = $assetService->createHomeworkAsset($uploadedFile, $ownerType, $ownerId);
+                }
             }
+            return $assets;
+        } catch (Throwable $exception) {
+            $this->cleanupAssets($assets);
+            throw $exception;
         }
-
-        return $assets;
     }
 
     /**

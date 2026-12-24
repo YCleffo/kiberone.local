@@ -21,9 +21,9 @@ class UsersController extends BaseStaffApiController
             'create' => ['POST', 'OPTIONS'],
             'update' => ['POST', 'PATCH', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
-            'transfer' => ['POST', 'OPTIONS'],
             'generate-invite' => ['POST', 'OPTIONS'],
             'student-login-link' => ['POST', 'OPTIONS'],
+            'typing-results' => ['GET', 'OPTIONS'],
             'groups' => ['POST', 'OPTIONS'],
             'role' => ['POST', 'OPTIONS'],
             'update-staff' => ['POST', 'OPTIONS'],
@@ -59,14 +59,6 @@ class UsersController extends BaseStaffApiController
         $body = $this->requestBody();
         $id = $this->requestId($body);
         return $this->serviceResult((new StaffApiService())->deleteStudent($this->getActor(), $id));
-    }
-
-    public function actionTransfer(): array
-    {
-        $body = $this->requestBody();
-        $studentId = $this->requestId($body, ['student_id', 'id']);
-        $newGroupId = (int)($body['group_id'] ?? $body['new_group_id'] ?? 0);
-        return $this->serviceResult((new StaffApiService())->transferStudent($this->getActor(), $studentId, $newGroupId));
     }
 
     public function actionGenerateInvite(): array
@@ -136,12 +128,13 @@ class UsersController extends BaseStaffApiController
             return $forbidden;
         }
 
-        $admins = Admins::find()->all();
+        $admins = Admins::find()->with('groups')->all();
+        $privacy = (new \backend\services\settings\PrivacySettingsService())->loadMany('staff', array_map(static fn($admin) => (int)$admin->id, $admins));
         $data = [];
         foreach ($admins as $admin) {
             $groups = [];
             try {
-                $groupModels = $admin->getGroups()->all();
+                $groupModels = $admin->groups;
                 foreach ($groupModels as $group) {
                     $groups[] = [
                         'id' => (int)$group->id,
@@ -161,8 +154,8 @@ class UsersController extends BaseStaffApiController
                 'isSuperAdmin' => $admin->isSuperAdmin(),
                 'birthdate' => $admin->birthdate,
                 'avatar' => AvatarService::getThumbnailPath($admin->avatar, 150),
-                'last_visit' => $admin->last_visit,
-                'online' => $admin->online,
+                'last_visit' => $privacy[$admin->id]['show_online_status'] ? \backend\components\ApiDateTime::iso($admin->last_visit) : null,
+                'online' => (int)($privacy[$admin->id]['show_online_status'] && \backend\services\chat\PresenceService::isOnline($admin->last_visit, (bool)$admin->online)),
                 'groups' => $groups,
             ];
         }
@@ -175,8 +168,14 @@ class UsersController extends BaseStaffApiController
         return $this->serviceResult((new ProfileService())->viewStaff($this->getActor(), $id));
     }
 
+    public function actionTypingResults(int $studentId): array
+    {
+        return $this->serviceResult((new StaffApiService())->typingResults($this->getActor(), $studentId));
+    }
+
     public function actionResetPassword(): array
     {
+        if (($forbidden = $this->requireAdmin()) !== null) return $forbidden;
         $actorType = (string)Yii::$app->request->post('actor_type', PrincipalResolver::ACTOR_STAFF);
         if (!in_array($actorType, [
             PrincipalResolver::ACTOR_STAFF,
@@ -219,6 +218,7 @@ class UsersController extends BaseStaffApiController
 
     public function actionResetStaffPassword(): array
     {
+        if (($forbidden = $this->requireAdmin()) !== null) return $forbidden;
         $id = (int)Yii::$app->request->post('id');
         if ($id <= 0) {
             return $this->fail('validation_error', 'Требуется id.', 422);

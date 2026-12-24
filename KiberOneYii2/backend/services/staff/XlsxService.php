@@ -99,28 +99,30 @@ final class XlsxService
             'xl/sharedStrings.xml' => $sharedXml,
         ];
 
-        $tempFile = tempnam(sys_get_temp_dir(), 'kiberone_xlsx_');
-        if ($tempFile === false) {
+        $tempDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kiberone_xlsx_' . bin2hex(random_bytes(8));
+        if (!mkdir($tempDir, 0700)) {
             throw new RuntimeException('Не удалось сформировать XLSX-файл.');
         }
+        $tempFile = $tempDir . DIRECTORY_SEPARATOR . 'workbook.xlsx';
 
         $zip = new ZipArchive();
-        $closed = false;
+        $opened = false;
         try {
-            $openResult = $zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+            $openResult = $zip->open($tempFile, ZipArchive::CREATE | ZipArchive::EXCL);
             if ($openResult !== true) {
                 throw new RuntimeException('Не удалось сформировать XLSX-файл.');
             }
+            $opened = true;
             foreach ($entries as $name => $content) {
                 if (!$zip->addFromString($name, $content)) {
                     throw new RuntimeException('Не удалось сформировать XLSX-файл.');
                 }
             }
             if (!$zip->close()) {
-                $closed = true;
+                $opened = false;
                 throw new RuntimeException('Не удалось сформировать XLSX-файл.');
             }
-            $closed = true;
+            $opened = false;
 
             $binary = @file_get_contents($tempFile);
             if (!is_string($binary) || $binary === '') {
@@ -129,10 +131,11 @@ final class XlsxService
 
             return $binary;
         } finally {
-            if (!$closed) {
-                @$zip->close();
+            if ($opened) {
+                try { @$zip->close(); } catch (\Throwable) { /* preserve original failure */ }
             }
             @unlink($tempFile);
+            @rmdir($tempDir);
         }
     }
 

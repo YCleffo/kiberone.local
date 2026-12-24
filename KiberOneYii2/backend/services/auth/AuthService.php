@@ -5,6 +5,7 @@ namespace backend\services\auth;
 use app\models\Admins;
 use app\models\ApiSession;
 use app\models\Parents;
+use app\models\RateLimitBucket;
 use app\models\Users;
 use backend\components\EmailService;
 use backend\components\auth\PrincipalResolver;
@@ -22,13 +23,14 @@ use yii\web\TooManyRequestsHttpException;
 
 final class AuthService
 {
-    private const LOGIN_RATE_LIMIT_BUCKET = 'auth.login';
+    public const LOGIN_RATE_LIMIT_BUCKET = 'auth.login';
     private const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = 10;
     private const LOGIN_RATE_LIMIT_WINDOW_SECONDS = 900;
+    // Агрегатный лимит на учётную запись со всех IP: ботнет не даёт
+    // распределённый перебор по 10 попыток на пару (email, IP).
+    private const LOGIN_EMAIL_RATE_LIMIT_MAX_ATTEMPTS = 30;
     private const PARENT_LOGIN_ALLOWED_STATUS = 'active';
     private const TWO_FACTOR_CHALLENGE_TTL = 300;
-
-    private static array $usedNonces = [];
 
     private SessionService $sessionService;
     private TwoFactorService $twoFactorService;
@@ -63,7 +65,7 @@ final class AuthService
         }
 
         $rateLimiter = new RateLimitService();
-        $rateLimitScope = $this->loginRateLimitScope($accountType, $email, $ipAddress, $userAgent);
+        $rateLimitScope = self::loginRateLimitScope($email, $ipAddress);
         $rateLimit = $rateLimiter->attempt(
             self::LOGIN_RATE_LIMIT_BUCKET,
             $rateLimitScope,
@@ -75,6 +77,18 @@ final class AuthService
                 'account_type' => $accountType,
             ], $email);
             throw new TooManyRequestsHttpException('Слишком много попыток входа. Попробуйте позже.');
+        }
+        $emailRateLimit = $rateLimiter->attempt(
+            self::LOGIN_RATE_LIMIT_BUCKET,
+            self::loginRateLimitEmailScope($email),
+            self::loginEmailRateLimitMaxAttempts(),
+            $this->loginRateLimitWindowSeconds()
+        );
+        if (!$emailRateLimit['allowed']) {
+            (new SecurityEventService())->record('auth.login.email_rate_limited', 'failure', [
+                'account_type' => $accountType,
+            ], $email);
+            throw new TooManyRequestsHttpException('Слишком много попыток входа для учётной записи. Попробуйте позже.');
         }
         $attemptsInWindow = $rateLimit['hits'];
 
@@ -162,12 +176,7 @@ final class AuthService
 
         $email = mb_strtolower(trim((string)$admin->email));
         $rateLimiter = new RateLimitService();
-        $rateLimitScope = $this->loginRateLimitScope(
-            PrincipalResolver::ACTOR_STAFF,
-            $email,
-            $ipAddress,
-            $userAgent
-        );
+        $rateLimitScope = self::loginRateLimitScope($email, $ipAddress);
         $rateLimit = $rateLimiter->attempt(
             self::LOGIN_RATE_LIMIT_BUCKET,
             $rateLimitScope,
@@ -179,6 +188,18 @@ final class AuthService
                 'account_type' => PrincipalResolver::ACTOR_STAFF,
             ], $email);
             throw new TooManyRequestsHttpException('Слишком много попыток входа. Попробуйте позже.');
+        }
+        $emailRateLimit = $rateLimiter->attempt(
+            self::LOGIN_RATE_LIMIT_BUCKET,
+            self::loginRateLimitEmailScope($email),
+            self::loginEmailRateLimitMaxAttempts(),
+            $this->loginRateLimitWindowSeconds()
+        );
+        if (!$emailRateLimit['allowed']) {
+            (new SecurityEventService())->record('auth.login.email_rate_limited', 'failure', [
+                'account_type' => PrincipalResolver::ACTOR_STAFF,
+            ], $email);
+            throw new TooManyRequestsHttpException('Слишком много попыток входа для учётной записи. Попробуйте позже.');
         }
         $attemptsInWindow = $rateLimit['hits'];
 
@@ -379,47 +400,30 @@ final class AuthService
 
     private function isChallengeNonceUsed(string $nonce): bool
     {
-        if (isset(self::$usedNonces[$nonce]) && self::$usedNonces[$nonce] > time()) {
-            return true;
-        }
-
-        if (Yii::$app !== null && Yii::$app->has('cache')) {
-            try {
-                return (bool)Yii::$app->cache->get($this->challengeNonceKey($nonce));
-            } catch (Throwable $exception) {
-                return false;
-            }
-        }
-
-        return false;
+        return RateLimitBucket::findOne($this->challengeNonceKey($nonce)) !== null;
     }
 
     private function consumeChallengeNonce(string $nonce): bool
     {
-        $ttl = self::TWO_FACTOR_CHALLENGE_TTL + 60;
-        $cacheKey = $this->challengeNonceKey($nonce);
-
-        if (Yii::$app !== null && Yii::$app->has('cache')) {
-            try {
-                if (!Yii::$app->cache->add($cacheKey, 1, $ttl)) {
-                    return false;
-                }
-            } catch (Throwable $exception) {
-                // Fall back to the in-process store below.
-            }
-        }
-
-        if (isset(self::$usedNonces[$nonce]) && self::$usedNonces[$nonce] > time()) {
-            return false;
-        }
-        self::$usedNonces[$nonce] = time() + $ttl;
-
-        return true;
+        $now = time();
+        $date = date('Y-m-d H:i:s', $now);
+        // A consumed nonce is unique across PHP processes and survives process restarts.
+        $inserted = Yii::$app->db->createCommand()->upsert(RateLimitBucket::tableName(), [
+            'bucket_key' => $this->challengeNonceKey($nonce),
+            'bucket_name' => 'auth.2fa_nonce',
+            'window_started_at' => $date,
+            'expires_at' => date('Y-m-d H:i:s', $now + self::TWO_FACTOR_CHALLENGE_TTL + 60),
+            'hits' => 1,
+            'version' => 1,
+            'created_at' => $date,
+            'updated_at' => $date,
+        ], false)->execute();
+        return $inserted === 1;
     }
 
     private function challengeNonceKey(string $nonce): string
     {
-        return 'auth:2fa:nonce:' . hash('sha256', $nonce);
+        return hash('sha256', 'auth:2fa:nonce:' . $nonce);
     }
 
     private function base64UrlEncode(string $data): string
@@ -515,20 +519,28 @@ final class AuthService
         return $modelClass::find()->where('LOWER(email) = :email', [':email' => $email])->one();
     }
 
-    private function loginRateLimitScope(string $accountType, string $email, ?string $ipAddress, ?string $userAgent): string
+    public static function loginRateLimitScope(string $email, ?string $ipAddress): string
     {
         $ip = trim((string)$ipAddress);
-        $uaHash = hash('sha256', mb_substr(trim((string)$userAgent), 0, 512, 'UTF-8'));
-
-        return implode(':', [$accountType, $email, $ip, $uaHash]);
+        return implode(':', [mb_strtolower(trim($email), 'UTF-8'), $ip]);
     }
 
-    private function loginRateLimitMaxAttempts(): int
+    public static function loginRateLimitEmailScope(string $email): string
+    {
+        return 'email:' . mb_strtolower(trim($email), 'UTF-8');
+    }
+
+    public static function loginEmailRateLimitMaxAttempts(): int
+    {
+        return max(1, (int)(getenv('AUTH_LOGIN_EMAIL_RATE_LIMIT_ATTEMPTS') ?: self::LOGIN_EMAIL_RATE_LIMIT_MAX_ATTEMPTS));
+    }
+
+    public static function loginRateLimitMaxAttempts(): int
     {
         return max(1, (int)(getenv('AUTH_LOGIN_RATE_LIMIT_ATTEMPTS') ?: self::LOGIN_RATE_LIMIT_MAX_ATTEMPTS));
     }
 
-    private function loginRateLimitWindowSeconds(): int
+    public static function loginRateLimitWindowSeconds(): int
     {
         return max(1, (int)(getenv('AUTH_LOGIN_RATE_LIMIT_WINDOW_SECONDS') ?: self::LOGIN_RATE_LIMIT_WINDOW_SECONDS));
     }

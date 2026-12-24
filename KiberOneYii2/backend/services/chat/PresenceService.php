@@ -10,6 +10,68 @@ use backend\services\settings\PrivacySettingsService;
 final class PresenceService
 {
     private const ADMIN_CHAT_ID_OFFSET = 1000000000;
+    public const ONLINE_TTL_SECONDS = 120;
+
+    public static function isOnline(mixed $lastVisit, bool $enabled = true): bool
+    {
+        $iso = ApiDateTime::iso($lastVisit);
+        $timestamp = $iso !== null ? strtotime($iso) : false;
+        return $enabled && $timestamp !== false
+            && $timestamp <= time() && time() - $timestamp <= self::ONLINE_TTL_SECONDS;
+    }
+
+    /** @param int[] $ids @return array<int,array{last_visit:?string,is_online:bool}> */
+    public function snapshots(array $ids): array
+    {
+        $students = [];
+        $staff = [];
+        foreach (array_unique($ids) as $id) {
+            if ($id >= self::ADMIN_CHAT_ID_OFFSET) {
+                $staff[] = $id - self::ADMIN_CHAT_ID_OFFSET;
+            } elseif ($id > 0) {
+                $students[] = $id;
+            }
+        }
+        $result = [];
+        foreach (Users::find()->select(['id', 'last_visit'])->where(['id' => $students])->asArray()->all() as $row) {
+            $result[(int)$row['id']] = ['last_visit' => ApiDateTime::iso($row['last_visit']), 'is_online' => self::isOnline($row['last_visit'])];
+        }
+        foreach (Admins::find()->select(['id', 'last_visit', 'online'])->where(['id' => $staff])->asArray()->all() as $row) {
+            $result[self::ADMIN_CHAT_ID_OFFSET + (int)$row['id']] = ['last_visit' => ApiDateTime::iso($row['last_visit']), 'is_online' => self::isOnline($row['last_visit'], (bool)$row['online'])];
+        }
+        return $result;
+    }
+
+    /** @param int[] $ids @return array<string,mixed> */
+    public function staffDirectoryPresence(int $actorId, array $ids): array
+    {
+        if (!$this->isAdminChatUserId($actorId)) {
+            return $this->fail('Forbidden.', 403);
+        }
+        $presence = $this->snapshots($ids);
+        $studentIds = [];
+        $staffIds = [];
+        foreach (array_keys($presence) as $id) {
+            if ($this->isAdminChatUserId($id)) {
+                $staffIds[] = $this->toAdminIdFromChatUserId($id);
+            } else {
+                $studentIds[] = $id;
+            }
+        }
+        $privacy = new PrivacySettingsService();
+        $students = $privacy->loadMany('student', $studentIds);
+        $staff = $privacy->loadMany('staff', $staffIds);
+        foreach ($presence as $id => &$snapshot) {
+            $allowed = $this->isAdminChatUserId($id)
+                ? $staff[$this->toAdminIdFromChatUserId($id)]['show_online_status']
+                : $students[$id]['show_online_status'];
+            if ($id !== $actorId && !$allowed) {
+                $snapshot = ['last_visit' => null, 'is_online' => false, 'hidden' => true];
+            }
+        }
+        unset($snapshot);
+        return ['success' => true, 'presence' => $presence];
+    }
 
     /**
      * @return array<string,mixed>
@@ -75,9 +137,7 @@ final class PresenceService
 
             $admin->last_visit = date('Y-m-d H:i:s');
             $admin->online = $is_online ? 1 : 0;
-            $admin->save(false);
-
-            return true;
+            return $admin->save(false, ['last_visit', 'online']);
         }
 
         $user = Users::findOne($chat_user_id);
@@ -86,8 +146,7 @@ final class PresenceService
         }
 
         $user->last_visit = date('Y-m-d H:i:s');
-        $user->save(false, ['last_visit']);
-        return true;
+        return $user->save(false, ['last_visit']);
     }
 
     private function canAccessUserById(int $actor_chat_user_id, int $targetChatUserId): bool
@@ -132,7 +191,7 @@ final class PresenceService
                 'id' => $chat_user_id,
                 'group_id' => null,
                 'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
-                'is_online' => (int)($admin['online'] ?? 0),
+                'is_online' => self::isOnline($admin['last_visit'] ?? null, (bool)($admin['online'] ?? 0)),
             ] : null;
         }
 
@@ -155,7 +214,7 @@ final class PresenceService
             'id' => (int)$user['id'],
             'group_id' => $user['group_id'] ?? null,
             'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
-            'is_online' => 0,
+            'is_online' => self::isOnline($user['last_visit'] ?? null),
         ];
     }
 

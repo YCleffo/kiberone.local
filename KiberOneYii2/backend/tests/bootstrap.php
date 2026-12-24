@@ -30,3 +30,8 @@ if (file_exists($envFile)) {
     }
 }
 
+require_once __DIR__ . '/IsolatedDatabase.php';
+$databaseConfig = (require $root . '/common/config/main-local.php')['components']['db'];
+$testDatabase = new \backend\tests\IsolatedDatabase($databaseConfig);
+$testDatabase->activate();
+

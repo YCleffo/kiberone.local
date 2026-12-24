@@ -71,6 +71,20 @@ final class PrivacySettingsService
         }
     }
 
+    /** @param int[] $ids @return array<int,array<string,bool>> */
+    public function loadMany(string $actorType, array $ids): array
+    {
+        if ($ids === []) return [];
+        $rows = \app\models\AccountSettings::find()->where([
+            'actor_type' => $actorType, 'actor_id' => $ids, 'scope' => SettingsService::SCOPE_PRIVACY,
+        ])->indexBy('actor_id')->all();
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = $this->normalize(isset($rows[$id]) ? $rows[$id]->getPayload() : []);
+        }
+        return $result;
+    }
+
     public function canShowPresence(int $targetChatUserId): bool
     {
         if ($targetChatUserId <= 0) {

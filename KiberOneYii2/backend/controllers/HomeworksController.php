@@ -104,26 +104,49 @@ class HomeworksController extends AdminCrudController
             [
                 'attribute' => 'author_id',
                 'label' => 'Автор',
+                'format' => 'raw',
                 'value' => static function (Homework $model): string {
                     $author = $model->author;
                     if (!$author) {
                         return '-';
                     }
 
-                    return trim($author->first_name . ' ' . $author->last_name) ?: '-';
+                    return CrudGridConfig::refLink(
+                        trim($author->first_name . ' ' . $author->last_name),
+                        (int)$author->id,
+                        ['admins/view', 'id' => (int)$author->id]
+                    );
                 },
             ],
             [
                 'attribute' => 'lesson_id',
                 'label' => 'Занятие',
+                'format' => 'raw',
                 'value' => static function (Homework $model): string {
-                    return $model->lesson ? ('Урок #' . $model->lesson->lesson_number . ' (' . $model->lesson->starts_at . ')') : '-';
+                    if (!$model->lesson) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        'Урок #' . $model->lesson->lesson_number . ' (' . $model->lesson->starts_at . ')',
+                        (int)$model->lesson->id,
+                        ['lessons/view', 'id' => (int)$model->lesson->id]
+                    );
                 },
             ],
             [
                 'label' => 'Модуль группы',
+                'format' => 'raw',
                 'value' => static function (Homework $model): string {
-                    return $model->groupModule && $model->groupModule->module ? $model->groupModule->module->name : '-';
+                    if (!$model->groupModule || !$model->groupModule->module) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->groupModule->module->name,
+                        (int)$model->groupModule->module->id,
+                        ['modules/view', 'id' => (int)$model->groupModule->module->id]
+                    );
                 },
             ],
             [

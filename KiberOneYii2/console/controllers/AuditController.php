@@ -22,7 +22,6 @@ class AuditController extends Controller
         foreach ([
             'audit_event' => 'occurred_at',
             'security_event' => 'occurred_at',
-            'auth_email_challenge' => 'expires_at',
             'email_change_challenge' => 'expires_at',
             'password_reset_token' => 'expires_at',
             'rate_limit_bucket' => 'expires_at',

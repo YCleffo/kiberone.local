@@ -4,16 +4,29 @@
 /** @var string $content */
 
 use backend\assets\AppAsset;
+use backend\services\settings\AdminPanelPreferences;
 use yii\bootstrap5\Html;
 
 AppAsset::register($this);
+yii\widgets\PjaxAsset::register($this);
+yii\grid\GridViewAsset::register($this);
+yii\widgets\ActiveFormAsset::register($this);
 
-$this->registerCssFile('@web/css/layout-home.css', ['depends' => [AppAsset::class]]);
-$this->registerCssFile('@web/css/dashboard.css', ['depends' => [AppAsset::class]]);
-$this->registerCssFile('@web/css/database.css', ['depends' => [AppAsset::class]]);
-$this->registerCssFile('@web/css/admin-responsive.css', ['depends' => [AppAsset::class]]);
-$this->registerCssFile('@web/css/auth-login.css', ['depends' => [AppAsset::class]]);
-$this->registerJsFile('@web/js/layout-home.js', ['depends' => [AppAsset::class], 'position' => \yii\web\View::POS_END]);
+$cssUrl = static function (string $file): string {
+    $path = \Yii::getAlias('@webroot/' . $file);
+
+    return $file . (is_file($path) ? '?v=' . filemtime($path) : '');
+};
+$this->registerCssFile($cssUrl('css/fonts.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/admin-tokens.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/myStyle.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/layout-home.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/dashboard.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/database.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/admin-responsive.css'), ['depends' => [AppAsset::class]]);
+$this->registerCssFile($cssUrl('css/auth-login.css'), ['depends' => [AppAsset::class]]);
+$this->registerJsFile($cssUrl('js/layout-home.js'), ['depends' => [AppAsset::class], 'position' => \yii\web\View::POS_END]);
+$this->registerJsFile($cssUrl('js/overlay-scrollbars.js'), ['depends' => [AppAsset::class], 'position' => \yii\web\View::POS_END]);
 
 use app\models\AdminNotifications;
 use app\models\Admins;
@@ -34,19 +47,17 @@ $menuSections = [
     'Учебный процесс' => [
         'users' => ['Ученики', 'students'],
         'groups' => ['Группы', 'group'],
-        'student-group-memberships' => ['Состав групп', 'students'],
+        'student-group-memberships' => ['Состав групп', 'membership'],
         'modules' => ['Модули', 'module'],
         'lessons' => ['Занятия', 'clock'],
         'attendance' => ['Посещаемость', 'attendance'],
         'homeworks' => ['Домашние задания', 'homework'],
         'homework-submissions' => ['Ответы на задания', 'homework-submission'],
-        'typing-records' => ['История печати', 'module'],
+        'student-typing-results' => ['Рекорды печати', 'keyboard'],
         'tasks' => ['Календарь', 'calendar'],
-        'trainer-notes' => ['Заметки тьюторов', 'notes'],
     ],
     'Участники' => [
         'admins' => ['Сотрудники', 'lk'],
-        'trainers' => ['Профили тьюторов', 'lk'],
         'admin-group' => ['Доступ к группам', 'admin-panel'],
         'parents' => ['Родители', 'parent', (int)$pendingParentsCount],
         'parent-student' => ['Связи с учениками', 'parent-link'],
@@ -54,21 +65,23 @@ $menuSections = [
     ],
     'Общение' => [
         'chat' => ['Чаты', 'chat'],
-        'message' => ['Сообщения', 'chat'],
-        'message-status' => ['Статусы сообщений', 'chat'],
+        'message' => ['Сообщения', 'send'],
+        'message-status' => ['Статусы сообщений', 'check-double'],
         'admin-notifications' => ['Уведомления', 'bell', (int)$unreadCount],
     ],
     'Система' => [
         'database' => ['База данных', 'database'],
         'migrations' => ['Миграции', 'migrations'],
-        'audit-events' => ['Журнал действий', 'notes'],
-        'security-events' => ['Безопасность', 'admin-panel'],
+        'audit-events' => ['Журнал действий', 'activity'],
+        'security-events' => ['Безопасность', 'shield'],
     ],
 ];
 
 // Fetch current logged in user's photo/avatar path and backend settings
 $avatarUrl = null;
-$backendSettings = \backend\services\settings\AdminPanelPreferences::DEFAULTS;
+$backendSettings = AdminPanelPreferences::current();
+$themes = AdminPanelPreferences::themes();
+$this->registerCss(AdminPanelPreferences::themeStyles());
 
 $identity = Yii::$app->user->identity;
 $currentAdmin = $identity instanceof Admins ? $identity : null;
@@ -76,13 +89,6 @@ if ($currentAdmin !== null) {
     if (!empty($currentAdmin->avatar) && file_exists(Yii::getAlias('@webroot/' . $currentAdmin->avatar))) {
         $avatarUrl = \backend\services\avatar\AvatarService::getThumbnailUrl($currentAdmin->avatar, 40);
     }
-
-    $dbSettings = (new \backend\services\settings\SettingsService())->load(
-        \backend\components\auth\PrincipalResolver::ACTOR_STAFF,
-        (int)$currentAdmin->id,
-        \backend\services\settings\SettingsService::SCOPE_ADMIN_PANEL
-    );
-    $backendSettings = \backend\services\settings\AdminPanelPreferences::resolve($dbSettings);
 }
 
 $adminPanelPolicy = new AdminPanelAccessPolicy();
@@ -123,8 +129,8 @@ foreach ($menuSections as $section => $items) {
 $canOpenSettings = $canBackendRoute('pages', 'settings');
 $profileRoute = ['/pages/index'];
 if ($currentAdmin instanceof Admins) {
-    $selfProfileRoute = ['/admins/update', 'id' => (int)$currentAdmin->id];
-    if ($canBackendRoute('admins', 'update', ['id' => (int)$currentAdmin->id])) {
+    $selfProfileRoute = ['/admins/me'];
+    if ($canBackendRoute('admins', 'view', ['id' => (int)$currentAdmin->id])) {
         $profileRoute = $selfProfileRoute;
     } elseif ($canOpenSettings) {
         $profileRoute = ['/pages/settings'];
@@ -146,78 +152,33 @@ $isMenuActive = static function (string $id): bool {
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
-<html lang="<?= Yii::$app->language ?>" class="h-100">
+<?php
+$rootClasses = ['h-100'];
+foreach (['sidebarCollapsed' => 'sidebar-collapsed', 'hideLogo' => 'hide-logo', 'hideProfile' => 'hide-profile'] as $setting => $class) {
+    if ($backendSettings[$setting]) $rootClasses[] = $class;
+}
+if (!$backendSettings['enableAnimations']) $rootClasses[] = 'animations-disabled';
+if ($backendSettings['tableDensity'] === 'compact') $rootClasses[] = 'table-density-compact';
+if ($backendSettings['layoutContainer'] === 'fixed') $rootClasses[] = 'layout-fixed';
+?>
+<html lang="<?= Yii::$app->language ?>" class="<?= Html::encode(implode(' ', $rootClasses)) ?>"
+      data-theme="<?= Html::encode($backendSettings['theme']) ?>"
+      style="--ui-radius: <?= (int)$backendSettings['uiRadius'] ?>px; --ui-spacing-scale: <?= $backendSettings['uiSpacing'] / 100 ?>">
 
 <head>
     <meta charset="<?= Yii::$app->charset ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <?php $this->registerCsrfMetaTags() ?>
-    <meta name="theme-color" content="#172a46">
+    <meta name="theme-color" content="<?= Html::encode($themes[$backendSettings['theme']]['tokens']['--surface-primary']) ?>">
     <title><?= Html::encode($this->title) ?></title>
     <?php $this->head() ?>
 
     <script>
-        (function() {
-            window.KiberOneSaveSettingsUrl = '<?= Yii::$app->urlManager->createUrl(['/pages/save-settings']) ?>';
+        window.KiberOneSaveSettingsUrl = <?= \yii\helpers\Json::htmlEncode(Yii::$app->urlManager->createUrl(['/pages/save-settings'])) ?>;
+        window.KiberOneAdminSettings = <?= \yii\helpers\Json::htmlEncode($backendSettings) ?>;
+        window.KiberOneAdminDefaults = <?= \yii\helpers\Json::htmlEncode(AdminPanelPreferences::DEFAULTS) ?>;
 
-            var dbSettings = <?= \yii\helpers\Json::htmlEncode($backendSettings) ?>;
-            var themeKey = 'kiberone-admin-theme';
-
-            // Sync database settings with localStorage
-            if (dbSettings) {
-                if (dbSettings.theme) localStorage.setItem(themeKey, dbSettings.theme);
-                localStorage.setItem('kiberone-admin-sidebar-collapsed', dbSettings.sidebarCollapsed ? 'true' : 'false');
-                localStorage.setItem('kiberone-admin-hide-logo', dbSettings.hideLogo ? 'true' : 'false');
-                localStorage.setItem('kiberone-admin-hide-profile', dbSettings.hideProfile ? 'true' : 'false');
-                localStorage.setItem('kiberone-admin-animations-disabled', dbSettings.enableAnimations ? 'false' : 'true');
-                localStorage.setItem('kiberone-admin-table-density', dbSettings.tableDensity || 'default');
-                localStorage.setItem('kiberone-admin-layout-container', dbSettings.layoutContainer || 'fluid');
-            }
-
-            var allowed = ['light', 'dark', 'darkPurple'];
-            var stored = localStorage.getItem(themeKey);
-            var theme = allowed.indexOf(stored) !== -1 ? stored : 'light';
-            document.documentElement.setAttribute('data-theme', theme);
-
-            // Apply all states to documentElement
-            if (localStorage.getItem('kiberone-admin-sidebar-collapsed') === 'true') {
-                document.documentElement.classList.add('sidebar-collapsed');
-            } else {
-                document.documentElement.classList.remove('sidebar-collapsed');
-            }
-
-            if (localStorage.getItem('kiberone-admin-hide-logo') === 'true') {
-                document.documentElement.classList.add('hide-logo');
-            } else {
-                document.documentElement.classList.remove('hide-logo');
-            }
-
-            if (localStorage.getItem('kiberone-admin-hide-profile') === 'true') {
-                document.documentElement.classList.add('hide-profile');
-            } else {
-                document.documentElement.classList.remove('hide-profile');
-            }
-
-            if (localStorage.getItem('kiberone-admin-animations-disabled') === 'true') {
-                document.documentElement.classList.add('animations-disabled');
-            } else {
-                document.documentElement.classList.remove('animations-disabled');
-            }
-
-            if (localStorage.getItem('kiberone-admin-table-density') === 'compact') {
-                document.documentElement.classList.add('table-density-compact');
-            } else {
-                document.documentElement.classList.remove('table-density-compact');
-            }
-
-            if (localStorage.getItem('kiberone-admin-layout-container') === 'fixed') {
-                document.documentElement.classList.add('layout-fixed');
-            } else {
-                document.documentElement.classList.remove('layout-fixed');
-            }
-        })();
-
-        document.addEventListener('DOMContentLoaded', () => {
+        window.KiberOneDecorateCheckboxes = () => {
             const checkboxLabels = document.querySelectorAll('.checkbox-label-all, .checkbox-container');
             checkboxLabels.forEach((label) => {
                 if (label.querySelector('.checkbox-icon')) return;
@@ -246,7 +207,8 @@ $isMenuActive = static function (string $id): bool {
 
                 label.append(frame, check);
             });
-        });
+        };
+        document.addEventListener('DOMContentLoaded', window.KiberOneDecorateCheckboxes);
     </script>
 </head>
 
@@ -257,7 +219,7 @@ $isMenuActive = static function (string $id): bool {
 
 
     <div class="app-container">
-        <header class="header">
+        <header class="header" id="appHeader">
 
             <nav class="nav w-100" aria-label="Разделы панели управления">
                 <?php if (!Yii::$app->user->isGuest): ?>
@@ -317,34 +279,6 @@ $isMenuActive = static function (string $id): bool {
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
-                <script>
-                    (function() {
-                        const navLinks = document.querySelector('.nav__links');
-                        if (navLinks) {
-                            const updateNavScrollShadows = () => {
-                                const maxScroll = navLinks.scrollHeight - navLinks.clientHeight;
-                                navLinks.classList.toggle('is-scrolled-top', navLinks.scrollTop > 4);
-                                navLinks.classList.toggle('is-scrolled-bottom', navLinks.scrollTop < maxScroll - 4);
-                            };
-                            const savedScroll = localStorage.getItem('sidebarScroll');
-                            if (savedScroll !== null) {
-                                const scrollTopVal = parseInt(savedScroll, 10);
-                                navLinks.scrollTop = scrollTopVal;
-                                requestAnimationFrame(() => {
-                                    navLinks.scrollTop = scrollTopVal;
-                                    updateNavScrollShadows();
-                                });
-                            }
-                            navLinks.addEventListener('scroll', function() {
-                                localStorage.setItem('sidebarScroll', navLinks.scrollTop);
-                                updateNavScrollShadows();
-                            });
-                            window.addEventListener('resize', updateNavScrollShadows);
-                            updateNavScrollShadows();
-                        }
-                    })();
-                </script>
-
                 <?php if ($logoutRoute !== null): ?>
                     <?= Html::beginForm($logoutRoute, 'post', ['class' => 'sidebar-logout-form w-100']) ?>
                     <?= Html::submitButton(
@@ -356,56 +290,52 @@ $isMenuActive = static function (string $id): bool {
             </nav>
 
 
-            <div class="moibile__menu">
-                <button type="button" class="mobile__head w-100 f faic fjcsb g24" id="menuToggle" aria-expanded="false" aria-controls="mobileAdminMenu">
-                    <span id="btnText">Открыть меню</span>
-                    <span class="mobile__btn" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </span>
-                </button>
+            </header>
 
-                <div class="mobile__body w-100 f fdc g6" id="mobileAdminMenu">
-                    <?php if (!Yii::$app->user->isGuest): ?>
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
-                        <?= $this->render('_sidebar_links', ['sections' => $menuSections, 'isActive' => $isMenuActive]) ?>
+        <button type="button" class="sidebar-fab" id="sidebarDrawerToggle" aria-expanded="false" aria-controls="appHeader" aria-label="Открыть меню">
+            <span class="sidebar-fab__burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
 
-                        <a href="<?= Html::encode(rtrim(Yii::$app->params['frontendUrl'], '/')) ?>/home" target="_blank" rel="noopener noreferrer" class="nav__link">
-                            <span class="menu-icon"><svg>
-                                    <use xlink:href="#icon-module"></use>
-                                </svg></span>
-                            <span class="menu-label">Дневник</span>
-                        </a>
+        <script>
+            (function() {
+                const navLinks = document.querySelector('.nav__links');
+                if (!navLinks) return;
 
-                        <?php if ($canOpenSettings): ?>
-                            <button type="button" class="nav__link js-settings-toggle w-100 mobile-settings-toggle">
-                                <span class="menu-icon"><svg>
-                                        <use xlink:href="#icon-settings"></use>
-                                    </svg></span>
-                                <span class="menu-label">Настройки</span>
-                            </button>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                const storageKey = 'sidebarScroll';
+                const updateNavScrollShadows = () => {
+                    const maxScroll = navLinks.scrollHeight - navLinks.clientHeight;
+                    navLinks.classList.toggle('is-scrolled-top', navLinks.scrollTop > 4);
+                    navLinks.classList.toggle('is-scrolled-bottom', navLinks.scrollTop < maxScroll - 4);
+                };
+                const saveScroll = () => {
+                    if (!navLinks.clientHeight) return;
+                    try {
+                        sessionStorage.setItem(storageKey, String(navLinks.scrollTop));
+                    } catch {}
+                };
 
-                    <?php if ($logoutRoute !== null): ?>
-                        <?= Html::beginForm($logoutRoute, 'post', ['class' => 'w-100 mobile-logout-form']) ?>
-                        <?= Html::submitButton(
-                            '<span class="logout-btn-text">Выйти</span><span class="logout-btn-icon"><svg class="logout-btn-svg"><use xlink:href="#icon-logout"></use></svg></span>',
-                            ['class' => 'btn btn__red btn__smal-14 w-100 logout-btn f faic fjcc g8']
-                        ) ?>
-                        <?= Html::endForm() ?>
-                    <?php endif; ?>
-                </div>
+                // Restore after the complete sidebar has been laid out, before the next paint.
+                if (navLinks.clientHeight) {
+                    try {
+                        const saved = Number(sessionStorage.getItem(storageKey) ?? localStorage.getItem(storageKey));
+                        if (Number.isFinite(saved) && saved >= 0) navLinks.scrollTop = saved;
+                    } catch {}
+                }
+                updateNavScrollShadows();
+                navLinks.addEventListener('scroll', () => {
+                    saveScroll();
+                    updateNavScrollShadows();
+                }, { passive: true });
+                navLinks.addEventListener('click', saveScroll, true);
+                window.addEventListener('pagehide', saveScroll);
+                window.addEventListener('resize', updateNavScrollShadows);
+            })();
+        </script>
 
-            </div>
-        </header>
-
-        <main role="main" class="main f">
-            <?= $this->render('_flash_stack') ?>
-            <div class="main-content-wrap f1 f">
-                <?= $content ?>
-            </div>
+        <main id="admin-content" role="main" class="main f" data-pjax-container>
+            <?= $this->render('_main_content', ['content' => $content]) ?>
         </main>
     </div>
 
@@ -426,17 +356,23 @@ $isMenuActive = static function (string $id): bool {
 
                 <div class="settings-group">
                     <h4 class="settings-group-title">Тема оформления</h4>
-                    <div class="drawer-theme-picker">
-                        <button type="button" class="drawer-theme-chip" data-theme-target="light">
-                            Светлая
-                        </button>
-                        <button type="button" class="drawer-theme-chip" data-theme-target="dark">
-                            Тёмная
-                        </button>
-                        <button type="button" class="drawer-theme-chip" data-theme-target="darkPurple">
-                            Ягодная
-                        </button>
-                    </div>
+                    <?php $themeSwatchTokens = ['--interactive-color', '--accent-color', '--surface-raised', '--surface-page', '--surface-hover', '--text-primary']; ?>
+                    <select id="drawer-theme" name="drawer-theme" class="settings-select"
+                            data-admin-setting="theme" data-admin-dropdown aria-label="Тема оформления">
+                        <?php foreach ($themes as $id => $theme): ?>
+                            <?php
+                            $swatchColors = [];
+                            foreach ($themeSwatchTokens as $token) {
+                                if (!isset($theme['tokens'][$token])) continue;
+                                $swatchColors[] = $theme['tokens'][$token];
+                                if (count($swatchColors) === 3) break;
+                            }
+                            ?>
+                            <option value="<?= Html::encode($id) ?>"
+                                    data-swatches="<?= Html::encode(implode(';', $swatchColors)) ?>"
+                                <?= $backendSettings['theme'] === $id ? 'selected' : '' ?>><?= Html::encode($theme['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
 
 
@@ -449,7 +385,7 @@ $isMenuActive = static function (string $id): bool {
                             <span class="settings-option-desc">Оставить видимыми только иконки разделов</span>
                         </div>
                         <label class="drawer-switch">
-                            <input type="checkbox" id="settingCollapseSidebar">
+                            <input type="checkbox" id="settingCollapseSidebar" data-admin-setting="sidebarCollapsed" <?= $backendSettings['sidebarCollapsed'] ? 'checked' : '' ?>>
                             <span class="drawer-slider"></span>
                         </label>
                     </div>
@@ -460,7 +396,7 @@ $isMenuActive = static function (string $id): bool {
                             <span class="settings-option-desc">Показывать шапку KiberOne</span>
                         </div>
                         <label class="drawer-switch">
-                            <input type="checkbox" id="settingShowLogo" checked>
+                            <input type="checkbox" id="settingShowLogo" data-admin-setting="hideLogo" data-invert="true" <?= !$backendSettings['hideLogo'] ? 'checked' : '' ?>>
                             <span class="drawer-slider"></span>
                         </label>
                     </div>
@@ -471,7 +407,7 @@ $isMenuActive = static function (string $id): bool {
                             <span class="settings-option-desc">Отображать карточку в меню</span>
                         </div>
                         <label class="drawer-switch">
-                            <input type="checkbox" id="settingShowProfile" checked>
+                            <input type="checkbox" id="settingShowProfile" data-admin-setting="hideProfile" data-invert="true" <?= !$backendSettings['hideProfile'] ? 'checked' : '' ?>>
                             <span class="drawer-slider"></span>
                         </label>
                     </div>
@@ -487,7 +423,7 @@ $isMenuActive = static function (string $id): bool {
                             <span class="settings-option-desc">Включить плавные переходы и эффекты</span>
                         </div>
                         <label class="drawer-switch">
-                            <input type="checkbox" id="settingEnableAnimations" checked>
+                            <input type="checkbox" id="settingEnableAnimations" data-admin-setting="enableAnimations" <?= $backendSettings['enableAnimations'] ? 'checked' : '' ?>>
                             <span class="drawer-slider"></span>
                         </label>
                     </div>

@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use backend\components\LockedQuery;
 use Yii;
 
 /**
@@ -59,7 +60,7 @@ class ParentInvites extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id'         => 'ID',
+            'id'         => 'ИД',
             'code'       => 'Код приглашения',
             'student_id' => 'Ученик',
             'created_by' => 'Создан админом',
@@ -82,23 +83,21 @@ class ParentInvites extends \yii\db\ActiveRecord
         return hash('sha256', trim($code));
     }
 
-    public static function findByPlainCode(string $code): ?self
+    public static function findByPlainCode(string $code, bool $lockForWrite = false): ?self
     {
         $code = trim($code);
         if ($code === '') {
             return null;
         }
 
-        $invite = static::find()
-            ->where(['token_hash' => self::hashCode($code)])
-            ->one();
+        $invite = self::findByCodeCondition(['token_hash' => self::hashCode($code)], $lockForWrite);
 
         if ($invite) {
             return $invite;
         }
 
         // Fallback by historical plaintext code with metric
-        $legacyInvite = static::findOne(['code' => $code]);
+        $legacyInvite = self::findByCodeCondition(['code' => $code], $lockForWrite);
         if ($legacyInvite) {
             Yii::warning([
                 'event' => 'invite.legacy_fallback_used',
@@ -106,6 +105,25 @@ class ParentInvites extends \yii\db\ActiveRecord
             ], __METHOD__);
         }
         return $legacyInvite;
+    }
+
+    private static function findByCodeCondition(array $condition, bool $lockForWrite): ?self
+    {
+        $query = static::find()->where($condition)->limit(1);
+        if (!$lockForWrite) {
+            return $query->one();
+        }
+
+        if (static::getDb()->getTransaction() === null) {
+            throw new \LogicException('A transaction is required to lock an invitation.');
+        }
+        $rows = LockedQuery::all($query, static::getDb());
+        if ($rows === []) {
+            return null;
+        }
+        $invite = new self();
+        static::populateRecord($invite, $rows[0]);
+        return $invite;
     }
 
     /**

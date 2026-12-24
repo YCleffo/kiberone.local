@@ -6,6 +6,7 @@ use app\models\Groups;
 use app\models\StudentTypingResult;
 use backend\services\typing\StudentTypingResultService;
 use PHPUnit\Framework\TestCase;
+use yii\db\Query;
 use ReflectionMethod;
 
 require_once __DIR__ . '/Support/FunctionalDbTestSupport.php';
@@ -155,6 +156,92 @@ final class StudentTypingMonthlyRecordTest extends TestCase
             self::assertSame(15.0, $context['delta']);
             self::assertSame(25.0, $context['delta_percent']);
             self::assertSame(2, $context['sessions_in_month']);
+        } finally {
+            $this->rollbackFunctionalTransaction();
+        }
+    }
+
+    public function testTypingAttemptRetryIsIdempotentAndScopedToStudent(): void
+    {
+        $service = new StudentTypingResultService();
+        $this->beginFunctionalTransaction();
+        try {
+            $student = $this->createStudent('typing-retry');
+            $another = $this->createStudent('typing-retry-other');
+            $payload = [
+                'attempt_id' => 'retry-' . bin2hex(random_bytes(16)),
+                'wpm' => 80,
+                'accuracy' => 97,
+                'chars' => 120,
+                'wpm_samples' => [['wpm' => 50, 'time' => 1], ['wpm' => 80, 'time' => 2]],
+            ];
+            $first = $service->save($student, $payload);
+            self::assertTrue($first['success']);
+            self::assertSame($payload['wpm_samples'], $first['record']['wpm_samples']);
+            $replay = $service->save($student, $payload);
+            self::assertSame(json_decode(json_encode($first, JSON_THROW_ON_ERROR), true), $replay);
+
+            $conflict = $service->save($student, array_replace($payload, ['wpm' => 81]));
+            self::assertFalse($conflict['success']);
+            self::assertSame(409, $conflict['status']);
+            self::assertSame(1, (int)StudentTypingResult::find()->where(['student_id' => $student->id])->count());
+
+            $other = $service->save($another, $payload);
+            self::assertTrue($other['success']);
+            self::assertNotSame($first['record']['id'], $other['record']['id']);
+
+            $invalid = $service->save($student, array_replace($payload, ['attempt_id' => ['invalid']]));
+            self::assertFalse($invalid['success']);
+            unset($payload['attempt_id']);
+            self::assertTrue($service->save($student, $payload)['success']);
+            self::assertTrue($service->save($student, $payload)['success']);
+            self::assertSame(3, (int)StudentTypingResult::find()->where(['student_id' => $student->id])->count());
+
+            $attempt = $first['record']['attempt_id'];
+            self::assertSame(1, (int)(new Query())->from('api_inbox')->where(['actor_type' => 'student', 'actor_id' => $student->id, 'operation' => 'typing.save', 'request_key' => hash('sha256', $attempt)])->count());
+            self::assertTrue($service->deleteOne($student, $first['record']['id'])['success']);
+            $receipt = (new Query())->select('result_json')->from('api_inbox')->where(['actor_type' => 'student', 'actor_id' => $student->id, 'operation' => 'typing.save', 'request_key' => hash('sha256', $attempt)])->scalar();
+            self::assertSame(['deleted' => true], json_decode($receipt, true));
+            $deletedReplay = $service->save($student, $payload + ['attempt_id' => $attempt]);
+            self::assertFalse($deletedReplay['success']);
+            self::assertSame(409, $deletedReplay['status']);
+            self::assertSame(2, (int)StudentTypingResult::find()->where(['student_id' => $student->id])->count());
+            self::assertSame(1, (int)(new Query())->from('outbox_event')->where(['event_type' => 'typing.result.saved', 'subject_type' => 'student_typing_result', 'subject_id' => (string)$first['record']['id']])->count());
+            $afterClear = $payload + ['attempt_id' => 'clear-' . bin2hex(random_bytes(6))];
+            self::assertTrue($service->save($student, $afterClear)['success']);
+            self::assertSame(3, $service->clear($student)['deleted']);
+            self::assertSame(409, $service->save($student, $afterClear)['status']);
+            self::assertSame(0, (int)StudentTypingResult::find()->where(['student_id' => $student->id])->count());
+        } finally {
+            $this->rollbackFunctionalTransaction();
+        }
+    }
+
+    public function testMalformedAndOverflowMetricsAreRejectedAndHistorySamplesAreBounded(): void
+    {
+        $service = new StudentTypingResultService();
+        $this->beginFunctionalTransaction();
+        try {
+            $student = $this->createStudent('typing-bounds');
+            $valid = ['wpm' => 80, 'chars' => 120, 'accuracy' => 98];
+            foreach ([
+                ['wpm' => INF], ['accuracy' => NAN], ['raw_wpm' => '1e500'], ['consistency' => []],
+                ['chars' => 2147483648], ['elapsed_ms' => 1.5], ['errors' => -1], ['words' => true],
+                ['mode' => ['time']], ['wpm_samples' => 'unsafe'], ['wpm_samples' => [INF]], ['wpm_samples' => [1e30]],
+                ['wpm_samples' => [['wpm' => ['nested'], 'second' => 0]]],
+                ['wpm_samples' => [['wpm' => 42, 'time' => 1, 'secret' => 'discard']]],
+                ['wpm_samples' => [['wpm' => 42, 'time' => 1, 'errors' => 2147483648]]],
+            ] as $invalid) {
+                self::assertFalse($service->save($student, array_replace($valid, $invalid))['success']);
+            }
+            self::assertSame(0, (int)StudentTypingResult::find()->where(['student_id' => $student->id])->count());
+            $samples = array_fill(0, 301, 50);
+            $samples[300] = ['second' => 7, 'wpm' => 71.5, 'rawWpm' => 72, 'errors' => 1];
+            $result = $service->save($student, $valid + ['wpm_samples' => $samples]);
+            self::assertTrue($result['success']);
+            self::assertCount(300, $result['record']['wpm_samples']);
+            self::assertSame($samples[300], $result['record']['wpm_samples'][299]);
+            self::assertSame($result['record']['wpm_samples'], $service->history($student)['records'][0]['wpm_samples']);
         } finally {
             $this->rollbackFunctionalTransaction();
         }

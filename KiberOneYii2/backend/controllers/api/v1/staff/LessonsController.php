@@ -53,6 +53,7 @@ class LessonsController extends BaseStaffApiController
 
     public function actionReschedule(?int $id = null): array
     {
+        if (($forbidden = $this->requireAdminOrTutor()) !== null) return $forbidden;
         $body = $this->requestBody();
         $lessonId = ($id !== null && $id > 0) ? $id : $this->requestId($body, ['id', 'lesson_id']);
         if ($lessonId <= 0) {
@@ -66,6 +67,7 @@ class LessonsController extends BaseStaffApiController
 
     public function actionCancelBatch(): array
     {
+        if (($forbidden = $this->requireAdminOrTutor()) !== null) return $forbidden;
         $body = $this->requestBody();
         $rawIds = $body['lesson_ids'] ?? $body['ids'] ?? $body['lessonIds'] ?? Yii::$app->request->get('lesson_ids', Yii::$app->request->get('ids', []));
         if (is_string($rawIds)) {

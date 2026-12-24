@@ -19,15 +19,11 @@ use app\models\Module;
 use app\models\StudentGroupMembership;
 use app\models\StudentTypingResult;
 use app\models\Tasks;
-use app\models\TrainerNotes;
-use app\models\Trainers;
-use app\models\TypingRecords;
 use app\models\Users;
 use backend\controllers\api\v1\staff\AttendanceController;
 use backend\controllers\api\v1\staff\GroupModulesController;
 use backend\controllers\api\v1\staff\HomeworkController as StaffHomeworkController;
 use backend\controllers\api\v1\staff\ParentsController;
-use backend\controllers\api\v1\staff\TrainersController;
 use backend\controllers\api\v1\staff\UsersController;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\auth\PasswordService;
@@ -230,24 +226,9 @@ final class CrudScenariosTest extends TestCase
         self::assertSame(Attendance::STATUS_LATE, $attendance->status);
         self::assertSame(7, (int)$attendance->cyberon);
 
-        $trainer = new Trainers([
-            'name' => 'Attendance Trainer ' . bin2hex(random_bytes(3)),
-            'value' => 'att-trainer-' . bin2hex(random_bytes(4)),
-            'is_active' => 1,
-        ]);
-        self::assertTrue($trainer->save(false), json_encode($trainer->getErrors()));
-        $typing = new TypingRecords([
-            'attendance_id' => (int)$attendance->id,
-            'trainer_id' => (int)$trainer->id,
-            'typing_time' => '30',
-            'typing_speed' => '120',
-        ]);
-        self::assertTrue($typing->save(false), json_encode($typing->getErrors()));
-
         $deleted = $service->deleteAttendance($admin, (int)$attendance->id);
         self::assertTrue($deleted['success'], json_encode($deleted, JSON_UNESCAPED_UNICODE));
         self::assertNull(Attendance::findOne((int)$attendance->id));
-        self::assertNull(TypingRecords::findOne((int)$typing->id));
 
         $missing = $service->deleteAttendance($admin, 999999999);
         self::assertFalse($missing['success']);
@@ -705,151 +686,6 @@ final class CrudScenariosTest extends TestCase
         self::assertNull(Tasks::findOne($taskId));
     }
 
-    public function testTrainersCrudAndDeleteBlockedWhenReferenced(): void
-    {
-        $admin = $this->createAdmin('admin');
-        $tutor = $this->createAdmin('tutor');
-        $service = new StaffApiService();
-
-        $created = $service->createTrainer($admin, [
-            'name' => 'Crud Trainer',
-            'value' => 'crud-' . bin2hex(random_bytes(3)),
-            'url' => 'https://example.test/trainer',
-            'is_active' => 1,
-        ]);
-        self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
-        $trainerId = (int)$created['trainer']['id'];
-
-        $listed = $service->trainers($admin);
-        self::assertTrue($listed['success']);
-        self::assertContains($trainerId, array_column($listed['data'], 'id'));
-
-        $viewed = $service->trainer($admin, $trainerId);
-        self::assertTrue($viewed['success']);
-        self::assertSame('Crud Trainer', $viewed['trainer']['name']);
-
-        $updated = $service->updateTrainer($admin, $trainerId, ['name' => 'Crud Trainer Updated', 'is_active' => 0]);
-        self::assertTrue($updated['success'], json_encode($updated, JSON_UNESCAPED_UNICODE));
-        self::assertSame('Crud Trainer Updated', Trainers::findOne($trainerId)->name);
-        self::assertSame(0, (int)Trainers::findOne($trainerId)->is_active);
-
-        $denied = $service->createTrainer($tutor, ['name' => 'No', 'value' => 'no']);
-        self::assertFalse($denied['success']);
-        self::assertSame(403, (int)($denied['status'] ?? 0));
-
-        $group = $this->createGroup('TrainerRef');
-        $student = $this->createStudent('trainerref');
-        $this->attachStudentToGroup($student, $group, '2026-01-01 00:00:00');
-        [$module, $groupModule] = $this->fixtureModule($group);
-        $lesson = new Lesson([
-            'group_module_id' => (int)$groupModule->id,
-            'lesson_number' => 1,
-            'starts_at' => '2026-12-22 10:00:00',
-            'tutor_id' => (int)$admin->id,
-            'status' => Lesson::STATUS_SCHEDULED,
-        ]);
-        self::assertTrue($lesson->save(false));
-        $attendance = new Attendance([
-            'lesson_id' => (int)$lesson->id,
-            'student_id' => (int)$student->id,
-            'status' => Attendance::STATUS_PRESENT,
-        ]);
-        self::assertTrue($attendance->save(false), json_encode($attendance->getErrors()));
-        $typing = new TypingRecords([
-            'attendance_id' => (int)$attendance->id,
-            'trainer_id' => $trainerId,
-        ]);
-        self::assertTrue($typing->save(false), json_encode($typing->getErrors()));
-
-        $blocked = $service->deleteTrainer($admin, $trainerId);
-        self::assertFalse($blocked['success']);
-
-        $typing->delete();
-        self::assertTrue($service->deleteTrainer($admin, $trainerId)['success']);
-        self::assertNull(Trainers::findOne($trainerId));
-    }
-
-    public function testTrainerNotesCrudAndGroupScoping(): void
-    {
-        $admin = $this->createAdmin('admin');
-        $tutor = $this->createAdmin('tutor');
-        $unassignedTutor = $this->createAdmin('tutor');
-        $group = $this->createGroup('NotesCrud');
-        $otherGroup = $this->createGroup('NotesOther');
-        $this->linkTutorToGroup($tutor, $group);
-        $student = $this->createStudent('notecrud');
-        $this->attachStudentToGroup($student, $group, '2026-01-01 00:00:00');
-        $oldMembership = new StudentGroupMembership([
-            'student_id' => (int)$student->id,
-            'group_id' => (int)$otherGroup->id,
-            'joined_at' => '2025-01-01 00:00:00',
-            'left_at' => '2025-06-01 00:00:00',
-            'status' => StudentGroupMembership::STATUS_TRANSFERRED,
-        ]);
-        self::assertTrue($oldMembership->save(false), json_encode($oldMembership->getErrors()));
-        $service = new StaffApiService();
-
-        $created = $service->createTrainerNote($tutor, [
-            'student_id' => (int)$student->id,
-            'group_id' => (int)$group->id,
-            'date' => '2026-12-22',
-            'note' => 'Initial note',
-            'admin_id' => 999999,
-        ]);
-        self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
-        $noteId = (int)$created['note']['id'];
-        self::assertSame((int)$tutor->id, (int)$created['note']['admin_id']);
-        self::assertSame((int)$tutor->id, (int)TrainerNotes::findOne($noteId)->admin_id);
-
-        $listed = $service->trainerNotes($tutor, []);
-        self::assertTrue($listed['success']);
-        self::assertContains($noteId, array_column($listed['notes'], 'id'));
-
-        $adminList = $service->trainerNotes($admin, ['student_id' => (int)$student->id, 'group_id' => (int)$group->id]);
-        self::assertTrue($adminList['success']);
-        self::assertContains($noteId, array_column($adminList['notes'], 'id'));
-
-        $deniedCreate = $service->createTrainerNote($tutor, [
-            'student_id' => (int)$student->id,
-            'group_id' => (int)$otherGroup->id,
-            'date' => '2026-12-23',
-            'note' => 'Hidden',
-        ]);
-        self::assertFalse($deniedCreate['success']);
-        self::assertSame(403, (int)($deniedCreate['status'] ?? 0));
-
-        $inconsistent = $service->createTrainerNote($admin, [
-            'student_id' => (int)$this->createStudent('notenomember')->id,
-            'group_id' => (int)$group->id,
-            'date' => '2026-12-23',
-            'note' => 'No membership',
-        ]);
-        self::assertFalse($inconsistent['success']);
-
-        $updated = $service->createTrainerNote($admin, [
-            'student_id' => (int)$student->id,
-            'group_id' => (int)$group->id,
-            'date' => '2026-12-24',
-            'note' => 'Second note',
-        ]);
-        self::assertTrue($updated['success'], json_encode($updated, JSON_UNESCAPED_UNICODE));
-        $secondId = (int)$updated['note']['id'];
-
-        $updated = $service->updateTrainerNote($admin, $noteId, ['note' => 'Updated note', 'admin_id' => 1]);
-        self::assertTrue($updated['success'], json_encode($updated, JSON_UNESCAPED_UNICODE));
-        self::assertSame('Updated note', TrainerNotes::findOne($noteId)->note);
-        self::assertSame((int)$tutor->id, (int)TrainerNotes::findOne($noteId)->admin_id);
-
-        $deniedUpdate = $service->updateTrainerNote($unassignedTutor, $noteId, ['note' => 'Nope']);
-        self::assertFalse($deniedUpdate['success']);
-        self::assertSame(403, (int)($deniedUpdate['status'] ?? 0));
-
-        self::assertTrue($service->deleteTrainerNote($tutor, $noteId)['success']);
-        self::assertNull(TrainerNotes::findOne($noteId));
-        self::assertTrue($service->deleteTrainerNote($admin, $secondId)['success']);
-        self::assertNull(TrainerNotes::findOne($secondId));
-    }
-
     public function testTypingResultsCrudDeleteOneAndClear(): void
     {
         $student = $this->createStudent('typecrud');
@@ -956,14 +792,6 @@ final class CrudScenariosTest extends TestCase
         $parentsAdmin = $this->makeStaffController(ParentsController::class, $admin);
         $parentsAdminResponse = $parentsAdmin->actionIndex();
         self::assertTrue($parentsAdminResponse['success']);
-
-        $trainerBody = ['name' => 'Forbidden Trainer', 'value' => 'forbidden'];
-        Yii::$app->request->setBodyParams($trainerBody);
-        $trainerController = $this->makeStaffController(TrainersController::class, $tutor);
-        $trainerResponse = $trainerController->actionCreate();
-        self::assertFalse($trainerResponse['success']);
-        self::assertSame(403, Yii::$app->response->statusCode);
-        Yii::$app->request->setBodyParams([]);
 
         [$module, $groupModule] = $this->fixtureModule($group);
         $unassignedTutor = $this->createAdmin('tutor');

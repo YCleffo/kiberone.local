@@ -55,8 +55,9 @@ class Lesson extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'group_module_id' => 'Модуль группы',
+            'group_id' => 'Группа',
             'lesson_number' => 'Номер занятия',
             'starts_at' => 'Начало занятия',
             'ends_at' => 'Окончание занятия',

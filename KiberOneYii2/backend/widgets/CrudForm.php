@@ -42,40 +42,27 @@ class CrudForm extends Widget
         ob_start();
         $form = ActiveForm::begin($this->formOptions);
 
+        echo Html::beginTag('div', ['class' => 'crud-field-list']);
         foreach ($fields as $attribute => $config) {
             echo $this->renderField($form, (string)$attribute, is_array($config) ? $config : ['type' => (string)$config]);
         }
+        echo Html::endTag('div');
 
+        echo Html::beginTag('div', ['class' => 'crud-actions']);
+        echo Html::submitButton($this->submitLabel, ['class' => 'btn btn__blue']);
+        echo Html::a('Отмена', $this->cancelRoute, ['class' => 'btn btn__secondary']);
         foreach ($this->extraActions as $action) {
             if (($action['visible'] ?? true) === false) {
                 continue;
             }
 
-            echo Html::tag(
-                'div',
-                Html::a($action['label'] ?? 'Действие', $action['url'] ?? ['index'], [
-                    'class' => $action['class'] ?? 'btn btn__blue w-100',
-                    'title' => $action['title'] ?? null,
-                    'data' => $action['data'] ?? [],
-                ]),
-                ['class' => 'form-group w-100']
-            );
+            echo Html::a($action['label'] ?? 'Действие', $action['url'] ?? ['index'], [
+                'class' => str_replace(['w-100', 'f-g-1'], '', $action['class'] ?? 'btn btn__secondary'),
+                'title' => $action['title'] ?? null,
+                'data' => $action['data'] ?? [],
+            ]);
         }
-
-        echo Html::tag(
-            'div',
-            Html::tag(
-                'div',
-                Html::submitButton($this->submitLabel, ['class' => 'btn btn__blue f-g-1']),
-                ['class' => 'form-group w-100']
-            )
-            . Html::tag(
-                'div',
-                Html::a('Отмена', $this->cancelRoute, ['class' => 'btn btn__blue w-100']),
-                ['class' => 'form-group w-100']
-            ),
-            ['class' => 'crud-actions f g6 w-100']
-        );
+        echo Html::endTag('div');
 
         ActiveForm::end();
 
@@ -89,20 +76,21 @@ class CrudForm extends Widget
         $options = $config['options'] ?? [];
 
         if (($config['hidden'] ?? false) === true || $type === 'hiddenInput') {
-            return $form->field($this->model, $attribute)->hiddenInput($options)->label(false);
+            return $form->field($this->model, $attribute, ['options' => ['class' => 'is-hidden']])->hiddenInput($options)->label(false);
         }
 
         $field = $form->field($this->model, $attribute)->label(false);
 
         switch ($type) {
             case 'textarea':
-                $input = $field->textarea($options + ['rows' => 6]);
+                $input = $field->textarea($options + ['rows' => 3]);
                 break;
             case 'dropDownList':
                 $input = $field->dropDownList($config['items'] ?? [], $options);
                 break;
             case 'datePicker':
                 $input = $field->widget(DatePicker::class, [
+                    'type' => DatePicker::TYPE_INPUT,
                     'options' => $options + [
                         'placeholder' => $config['placeholder'] ?? $label,
                         'autocomplete' => 'off',
@@ -130,7 +118,7 @@ class CrudForm extends Widget
                     . $field->end();
                 break;
             case 'checkbox':
-                $input = $field->checkbox($options);
+                $input = $field->checkbox($options + ['class' => 'crud-switch'], false)->label(false);
                 break;
             case 'radioButtonList':
                 $input = $this->renderRadioButtonList($field, $attribute, $config);
@@ -158,15 +146,16 @@ class CrudForm extends Widget
 
         return Html::tag(
             'div',
-            Html::tag('h3', Html::encode($label), ['class' => 'crud-field-title']) . $input,
-            ['class' => 'crud-field f fdc g6']
+            Html::label(Html::encode($label), Html::getInputId($this->model, $attribute), ['class' => 'crud-field-title'])
+                . Html::tag('div', (string)$input, ['class' => 'crud-field-control']),
+            ['class' => 'crud-field']
         );
     }
 
     private function renderRadioButtonList(ActiveField $field, string $attribute, array $config): string
     {
         return $field->radioList($config['items'] ?? [], [
-            'class' => $config['listClass'] ?? 'f g6',
+            'class' => ($config['listClass'] ?? 'f g6') . ' crud-choice-list',
             'item' => function (int $index, string|int $label, string $name, bool $checked, int|string $value) use ($attribute): string {
                 $id = Html::getInputId($this->model, $attribute) . '_' . $index;
 
@@ -176,7 +165,7 @@ class CrudForm extends Widget
                     'class' => 'crud-choice-input',
                 ])
                 . Html::label($label, $id, [
-                    'class' => 'btn btn__blue f-g-1',
+                    'class' => 'btn btn__secondary',
                 ]);
             },
         ])->label(false);
@@ -198,7 +187,7 @@ class CrudForm extends Widget
         }
 
         $input .= $form->field($this->model, $attribute)->checkboxList($config['items'] ?? [], [
-            'class' => $config['listClass'] ?? 'f fw-w g6',
+            'class' => ($config['listClass'] ?? 'f fw-w g6') . ' crud-choice-list',
             'item' => function (int $index, string|int $label, string $name, bool $checked, int|string $value) use ($attribute, $itemClass): string {
                 $id = Html::getInputId($this->model, $attribute) . '_' . $index;
 
@@ -208,7 +197,7 @@ class CrudForm extends Widget
                     'class' => 'crud-choice-input',
                 ])
                 . Html::label($label, $id, [
-                    'class' => 'btn btn__blue f-g-1 ' . $itemClass,
+                    'class' => 'btn btn__secondary ' . $itemClass,
                     'data-label' => mb_strtolower((string)$label, 'UTF-8'),
                 ]);
             },
@@ -260,7 +249,7 @@ class CrudForm extends Widget
         } else {
             $preview = Html::tag(
                 'div',
-                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+                '<svg class="admin-icon" width="24" height="24" aria-hidden="true"><use href="#icon-lk"></use></svg>',
                 ['class' => $config['emptyFrameClass'] ?? 'profile-avatar-frame profile-avatar-frame--empty f faic fjcc']
             );
         }

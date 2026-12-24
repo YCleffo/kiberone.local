@@ -1,62 +1,150 @@
+/* Адаптивный слой панели.
+   Форматы:
+   - desktop: > 1024px — боковое меню в потоке, контент рядом;
+   - tablet:  601–1024px — контент на весь экран, меню выезжает drawer'ом;
+   - phone:   <= 600px — дополнительные сжатия панели управления.
+   Мобильное меню: шапка (.header) становится off-canvas drawer'ом,
+   вызывается плавающей кнопкой-бургером (.sidebar-fab) снизу слева. */
+
 .main,
 .main-content-wrap {
   min-width: 0;
   max-width: 100%;
 }
 
-@media all and (max-width: 1240px) {
-  .moibile__menu {
-    position: relative;
-    z-index: 100;
-  }
+/* На desktop drawer и бургер не нужны */
+.sidebar-fab,
+.sidebar-backdrop {
+  display: none;
+}
 
-  .mobile__head {
+/* ---------- tablet + phone (<= 1024px) ---------- */
+@media all and (max-width: 1024px) {
+  /* Off-canvas боковое меню PC-версии */
+  .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(320px, 86vw);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-12);
+    padding-bottom: calc(var(--space-12) + 52px);
+    background: var(--admin-nav-background);
+    border-radius: 0 var(--ui-radius) var(--ui-radius) 0;
     box-sizing: border-box;
+    transform: translateX(-100%);
+    transition: transform var(--app-transition-speed) var(--app-transition-ease);
+    box-shadow: var(--shadow-elevated);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 1100;
   }
 
-  .mobile__head.active .mobile__btn span:nth-child(1) {
-    transform: translateY(10px) rotate(45deg);
+  body.sidebar-drawer-open .header {
+    transform: translateX(0);
   }
 
-  .mobile__head.active .mobile__btn span:nth-child(2) {
+  .header .nav {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .header .nav__links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-13);
+    flex-grow: 1;
+    min-height: 0;
+    overflow-y: auto;
+    flex-wrap: nowrap;
+  }
+
+  .header .nav__link .menu-label {
+    text-transform: none;
+  }
+
+  /* Затемнение под открытым drawer'ом */
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--app-transition-speed) var(--app-transition-ease);
+    z-index: 1050;
+  }
+
+  body.sidebar-drawer-open .sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Плавающий бургер: поверх всего, включая открытый drawer */
+  .sidebar-fab {
+    display: flex;
+    position: fixed;
+    left: 16px;
+    left: calc(16px + env(safe-area-inset-left, 0px));
+    bottom: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 1300;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--panel-bg);
+    color: var(--text-on-panel);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.28),
+      0 2px 6px rgba(0, 0, 0, 0.18);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .sidebar-fab__burger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .sidebar-fab__burger span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background-color: currentColor;
+    border-radius: var(--admin-radius-small);
+    transition:
+      transform var(--app-transition-speed) var(--app-transition-ease),
+      opacity var(--app-transition-speed) var(--app-transition-ease);
+  }
+
+  body.sidebar-drawer-open .sidebar-fab__burger span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  body.sidebar-drawer-open .sidebar-fab__burger span:nth-child(2) {
     opacity: 0;
     transform: scaleX(0.2);
   }
 
-  .mobile__head.active .mobile__btn span:nth-child(3) {
-    transform: translateY(-10px) rotate(-45deg);
-    opacity: 1;
+  body.sidebar-drawer-open .sidebar-fab__burger span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
   }
 
-  .mobile__body.active {
-    padding-bottom: 16px !important;
-    box-sizing: border-box;
-  }
-
-  .mobile__body .nav__link {
-    width: 100%;
-    box-sizing: border-box;
-    flex-shrink: 0;
-  }
-
-  .mobile__body .nav__link .menu-label {
-    text-transform: none;
-  }
-
-  .mobile__body .nav__link.has-badge {
-    position: relative;
-  }
-
-  .mobile__body .menu-badge {
-    right: 14px;
-  }
-
-  .mobile__body .mobile-settings-toggle {
-    justify-content: flex-start;
-  }
-}
-
-@media all and (max-width: 1240px) {
+  /* Контент на весь экран */
   .main {
     box-sizing: border-box;
   }
@@ -80,8 +168,7 @@
     overflow-x: auto;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    scrollbar-gutter: auto;
-    border-radius: 18px;
+    border-radius: var(--ui-radius);
   }
 
   .table__overflow .grid-view {
@@ -92,20 +179,12 @@
   .pagination {
     flex-wrap: wrap;
   }
-}
 
-@media all and (max-width: 768px) {
+  /* Тулбар списка evenly растягивается на всю ширину экрана */
   .header__controlls.index-header {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
-  }
-
-  .index-header .index-title {
-    width: 100%;
-    font-size: 24px;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
+    gap: var(--space-10);
   }
 
   .header__controlls .search-container {
@@ -138,6 +217,27 @@
     flex: 0 0 auto;
   }
 
+  .kiber-toast-anchor {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- phone (<= 600px) ---------- */
+@media all and (max-width: 600px) {
+  .main {
+    border-radius: var(--ui-radius);
+    padding: var(--space-12);
+  }
+
+  .header__controlls.index-header {
+    gap: var(--space-8);
+  }
+
+  .index-header__actions .btn {
+    padding: 0 var(--space-14) !important;
+    font-size: 12px !important;
+  }
+
   .crud-index,
   .crud-create,
   .crud-update,
@@ -146,34 +246,8 @@
     max-width: 100%;
   }
 
-  .crud-page-title {
-    font-size: 24px;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-
   .crud-view-header {
-    gap: 8px;
-  }
-}
-
-@media all and (max-width: 576px) {
-  .main {
-    border-radius: 24px;
-    padding: 12px;
-  }
-
-  .app-container {
-    padding: 6px;
-  }
-
-  .index-header .index-title {
-    font-size: 22px;
-  }
-
-  .index-header__actions .btn {
-    padding: 0 14px !important;
-    font-size: 12px !important;
+    gap: var(--space-8);
   }
 
   .crud-view .button__section {
@@ -184,11 +258,18 @@
   .crud-view .button__section .btn {
     flex: 1 1 auto;
   }
-}
 
-@media all and (max-width: 576px) {
+  .kiber-toast-anchor {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100% - 16px);
+  }
+
+  .kiber-toast__message {
+    font-size: 13px;
+  }
+
   body.login .app-container {
-    padding: 12px !important;
+    padding: var(--space-12) !important;
     align-items: stretch;
   }
 
@@ -196,6 +277,12 @@
     height: auto !important;
     min-height: calc(100dvh - 24px);
     max-height: none;
-    padding: 24px 18px !important;
+    padding: var(--space-24) var(--space-18) !important;
   }
+}
+
+/* На странице входа меню нет вообще */
+body.login .sidebar-fab,
+body.login .sidebar-backdrop {
+  display: none !important;
 }

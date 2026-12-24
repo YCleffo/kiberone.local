@@ -1110,17 +1110,20 @@ paths:
       - bearerAuth: []
       - apiSessionCookie: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
+              $ref: '#/components/schemas/MessageSendRequest'
       responses:
         200:
-          description: Успешный ответ
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        201:
+          description: Ресурс создан
           content:
             application/json:
               schema:
@@ -1131,6 +1134,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -1758,6 +1763,88 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /games/gartic:
+    get:
+      tags:
+      - Gartic
+      summary: 'Состояние Gartic Phone: открытые лобби, активная комната и запрошенная
+        комната'
+      description: 'Игра Gartic Phone: комната доступна участникам; лобби открытой
+        игры — любому ученику или сотруднику. Родителям запрещено (403). Контроллер:
+        `api/v1/gartic/index`.'
+      operationId: getGamesGartic
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: game-participant
+      x-controller-action: api/v1/gartic/index
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /games/gartic/action:
+    post:
+      tags:
+      - Gartic
+      summary: 'Действие Gartic Phone: create/join/leave/start/submit/skip/play_again'
+      description: 'Игра Gartic Phone: комната доступна участникам; лобби открытой
+        игры — любому ученику или сотруднику. Родителям запрещено (403). Контроллер:
+        `api/v1/gartic/action`.'
+      operationId: postGamesGarticAction
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      x-access-scope: game-participant
+      x-controller-action: api/v1/gartic/action
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenericRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenericRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /health:
     get:
       tags:
@@ -1944,6 +2031,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: true
         content:
@@ -1963,6 +2059,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -2131,7 +2229,10 @@ paths:
       tags:
       - Parent
       summary: Поиск ребёнка при регистрации родителя
-      description: 'Публичный endpoint, авторизация не требуется. Контроллер: `api/v1/parent/registration/find-child`.'
+      description: 'Публичный endpoint, авторизация не требуется. Контроллер: `api/v1/parent/registration/find-child`.
+        Требуется капча. Данные ребёнка выдаются только по действующему неиспользованному
+        приглашению для него. Без такого приглашения возвращается пустой список; ФИО
+        можно указать вручную при регистрации.'
       operationId: postParentsFindChild
       x-required-roles:
       - guest
@@ -2332,47 +2433,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /parents/me/children/notes:
-    post:
-      tags:
-      - Parent
-      summary: Заметки тьютора о ребёнке
-      description: 'Только подтверждённый родитель (status=active/approved); доступ
-        только к своим детям через parent_student. Контроллер: `api/v1/parent/children/notes`.'
-      operationId: postParentsMeChildrenNotes
-      x-required-roles:
-      - parent:approved
-      x-access-scope: own-children
-      x-controller-action: api/v1/parent/children/notes
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
   /parents/me/children/progress:
@@ -2699,6 +2759,48 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         500:
           $ref: '#/components/responses/InternalServerError'
+  /presence/batch:
+    get:
+      tags:
+      - Chat
+      summary: 'GET /presence/batch — chat/presence: batch'
+      description: 'Пакетное получение онлайн-статусов с учётом приватности. Контроллер:
+        `api/v1/chat/presence/batch`.'
+      operationId: getPresenceBatch
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      x-access-scope: staff-directory
+      x-controller-action: api/v1/chat/presence/batch
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        description: До 200 идентификаторов через запятую.
+        schema:
+          type: string
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
   /presence/last-visit:
     get:
       tags:
@@ -2738,9 +2840,7 @@ paths:
       tags:
       - Chat
       summary: 'POST /presence/last-visit — chat/presence: update-last-visit'
-      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
-        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
-        `api/v1/chat/presence/update-last-visit`.'
+      description: 'Подтверждение активности текущего аккаунта. Контроллер: `api/v1/chat/presence/update-last-visit`.'
       operationId: postPresenceLastVisit
       x-required-roles:
       - staff:superadmin
@@ -2748,7 +2848,8 @@ paths:
       - staff:tutor
       - staff:assistant
       - student
-      x-access-scope: chat-participant
+      - parent:approved
+      x-access-scope: self
       x-controller-action: api/v1/chat/presence/update-last-visit
       security:
       - bearerAuth: []
@@ -2961,96 +3062,6 @@ paths:
       - staff:assistant
       x-access-scope: staff
       x-controller-action: api/v1/staff/attendance/delete
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/attendance/records:
-    post:
-      tags:
-      - 'Staff: Attendance'
-      summary: Записи посещаемости группы на дату
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/attendance/records`.'
-      operationId: postStaffAttendanceRecords
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/attendance/records
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/attendance/records/select:
-    post:
-      tags:
-      - 'Staff: Attendance'
-      summary: Записи тренажёра ученика
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/attendance/records-select`.'
-      operationId: postStaffAttendanceRecordsSelect
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/attendance/records-select
       security:
       - bearerAuth: []
       - apiSessionCookie: []
@@ -4017,92 +4028,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
-  /staff/groups/assign-students:
-    post:
-      tags:
-      - 'Staff: Groups'
-      summary: Назначить учеников в группу
-      description: 'Суперадмин/администратор — без ограничения; тьютор — только в
-        рамках закреплённых групп; помощник получает 403. Контроллер: `api/v1/staff/groups/assign-students`.'
-      operationId: postStaffGroupsAssignStudents
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      x-access-scope: admin-or-tutor
-      x-controller-action: api/v1/staff/groups/assign-students
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/groups/transfer-student:
-    post:
-      tags:
-      - 'Staff: Groups'
-      summary: Перевести ученика в другую группу
-      description: 'Суперадмин/администратор — без ограничения; тьютор — только в
-        рамках закреплённых групп; помощник получает 403. Контроллер: `api/v1/staff/groups/transfer-student`.'
-      operationId: postStaffGroupsTransferStudent
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      x-access-scope: admin-or-tutor
-      x-controller-action: api/v1/staff/groups/transfer-student
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /staff/groups/update:
     post:
       tags:
@@ -4677,6 +4602,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: false
         content:
@@ -4687,6 +4621,12 @@ paths:
             schema:
               $ref: '#/components/schemas/GenericRequest'
       responses:
+        200:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
         201:
           description: Ресурс создан
           content:
@@ -4699,6 +4639,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -5026,6 +4968,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: false
         content:
@@ -5036,6 +4987,12 @@ paths:
             schema:
               $ref: '#/components/schemas/GenericRequest'
       responses:
+        200:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
         201:
           description: Ресурс создан
           content:
@@ -5048,6 +5005,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -5393,6 +5352,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: false
         content:
@@ -5403,6 +5371,12 @@ paths:
             schema:
               $ref: '#/components/schemas/GenericRequest'
       responses:
+        200:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
         201:
           description: Ресурс создан
           content:
@@ -5415,6 +5389,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -5438,6 +5414,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: false
         content:
@@ -5448,6 +5433,12 @@ paths:
             schema:
               $ref: '#/components/schemas/GenericRequest'
       responses:
+        200:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
         201:
           description: Ресурс создан
           content:
@@ -5460,6 +5451,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -6387,6 +6380,14 @@ paths:
       - bearerAuth: []
       - apiSessionCookie: []
       parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       - name: id
         in: path
         required: true
@@ -6403,6 +6404,12 @@ paths:
             schema:
               $ref: '#/components/schemas/GenericRequest'
       responses:
+        200:
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
         201:
           description: Ресурс создан
           content:
@@ -6417,6 +6424,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         404:
           $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -6968,6 +6977,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: true
         content:
@@ -6987,6 +7005,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -8457,49 +8477,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
-  /staff/students/transfer:
-    post:
-      tags:
-      - 'Staff: Users'
-      summary: Перевести ученика
-      description: 'Суперадмин/администратор — без ограничения; тьютор — только в
-        рамках закреплённых групп; помощник получает 403. Контроллер: `api/v1/staff/users/transfer`.'
-      operationId: postStaffStudentsTransfer
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      x-access-scope: admin-or-tutor
-      x-controller-action: api/v1/staff/users/transfer
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /staff/students/update:
     post:
       tags:
@@ -8630,58 +8607,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
-  /staff/students/{id}/transfer:
-    post:
-      tags:
-      - 'Staff: Users'
-      summary: Перевести ученика
-      description: 'Суперадмин/администратор — без ограничения; тьютор — только в
-        рамках закреплённых групп; помощник получает 403. Контроллер: `api/v1/staff/users/transfer`.'
-      operationId: postStaffStudentsIdTransfer
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      x-access-scope: admin-or-tutor
-      x-controller-action: api/v1/staff/users/transfer
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /staff/students/{id}/update:
     post:
       tags:
@@ -8712,6 +8637,51 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StudentWriteRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /staff/students/{studentId}/typing-results:
+    get:
+      tags:
+      - 'Staff: Users'
+      summary: История результатов тренажёра печати ученика
+      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
+        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
+        Контроллер: `api/v1/staff/users/typing-results`.'
+      operationId: getStaffStudentsStudentidTypingResults
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      x-access-scope: staff
+      x-controller-action: api/v1/staff/users/typing-results
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Числовой идентификатор (studentId)
       responses:
         200:
           description: Успешный ответ
@@ -9108,581 +9078,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainer-notes:
-    get:
-      tags:
-      - 'Staff: General'
-      summary: Список заметок тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/index`.'
-      operationId: getStaffTrainerNotes
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/index
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: student_id
-        in: query
-        schema:
-          type: integer
-      - name: group_id
-        in: query
-        schema:
-          type: integer
-      - name: date
-        in: query
-        schema:
-          type: string
-          format: date
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerNotesListResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Создать заметку тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/create`.'
-      operationId: postStaffTrainerNotes
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/create
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerNoteWriteRequest'
-      responses:
-        201:
-          description: Ресурс создан
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerNoteResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainer-notes/delete:
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Удалить заметку тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/delete`.'
-      operationId: postStaffTrainerNotesDelete
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/delete
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainer-notes/{id}:
-    delete:
-      tags:
-      - 'Staff: General'
-      summary: Удалить заметку тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/delete`.'
-      operationId: deleteStaffTrainerNotesId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/delete
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-    patch:
-      tags:
-      - 'Staff: General'
-      summary: Обновить заметку тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/update`.'
-      operationId: patchStaffTrainerNotesId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerNoteWriteRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerNoteResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainer-notes/{id}/update:
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Обновить заметку тьютора
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainer-notes/update`.'
-      operationId: postStaffTrainerNotesIdUpdate
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainer-notes/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerNoteWriteRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerNoteResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainers:
-    get:
-      tags:
-      - 'Staff: Attendance'
-      summary: Список тренажёров
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/attendance/trainers`.'
-      operationId: getStaffTrainers
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/attendance/trainers
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Создать тренажёр
-      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
-        403. Контроллер: `api/v1/staff/trainers/create`.'
-      operationId: postStaffTrainers
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      x-access-scope: admin
-      x-controller-action: api/v1/staff/trainers/create
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerWriteRequest'
-      responses:
-        201:
-          description: Ресурс создан
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainers/delete:
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Удалить тренажёр
-      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
-        403. Контроллер: `api/v1/staff/trainers/delete`.'
-      operationId: postStaffTrainersDelete
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      x-access-scope: admin
-      x-controller-action: api/v1/staff/trainers/delete
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GenericRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainers/{id}:
-    delete:
-      tags:
-      - 'Staff: General'
-      summary: Удалить тренажёр
-      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
-        403. Контроллер: `api/v1/staff/trainers/delete`.'
-      operationId: deleteStaffTrainersId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      x-access-scope: admin
-      x-controller-action: api/v1/staff/trainers/delete
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-    get:
-      tags:
-      - 'Staff: General'
-      summary: Тренажёр по ID
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/trainers/view`.'
-      operationId: getStaffTrainersId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/trainers/view
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-    patch:
-      tags:
-      - 'Staff: General'
-      summary: Обновить тренажёр
-      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
-        403. Контроллер: `api/v1/staff/trainers/update`.'
-      operationId: patchStaffTrainersId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      x-access-scope: admin
-      x-controller-action: api/v1/staff/trainers/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerWriteRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/trainers/{id}/update:
-    post:
-      tags:
-      - 'Staff: General'
-      summary: Обновить тренажёр
-      description: 'Только суперадмин/администратор. Остальные роли сотрудников получают
-        403. Контроллер: `api/v1/staff/trainers/update`.'
-      operationId: postStaffTrainersIdUpdate
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      x-access-scope: admin
-      x-controller-action: api/v1/staff/trainers/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrainerWriteRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TrainerResponse'
         400:
           $ref: '#/components/responses/BadRequest'
         401:
@@ -10632,6 +10027,15 @@ paths:
       security:
       - bearerAuth: []
       - apiSessionCookie: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Необязательный ключ безопасного повтора сохранения. Ключ действует
+          для текущего аккаунта.
+        schema:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
       requestBody:
         required: true
         content:
@@ -10651,6 +10055,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -10755,6 +10161,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         403:
           $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/ValidationError'
         500:
@@ -11138,6 +10546,14 @@ components:
       properties:
         query:
           type: string
+        inviteCode:
+          type: string
+          nullable: true
+          description: 'Действующий неиспользованный код приглашения (алиас: invite_code).
+            Без него список результатов пуст.'
+        invite_code:
+          type: string
+          nullable: true
         captcha_token:
           type: string
           description: 'Токен капчи (алиасы: captchaToken, captcha).'
@@ -11364,44 +10780,6 @@ components:
           - бабушка
           - дедушка
           - опекун
-      additionalProperties: true
-    TrainerWriteRequest:
-      type: object
-      required:
-      - name
-      - value
-      properties:
-        name:
-          type: string
-        value:
-          type: string
-        url:
-          type: string
-          nullable: true
-        is_active:
-          type: integer
-          enum:
-          - 0
-          - 1
-          default: 1
-      additionalProperties: true
-    TrainerNoteWriteRequest:
-      type: object
-      required:
-      - student_id
-      - group_id
-      - date
-      properties:
-        student_id:
-          type: integer
-        group_id:
-          type: integer
-        date:
-          type: string
-          format: date
-        note:
-          type: string
-          nullable: true
       additionalProperties: true
     MessageUpdateRequest:
       type: object
@@ -11990,9 +11368,35 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/CpsResult'
+    MessageSendRequest:
+      type: object
+      required:
+      - chat_id
+      - encrypted_text
+      properties:
+        chat_id:
+          type: integer
+          minimum: 1
+        encrypted_text:
+          type: string
+          maxLength: 10000
+        client_message_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,64}$
+          description: Стабильный идентификатор повторной отправки.
+        media_asset_ids:
+          type: array
+          maxItems: 100
+          items:
+            type: integer
+            minimum: 1
     TypingResultRequest:
       type: object
       properties:
+        attempt_id:
+          type: string
+          pattern: ^[a-z0-9_-]{1,64}$
+          description: Стабильный идентификатор попытки.
         wpm:
           type: number
         raw_wpm:
@@ -12233,48 +11637,6 @@ components:
             type: object
             additionalProperties: true
           invite:
-            type: object
-            additionalProperties: true
-          message:
-            type: string
-    TrainerResponse:
-      allOf:
-      - $ref: '#/components/schemas/GenericSuccess'
-      - type: object
-        properties:
-          data:
-            type: object
-            additionalProperties: true
-          trainer:
-            type: object
-            additionalProperties: true
-    TrainerNotesListResponse:
-      allOf:
-      - $ref: '#/components/schemas/GenericSuccess'
-      - type: object
-        properties:
-          data:
-            type: object
-            additionalProperties: true
-          notes:
-            type: array
-            items:
-              type: object
-              additionalProperties: true
-          trainer_notes:
-            type: array
-            items:
-              type: object
-              additionalProperties: true
-    TrainerNoteResponse:
-      allOf:
-      - $ref: '#/components/schemas/GenericSuccess'
-      - type: object
-        properties:
-          data:
-            type: object
-            additionalProperties: true
-          note:
             type: object
             additionalProperties: true
           message:

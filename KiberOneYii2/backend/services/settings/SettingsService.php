@@ -3,7 +3,10 @@
 namespace backend\services\settings;
 
 use app\models\AccountSettings;
-use backend\services\audit\AuditService;
+use backend\components\LockedQuery;
+use yii\db\Query;
+use backend\services\audit\MutationInbox;
+use backend\services\audit\MutationOutbox;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use RuntimeException;
@@ -78,42 +81,71 @@ final class SettingsService
         string $scope,
         $payload,
         ?string $updatedByType = null,
-        ?int $updatedById = null
+        ?int $updatedById = null,
+        ?string $requestKey = null,
+        bool $mergeAdminPanel = false
     ): array {
+        return $this->saveCanonicalAttempt($actorType, $actor, $scope, $payload, $updatedByType, $updatedById,
+            MutationInbox::requestKey($requestKey), 0, $mergeAdminPanel);
+    }
+
+    private function saveCanonicalAttempt(string $actorType, object $actor, string $scope, $payload,
+        ?string $updatedByType, ?int $updatedById, string $key, int $attempt, bool $mergeAdminPanel): array
+    {
         $actorId = (int)$actor->id;
         $payload = PreferenceCleanup::clean($this->normalizePayload($payload), $scope);
+        $requestedPayload = $payload;
         if ($scope === self::SCOPE_PRIVACY) {
             $payload = (new PrivacySettingsService($this))->normalize($payload);
         }
-        $previous = $this->load($actorType, $actorId, $scope);
-        $changedKeys = $this->changedKeys($previous, $payload);
-
-        if (empty($changedKeys)) {
-            return [
-                'payload' => $payload,
-                'changed_keys' => [],
-            ];
-        }
-
+        $inbox = new MutationInbox();
+        $outbox = new MutationOutbox();
+        $command = $mergeAdminPanel ? [$scope, $payload, 'admin-panel-patch'] : [$scope, $payload];
+        $encoded = json_encode($command, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (strlen($encoded) > 262144) throw new InvalidArgumentException('Слишком большой объём настроек.');
+        $hash = hash('sha256', $encoded);
+        $outboxId = null;
         $transaction = Yii::$app->db->beginTransaction();
         try {
-            $this->save($actorType, $actorId, $scope, $payload, $updatedByType, $updatedById);
+            // Serialize settings writes even when the scope does not have a row yet.
+            if (LockedQuery::all((new Query())->select('id')->from($actor::tableName())->where(['id' => $actorId]), Yii::$app->db) === []) {
+                throw new RuntimeException('Аккаунт не найден.');
+            }
+            $receipt = $inbox->replay($actorType, $actorId, 'settings.patch', $key, $hash);
+            if ($receipt !== null) {
+                if ($scope === self::SCOPE_ADMIN_PANEL && $mergeAdminPanel) {
+                    $payload = AdminPanelPreferences::resolve($this->load($actorType, $actorId, $scope));
+                }
+                $transaction->commit();
+                return ['payload' => $payload, 'changed_keys' => $receipt['changed_keys'], 'replayed' => true];
+            }
+            $previous = $this->load($actorType, $actorId, $scope);
+            if ($scope === self::SCOPE_ADMIN_PANEL && $mergeAdminPanel) {
+                $payload = AdminPanelPreferences::resolve($payload, AdminPanelPreferences::resolve($previous));
+            }
+            $changedKeys = $this->changedKeys($previous, $payload);
+            if ($changedKeys !== []) {
+                $this->save($actorType, $actorId, $scope, $payload, $updatedByType, $updatedById);
+                $outboxId = $outbox->enqueue('settings.patch', $updatedByType ?? $actorType, $updatedById ?? $actorId,
+                    'account_settings', $actorType . ':' . $actorId . ':' . $scope, ['scope' => $scope, 'fields' => $changedKeys]);
+            }
+            $inbox->complete($actorType, $actorId, 'settings.patch', $key, $hash, ['changed_keys' => $changedKeys]);
             $transaction->commit();
         } catch (\Throwable $exception) {
-            $transaction->rollBack();
+            if ($transaction->isActive) $transaction->rollBack();
+            if ($attempt < 2 && $exception instanceof \yii\db\Exception && in_array((int)($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                usleep(random_int(10000, 50000) * ($attempt + 1));
+                return $this->saveCanonicalAttempt($actorType, $actor, $scope, $requestedPayload, $updatedByType, $updatedById, $key, $attempt + 1, $mergeAdminPanel);
+            }
             throw $exception;
         }
 
-        (new AuditService())->record('settings.patch', 'success', [
-            'subject_type' => 'account_settings',
-            'subject_id' => $actorType . ':' . $actorId . ':' . $scope,
-            'changes' => ['keys' => $changedKeys],
-            'metadata' => ['scope' => $scope],
-        ]);
+        if ($outboxId !== null) $outbox->publish($outboxId);
 
         return [
             'payload' => $payload,
             'changed_keys' => $changedKeys,
+            'replayed' => false,
         ];
     }
 
@@ -232,7 +264,7 @@ final class SettingsService
 
     private function tableExists(): bool
     {
-        return Yii::$app->db->getTableSchema('{{%account_settings}}', true) !== null;
+        return Yii::$app->db->getTableSchema('{{%account_settings}}') !== null;
     }
 
     private function assertTableExists(): void

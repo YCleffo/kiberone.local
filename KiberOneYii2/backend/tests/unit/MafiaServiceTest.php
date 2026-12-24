@@ -85,6 +85,40 @@ final class MafiaServiceTest extends TestCase
         $service->state($this->studentContextFor($outsider), (int)$group->id);
     }
 
+    public function testAdminCanTakeOverActiveGameButOrdinaryStaffCannot(): void
+    {
+        $group = $this->createGroup('MafiaTakeHost');
+        $host = $this->createAdmin('tutor');
+        $this->linkTutorToGroup($host, $group);
+        $admin = $this->createAdmin('admin');
+        $service = new MafiaService();
+
+        $game = $service->action($this->staffContextFor($host), ['action' => 'create', 'group_id' => (int)$group->id])['game'];
+        self::assertNotNull($game);
+        $guard = ['game_key' => $game['game_key'], 'step' => $game['step'], 'revision' => $game['revision']];
+
+        $taken = $service->action($this->staffContextFor($admin), ['action' => 'take_host', 'group_id' => (int)$group->id] + $guard)['game'];
+        self::assertSame(
+            (int)$admin->id,
+            (int)Yii::$app->db->createCommand('SELECT host_id FROM mafia_games WHERE group_id = :g', [':g' => $group->id])->queryScalar()
+        );
+        self::assertTrue((bool)($taken['is_host'] ?? false));
+
+        try {
+            $fresh = $service->state($this->staffContextFor($admin), (int)$group->id)['game'];
+            $service->action($this->staffContextFor($host), [
+                'action' => 'take_host',
+                'group_id' => (int)$group->id,
+                'game_key' => $fresh['game_key'],
+                'step' => $fresh['step'],
+                'revision' => $fresh['revision'],
+            ]);
+            self::fail('Only administrators may take over a game.');
+        } catch (ForbiddenHttpException $error) {
+            self::assertSame(403, $error->statusCode);
+        }
+    }
+
     public function testHostedPartyBelongsToItsHost(): void
     {
         $host = $this->staffContextFor($this->createAdmin('tutor'));

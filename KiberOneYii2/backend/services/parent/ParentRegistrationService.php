@@ -28,7 +28,7 @@ final class ParentRegistrationService
     private const REGISTER_EMAIL_MAX_ATTEMPTS = 5;
     private const REGISTER_EMAIL_WINDOW_SECONDS = 600;
 
-    public function findChild(string $query): array
+    public function findChild(string $query, string $inviteCode = ''): array
     {
         $query = trim($query);
 
@@ -55,6 +55,11 @@ final class ParentRegistrationService
             }
         }
 
+        $invite = ParentInvites::findByPlainCode($inviteCode);
+        if ($this->registrationInviteError($invite) !== null) {
+            return ['success' => true, 'results' => []];
+        }
+
         if (mb_strlen($query) < 3) {
             return [
                 'success' => false,
@@ -63,7 +68,8 @@ final class ParentRegistrationService
         }
 
         $words = explode(' ', $query);
-        $dbQuery = Users::find()->select(['id', 'first_name', 'last_name']);
+        $dbQuery = Users::find()->select(['id', 'first_name', 'last_name'])
+            ->where(['id' => (int)$invite->student_id]);
 
         foreach ($words as $word) {
             $word = trim($word);
@@ -78,7 +84,7 @@ final class ParentRegistrationService
             ]);
         }
 
-        $students = $dbQuery->limit(3)->all();
+        $students = $dbQuery->limit(1)->all();
         $results = array_map(static function (Users $student): array {
             return [
                 'id' => (int) $student->id,
@@ -149,33 +155,17 @@ final class ParentRegistrationService
             ];
         }
 
-        $invite = null;
-        if ($inviteCode !== '') {
-            $invite = ParentInvites::findByPlainCode($inviteCode);
-            if (!$invite) {
-                return ['success' => false, 'message' => 'Некорректный код приглашения.'];
-            }
-            if ($invite->attempts_left !== null && $invite->attempts_left <= 0) {
-                return ['success' => false, 'message' => 'Invite code has run out of attempts.'];
-            }
-            if ($invite->used_by || $invite->consumed_at) {
-                return ['success' => false, 'message' => 'Код приглашения уже использован.'];
-            }
-            if ($invite->revoked_at) {
-                return ['success' => false, 'message' => 'Invite code has been revoked.'];
-            }
-            if ($invite->isExpired()) {
-                return ['success' => false, 'message' => 'Срок действия кода приглашения истёк.'];
-            }
-
-            if ($invite->attempts_left !== null) {
-                $invite->attempts_left--;
-                $invite->save(false);
-            }
-        }
-
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            $invite = null;
+            if ($inviteCode !== '') {
+                $invite = ParentInvites::findByPlainCode($inviteCode, true);
+                $inviteError = $this->registrationInviteError($invite);
+                if ($inviteError !== null) {
+                    $transaction->rollBack();
+                    return ['success' => false, 'message' => $inviteError];
+                }
+            }
             $parent = new Parents();
             $parent->email = $email;
             $parent->first_name = $first_name;
@@ -200,8 +190,13 @@ final class ParentRegistrationService
                     throw new Exception('parent_student_link_failed');
                 }
 
+                if ($invite->attempts_left !== null) {
+                    $invite->attempts_left--;
+                }
                 $invite->markConsumed((int)$parent->id);
-                $invite->save(false);
+                if (!$invite->save(false)) {
+                    throw new Exception('parent_invite_consume_failed');
+                }
             }
 
             AdminNotifications::push(AdminNotifications::TYPE_PARENT_REGISTERED, [
@@ -220,8 +215,10 @@ final class ParentRegistrationService
                 'message' => 'Registration request has been accepted.',
                 'parent_id' => (int) $parent->id,
             ];
-        } catch (Exception $exception) {
-            $transaction->rollBack();
+        } catch (Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
             $this->logRegistrationFailure($exception->getMessage());
 
             return [
@@ -229,6 +226,26 @@ final class ParentRegistrationService
                 'message' => 'Не удалось сохранить заявку на регистрацию.',
             ];
         }
+    }
+
+    private function registrationInviteError(?ParentInvites $invite): ?string
+    {
+        if ($invite === null) {
+            return 'Некорректный код приглашения.';
+        }
+        if ($invite->attempts_left !== null && $invite->attempts_left <= 0) {
+            return 'Invite code has run out of attempts.';
+        }
+        if ($invite->used_by || $invite->consumed_at) {
+            return 'Код приглашения уже использован.';
+        }
+        if ($invite->revoked_at) {
+            return 'Invite code has been revoked.';
+        }
+        if ($invite->isExpired()) {
+            return 'Срок действия кода приглашения истёк.';
+        }
+        return null;
     }
 
     /**

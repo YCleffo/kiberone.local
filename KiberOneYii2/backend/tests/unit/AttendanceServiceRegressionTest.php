@@ -43,7 +43,6 @@ final class AttendanceServiceRegressionTest extends TestCase
         foreach ([
             'backend/models/AdminGroup.php',
             'backend/models/GroupModule.php',
-            'backend/models/TrainerNotes.php',
         ] as $path) {
             $contents = $this->repoFile($path);
             $this->assertStringContainsString('group_id', $contents, $path);

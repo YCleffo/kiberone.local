@@ -2,6 +2,7 @@
 
 namespace backend\controllers;
 
+use backend\services\settings\AdminPanelPreferences;
 use backend\components\crud\CrudGridConfig;
 use backend\services\audit\AuditService;
 use Yii;
@@ -9,7 +10,6 @@ use yii\data\ActiveDataProvider;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
-use yii\web\Cookie;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -48,6 +48,18 @@ abstract class AdminCrudController extends AdminWebController
     }
 
     protected function crudSearchColumns(): array
+    {
+        return [];
+    }
+
+    /**
+     * Реляции, таблицы которых подключаются join'ом для поиска по
+     * префиксованным колонкам (users.*, admins.*): без join'а условия
+     * к чужим колонкам дают SQL-ошибку.
+     *
+     * @return string[]
+     */
+    protected function crudSearchJoinRelations(): array
     {
         return [];
     }
@@ -188,6 +200,10 @@ abstract class AdminCrudController extends AdminWebController
         }
 
         $dataProvider->pagination->pageSize = $pageSize;
+        $dataProvider->pagination->defaultPageSize = $pageSize;
+        $dataProvider->pagination->params = array_diff_key($this->request->queryParams, array_flip(['pageSize', 'per-page']));
+
+        $this->applyCrudDrawerFilters($dataProvider);
 
         $modelClass = $this->crudModelClass();
         $exportParams = ['table' => $modelClass::tableName()];
@@ -202,10 +218,32 @@ abstract class AdminCrudController extends AdminWebController
             'columns' => $this->crudColumns(),
             'title' => $this->crudTitle(),
             'headerParams' => array_merge([
-                'exportUrl' => Url::to(array_merge(['/database/export'], $exportParams)),
+                'exportUrl' => $this->currentAdmin()->isSuperAdmin()
+                    ? Url::to(array_merge(['/database/export'], $exportParams))
+                    : null,
             ], $this->crudHeaderParams()),
             'gridOptions' => $this->crudGridOptions(),
+            'filterDrawerParams' => $this->crudFilterDrawerParams(),
         ]);
+    }
+
+    /**
+     * Параметры выдвижного drawer-фильтра для страницы списка; null — drawer не рисуется.
+     *
+     * @return array|null
+     */
+    protected function crudFilterDrawerParams(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Дополнительные условия из drawer-фильтров накладываются на запрос списка.
+     *
+     * @param ActiveDataProvider $dataProvider
+     */
+    protected function applyCrudDrawerFilters(ActiveDataProvider $dataProvider): void
+    {
     }
 
     /**
@@ -425,6 +463,10 @@ abstract class AdminCrudController extends AdminWebController
             return;
         }
 
+        foreach ($this->crudSearchJoinRelations() as $relation) {
+            $query->joinWith([$relation]);
+        }
+
         $conditions = ['or'];
         foreach ($this->crudSearchColumns() as $column) {
             $conditions[] = is_int($column) ? [$column => $searchTerm] : ['like', $column, $searchTerm];
@@ -437,18 +479,7 @@ abstract class AdminCrudController extends AdminWebController
 
     protected function resolvePageSize(): int
     {
-        $pageSize = Yii::$app->request->get('pageSize');
-        if ($pageSize) {
-            $pageSize = max(1, min((int) $pageSize, 200));
-            Yii::$app->response->cookies->add(new Cookie([
-                'name' => 'pageSize',
-                'value' => (string) $pageSize,
-            ]));
-
-            return $pageSize;
-        }
-
-        return max(1, min((int) Yii::$app->request->cookies->getValue('pageSize', 50), 200));
+        return AdminPanelPreferences::current()['pageSize'];
     }
 
     protected function redirectToCrudView(ActiveRecord $model): Response

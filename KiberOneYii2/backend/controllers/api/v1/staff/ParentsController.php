@@ -52,6 +52,7 @@ class ParentsController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
+        if (($forbidden = $this->requireAdmin()) !== null) return $forbidden;
         $body = $this->requestBody();
         $parentId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($parentId <= 0) {

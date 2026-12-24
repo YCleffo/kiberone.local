@@ -7,6 +7,7 @@ use backend\components\crud\CrudGridConfig;
 use backend\components\UserHint;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\helpers\Html;
 
 /**
  * CRUD for MessageStatus model.
@@ -20,7 +21,7 @@ class MessageStatusController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Статусы';
+        return 'Статусы сообщений';
     }
 
     protected function crudCreateTitle(): string
@@ -62,7 +63,18 @@ class MessageStatusController extends AdminCrudController
             'id',
             [
                 'attribute' => 'message_id',
-                'value' => 'message.encrypted_text',
+                'format' => 'raw',
+                'value' => static function (MessageStatus $model): string {
+                    $message = $model->message;
+                    if (!$message) {
+                        return '<span class="not-set">-</span>';
+                    }
+
+                    return Html::a(
+                        Html::encode((string)$message->encrypted_text),
+                        ['chat/view', 'id' => (int)$message->chat_id]
+                    );
+                },
                 'label' => 'Сообщение',
             ],
             [

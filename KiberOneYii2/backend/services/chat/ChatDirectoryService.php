@@ -48,6 +48,7 @@ final class ChatDirectoryService
             $profiles = array_slice($profiles, 0, $limit);
         }
 
+        $profiles = $this->applyPresencePrivacy($profiles, $currentUserId);
         return [
             'success' => true,
             'data' => $profiles,
@@ -100,7 +101,7 @@ final class ChatDirectoryService
 
         return [
             'success' => true,
-            'profile' => $profile,
+            'profile' => $this->applyPresencePrivacy([$profile], $currentUserId)[0],
             'me_id' => $currentUserId,
         ];
     }
@@ -116,6 +117,26 @@ final class ChatDirectoryService
 
         $conditions = ['u.id <> :current_id'];
         $params = [':current_id' => $currentStorageUserId];
+        if ($currentStorageUserId < self::ADMIN_CHAT_ID_OFFSET) {
+            $conditions[] = "(
+                EXISTS (
+                    SELECT 1 FROM student_group_memberships viewer_group
+                    WHERE viewer_group.student_id = :viewer_group_id
+                      AND viewer_group.group_id = sgm.group_id
+                      AND viewer_group.status = 'active' AND viewer_group.left_at IS NULL
+                )
+                OR EXISTS (
+                    SELECT 1 FROM chat_participant viewer_chat
+                    JOIN chat_participant target_chat ON target_chat.chat_id = viewer_chat.chat_id
+                    WHERE viewer_chat.participant_type = 'student'
+                      AND viewer_chat.participant_id = :viewer_chat_id AND viewer_chat.left_at IS NULL
+                      AND target_chat.participant_type = 'student'
+                      AND target_chat.participant_id = u.id AND target_chat.left_at IS NULL
+                )
+            )";
+            $params[':viewer_group_id'] = $currentStorageUserId;
+            $params[':viewer_chat_id'] = $currentStorageUserId;
+        }
 
         if ($search !== '') {
             $conditions[] = "(
@@ -152,15 +173,40 @@ final class ChatDirectoryService
             $row['group_id'] = $row['group_id'] ?? null;
             $row['avatar'] = \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'] ?? null, 150);
             $row['last_visit'] = $row['last_visit'] ?? null;
-            $row['is_online'] = 0;
+            $row['is_online'] = PresenceService::isOnline($row['last_visit']);
 
             return $row;
         }, $rows);
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    /** @param array<int,array<string,mixed>> $profiles @return array<int,array<string,mixed>> */
+    private function applyPresencePrivacy(array $profiles, int $viewerId): array
+    {
+        $privacy = new \backend\services\settings\PrivacySettingsService();
+        $idsByType = [];
+        foreach ($profiles as $profile) {
+            $id = (int)$profile['id'];
+            $type = $id >= self::ADMIN_CHAT_ID_OFFSET ? 'staff' : 'student';
+            $idsByType[$type][] = $type === 'staff' ? $id - self::ADMIN_CHAT_ID_OFFSET : $id;
+        }
+        $settings = [];
+        foreach ($idsByType as $type => $ids) {
+            $settings[$type] = $privacy->loadMany($type, $ids);
+        }
+        foreach ($profiles as &$profile) {
+            $id = (int)$profile['id'];
+            $type = $id >= self::ADMIN_CHAT_ID_OFFSET ? 'staff' : 'student';
+            $principalId = $type === 'staff' ? $id - self::ADMIN_CHAT_ID_OFFSET : $id;
+            if ($id !== $viewerId && !($settings[$type][$principalId]['show_online_status'] ?? true)) {
+                $profile['last_visit'] = null;
+                $profile['is_online'] = false;
+            }
+        }
+        unset($profile);
+        return $profiles;
+    }
+
+    /** @return array<string,mixed>|null */
     private function profileByChatUserId(int $chat_user_id): ?array
     {
         if ($chat_user_id <= 0) {
@@ -209,7 +255,7 @@ final class ChatDirectoryService
             'group_day' => $group['day'] ?? null,
             'group_time' => $group['time'] ?? null,
             'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
-            'is_online' => 0,
+            'is_online' => PresenceService::isOnline($user['last_visit'] ?? null),
             'chat_role' => 'student',
             'role_label' => 'Ученик',
         ];
@@ -258,7 +304,7 @@ final class ChatDirectoryService
             'group_id' => null,
             'group_name' => null,
             'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
-            'is_online' => (int)($admin['online'] ?? 0),
+            'is_online' => PresenceService::isOnline($admin['last_visit'] ?? null, (bool)($admin['online'] ?? 0)),
             'chat_role' => 'teacher',
             'role_label' => $this->staffRoleLabel((string)($admin['role'] ?? '')),
         ];
@@ -390,7 +436,7 @@ final class ChatDirectoryService
                 'group_id' => null,
                 'email' => $admin['email'] ?? null,
                 'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
-                'is_online' => (int)($admin['online'] ?? 0),
+                'is_online' => PresenceService::isOnline($admin['last_visit'] ?? null, (bool)($admin['online'] ?? 0)),
                 'chat_role' => 'teacher',
             ];
         }

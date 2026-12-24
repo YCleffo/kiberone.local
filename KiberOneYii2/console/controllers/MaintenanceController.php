@@ -3,6 +3,7 @@
 namespace console\controllers;
 
 use backend\services\audit\AuditService;
+use backend\services\audit\MutationOutbox;
 use RuntimeException;
 use Throwable;
 use Yii;
@@ -15,10 +16,10 @@ final class MaintenanceController extends Controller
 {
     private const EXPIRED_TABLES = [
         'api_session' => 'expires_at',
-        'auth_email_challenge' => 'expires_at',
         'email_change_challenge' => 'expires_at',
         'password_reset_token' => 'expires_at',
         'rate_limit_bucket' => 'expires_at',
+        'api_inbox' => 'expires_at',
     ];
 
     private const AUDIT_TABLES = [
@@ -100,6 +101,8 @@ final class MaintenanceController extends Controller
             }
 
             $cutoff = date('Y-m-d H:i:s', time() - $days * 86400);
+            $outbox = (new MutationOutbox())->drain(1000);
+            $auditDeleted['outbox_event'] = (int)Yii::$app->db->createCommand()->delete('{{%outbox_event}}', ['<', 'delivered_at', $cutoff])->execute();
             foreach (self::AUDIT_TABLES as $table => $column) {
                 if (Yii::$app->db->getTableSchema('{{%' . $table . '}}', true) === null) {
                     $skipped[] = $table;
@@ -130,6 +133,7 @@ final class MaintenanceController extends Controller
                 'skipped' => $skipped,
                 'audit_retention_days' => $days,
                 'audit_cutoff' => $cutoff,
+                'outbox' => $outbox,
             ];
 
             $this->stdout($this->encodeJson($summary) . "\n");
@@ -147,6 +151,13 @@ final class MaintenanceController extends Controller
             ]) . "\n");
             return ExitCode::UNSPECIFIED_ERROR;
         }
+    }
+
+    public function actionOutbox(int $limit = 100): int
+    {
+        $result = (new MutationOutbox())->drain($limit);
+        $this->stdout($this->encodeJson($result) . "\n");
+        return $result['failed'] === 0 ? ExitCode::OK : ExitCode::UNSPECIFIED_ERROR;
     }
 
     public function actionOptimize(): int

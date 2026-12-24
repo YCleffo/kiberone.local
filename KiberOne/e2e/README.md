@@ -76,9 +76,9 @@ $seedJson
 
 `seed.php` creates isolated records with a random prefix and prints JSON:
 
-- Admin/staff account `e2e_admin_<rand>@example.test` (role `admin`, password `E2ePass123!`, `must_change=0`, 2FA off).
-- Student account `e2e_student_<rand>@example.test` (password `E2ePass123!`, `must_change=0`, status `Активный`) with an active group membership and an `admin_group` link for the staff account.
-- Two first-login onboarding students in the same group: `e2e_onboard_<rand>@kiberone.local` (placeholder email, password `E2ePass123!`, `must_change=1`, status `Активный`) and `e2e_onboard_skip_<rand>@kiberone.local` (same flags). Also generates a real non-placeholder target email `e2e_onboard_new_<rand>@example.test` for the yes path.
+- Admin/staff account `e2e_admin_<rand>@example.test` (role `admin`, пароль случайный на прогон и лежит в fixture env `E2E_STAFF_PASSWORD`, `must_change=0`, 2FA off).
+- Student account `e2e_student_<rand>@example.test` (пароль из `E2E_STUDENT_PASSWORD`, `must_change=0`, status `Активный`) with an active group membership and an `admin_group` link for the staff account.
+- Two first-login onboarding students in the same group: `e2e_onboard_<rand>@kiberone.local` (placeholder email, пароль из `E2E_ONBOARD_PASSWORD`, `must_change=1`, status `Активный`) and `e2e_onboard_skip_<rand>@kiberone.local` (same flags). Also generates a real non-placeholder target email `e2e_onboard_new_<rand>@example.test` for the yes path.
 - Group `E2E Группа <rand>` with an active group module whose catalog module has `lessons_count = 1`, a planned next module `E2E Следующий модуль <rand>`, and a scheduled lesson for today's local date.
 - Two catalog modules `E2E Модуль <rand>` and `E2E Следующий модуль <rand>`.
 - One unsubmitted homework `E2E Домашнее задание <rand>` authored by the fixture staff for the fixture lesson with a `homework_assignments` row for the fixture student (used by `ui-regressions.spec.js`).

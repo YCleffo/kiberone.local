@@ -69,7 +69,7 @@ class StudentGroupMembership extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'student_id' => 'Ученик',
             'group_id' => 'Группа',
             'joined_at' => 'Дата вступления',

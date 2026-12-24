@@ -44,7 +44,10 @@ class HomeworkController extends BaseStaffApiController
     public function actionCreate(?int $id = null): array
     {
         $payload = $this->requestBody();
-        if ($id > 0 && empty($payload['lesson_id'])) {
+        if ($id > 0) {
+            if (!empty($payload['lesson_id']) && filter_var($payload['lesson_id'], FILTER_VALIDATE_INT) !== $id) {
+                return $this->fail('validation_error', 'Занятие в запросе не совпадает с адресом.', 422);
+            }
             $payload['lesson_id'] = $id;
         }
 
@@ -66,14 +69,16 @@ class HomeworkController extends BaseStaffApiController
         $result = (new HomeworkService())->createForStaff(
             $this->getActor(),
             $payload,
-            $uploadedFiles
+            $uploadedFiles,
+            null,
+            Yii::$app->request->headers->get('Idempotency-Key')
         );
 
         if (!$result['success']) {
-            return $this->fail('validation_error', $result['message'], 422, $result['errors'] ?? []);
+            return $this->fail((string)($result['code'] ?? 'validation_error'), $result['message'], (int)($result['status'] ?? 422), $result['errors'] ?? []);
         }
 
-        return $this->success(['homework' => $result['homework']], 201);
+        return $this->success(['homework' => $result['homework']], !empty($result['replayed']) ? 200 : 201);
     }
 
     public function actionView(int $id): array

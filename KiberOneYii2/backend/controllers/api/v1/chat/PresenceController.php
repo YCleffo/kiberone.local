@@ -11,6 +11,7 @@ class PresenceController extends BaseChatApiController
     {
         return array_merge(parent::verbs(), [
             'last-visit' => ['GET', 'OPTIONS'],
+            'batch' => ['GET', 'OPTIONS'],
             'update-last-visit' => ['POST', 'OPTIONS'],
         ]);
     }
@@ -27,8 +28,25 @@ class PresenceController extends BaseChatApiController
         return $this->present($result);
     }
 
+    public function actionBatch(): array
+    {
+        $raw = explode(',', (string)Yii::$app->request->get('ids', ''));
+        if (count($raw) > 200) {
+            return $this->fail('validation_error', 'Maximum 200 IDs.', 422);
+        }
+        $ids = array_values(array_filter(array_map('intval', $raw)));
+        return $this->present((new PresenceService())->staffDirectoryPresence($this->actor_chat_user_id(), $ids));
+    }
+
     public function actionUpdateLastVisit(): array
     {
+        $context = $this->authContext();
+        if ($context !== null && $context->isParent() && $context->sessionId !== null) {
+            \app\models\ApiSession::updateAll(['last_used_at' => date('Y-m-d H:i:s')], [
+                'id' => $context->sessionId, 'revoked_at' => null,
+            ]);
+            return $this->success(['user_id' => $context->actorId]);
+        }
         $actor_chat_user_id = $this->actor_chat_user_id();
         if ($actor_chat_user_id <= 0) {
             return $this->chatContextRequired();

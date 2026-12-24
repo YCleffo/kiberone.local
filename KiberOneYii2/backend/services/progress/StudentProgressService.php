@@ -414,7 +414,7 @@ final class StudentProgressService
                 'deadline_at' => ApiDateTime::iso($deadlineRaw),
                 'days_left' => $daysLeft,
                 'is_overdue' => $isOverdue,
-                'status' => $isOverdue ? 'overdue' : $evaluated['status'],
+                'status' => $isOverdue ? HomeworkSubmission::STATUS_OVERDUE : $evaluated['status'],
                 'submission_status' => $evaluated['submission_status'],
                 'submitted_at' => ApiDateTime::iso($row['submitted_at']),
                 'checked_at' => ApiDateTime::iso($row['checked_at']),

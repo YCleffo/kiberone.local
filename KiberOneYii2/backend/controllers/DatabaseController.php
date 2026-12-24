@@ -2,11 +2,13 @@
 
 namespace backend\controllers;
 
+use backend\services\settings\AdminPanelPreferences;
 use backend\services\audit\AuditService;
 use backend\services\database\DatabaseExplorerService;
+use backend\services\csv\CsvValueSanitizer;
 use Yii;
+use yii\data\ArrayDataProvider;
 use yii\db\Exception as DbException;
-use yii\web\Cookie;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -28,6 +30,18 @@ final class DatabaseController extends AdminWebController
     {
         $search = trim((string)Yii::$app->request->get('q', ''));
         $tables = $this->service->tableList($search);
+
+        // Пагинация списка таблиц как в остальных гридах: pageSize из настроек.
+        $pageSize = $this->resolvePageSize();
+        $totalCount = count($tables);
+        $totalPages = max(1, (int)ceil($totalCount / $pageSize));
+        $page = min(max(1, (int)Yii::$app->request->get('page', 1)), $totalPages);
+        $pagerProvider = new ArrayDataProvider([
+            'allModels' => array_slice($tables, ($page - 1) * $pageSize, $pageSize),
+            'pagination' => ['pageSize' => $pageSize],
+        ]);
+        $pagerProvider->pagination->totalCount = $totalCount;
+        $pagerProvider->pagination->page = $page - 1;
 
         $database = ['name' => '', 'version' => '', 'size_bytes' => 0, 'tables_count' => 0];
         try {
@@ -51,9 +65,10 @@ final class DatabaseController extends AdminWebController
         }
 
         return $this->render('index', [
-            'tables' => $tables,
+            'tables' => array_slice($tables, ($page - 1) * $pageSize, $pageSize),
             'search' => $search,
             'database' => $database,
+            'pagerProvider' => $pagerProvider,
         ]);
     }
 
@@ -93,6 +108,13 @@ final class DatabaseController extends AdminWebController
             ];
         }
 
+        $pagerProvider = new ArrayDataProvider([
+            'allModels' => $preparedRows,
+            'pagination' => ['pageSize' => $list['page_size']],
+        ]);
+        $pagerProvider->pagination->totalCount = $total;
+        $pagerProvider->pagination->page = $page - 1;
+
         return $this->render('rows', [
             'table' => $table,
             'columns' => $columns,
@@ -102,6 +124,7 @@ final class DatabaseController extends AdminWebController
             'page' => $page,
             'pageSize' => $list['page_size'],
             'totalPages' => $totalPages,
+            'pagerProvider' => $pagerProvider,
             'search' => $list['search'],
             'searchColumn' => $list['search_column'],
             'sort' => $list['sort'],
@@ -390,11 +413,7 @@ final class DatabaseController extends AdminWebController
 
     private function sanitizeCsvValue(string $value): string
     {
-        if ($value !== '' && preg_match('/^[=+\-@\t\r]/', $value)) {
-            return "'" . $value;
-        }
-
-        return $value;
+        return CsvValueSanitizer::sanitize($value);
     }
 
     /**
@@ -402,21 +421,7 @@ final class DatabaseController extends AdminWebController
      */
     private function resolvePageSize(): int
     {
-        $pageSize = Yii::$app->request->get('pageSize');
-        if ($pageSize) {
-            Yii::$app->response->cookies->add(new Cookie([
-                'name' => 'pageSize',
-                'value' => (int)$pageSize,
-            ]));
-        } else {
-            $pageSize = Yii::$app->request->cookies->getValue('pageSize', 50);
-        }
-        $pageSize = (int)$pageSize;
-        if ($pageSize <= 0) {
-            $pageSize = 50;
-        }
-
-        return min($pageSize, 500);
+        return AdminPanelPreferences::current()['pageSize'];
     }
 
     /**

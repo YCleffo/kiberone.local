@@ -67,7 +67,7 @@ class SearchController extends BaseStaffApiController
         $hasMore = false;
 
         $usersQuery = (new Query())
-            ->select(['id', 'first_name', 'last_name', 'email', 'phone_number', 'avatar'])
+            ->select(['id', 'first_name', 'last_name', 'email', 'phone_number', 'avatar', 'last_visit'])
             ->from('users')
             ->where([
                 'or',
@@ -99,7 +99,7 @@ class SearchController extends BaseStaffApiController
                 'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
-                'is_online' => false,
+                'is_online' => $studentPrivacy[$row['id']]['show_online_status'] && \backend\services\chat\PresenceService::isOnline($row['last_visit']),
             ];
         }
 
@@ -137,6 +137,13 @@ class SearchController extends BaseStaffApiController
                 ->limit(1)]);
         }
         $rows = $this->fetchLimited($parentsQuery, $limit, $hasMore);
+        $parentIds = array_map('intval', array_column($rows, 'id'));
+        $parentPrivacy = (new PrivacySettingsService())->loadMany('parent', $parentIds);
+        $onlineParents = \app\models\ApiSession::find()->select('actor_id')->distinct()
+            ->where(['actor_type' => 'parent', 'actor_id' => $parentIds, 'revoked_at' => null])
+            ->andWhere(['>=', 'last_used_at', date('Y-m-d H:i:s', time() - \backend\services\chat\PresenceService::ONLINE_TTL_SECONDS)])
+            ->andWhere(['>', 'expires_at', date('Y-m-d H:i:s')])->column();
+        $onlineParentIds = array_fill_keys($onlineParents, true);
         foreach ($rows as $row) {
             $subtitle = array_filter([$row['email'] ?? null, $row['phone'] ?? null]);
             $results[] = [
@@ -146,7 +153,7 @@ class SearchController extends BaseStaffApiController
                 'title' => trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '')),
                 'subtitle' => implode(' | ', $subtitle),
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
-                'is_online' => false,
+                'is_online' => $parentPrivacy[$row['id']]['show_online_status'] && isset($onlineParentIds[$row['id']]),
             ];
         }
 
@@ -177,7 +184,7 @@ class SearchController extends BaseStaffApiController
         }
 
         $adminsQuery = (new Query())
-            ->select(['id', 'first_name', 'last_name', 'email', 'role', 'avatar', 'online'])
+            ->select(['id', 'first_name', 'last_name', 'email', 'role', 'avatar', 'online', 'last_visit'])
             ->from('admins')
             ->where([
                 'or',
@@ -202,7 +209,7 @@ class SearchController extends BaseStaffApiController
                 'subtitle' => (string)($row['email'] ?? ''),
                 'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'], 150),
                 'roleLabel' => self::ROLE_LABELS[$role] ?? 'Сотрудник',
-                'is_online' => $privacy['show_online_status'] && (int)$row['online'] === 1,
+                'is_online' => $privacy['show_online_status'] && \backend\services\chat\PresenceService::isOnline($row['last_visit'], (bool)$row['online']),
             ];
         }
 

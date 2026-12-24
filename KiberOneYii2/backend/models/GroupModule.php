@@ -15,6 +15,7 @@ use yii\db\Query;
  * @property int $module_id
  * @property int $position
  * @property string $status
+ * @property string|null $last_progress_day
  * @property string|null $started_at
  * @property string|null $finished_at
  * @property string $created_at
@@ -114,7 +115,7 @@ class GroupModule extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'group_id' => 'Группа',
             'module_id' => 'Модуль',
             'position' => 'Позиция',

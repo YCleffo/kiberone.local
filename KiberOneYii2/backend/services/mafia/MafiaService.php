@@ -73,7 +73,8 @@ final class MafiaService
                     $command->update(self::HOST_TABLE, $values, ['host_id' => $host])->execute();
                 }
             } else {
-                if ($row === null || $game === null || ($body['game_key'] ?? null) !== $row['game_key']
+                $gameKey = (string)($body['game_key'] ?? '');
+                if ($row === null || $game === null || !hash_equals((string)$row['game_key'], $gameKey)
                     || $this->integer($body['step'] ?? -1) !== $game->state()['step']
                     || $this->integer($body['revision'] ?? 0) !== (int)$row['revision']) {
                     throw new ConflictHttpException('Состояние игры изменилось. Обновите страницу.');
@@ -215,6 +216,15 @@ final class MafiaService
             throw new ForbiddenHttpException('Управлять игрой может только ведущий.');
         }
 
+        if ($action === 'take_host' && $context->isStaff() && $context->actor->isAdmin()) {
+            $phase = (string)($game->state()['phase'] ?? '');
+            if (in_array($phase, ['ended', 'cancelled'], true)) {
+                throw new ConflictHttpException('Игра уже завершена.');
+            }
+            Yii::$app->db->createCommand()->update(self::TABLE, ['host_id' => $context->actorId], ['id' => (int)$row['id']])->execute();
+            return;
+        }
+
         if ($action === 'cancel' && $this->canCancel($context, $row)) {
             $game->cancel();
             return;
@@ -296,7 +306,7 @@ final class MafiaService
                 'student_id' => $context->actorId,
                 'status' => StudentGroupMembership::STATUS_ACTIVE,
                 'left_at' => null,
-            ]);
+            ])->orderBy(['joined_at' => SORT_DESC, 'id' => SORT_DESC]);
             $group = $lock
                 ? (int)(LockedQuery::all($membership, Yii::$app->db)[0]['group_id'] ?? 0)
                 : (int)$membership->scalar();

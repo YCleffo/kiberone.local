@@ -2,12 +2,17 @@
 
 namespace backend\controllers\api\v1;
 
+use backend\components\LockedQuery;
+use backend\services\audit\MutationInbox;
+use backend\services\audit\MutationOutbox;
 use Yii;
 use yii\db\Query;
+use yii\web\ConflictHttpException;
 
 final class CpsResultsController extends BaseApiController
 {
     private const TABLE = '{{%cps_results}}';
+    private const SAVE_OPERATION = 'cps.result.save';
     private const TIME_TARGETS = [1, 5, 10, 15, 20, 30, 45, 60];
     private const CLICK_TARGETS = [10, 25, 50, 100, 200];
 
@@ -65,17 +70,49 @@ final class CpsResultsController extends BaseApiController
             'clicks' => $clicks,
             'elapsed_ms' => $elapsed,
         ];
-        Yii::$app->db->createCommand()->upsert(self::TABLE, array_merge($owner, $values, [
-            'created_at' => (new \DateTimeImmutable('now', new \DateTimeZone(Yii::$app->timeZone)))->format('Y-m-d H:i:s'),
-        ]), false)->execute();
+        $inbox = new MutationInbox();
+        $outbox = new MutationOutbox();
+        $type = isset($owner['student_id']) ? 'student' : 'staff';
+        $actorId = (int)reset($owner);
+        $eventId = null;
+        try {
+            $response = Yii::$app->db->transaction(function () use ($owner, $values, $attempt, $inbox, $outbox, $type, $actorId, &$eventId): array {
+                $this->lockOwner($owner);
+                $hash = $this->attemptHash($values);
+                $receipt = $inbox->replay($type, $actorId, self::SAVE_OPERATION, $attempt, $hash);
+                $recordQuery = (new Query())->from(self::TABLE)->where($owner)->andWhere(['attempt_id' => $attempt]);
+                $record = $recordQuery->one();
 
-        $record = (new Query())->from(self::TABLE)->where($owner)->andWhere(['attempt_id' => $attempt])->one();
-        if (!$record || (int)$record['target'] !== $target || $record['mode'] !== $mode
-            || (int)$record['clicks'] !== $clicks || (int)$record['elapsed_ms'] !== $elapsed) {
+                if ($receipt !== null && (!$record || (int)$receipt['id'] !== (int)$record['id'])) {
+                    throw new ConflictHttpException('Результат этой попытки уже зарегистрирован.');
+                }
+
+                $created = false;
+                if (!$record) {
+                    Yii::$app->db->createCommand()->upsert(self::TABLE, array_merge($owner, $values, [
+                        'created_at' => (new \DateTimeImmutable('now', new \DateTimeZone(Yii::$app->timeZone)))->format('Y-m-d H:i:s'),
+                    ]), false)->execute();
+                    $record = $recordQuery->one();
+                    $created = $record !== false;
+                }
+                if (!$record || $this->attemptHash($record) !== $hash) {
+                    throw new ConflictHttpException('Результат этой попытки уже зарегистрирован.');
+                }
+                if ($receipt === null) {
+                    $inbox->complete($type, $actorId, self::SAVE_OPERATION, $attempt, $hash, ['id' => (int)$record['id']]);
+                }
+                if ($created) {
+                    $eventId = $outbox->enqueue(self::SAVE_OPERATION, $type, $actorId, 'cps_result', (string)$record['id']);
+                }
+                return $this->success(['record' => $this->serialize($record)] + $this->history($owner));
+            });
+        } catch (ConflictHttpException) {
             return $this->fail('conflict', 'Результат этой попытки уже зарегистрирован.', 409);
         }
-
-        return $this->success(['record' => $this->serialize($record)] + $this->history($owner));
+        if ($eventId !== null) {
+            $outbox->publish($eventId);
+        }
+        return $response;
     }
 
     public function actionDelete(int $id): array
@@ -84,11 +121,7 @@ final class CpsResultsController extends BaseApiController
         if ($owner === null) {
             return $this->fail('forbidden', 'Требуется аккаунт ученика или сотрудника.', 403);
         }
-        $deleted = Yii::$app->db->createCommand()->delete(self::TABLE, $owner + ['id' => $id])->execute();
-        if ($deleted === 0) {
-            return $this->fail('not_found', 'Результат не найден.', 404);
-        }
-        return $this->success($this->history($owner));
+        return $this->deleteResults($owner, $id);
     }
 
     public function actionClear(): array
@@ -97,8 +130,47 @@ final class CpsResultsController extends BaseApiController
         if ($owner === null) {
             return $this->fail('forbidden', 'Требуется аккаунт ученика или сотрудника.', 403);
         }
-        Yii::$app->db->createCommand()->delete(self::TABLE, $owner)->execute();
-        return $this->success(['records' => [], 'best' => []]);
+        return $this->deleteResults($owner);
+    }
+
+    private function deleteResults(array $owner, ?int $id = null): array
+    {
+        return Yii::$app->db->transaction(function () use ($owner, $id): array {
+            $this->lockOwner($owner);
+            $condition = $id === null ? $owner : $owner + ['id' => $id];
+            $inbox = new MutationInbox();
+            $type = isset($owner['student_id']) ? 'student' : 'staff';
+            $actorId = (int)reset($owner);
+            // Existing rows created before inbox support also need a receipt before removal.
+            foreach ((new Query())->from(self::TABLE)->where($condition)->each() as $record) {
+                $hash = $this->attemptHash($record);
+                $key = (string)$record['attempt_id'];
+                if ($inbox->replay($type, $actorId, self::SAVE_OPERATION, $key, $hash) === null) {
+                    $inbox->complete($type, $actorId, self::SAVE_OPERATION, $key, $hash, ['id' => (int)$record['id']]);
+                }
+            }
+            $deleted = Yii::$app->db->createCommand()->delete(self::TABLE, $condition)->execute();
+            if ($id !== null && $deleted === 0) {
+                return $this->fail('not_found', 'Результат не найден.', 404);
+            }
+            return $this->success($id === null ? ['records' => [], 'best' => []] : $this->history($owner));
+        });
+    }
+
+    private function lockOwner(array $owner): void
+    {
+        $table = isset($owner['student_id']) ? '{{%users}}' : '{{%admins}}';
+        $id = (int)reset($owner);
+        if (LockedQuery::all((new Query())->select('id')->from($table)->where(['id' => $id]), Yii::$app->db) === []) {
+            throw new \yii\web\ForbiddenHttpException('Аккаунт не найден.');
+        }
+    }
+
+    private function attemptHash(array $values): string
+    {
+        return hash('sha256', json_encode([
+            (string)$values['mode'], (int)$values['target'], (int)$values['clicks'], (int)$values['elapsed_ms'],
+        ], JSON_THROW_ON_ERROR));
     }
 
     private function owner(): ?array
@@ -115,13 +187,25 @@ final class CpsResultsController extends BaseApiController
     {
         $records = (new Query())->from(self::TABLE)->where($owner)
             ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])->limit(100)->all();
-        $best = (new Query())->from(self::TABLE)->where($owner)
-            ->select(['mode', 'target', 'clicks' => 'MAX(clicks)', 'elapsed_ms' => 'MIN(elapsed_ms)'])
-            ->groupBy(['mode', 'target'])->all();
+
+        // Лучший результат выбирается одной строкой на связку режим+цель,
+        // чтобы рекорд не собирался из метрик разных попыток.
+        $scan = (new Query())->from(self::TABLE)->where($owner)
+            ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC])->limit(500)->all();
+        $best = [];
+        $bestCps = [];
+        foreach ($scan as $row) {
+            $key = $row['mode'] . ':' . (int)$row['target'];
+            $cps = (int)$row['clicks'] * 1000 / max(1, (int)$row['elapsed_ms']);
+            if (!isset($best[$key]) || $cps > $bestCps[$key]) {
+                $best[$key] = $row;
+                $bestCps[$key] = $cps;
+            }
+        }
 
         return [
             'records' => array_map(fn (array $row): array => $this->serialize($row), $records),
-            'best' => array_map(fn (array $row): array => $this->serialize($row), $best),
+            'best' => array_map(fn (array $row): array => $this->serialize($row), array_values($best)),
         ];
     }
 

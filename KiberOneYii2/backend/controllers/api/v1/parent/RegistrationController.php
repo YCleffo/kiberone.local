@@ -40,8 +40,11 @@ class RegistrationController extends BaseApiController
             return $captchaFailure;
         }
 
+        $query = $params['query'] ?? '';
+        $invite = $params['inviteCode'] ?? $params['invite_code'] ?? '';
         $result = (new ParentRegistrationService())->findChild(
-            (string) ($params['query'] ?? '')
+            is_string($query) ? $query : '',
+            is_string($invite) ? $invite : ''
         );
 
         if (!$result['success']) {

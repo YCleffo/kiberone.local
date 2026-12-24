@@ -2,6 +2,7 @@
 
 namespace backend\controllers\api\v1;
 
+use backend\components\ApiCors;
 use backend\components\auth\ApiSessionResolver;
 use backend\components\EmailService;
 use backend\forms\auth\EmailChangeConfirmForm;
@@ -48,6 +49,11 @@ class AuthController extends BaseApiController
     protected function publicActions(): array
     {
         return array_merge(parent::publicActions(), ['login', 'link-login', 'restore-password', 'confirm-password-reset']);
+    }
+
+    protected function createsBrowserSession(string $actionId): bool
+    {
+        return in_array($actionId, ['login', 'link-login'], true);
     }
 
     public function actionLogin(): array
@@ -166,7 +172,9 @@ class AuthController extends BaseApiController
 
     private function finalizeSessionResponse(array $data): array
     {
-        $this->setApiSessionCookie((string)$data['token'], (string)$data['expires_at']);
+        if (ApiCors::hasTrustedRequestOrigin(Yii::$app->request)) {
+            $this->setApiSessionCookie((string)$data['token'], (string)$data['expires_at']);
+        }
         $returnBearer = $this->shouldReturnBearerToken();
         $data['auth_transport'] = $returnBearer ? 'bearer' : 'cookie';
         if (!$returnBearer) {

@@ -29,3 +29,6 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+# e2e fixtures содержат локальные пароли прогона
+e2e/.fixtures.json

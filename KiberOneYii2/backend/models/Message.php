@@ -12,6 +12,8 @@ use backend\services\chat\ChatParticipantService;
  * @property int $sender_id
  * @property string|null $sender_type
  * @property int|null $sender_principal_id
+ * @property string|null $client_message_id
+ * @property string|null $client_request_hash
  * @property string $encrypted_text
  * @property string $type
  * @property string|null $media_url
@@ -41,9 +43,11 @@ class Message extends \yii\db\ActiveRecord
             [['chat_id', 'sender_id', 'encrypted_text', 'type'], 'required'],
             [['chat_id', 'sender_id', 'sender_principal_id'], 'integer'],
             [['encrypted_text'], 'string'],
+            [['client_message_id'], 'string', 'max' => 64],
+            [['client_request_hash'], 'string', 'length' => 64],
             [['created_at'], 'safe'],
             [['sender_type'], 'string', 'max' => 24],
-            [['type'], 'string', 'max' => 55],
+            [['type'], 'string', 'max' => 32],
             [['media_url'], 'string', 'max' => 255],
             [['chat_id'], 'exist', 'skipOnError' => true, 'targetClass' => Chat::class, 'targetAttribute' => ['chat_id' => 'id']],
         ];
@@ -55,9 +59,9 @@ class Message extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
-            'chat_id' => 'ID чата',
-            'sender_id' => 'ID отправителя',
+            'id' => 'ИД',
+            'chat_id' => 'ИД чата',
+            'sender_id' => 'ИД отправителя',
             'encrypted_text' => 'Зашифрованный текст',
             'type' => 'Тип',
             'media_url' => 'Ссылка на медиа',

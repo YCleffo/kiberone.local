@@ -125,6 +125,8 @@ final class StudentLoginLinkService
             }
         } catch (\Throwable $exception) {
             Yii::warning(['event' => 'student_login_link_rate_limit_unavailable'], __METHOD__);
+            // Fail-closed: при недоступном лимитере отказываем, а не снимаем ограничение.
+            return $this->failure('rate_limit_unavailable', 'Вход по ссылке временно недоступен. Попробуйте позже.', 503);
         }
 
         $tokenHash = hash('sha256', $plainToken);

@@ -15,8 +15,8 @@ class AppAsset extends AssetBundle
     public $baseUrl = '@web';
     /** @var string[] */
     public $css = [
-        'css/fonts.css',
-        'css/myStyle.css',
+        // Базовые css регистрируются в layouts/home.php с ?v=filemtime:
+        // AppAsset отдаёт их без версии, и браузер years держал старый кеш.
     ];
     /** @var string[] */
     public $depends = [

@@ -4,7 +4,9 @@ namespace backend\controllers;
 
 use app\models\ParentInvites;
 use app\models\ParentInvitesSearch;
+use app\models\Parents;
 use backend\components\crud\CrudGridConfig;
+use backend\components\crud\StatusBadge;
 use backend\services\audit\SecurityEventService;
 use Yii;
 use yii\db\ActiveRecord;
@@ -38,24 +40,24 @@ class ParentInvitesController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Инвайты';
+        return 'Приглашения';
     }
 
     protected function crudCreateTitle(): string
     {
-        return 'Создать инвайт';
+        return 'Создать приглашение';
     }
 
     protected function crudUpdateTitle(ActiveRecord $model): string
     {
         $model = $this->requireCrudModel($model, ParentInvites::class);
-        return 'Редактировать инвайт #' . $model->id;
+        return 'Редактировать приглашение #' . $model->id;
     }
 
     protected function crudViewTitle(ActiveRecord $model): string
     {
         $model = $this->requireCrudModel($model, ParentInvites::class);
-        return 'Инвайт #' . $model->id;
+        return 'Приглашение #' . $model->id;
     }
 
     protected function crudGridOptions(): array
@@ -81,35 +83,65 @@ class ParentInvitesController extends AdminCrudController
             [
                 'attribute' => 'student_id',
                 'label' => 'Ученик',
+                'format' => 'raw',
                 'value' => static function (ParentInvites $model): string {
-                    return $model->student ? $model->student->first_name . ' ' . $model->student->last_name : '-';
+                    if (!$model->student) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->student->first_name . ' ' . $model->student->last_name),
+                        (int)$model->student->id,
+                        ['users/view', 'id' => (int)$model->student->id]
+                    );
                 },
             ],
             [
                 'attribute' => 'created_by',
                 'label' => 'Создан',
+                'format' => 'raw',
                 'value' => static function (ParentInvites $model): string {
-                    return $model->createdBy ? $model->createdBy->first_name . ' ' . $model->createdBy->last_name : '-';
+                    if (!$model->createdBy) {
+                        return '-';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->createdBy->first_name . ' ' . $model->createdBy->last_name),
+                        (int)$model->createdBy->id,
+                        ['admins/view', 'id' => (int)$model->createdBy->id]
+                    );
                 },
             ],
             [
                 'attribute' => 'used_by',
                 'label' => 'Использован',
+                'format' => 'raw',
                 'value' => static function (ParentInvites $model): string {
-                    return $model->used_by ? 'Родитель #' . $model->used_by : '-';
+                    if (!$model->used_by) {
+                        return '-';
+                    }
+
+                    $parent = Parents::findOne((int)$model->used_by);
+
+                    return CrudGridConfig::refLink(
+                        $parent ? trim($parent->first_name . ' ' . $parent->last_name) : null,
+                        (int)$model->used_by,
+                        ['parents/view', 'id' => (int)$model->used_by]
+                    );
                 },
             ],
             [
                 'label' => 'Статус',
+                'format' => 'raw',
                 'value' => static function (ParentInvites $model): string {
                     if ($model->used_by) {
-                        return 'Использован';
+                        return StatusBadge::html('Использован', 'info');
                     }
                     if ($model->isExpired()) {
-                        return 'Истек';
+                        return StatusBadge::html('Истек', 'warn');
                     }
 
-                    return 'Активен';
+                    return StatusBadge::html('Активен', 'success');
                 },
             ],
             [

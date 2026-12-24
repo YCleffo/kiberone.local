@@ -49,7 +49,7 @@ class Homework extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'lesson_id' => 'Занятие',
             'author_id' => 'Автор (тьютор)',
             'title' => 'Название ДЗ',

@@ -20,6 +20,8 @@ final class HomeworkRegressionTest extends TestCase
 
         $root = dirname(__DIR__, 3);
         $common = require $root . '/common/config/main.php';
+        $_SERVER['SCRIPT_FILENAME'] = $_SERVER['SCRIPT_FILENAME'] ?? __FILE__;
+        $_SERVER['SCRIPT_NAME'] = $_SERVER['SCRIPT_NAME'] ?? '/index-test.php';
         $config = array_replace_recursive($common, [
             'id' => 'hw-regression-test',
             'basePath' => $root . '/backend',
@@ -27,6 +29,11 @@ final class HomeworkRegressionTest extends TestCase
                 'db' => [
                     'class' => \yii\db\Connection::class,
                     'dsn' => 'sqlite::memory:',
+                ],
+                'request' => [
+                    'class' => \yii\web\Request::class,
+                    'scriptFile' => __FILE__,
+                    'scriptUrl' => '/index-test.php',
                 ],
             ],
         ]);

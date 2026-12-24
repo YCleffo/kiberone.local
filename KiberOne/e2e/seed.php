@@ -44,6 +44,14 @@ $host = $parts['host'] ?? '127.0.1.31';
 $port = isset($parts['port']) ? (int)$parts['port'] : 3306;
 $dbName = $parts['dbname'] ?? 'KiberOne';
 $isolated = getenv('E2E_ISOLATED_DB') === '1';
+// Seed создаёт админ-аккаунты: против production-БД запуск запрещён,
+// для dev-прогона используется локальная БД (пароль случайный, см. ниже).
+$runtimeEnvironment = strtolower((string)(getenv('YII_ENV') ?: getenv('APP_ENV') ?: 'dev'));
+if (in_array($runtimeEnvironment, ['prod', 'production'], true) && getenv('E2E_SEED_ALLOW_PRODUCTION_DB') !== '1') {
+    throw new RuntimeException(
+        'seed.php запрещён против production-БД: запустите против изолированной тестовой БД (E2E_ISOLATED_DB=1).'
+    );
+}
 if ($isolated) {
     assertIsolatedTestDatabase($dbName);
 }
@@ -67,7 +75,12 @@ $parentEmail = 'e2e_parent_' . $rand . '@example.test';
 $onboardEmail = 'e2e_onboard_' . $rand . '@kiberone.local';
 $onboardNewEmail = 'e2e_onboard_new_' . $rand . '@example.test';
 $onboardSkipEmail = 'e2e_onboard_skip_' . $rand . '@kiberone.local';
-$plainPassword = 'E2ePass123!';
+// Пароль на прогон случайный (или из env), чтобы задокументированный
+// пароль никогда не становился секретом по умолчанию; спеки читают его
+// из fixture env (E2E_*_PASSWORD), а не из захардкоженной строки.
+$plainPassword = getenv('E2E_SEED_PASSWORD') !== false && getenv('E2E_SEED_PASSWORD') !== ''
+    ? (string)getenv('E2E_SEED_PASSWORD')
+    : 'E2e-' . bin2hex(random_bytes(6)) . '!';
 $passwordHash = password_hash($plainPassword, PASSWORD_BCRYPT, ['cost' => 13]);
 
 $staffFirstName = 'E2E';

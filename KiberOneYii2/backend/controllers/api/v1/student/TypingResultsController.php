@@ -41,7 +41,7 @@ class TypingResultsController extends BaseApiController
         $payload = $this->requestBody();
         $result = (new StudentTypingResultService())->save($student, $payload);
         if (($result['success'] ?? false) !== true) {
-            return $this->fail('validation_error', (string)($result['message'] ?? 'Не удалось сохранить результат.'), 422);
+            return $this->fail((string)($result['code'] ?? 'validation_error'), (string)($result['message'] ?? 'Не удалось сохранить результат.'), (int)($result['status'] ?? 422));
         }
 
         return $this->success($result);

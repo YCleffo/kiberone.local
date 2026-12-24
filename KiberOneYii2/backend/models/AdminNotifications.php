@@ -67,11 +67,11 @@ class AdminNotifications extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id'         => 'ID',
+            'id'         => 'ИД',
             'type'       => 'Тип',
             'payload'    => 'Данные',
             'recipient_type' => 'Тип получателя',
-            'recipient_id' => 'ID получателя',
+            'recipient_id' => 'ИД получателя',
             'is_read'    => 'Прочитано',
             'read_at'    => 'Прочитано в',
             'created_at' => 'Создано',

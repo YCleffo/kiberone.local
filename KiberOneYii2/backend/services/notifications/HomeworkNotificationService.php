@@ -26,144 +26,134 @@ final class HomeworkNotificationService
             return $summary;
         }
 
-        try {
-            $lessonId = (int)($homework->lesson_id ?: ($lesson ? $lesson->id : 0));
-            $groupModuleId = $lesson ? (int)$lesson->group_module_id : null;
-            if ($groupModuleId === null && $lessonId > 0) {
-                $lessonRow = Lesson::findOne($lessonId);
-                $groupModuleId = $lessonRow ? (int)$lessonRow->group_module_id : null;
-            }
-
-            $students = Users::find()
-                ->select(['id', 'first_name', 'last_name', 'email'])
-                ->where(['id' => $studentIds])
-                ->indexBy('id')
-                ->all();
-
-            foreach ($studentIds as $studentId) {
-                if (!isset($students[$studentId])) {
-                    continue;
-                }
-
-                $student = $students[$studentId];
-                $payload = [
-                    'homework_id' => (int)$homework->id,
-                    'title' => (string)$homework->title,
-                    'deadline_at' => ApiDateTime::iso($homework->deadline_at),
-                    'lesson_id' => $lessonId,
-                    'group_module_id' => $groupModuleId,
-                ];
-
-                if (AdminNotifications::pushForRecipient(
-                    AdminNotifications::RECIPIENT_STUDENT,
-                    $studentId,
-                    AdminNotifications::TYPE_HOMEWORK_CREATED,
-                    $payload
-                ) !== null) {
-                    $summary['students']++;
-                }
-
-                $parentPayload = $payload + [
-                    'student_id' => $studentId,
-                    'student_name' => $this->studentName($student),
-                ];
-                foreach ($this->parentIdsForStudent($studentId) as $parentId) {
-                    if (AdminNotifications::pushForRecipient(
-                        AdminNotifications::RECIPIENT_PARENT,
-                        $parentId,
-                        AdminNotifications::TYPE_HOMEWORK_CREATED,
-                        $parentPayload
-                    ) !== null) {
-                        $summary['parents']++;
-                    }
-                }
-            }
-        } catch (Throwable $exception) {
-            Yii::warning(['event' => 'homework_created_notifications_failed', 'message' => $exception->getMessage()], __METHOD__);
+        $lessonId = (int)($homework->lesson_id ?: ($lesson ? $lesson->id : 0));
+        $groupModuleId = $lesson ? (int)$lesson->group_module_id : null;
+        if ($groupModuleId === null && $lessonId > 0) {
+            $lessonRow = Lesson::findOne($lessonId);
+            $groupModuleId = $lessonRow ? (int)$lessonRow->group_module_id : null;
         }
 
-        return $summary;
-    }
+        $students = Users::find()
+            ->select(['id', 'first_name', 'last_name', 'email'])
+            ->where(['id' => $studentIds])
+            ->indexBy('id')
+            ->all();
 
-    public function notifyHomeworkChecked(HomeworkSubmission $submission, string $status, string $comment): array
-    {
-        $summary = ['students' => 0, 'parents' => 0, 'skipped' => 0];
-
-        try {
-            $assignment = HomeworkAssignment::findOne((int)$submission->homework_assignment_id);
-            if (!$assignment) {
-                return $summary;
+        foreach ($studentIds as $studentId) {
+            if (!isset($students[$studentId])) {
+                throw new \RuntimeException('Missing assigned student during notification.');
             }
 
-            $homework = Homework::findOne((int)$assignment->homework_id);
-            if (!$homework) {
-                return $summary;
-            }
-
-            $studentId = (int)$assignment->student_id;
-            $student = Users::findOne($studentId);
+            $student = $students[$studentId];
             $payload = [
                 'homework_id' => (int)$homework->id,
-                'homework_assignment_id' => (int)$assignment->id,
-                'submission_id' => (int)$submission->id,
                 'title' => (string)$homework->title,
-                'status' => $status,
-                'grade' => $status,
-                'tutor_comment' => $comment,
-                'comment' => $comment,
-                'checked_at' => $submission->checked_at,
+                'deadline_at' => ApiDateTime::iso($homework->deadline_at),
+                'lesson_id' => $lessonId,
+                'group_module_id' => $groupModuleId,
             ];
 
-            $studentMatch = [
-                'homework_id' => (int)$homework->id,
-                'homework_assignment_id' => (int)$assignment->id,
-                'submission_id' => (int)$submission->id,
-                'status' => $status,
-                'tutor_comment' => $comment,
-            ];
-
-            if (AdminNotifications::existsForRecipient(
-                AdminNotifications::TYPE_HOMEWORK_CHECKED,
+            $this->pushRequired(
                 AdminNotifications::RECIPIENT_STUDENT,
                 $studentId,
-                $studentMatch
-            )) {
-                $summary['skipped']++;
-            } elseif (AdminNotifications::pushForRecipient(
-                AdminNotifications::RECIPIENT_STUDENT,
-                $studentId,
-                AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                AdminNotifications::TYPE_HOMEWORK_CREATED,
                 $payload
-            ) !== null) {
-                $summary['students']++;
-            }
+            );
+            $summary['students']++;
 
             $parentPayload = $payload + [
                 'student_id' => $studentId,
                 'student_name' => $this->studentName($student),
             ];
-            $parentMatch = $studentMatch + ['student_id' => $studentId];
             foreach ($this->parentIdsForStudent($studentId) as $parentId) {
-                if (AdminNotifications::existsForRecipient(
-                    AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                $this->pushRequired(
                     AdminNotifications::RECIPIENT_PARENT,
                     $parentId,
-                    $parentMatch
-                )) {
-                    $summary['skipped']++;
-                    continue;
-                }
-                if (AdminNotifications::pushForRecipient(
-                    AdminNotifications::RECIPIENT_PARENT,
-                    $parentId,
-                    AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                    AdminNotifications::TYPE_HOMEWORK_CREATED,
                     $parentPayload
-                ) !== null) {
-                    $summary['parents']++;
-                }
+                );
+                $summary['parents']++;
             }
-        } catch (Throwable $exception) {
-            Yii::warning(['event' => 'homework_checked_notifications_failed', 'message' => $exception->getMessage()], __METHOD__);
+        }
+
+        return $summary;
+    }
+
+    public function notifyHomeworkChecked(HomeworkSubmission $submission, string $status, string $comment, bool $deduplicate = true): array
+    {
+        $summary = ['students' => 0, 'parents' => 0, 'skipped' => 0];
+
+        $assignment = HomeworkAssignment::findOne((int)$submission->homework_assignment_id);
+        if (!$assignment) {
+            throw new \RuntimeException('Missing homework assignment during notification.');
+        }
+
+        $homework = Homework::findOne((int)$assignment->homework_id);
+        if (!$homework) {
+            throw new \RuntimeException('Missing homework during notification.');
+        }
+
+        $studentId = (int)$assignment->student_id;
+        $student = Users::findOne($studentId);
+        $payload = [
+            'homework_id' => (int)$homework->id,
+            'homework_assignment_id' => (int)$assignment->id,
+            'submission_id' => (int)$submission->id,
+            'title' => (string)$homework->title,
+            'status' => $status,
+            'grade' => $status,
+            'tutor_comment' => $comment,
+            'comment' => $comment,
+            'checked_at' => $submission->checked_at,
+        ];
+
+        $studentMatch = [
+            'homework_id' => (int)$homework->id,
+            'homework_assignment_id' => (int)$assignment->id,
+            'submission_id' => (int)$submission->id,
+            'status' => $status,
+            'tutor_comment' => $comment,
+        ];
+
+        if ($deduplicate && AdminNotifications::existsForRecipient(
+            AdminNotifications::TYPE_HOMEWORK_CHECKED,
+            AdminNotifications::RECIPIENT_STUDENT,
+            $studentId,
+            $studentMatch
+        )) {
+            $summary['skipped']++;
+        } else {
+            $this->pushRequired(
+                AdminNotifications::RECIPIENT_STUDENT,
+                $studentId,
+                AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                $payload
+            );
+            $summary['students']++;
+        }
+
+        $parentPayload = $payload + [
+            'student_id' => $studentId,
+            'student_name' => $this->studentName($student),
+        ];
+        $parentMatch = $studentMatch + ['student_id' => $studentId];
+        foreach ($this->parentIdsForStudent($studentId) as $parentId) {
+            if ($deduplicate && AdminNotifications::existsForRecipient(
+                AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                AdminNotifications::RECIPIENT_PARENT,
+                $parentId,
+                $parentMatch
+            )) {
+                $summary['skipped']++;
+                continue;
+            }
+            $this->pushRequired(
+                AdminNotifications::RECIPIENT_PARENT,
+                $parentId,
+                AdminNotifications::TYPE_HOMEWORK_CHECKED,
+                $parentPayload
+            );
+            $summary['parents']++;
         }
 
         return $summary;
@@ -310,24 +300,28 @@ final class HomeworkNotificationService
             return [];
         }
 
-        try {
-            $ids = ParentStudent::find()
-                ->select('parent_id')
-                ->where(['student_id' => $studentId])
-                ->column();
-            $ids = $this->normalizeIds($ids);
-            if ($ids === []) {
-                return [];
-            }
-
-            $existing = Parents::find()
-                ->select('id')
-                ->where(['id' => $ids, 'status' => 'active'])
-                ->column();
-
-            return $this->normalizeIds($existing);
-        } catch (Throwable $exception) {
+        $ids = ParentStudent::find()
+            ->select('parent_id')
+            ->where(['student_id' => $studentId])
+            ->column();
+        $ids = $this->normalizeIds($ids);
+        if ($ids === []) {
             return [];
+        }
+
+        $existing = Parents::find()
+            ->select('id')
+            ->where(['id' => $ids, 'status' => 'active'])
+            ->column();
+
+        return $this->normalizeIds($existing);
+    }
+
+    private function pushRequired(string $recipientType, int $recipientId, string $type, array $payload): void
+    {
+        $id = AdminNotifications::pushForRecipient($recipientType, $recipientId, $type, $payload);
+        if ($id === null) {
+            throw new \RuntimeException('Unable to persist homework notification.');
         }
     }
 

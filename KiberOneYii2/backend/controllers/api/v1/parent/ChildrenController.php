@@ -13,7 +13,6 @@ class ChildrenController extends BaseParentApiController
         return [
             'index' => ['GET', 'OPTIONS'],
             'attendance' => ['POST', 'OPTIONS'],
-            'notes' => ['POST', 'OPTIONS'],
             'options' => ['OPTIONS'],
         ];
     }
@@ -36,18 +35,6 @@ class ChildrenController extends BaseParentApiController
         return is_array($context)
             ? $context
             : (new ProfileService())->parentAttendance(
-                $context->actor,
-                (int)Yii::$app->request->post('studentId', 0),
-                (int)Yii::$app->request->post('group_id', 0)
-            );
-    }
-
-    public function actionNotes(): array
-    {
-        $context = $this->approvedParent();
-        return is_array($context)
-            ? $context
-            : (new ProfileService())->parentNotes(
                 $context->actor,
                 (int)Yii::$app->request->post('studentId', 0),
                 (int)Yii::$app->request->post('group_id', 0)

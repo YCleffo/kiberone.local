@@ -47,7 +47,7 @@ class ParentStudent extends \yii\db\ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id'         => 'ID',
+            'id'         => 'ИД',
             'parent_id'  => 'Родитель',
             'student_id' => 'Ученик',
             'relation'   => 'Степень родства',

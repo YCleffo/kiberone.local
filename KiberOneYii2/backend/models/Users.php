@@ -3,6 +3,7 @@
 namespace app\models;
 
 use app\models\traits\IdentityLifecycleTrait;
+use app\models\traits\AccountDeletionCleanupTrait;
 use app\models\traits\NormalizedEmailTrait;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -36,6 +37,7 @@ class Users extends ActiveRecord implements IdentityInterface
 {
     use NormalizedEmailTrait;
     use IdentityLifecycleTrait;
+    use AccountDeletionCleanupTrait;
 
     public const DEFAULT_CONTRACT = 'Нет';
     public const DEFAULT_STATUS = 'Неактивный';
@@ -72,7 +74,7 @@ class Users extends ActiveRecord implements IdentityInterface
             [['email_normalized'], 'string', 'max' => 190],
             [['email'], 'filter', 'filter' => 'trim', 'skipOnEmpty' => true],
             [['email'], 'filter', 'filter' => 'mb_strtolower', 'skipOnEmpty' => true],
-            [['avatarFile', 'settings'], 'safe'],
+            [['avatarFile'], 'safe'],
             ['avatarFile', 'file', 'skipOnEmpty' => true, 'extensions' => 'png, jpg, jpeg, webp, jfif, pjpeg, pjp', 'maxSize' => 5 * 1024 * 1024],
         ];
     }
@@ -105,7 +107,7 @@ class Users extends ActiveRecord implements IdentityInterface
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'first_name' => 'Имя',
             'last_name' => 'Фамилия',
             'birthdate' => 'День рождения',

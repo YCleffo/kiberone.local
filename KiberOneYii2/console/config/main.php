@@ -32,6 +32,11 @@ return [
         ],
     ],
     'components' => [
+        'db' => [
+            'enableSchemaCache' => true,
+            'schemaCacheDuration' => 60,
+            'schemaCache' => 'schemaCache',
+        ],
         'log' => [
             'targets' => [
                 [

@@ -3,6 +3,7 @@
 namespace backend\services\chat;
 
 use backend\components\ApiDateTime;
+use backend\components\LockedQuery;
 use app\models\Admins;
 use app\models\Chat;
 use app\models\ChatParticipant;
@@ -31,6 +32,9 @@ final class ChatService
         }
 
         $isGroup = isset($data['is_group']) ? (int)$data['is_group'] : 0;
+        if (!in_array($isGroup, [0, 1], true)) {
+            return $this->fail('Некорректный тип чата.');
+        }
         $currentStorageUserId = $this->resolveStorageUserId($actor_chat_user_id);
         if ($currentStorageUserId <= 0) {
             return $this->fail('Текущий администратор не связан с профилем участника чата.', 401);
@@ -122,6 +126,26 @@ final class ChatService
 
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            if ($isGroup === 0) {
+                // Both directions acquire the same two principal rows in the same order.
+                // The second request rechecks the dialog after the first transaction commits.
+                $principals = $user_ids;
+                sort($principals, SORT_NUMERIC);
+                foreach ($principals as $principal) {
+                    $isStaff = $this->isAdminChatUserId((int)$principal);
+                    $model = $isStaff ? Admins::class : Users::class;
+                    $id = $isStaff ? $this->toAdminIdFromChatUserId((int)$principal) : (int)$principal;
+                    if (LockedQuery::all($model::find()->select('id')->where(['id' => $id]), Yii::$app->db) === []) {
+                        $transaction->rollBack();
+                        return $this->fail('Участник чата не найден.', 404);
+                    }
+                }
+                $existingDialog = $this->existingDialogResult($currentStorageUserId, $user_ids, true);
+                if ($existingDialog !== null) {
+                    $transaction->commit();
+                    return $existingDialog;
+                }
+            }
             if (!$chat->save()) {
                 $transaction->rollBack();
                 if ($iconMedia !== null) {
@@ -159,7 +183,7 @@ final class ChatService
                 'existing' => false,
                 '_status' => 201,
             ];
-        } catch (Exception $exception) {
+        } catch (\Throwable $exception) {
             if ($transaction->isActive) {
                 $transaction->rollBack();
             }
@@ -239,6 +263,9 @@ final class ChatService
             if ($rawIcon === '') {
                 $chat->icon = null;
             } elseif (str_starts_with($rawIcon, 'chat-asset-icon:')) {
+                if ($rawIcon !== (string)$chat->icon) {
+                    return $this->fail('Некорректная иконка чата.', 403);
+                }
                 $chat->icon = $rawIcon;
             } else {
                 $iconMedia = $this->resolveUploadedChatIconAsset($rawIcon, $actor_chat_user_id);
@@ -380,6 +407,17 @@ final class ChatService
             ] + ($withLatest ? ['last_message' => $latestMessages[(int)$chat->id] ?? null] : []);
         }
 
+        $presence = (new PresenceService())->snapshots(array_filter(array_column($result, 'companion_id')));
+        foreach ($result as &$entry) {
+            $id = $entry['companion_id'];
+            if ($id !== null) {
+                $entry['companion_presence'] = !empty($entry['permissions']['show_online_status'])
+                    ? ($presence[$id] ?? ['last_visit' => null, 'is_online' => false])
+                    : ['last_visit' => null, 'is_online' => false];
+            }
+        }
+        unset($entry);
+
         return [
             'success' => true,
             'chats' => $result,
@@ -405,11 +443,6 @@ final class ChatService
             return $this->fail('Доступ к чату запрещен.', 403);
         }
 
-        $chat = Chat::findOne($chatId);
-        if (!$chat) {
-            return $this->fail('Чат не найден.');
-        }
-
         $normalizedUserIds = $this->normalizeUserIds($rawUserIds);
         if ($normalizedUserIds === []) {
             return $this->fail('Переданы некорректные user_ids.');
@@ -420,37 +453,48 @@ final class ChatService
             return $this->fail('Некоторые участники не найдены.', 400, ['missing_user_ids' => $missingUsers]);
         }
 
-        $alreadyInChat = (new ChatParticipantService())->activeChatUserIds($chatId);
-        $usersToAdd = array_values(array_diff($normalizedUserIds, $alreadyInChat));
-        if ($usersToAdd === []) {
-            return [
-                'success' => true,
-                'addedCount' => 0,
-                'skippedCount' => count($normalizedUserIds),
-            ];
-        }
-
-        foreach ($usersToAdd as $userId) {
-            if (!$this->canInviteChatProfileById($actor_chat_user_id, (int)$userId)) {
-                return $this->fail('Конфиденциальность: вы можете приглашать только преподавателей и учеников своей группы.', 403);
-            }
-        }
-
-        try {
-            (new ChatMutationPolicy())->assertCanInviteParticipants($actor_chat_user_id, $chat, $usersToAdd);
-        } catch (ForbiddenHttpException $exception) {
-            return $this->fail($exception->getMessage(), 403);
-        }
-
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            // Serialize additions to the same group, including the membership and limit checks.
+            $locked = LockedQuery::all(Chat::find()->where(['id' => $chatId]), Yii::$app->db);
+            if ($locked === [] || !$this->hasChatAccess($chatId, $actor_chat_user_id)) {
+                $transaction->rollBack();
+                return $this->fail('Доступ к чату запрещен.', 403);
+            }
+            $chat = new Chat();
+            Chat::populateRecord($chat, $locked[0]);
+            $participants = new ChatParticipantService();
+            $alreadyInChat = $participants->activeChatUserIds($chatId);
+            $usersToAdd = array_values(array_diff($normalizedUserIds, $alreadyInChat));
+            if ($usersToAdd === []) {
+                $transaction->commit();
+                return [
+                    'success' => true,
+                    'addedCount' => 0,
+                    'skippedCount' => count($normalizedUserIds),
+                ];
+            }
+
             foreach ($usersToAdd as $userId) {
-                if (!(new ChatParticipantService())->upsertParticipant($chatId, (int)$userId, ChatParticipant::ROLE_MEMBER, $actor_chat_user_id)) {
+                if (!$this->canInviteChatProfileById($actor_chat_user_id, (int)$userId)) {
+                    $transaction->rollBack();
+                    return $this->fail('Конфиденциальность: вы можете приглашать только преподавателей и учеников своей группы.', 403);
+                }
+            }
+            (new ChatMutationPolicy())->assertCanInviteParticipants($actor_chat_user_id, $chat, $usersToAdd);
+
+            foreach ($usersToAdd as $userId) {
+                if (!$participants->upsertParticipant($chatId, (int)$userId, ChatParticipant::ROLE_MEMBER, $actor_chat_user_id)) {
                     $transaction->rollBack();
                     return $this->fail('Не удалось добавить участников в чат.');
                 }
             }
             $transaction->commit();
+        } catch (ForbiddenHttpException $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            return $this->fail($exception->getMessage(), 403);
         } catch (\Throwable $exception) {
             if ($transaction->isActive) {
                 $transaction->rollBack();
@@ -585,7 +629,7 @@ final class ChatService
      * @param int[] $user_ids
      * @return array<string,mixed>|null
      */
-    private function existingDialogResult(int $currentStorageUserId, array $user_ids): ?array
+    private function existingDialogResult(int $currentStorageUserId, array $user_ids, bool $lockForWrite = false): ?array
     {
         if (count($user_ids) !== 2) {
             return $this->fail('Личный чат должен содержать ровно двух участников.');
@@ -597,7 +641,7 @@ final class ChatService
             return $this->fail('Некорректный собеседник для личного чата.');
         }
 
-        $existingChatId = (new ChatParticipantService())->existingDialogChatId($currentStorageUserId, $companionId);
+        $existingChatId = (new ChatParticipantService())->existingDialogChatId($currentStorageUserId, $companionId, $lockForWrite);
         if ($existingChatId !== null) {
             return [
                 'success' => true,
@@ -662,8 +706,8 @@ final class ChatService
             'group_id' => $group_id !== null ? (int)$group_id : null,
             'email' => $user['email'] ?? null,
             'last_visit' => ApiDateTime::iso($user['last_visit'] ?? null),
-            'is_online' => 0,
-            'chat_role' => empty($group_id) ? 'teacher' : 'student',
+            'is_online' => PresenceService::isOnline($user['last_visit'] ?? null),
+            'chat_role' => 'student',
         ];
     }
 
@@ -692,7 +736,7 @@ final class ChatService
             'group_id' => null,
             'email' => $admin['email'] ?? null,
             'last_visit' => ApiDateTime::iso($admin['last_visit'] ?? null),
-            'is_online' => (int)($admin['online'] ?? 0),
+            'is_online' => PresenceService::isOnline($admin['last_visit'] ?? null, (bool)($admin['online'] ?? 0)),
             'chat_role' => 'teacher',
         ];
     }
@@ -719,7 +763,7 @@ final class ChatService
         }
 
         // 2. Ученики и родители всегда могут писать преподавателям и администрации школы
-        if ($this->isAdminChatUserId($targetUserId) || ($target['chat_role'] ?? '') === 'teacher') {
+        if ($this->isAdminChatUserId($targetUserId)) {
             return true;
         }
 

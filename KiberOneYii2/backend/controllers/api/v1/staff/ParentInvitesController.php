@@ -35,6 +35,7 @@ class ParentInvitesController extends BaseStaffApiController
 
     public function actionDelete(?int $id = null): array
     {
+        if (($forbidden = $this->requireAdminOrTutor()) !== null) return $forbidden;
         $body = $this->requestBody();
         $inviteId = ($id !== null && $id > 0) ? $id : $this->requestId($body);
         if ($inviteId <= 0) {

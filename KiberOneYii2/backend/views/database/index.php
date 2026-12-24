@@ -35,23 +35,21 @@ $num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' '
     <section class="dashboard-card">
         <div class="dashboard-card__head">
             <div class="dashboard-card__heading">
-                <span class="dashboard-card__icon">
-                    <svg><use xlink:href="#icon-database"></use></svg>
-                </span>
                 <div>
-                    <h2>Таблицы (<?= count($tables) ?>)</h2>
+                    <h2>Таблицы (<?= number_format((int)$pagerProvider->getTotalCount(), 0, ',', ' ') ?>)</h2>
                     <p>Нажмите на таблицу, чтобы открыть её записи</p>
                 </div>
             </div>
             <div class="db-card-head__tools">
-                <form method="get" action="<?= Html::encode(Url::to(['/database'])) ?>" class="db-inline-search">
-                    <input type="text" name="q" class="db-search-input" value="<?= Html::encode($search) ?>" placeholder="Поиск по таблицам...">
-                    <button type="submit" class="btn btn__blue db-btn-sm">Найти</button>
+                <?= $this->render('@backend/views/layouts/_compact_pager', ['dataProvider' => $pagerProvider]) ?>
+                <form method="get" action="<?= Html::encode(Url::to(['/database'])) ?>" class="f g6 f-g-1 search-container">
+                    <input type="text" name="q" class="input f-g-1 index-search-input" value="<?= Html::encode($search) ?>" placeholder="Поиск по таблицам...">
+                    <button type="submit" class="btn btn__secondary" title="Поиск" aria-label="Поиск">Найти</button>
                     <?php if ($search !== ''): ?>
-                        <a class="btn btn__blue db-btn-sm" href="<?= Html::encode(Url::to(['/database'])) ?>">Сброс</a>
+                        <a class="btn btn__secondary db-btn-sm" href="<?= Html::encode(Url::to(['/database'])) ?>">Сброс</a>
                     <?php endif; ?>
                 </form>
-                <a class="btn btn__blue db-btn-sm" href="<?= Html::encode(Url::to(['/migrations'])) ?>">Миграции</a>
+                <a class="btn btn__secondary db-btn-sm" href="<?= Html::encode(Url::to(['/migrations'])) ?>">Миграции</a>
             </div>
         </div>
 
@@ -59,7 +57,8 @@ $num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' '
             <p class="dashboard-empty-text">Таблицы не найдены.</p>
         <?php else: ?>
             <div class="db-grid-wrap">
-                <table class="db-grid">
+                <div class="grid-view">
+                    <table class="table">
                     <thead>
                         <tr>
                             <th>Таблица</th>
@@ -97,7 +96,8 @@ $num = static fn(mixed $value): string => number_format((int)$value, 0, ',', ' '
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
-                </table>
+                    </table>
+                </div>
             </div>
         <?php endif; ?>
     </section>

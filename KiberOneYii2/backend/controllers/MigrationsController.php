@@ -32,17 +32,51 @@ final class MigrationsController extends AdminWebController
         $summary = $service->summary($status);
         $schema = (new SchemaCheckService())->check();
 
+        $search = mb_substr(trim((string)Yii::$app->request->get('search', '')), 0, 100);
+        $statusFilter = (string)Yii::$app->request->get('status', '');
+        if (!in_array($statusFilter, ['applied', 'pending'], true)) {
+            $statusFilter = '';
+        }
+
+        $items = $this->filterItems($status['items'], $search, $statusFilter);
+
         $report = Yii::$app->session->get('migration_run_report');
         if ($report !== null) {
             Yii::$app->session->remove('migration_run_report');
         }
 
         return $this->render('index', [
-            'items' => $status['items'],
+            'items' => $items,
             'summary' => $summary,
             'schema' => $schema,
             'report' => $report,
+            'search' => $search,
+            'statusFilter' => $statusFilter,
         ]);
+    }
+
+    /**
+     * Фильтрация списка миграций по поиску (version/description) и статусу.
+     *
+     * @param array<int, array<string, mixed>> $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterItems(array $items, string $search, string $statusFilter): array
+    {
+        if ($search !== '') {
+            $items = array_values(array_filter($items, static function (array $item) use ($search): bool {
+                return mb_stripos((string)($item['version'] ?? ''), $search) !== false
+                    || mb_stripos((string)($item['description'] ?? ''), $search) !== false;
+            }));
+        }
+
+        if ($statusFilter !== '') {
+            $items = array_values(array_filter($items, static function (array $item) use ($statusFilter): bool {
+                return $statusFilter === 'applied' ? !empty($item['applied']) : empty($item['applied']);
+            }));
+        }
+
+        return $items;
     }
 
     /**

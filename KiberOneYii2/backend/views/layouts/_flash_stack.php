@@ -37,20 +37,18 @@ $queueJson = json_encode(
 ?>
 
 <?php if ($hasTempPassword): ?>
-    <div
-        class="temp-password-notice"
-        style="margin: 16px 0; padding: 16px 20px; border: 2px solid #2260ff; border-radius: 12px; background: #eef4ff; color: #13213c; position: relative; z-index: 2;">
-        <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Временный пароль создан</div>
+    <div class="temp-password-notice">
+        <strong class="temp-password-notice__title">Временный пароль создан</strong>
         <?php if ($tempPasswordMessage !== ''): ?>
-            <p style="margin: 0 0 10px;"><?= Html::encode($tempPasswordMessage) ?></p>
+            <p><?= Html::encode($tempPasswordMessage) ?></p>
         <?php endif; ?>
         <?php if ($tempPasswordLogin !== ''): ?>
-            <div style="margin-bottom: 6px;">
+            <div>
                 Логин (email): <code><?= Html::encode($tempPasswordLogin) ?></code>
             </div>
         <?php endif; ?>
-        <div style="margin-bottom: 12px;">
-            Временный пароль: <code id="tempPasswordValue" style="font-size: 16px; font-weight: 700;"><?= Html::encode($tempPasswordValue) ?></code>
+        <div>
+            Временный пароль: <code id="tempPasswordValue"><?= Html::encode($tempPasswordValue) ?></code>
         </div>
         <button
             type="button"
@@ -113,6 +111,7 @@ $queueJson = json_encode(
 
 <script>
     (function() {
+        window.KiberOneDisposeToast?.();
         var anchor = document.getElementById('kiberToastAnchor');
         if (!anchor) return;
 
@@ -256,13 +255,24 @@ $queueJson = json_encode(
             startTimer();
         };
 
-        document.addEventListener('DOMContentLoaded', function() {
-            var observer = new MutationObserver(updateBlocking);
+        var observer = new MutationObserver(updateBlocking);
+        var observeLayers = function() {
             document.querySelectorAll('dialog, .settings-drawer').forEach(function(layer) {
                 observer.observe(layer, { attributes: true, attributeFilter: ['open', 'class', 'style'] });
             });
             updateBlocking();
-        });
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', observeLayers, { once: true });
+        } else {
+            observeLayers();
+        }
+        window.KiberOneDisposeToast = function() {
+            observer.disconnect();
+            if (resizeObserver) resizeObserver.disconnect();
+            if (frameId) cancelAnimationFrame(frameId);
+            if (leaveTimeout) clearTimeout(leaveTimeout);
+        };
 
         window.KiberOneToast = function(message, type = 'success') {
             if (!message) return;

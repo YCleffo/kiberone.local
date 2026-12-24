@@ -4,6 +4,7 @@ namespace backend\services\chat;
 
 use app\models\Chat;
 use app\models\ChatParticipant;
+use backend\components\LockedQuery;
 
 final class ChatParticipantService
 {
@@ -211,7 +212,7 @@ final class ChatParticipantService
         return $role !== false ? $this->normalizeRole((string)$role) : null;
     }
 
-    public function existingDialogChatId(int $firstChatUserId, int $secondChatUserId): ?int
+    public function existingDialogChatId(int $firstChatUserId, int $secondChatUserId, bool $lockForWrite = false): ?int
     {
         if ($firstChatUserId <= 0 || $secondChatUserId <= 0 || $firstChatUserId === $secondChatUserId) {
             return null;
@@ -220,7 +221,7 @@ final class ChatParticipantService
         $first = $this->principalFromLegacyChatUserId($firstChatUserId);
         $second = $this->principalFromLegacyChatUserId($secondChatUserId);
 
-        $chatId = (new \yii\db\Query())
+        $query = (new \yii\db\Query())
             ->select('c.id')
             ->from(['c' => Chat::tableName()])
             ->innerJoin(['p1' => ChatParticipant::tableName()], 'p1.chat_id = c.id')
@@ -235,7 +236,12 @@ final class ChatParticipantService
                 'p2.left_at' => null,
             ])
             ->orderBy(['c.id' => SORT_DESC])
-            ->scalar();
+            ->limit(1);
+        if ($lockForWrite) {
+            $rows = LockedQuery::all($query, Chat::getDb());
+            return $rows === [] ? null : (int)$rows[0]['id'];
+        }
+        $chatId = $query->scalar();
 
         return $chatId !== false ? (int)$chatId : null;
     }

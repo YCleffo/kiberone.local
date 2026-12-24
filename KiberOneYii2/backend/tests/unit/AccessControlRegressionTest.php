@@ -50,10 +50,15 @@ final class AccessControlRegressionTest extends TestCase
     public function testUsersControllerEnforcesAccessControls(): void
     {
         $controller = $this->repoFile('backend/controllers/UsersController.php');
+        $base = $this->repoFile('backend/controllers/AdminWebController.php');
 
-        $this->assertStringContainsString('public function beforeAction($action)', $controller);
-        $this->assertStringContainsString('Yii::$app->db->beginTransaction()', $controller);
-        $this->assertStringContainsString('Доступ в панель управления разрешён только администраторам и суперадминам.', $controller);
+        $this->assertStringContainsString('class UsersController extends AdminWebController', $controller);
+        // Массовое удаление с транзакцией предоставлено общим CredentialActionsTrait.
+        $this->assertStringContainsString('use CredentialActionsTrait;', $controller);
+        $trait = $this->repoFile('backend/controllers/trait/CredentialActionsTrait.php');
+        $this->assertStringContainsString('Yii::$app->db->beginTransaction()', $trait);
+        $this->assertStringContainsString('Доступ в панель управления разрешён только администраторам и суперадминам.', $base);
+        $this->assertStringContainsString('assertRouteAllowed', $base);
         $this->assertStringNotContainsString('LoginFormStudent', $controller);
         $this->assertStringNotContainsString('function actionLogin(', $controller);
     }

@@ -27,7 +27,6 @@ use yii\db\ActiveRecord;
  * @property Users $student
  * @property Admins|null $createdByStaff
  * @property Admins|null $updatedByStaff
- * @property TypingRecords[] $typingRecords
  * @property Groups|null $group
  */
 class Attendance extends ActiveRecord
@@ -94,7 +93,7 @@ class Attendance extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'lesson_id' => 'Занятие',
             'student_id' => 'Ученик',
             'status' => 'Статус',
@@ -134,10 +133,5 @@ class Attendance extends ActiveRecord
     public function getUpdatedByStaff(): ActiveQuery
     {
         return $this->hasOne(Admins::class, ['id' => 'updated_by_staff_id']);
-    }
-
-    public function getTypingRecords(): ActiveQuery
-    {
-        return $this->hasMany(TypingRecords::class, ['attendance_id' => 'id']);
     }
 }

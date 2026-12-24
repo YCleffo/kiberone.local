@@ -25,7 +25,6 @@ $persistParams = array_filter([
     'table' => $table,
     'q' => $search,
     'column' => $searchColumn,
-    'pageSize' => $pageSize,
     'sort' => $sort,
     'dir' => $dir,
 ], static fn(mixed $value): bool => $value !== '' && $value !== null);
@@ -58,11 +57,6 @@ $hasPk = $pk !== [];
 $firstColumn = $columns[0]['name'] ?? '';
 $from = $total > 0 ? (($page - 1) * $pageSize) + 1 : 0;
 $to = min($total, $page * $pageSize);
-$pageSizes = [10, 20, 50, 100, 200, 500];
-if (!in_array($pageSize, $pageSizes, true)) {
-    $pageSizes[] = $pageSize;
-    sort($pageSizes);
-}
 ?>
 <div class="admin-dashboard dashboard-page database-page database-page--rows">
     <div class="db-page-bar">
@@ -89,7 +83,7 @@ if (!in_array($pageSize, $pageSizes, true)) {
                 <input type="hidden" name="sort" value="<?= Html::encode($sort) ?>">
                 <input type="hidden" name="dir" value="<?= Html::encode($dir) ?>">
             <?php endif; ?>
-            <input type="text" name="q" class="db-search-input" value="<?= Html::encode($search) ?>" placeholder="Поиск по таблице...">
+            <input type="text" name="q" class="index-search-input" value="<?= Html::encode($search) ?>" placeholder="Поиск по таблице...">
             <select name="column" class="db-select" aria-label="Колонка для поиска">
                 <option value="">Все колонки</option>
                 <?php foreach ($searchableColumns as $column): ?>
@@ -98,12 +92,7 @@ if (!in_array($pageSize, $pageSizes, true)) {
                     </option>
                 <?php endforeach; ?>
             </select>
-            <select name="pageSize" class="db-select" aria-label="Записей на страницу" onchange="this.form.submit()">
-                <?php foreach ($pageSizes as $size): ?>
-                    <option value="<?= (int)$size ?>" <?= $pageSize === (int)$size ? 'selected' : '' ?>><?= (int)$size ?> на странице</option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="btn btn__blue db-btn-sm">Найти</button>
+            <button type="submit" class="btn btn__secondary" title="Поиск" aria-label="Поиск">Найти</button>
             <?php if ($search !== '' || $searchColumn !== ''): ?>
                 <a class="btn btn__blue db-btn-sm" href="<?= Html::encode(Url::to(['/database/rows', 'table' => $table])) ?>">Сбросить</a>
             <?php endif; ?>
@@ -125,7 +114,8 @@ if (!in_array($pageSize, $pageSizes, true)) {
         </section>
     <?php else: ?>
         <div class="db-grid-wrap">
-            <table class="db-grid">
+            <div class="grid-view">
+            <table class="table">
                 <thead>
                     <tr>
                         <?php if ($hasPk): ?>
@@ -191,27 +181,10 @@ if (!in_array($pageSize, $pageSizes, true)) {
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         </div>
 
-        <div class="db-pagination">
-            <span class="db-pagination__info">Показано <?= $num($from) ?>–<?= $num($to) ?> из <?= $num($total) ?></span>
-            <div class="db-pagination__links">
-                <?php if ($page > 1): ?>
-                    <a class="btn btn__blue db-btn-sm" href="<?= Html::encode($pageUrl($page - 1)) ?>">← Назад</a>
-                <?php endif; ?>
-                <?php for ($p = max(1, $page - 2); $p <= min($totalPages, $page + 2); $p++): ?>
-                    <?php if ($p === $page): ?>
-                        <span class="db-page-current"><?= (int)$p ?></span>
-                    <?php else: ?>
-                        <a class="db-page-link" href="<?= Html::encode($pageUrl($p)) ?>"><?= (int)$p ?></a>
-                    <?php endif; ?>
-                <?php endfor; ?>
-                <?php if ($page < $totalPages): ?>
-                    <a class="btn btn__blue db-btn-sm" href="<?= Html::encode($pageUrl($page + 1)) ?>">Вперёд →</a>
-                <?php endif; ?>
-            </div>
-        </div>
+        <?= $this->render('@backend/views/layouts/_compact_pager', ['dataProvider' => $pagerProvider]) ?>
     <?php endif; ?>
 </div>
 <?php

@@ -17,8 +17,7 @@ use app\models\Parents;
 use app\models\ParentStudent;
 use app\models\StudentGroupMembership;
 use app\models\Tasks;
-use app\models\TrainerNotes;
-use app\models\Trainers;
+use app\models\StudentTypingResult;
 use app\models\Users;
 use yii\db\ActiveRecord;
 
@@ -63,10 +62,8 @@ final class AdminPanelObjectResolver
                 return $id > 0 ? ParentStudent::findOne($id) : null;
             case 'tasks':
                 return $id > 0 ? Tasks::findOne($id) : null;
-            case 'trainer-notes':
-                return $id > 0 ? TrainerNotes::findOne($id) : null;
-            case 'trainers':
-                return $id > 0 ? Trainers::findOne($id) : null;
+            case 'student-typing-results':
+                return $id > 0 ? StudentTypingResult::findOne($id) : null;
             case 'users':
                 return $id > 0 ? Users::findOne($id) : null;
         }
@@ -143,10 +140,6 @@ final class AdminPanelObjectResolver
             if ($model->student) {
                 $ids = array_merge($ids, $this->group_ids_for_object($model->student));
             }
-        }
-
-        if ($model instanceof TrainerNotes && $model->student) {
-            $ids = array_merge($ids, $this->group_ids_for_object($model->student));
         }
 
         if ($model instanceof ParentStudent && $model->student) {

@@ -2,11 +2,10 @@
 
 namespace backend\controllers\api\v1\chat;
 
-use backend\controllers\api\v1\BaseApiController;
 use backend\services\chat\ChatDirectoryService;
 use Yii;
 
-class UserController extends BaseApiController
+class UserController extends BaseChatApiController
 {
     public function verbs(): array
     {
@@ -19,6 +18,7 @@ class UserController extends BaseApiController
 
     public function actionIndex(): array
     {
+        if ($this->actor_chat_user_id() <= 0) return $this->chatContextRequired();
         $context = $this->authContext();
         return $context === null
             ? $this->fail('unauthorized', 'Требуется авторизация.', 401)
@@ -27,14 +27,17 @@ class UserController extends BaseApiController
 
     public function actionCompanion(): array
     {
+        if ($this->actor_chat_user_id() <= 0) return $this->chatContextRequired();
         $context = $this->authContext();
-        return $context === null
-            ? $this->fail('unauthorized', 'Требуется авторизация.', 401)
-            : (new ChatDirectoryService())->companion($context, (int)Yii::$app->request->get('id', Yii::$app->request->get('chat_id', 0)));
+        if ($context === null) return $this->fail('unauthorized', 'Требуется авторизация.', 401);
+        $result = (new ChatDirectoryService())->companion($context, (int)Yii::$app->request->get('id', Yii::$app->request->get('chat_id', 0)));
+        if (isset($result['error'])) return $this->fail('chat_forbidden', (string)$result['error'], 403);
+        return $this->success($result);
     }
 
     public function actionProfile(int $id): array
     {
+        if ($this->actor_chat_user_id() <= 0) return $this->chatContextRequired();
         $context = $this->authContext();
         return $context === null
             ? $this->fail('unauthorized', 'Требуется авторизация.', 401)

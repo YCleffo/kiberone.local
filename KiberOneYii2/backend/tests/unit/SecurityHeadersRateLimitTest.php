@@ -100,7 +100,6 @@ final class SecurityHeadersRateLimitTest extends TestCase
         $this->assertStringContainsString('BACKUP_DIR', $controller);
         $this->assertStringContainsString('dumpDatabaseWithPhp', $controller);
         $this->assertStringContainsString("'api_session'", $controller);
-        $this->assertStringContainsString("'auth_email_challenge'", $controller);
         $this->assertStringContainsString("'email_change_challenge'", $controller);
         $this->assertStringContainsString("'password_reset_token'", $controller);
         $this->assertStringContainsString("'rate_limit_bucket'", $controller);

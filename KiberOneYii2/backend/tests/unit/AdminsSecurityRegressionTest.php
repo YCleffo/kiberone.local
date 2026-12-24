@@ -41,7 +41,7 @@ final class AdminsSecurityRegressionTest extends TestCase
             'MessageController.php',
             'ModulesController.php',
             'TasksController.php',
-            'TrainersController.php',
+            'StudentTypingResultsController.php',
             'AdminGroupController.php',
             'UsersController.php',
         ];
@@ -50,10 +50,14 @@ final class AdminsSecurityRegressionTest extends TestCase
             $controller = $this->repoFile('backend/controllers/' . $filename);
 
             if ($filename === 'UsersController.php') {
-                $this->assertStringContainsString('actionDeleteMultiple', $controller);
-                $this->assertStringContainsString('beginTransaction', $controller, "beginTransaction missing in $filename");
-                $this->assertStringContainsString('commit', $controller, "commit missing in $filename");
-                $this->assertStringContainsString('rollBack', $controller, "rollBack missing in $filename");
+                // Массовое удаление предоставляется общим CredentialActionsTrait
+                // (транзакция beginTransaction/commit/rollBack внутри него).
+                $trait = $this->repoFile('backend/controllers/trait/CredentialActionsTrait.php');
+                $this->assertStringContainsString('use CredentialActionsTrait;', $controller);
+                $this->assertStringContainsString('actionDeleteMultiple', $trait);
+                $this->assertStringContainsString('beginTransaction', $trait, 'beginTransaction missing in CredentialActionsTrait');
+                $this->assertStringContainsString('commit', $trait, 'commit missing in CredentialActionsTrait');
+                $this->assertStringContainsString('rollBack', $trait, 'rollBack missing in CredentialActionsTrait');
                 continue;
             }
 

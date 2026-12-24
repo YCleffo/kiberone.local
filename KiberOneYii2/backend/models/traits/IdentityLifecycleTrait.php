@@ -153,6 +153,6 @@ trait IdentityLifecycleTrait
 
     protected function scenarioExcludedAttributes(): array
     {
-        return ['password', 'avatar', 'settings'];
+        return ['password', 'avatar'];
     }
 }

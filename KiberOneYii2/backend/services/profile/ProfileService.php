@@ -9,7 +9,6 @@ use app\models\Attendance;
 use app\models\Groups;
 use app\models\Parents;
 use app\models\StudentGroupMembership;
-use app\models\TrainerNotes;
 use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\components\validators\PasswordStrengthValidator;
@@ -280,26 +279,26 @@ final class ProfileService
 
         $query = Attendance::find()
             ->innerJoin('lessons', 'lessons.id = attendance.lesson_id')
-            ->with(['lesson.groupModule', 'typingRecords.trainer'])
+            ->with(['lesson.groupModule'])
             ->where(['attendance.student_id' => (int)$student->id]);
 
         if ($requestedGroupId > 0) {
             $query->innerJoin('group_modules', 'group_modules.id = lessons.group_module_id')
                 ->andWhere(['group_modules.group_id' => $requestedGroupId]);
+            $hasMembership = StudentGroupMembership::find()->where([
+                'student_id' => (int)$student->id,
+                'group_id' => $requestedGroupId,
+            ])->exists();
+            if (!$hasMembership && !$query->exists()) {
+                return $this->fail('Доступ запрещён.', 403, 'forbidden');
+            }
         }
 
         $attendance = $query->orderBy(['lessons.starts_at' => SORT_DESC])->all();
-        $records = array_map(static function (Attendance $row): array {
-            $record = \backend\serializers\StaffDomainSerializer::attendanceWithLesson($row, $row->lesson);
-            $typing = $row->typingRecords[0] ?? null;
-            if ($typing !== null) {
-                $record['selected_trainer'] = $typing->trainer?->name;
-                foreach (['typing_time', 'typing_speed', 'typing_accuracy', 'typing_typed', 'typed_word'] as $field) {
-                    $record[$field] = $typing->$field;
-                }
-            }
-            return $record;
-        }, $attendance);
+        $records = array_map(
+            static fn (Attendance $row): array => \backend\serializers\StaffDomainSerializer::attendanceWithLesson($row, $row->lesson),
+            $attendance
+        );
 
         return ['success' => true, 'data' => $records, 'group' => $group_id > 0 ? Groups::findOne($group_id) : null];
     }
@@ -360,24 +359,6 @@ final class ProfileService
         }
 
         return $this->studentAttendance($student, ['group_id' => $group_id]);
-    }
-
-    /**
-     * @return array<string,mixed>
-     */
-    public function parentNotes(Parents $parent, int $studentId, int $group_id): array
-    {
-        $student = $this->parentStudent($parent, $studentId);
-        if (!$student instanceof Users) {
-            return $this->fail('Access denied.', 403, 'forbidden');
-        }
-
-        $query = TrainerNotes::find()->where(['student_id' => $studentId]);
-        if ($group_id > 0) {
-            $query->andWhere(['group_id' => $group_id]);
-        }
-
-        return ['success' => true, 'data' => $query->orderBy(['date' => SORT_DESC])->all()];
     }
 
     private function canUpdateStaff(Admins $actor, int $id): bool

@@ -38,7 +38,7 @@ final class AuditService
         try {
             $event = new AuditEvent();
             $event->request_id = $context->requestId;
-            $event->occurred_at = $now;
+            $event->occurred_at = $options['occurred_at'] ?? $now;
             $event->channel = $context->channel;
             $event->actor_type = $options['actor_type'] ?? $context->actorType;
             $event->actor_id = $options['actor_id'] ?? $context->actorId;
@@ -52,8 +52,8 @@ final class AuditService
             $event->http_method = $context->method;
             $event->route = $context->route;
             $event->session_id = $context->sessionId;
-            $event->ip_hash = AuditRedactor::hmac($request ? $request->userIP : null);
-            $event->user_agent_hash = AuditRedactor::hmac($request ? $request->userAgent : null);
+            $event->ip_hash = array_key_exists('ip_hash', $options) ? $options['ip_hash'] : AuditRedactor::hmac($request ? $request->userIP : null);
+            $event->user_agent_hash = array_key_exists('user_agent_hash', $options) ? $options['user_agent_hash'] : AuditRedactor::hmac($request ? $request->userAgent : null);
             $event->changes_json = $this->redactor->encode($options['changes'] ?? null);
             $event->metadata_json = $this->redactor->encode($options['metadata'] ?? null);
             $event->created_at = $now;
@@ -88,7 +88,7 @@ final class AuditService
 
     private function tableExists(string $table): bool
     {
-        return Yii::$app->db->getTableSchema('{{%' . $table . '}}', true) !== null;
+        return Yii::$app->db->getTableSchema('{{%' . $table . '}}') !== null;
     }
 
     private function generateDefaultSummary(string $action, array $options): string

@@ -21,12 +21,25 @@ $headerParams = $headerParams ?? [
     'showSearch' => true,
 ];
 $headerParams['dataProvider'] = $dataProvider;
+
+$hasFilterState = false;
+foreach (Yii::$app->request->get() as $key => $value) {
+    if (in_array($key, ['page', 'pageSize', 'per-page'], true)) {
+        continue;
+    }
+    if (is_array($value) ? $value !== [] : trim((string) $value) !== '') {
+        $hasFilterState = true;
+        break;
+    }
+}
+
+$emptyText = '<div class="grid-empty-state"><span>Ничего не найдено.</span>'
+    . ($hasFilterState
+        ? Html::a('Сбросить фильтры', ['index'], ['class' => 'btn btn__blue'])
+        : '')
+    . '</div>';
 ?>
 <div class="crud-index">
-    <div class="index-page-heading">
-        <h1 class="index-title"><?= Html::encode($this->title) ?></h1>
-        <span class="index-count">Всего <?= number_format((int)$dataProvider->getTotalCount(), 0, ',', ' ') ?></span>
-    </div>
     <?= $this->render('@backend/views/layouts/_grid_header.php', $headerParams) ?>
 
     <?php if (!empty($filterDrawerParams)): ?>
@@ -36,9 +49,10 @@ $headerParams['dataProvider'] = $dataProvider;
     <div class="table__overflow">
         <?= GridView::widget(array_merge([
             'dataProvider' => $dataProvider,
-            'filterModel' => $searchModel ?? null,
+            // Построчные фильтры убраны: поиск единой строкой в шапке + drawer-фильтры.
             'summary' => false,
-            'filterSelector' => '#page-size',
+            'layout' => '{items}',
+            'emptyText' => $emptyText,
             'columns' => $columns ?? [
                 CrudGridConfig::serialColumn(),
                 'id',

@@ -32,6 +32,8 @@ class HomeworkSubmission extends ActiveRecord
     public const STATUS_IN_REVIEW = 'in_review';
     public const STATUS_ACCEPTED = 'accepted';
     public const STATUS_REVISION_REQUIRED = 'revision_required';
+    /** Производный статус дедлайна (не хранится в БД): срок истёк, работа не принята. */
+    public const STATUS_OVERDUE = 'overdue';
 
     public static function tableName(): string
     {
@@ -62,7 +64,7 @@ class HomeworkSubmission extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'homework_assignment_id' => 'Назначение ДЗ',
             'status' => 'Статус',
             'content' => 'Решение ученика',

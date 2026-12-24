@@ -29,7 +29,7 @@ class AdminGroupController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Доступы';
+        return 'Доступ к группам';
     }
 
     protected function crudCreateTitle(): string
@@ -67,14 +67,34 @@ class AdminGroupController extends AdminCrudController
         return CrudGridConfig::columns([
             [
                 'attribute' => 'admin_id',
+                'format' => 'raw',
                 'value' => static function (AdminGroup $model): string {
-                    return $model->admin ? $model->admin->first_name . ' ' . $model->admin->last_name : '(не задан)';
+                    if (!$model->admin) {
+                        return '(не задан)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->admin->first_name . ' ' . $model->admin->last_name),
+                        (int)$model->admin->id,
+                        ['admins/view', 'id' => (int)$model->admin->id]
+                    );
                 },
                 'label' => 'Администратор',
             ],
             [
                 'attribute' => 'group_id',
-                'value' => 'group.name',
+                'format' => 'raw',
+                'value' => static function (AdminGroup $model): string {
+                    if (!$model->group) {
+                        return '(не задана)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->group->name,
+                        (int)$model->group->id,
+                        ['groups/view', 'id' => (int)$model->group->id]
+                    );
+                },
                 'label' => 'Группа',
             ],
         ], true, true, true, static function (string $action, AdminGroup $model, mixed $key, int $index, \yii\grid\ActionColumn $column): string {
@@ -89,16 +109,34 @@ class AdminGroupController extends AdminCrudController
         return [
             [
                 'attribute' => 'admin_id',
+                'format' => 'raw',
                 'value' => static function (AdminGroup $model): string {
-                    return $model->admin ? $model->admin->first_name . ' ' . $model->admin->last_name : '(не задан)';
+                    if (!$model->admin) {
+                        return '(не задан)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        trim($model->admin->first_name . ' ' . $model->admin->last_name),
+                        (int)$model->admin->id,
+                        ['admins/view', 'id' => (int)$model->admin->id]
+                    );
                 },
                 'label' => 'Администратор',
             ],
             [
                 'attribute' => 'group_id',
                 'label' => 'Группа',
+                'format' => 'raw',
                 'value' => static function (AdminGroup $model): string {
-                    return $model->group ? $model->group->name : '(не указана)';
+                    if (!$model->group) {
+                        return '(не указана)';
+                    }
+
+                    return CrudGridConfig::refLink(
+                        $model->group->name,
+                        (int)$model->group->id,
+                        ['groups/view', 'id' => (int)$model->group->id]
+                    );
                 },
             ],
         ];

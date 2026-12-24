@@ -11,6 +11,7 @@ use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\services\audit\AuditService;
 use backend\services\auth\SessionService;
+use backend\services\csv\CsvValueSanitizer;
 use DateTimeImmutable;
 use RuntimeException;
 use Throwable;
@@ -1563,7 +1564,8 @@ final class BulkStudentService
         }
         fputcsv($stream, $headers, ',', '"', '');
         foreach ($rows as $row) {
-            fputcsv($stream, $row, ',', '"', '');
+            // Имена учеников задаёт сам ученик: экранируем формулы для Excel/Sheets.
+            fputcsv($stream, array_map([CsvValueSanitizer::class, 'sanitize'], $row), ',', '"', '');
         }
         rewind($stream);
         $csv = stream_get_contents($stream);

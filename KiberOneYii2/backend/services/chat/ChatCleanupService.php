@@ -6,8 +6,12 @@ use app\models\Chat;
 use app\models\MediaAsset;
 use app\models\Message;
 use app\models\MessageAttachment;
+use app\models\HomeworkMediaAttachment;
+use app\models\HomeworkSubmissionAttachment;
+use backend\components\LockedQuery;
 use backend\services\media\MediaStorageService;
 use Yii;
+use yii\db\Connection;
 
 final class ChatCleanupService
 {
@@ -24,11 +28,15 @@ final class ChatCleanupService
         $deletedMessages = 0;
 
         try {
+            if (LockedQuery::all(Chat::find()->select('id')->where(['id' => $chatId]), Yii::$app->db) === []) {
+                $transaction->commit();
+                return ['message_ids' => [], 'media_paths' => [], 'deleted_messages' => 0];
+            }
             $messageIds = $this->messageIdsForChat($chatId);
             $mediaAssetIds = $this->mediaAssetIdsForMessages($messageIds);
-            $mediaPaths = $this->mediaPathsForAssetIds($mediaAssetIds);
 
             if ($messageIds !== []) {
+                $this->preserveReceipts($messageIds);
                 Yii::$app->db->createCommand()
                     ->delete('message_status', ['message_id' => $messageIds])
                     ->execute();
@@ -36,9 +44,7 @@ final class ChatCleanupService
                 MessageAttachment::deleteAll(['message_id' => $messageIds]);
                 $deletedMessages = Message::deleteAll(['id' => $messageIds, 'chat_id' => $chatId]);
             }
-            if ($mediaAssetIds !== []) {
-                MediaAsset::deleteAll(['id' => $mediaAssetIds]);
-            }
+            $mediaPaths = $this->deleteUnreferencedAssets($mediaAssetIds);
 
             $transaction->commit();
         } catch (\Throwable $exception) {
@@ -63,17 +69,6 @@ final class ChatCleanupService
      */
     public function deleteChatForAll(int $chatId): array
     {
-        $chat = Chat::findOne($chatId);
-        if (!$chat instanceof Chat) {
-            return [
-                'message_ids' => [],
-                'media_paths' => [],
-                'participant_ids' => [],
-                'deleted_messages' => 0,
-                'deleted_chat' => 0,
-            ];
-        }
-
         $transaction = Yii::$app->db->beginTransaction();
         $messageIds = [];
         $mediaAssetIds = [];
@@ -83,18 +78,21 @@ final class ChatCleanupService
         $deletedChat = 0;
 
         try {
+            $locked = LockedQuery::all(Chat::find()->where(['id' => $chatId]), Yii::$app->db);
+            if ($locked === []) {
+                $transaction->commit();
+                return ['message_ids' => [], 'media_paths' => [], 'participant_ids' => [], 'deleted_messages' => 0, 'deleted_chat' => 0];
+            }
+            $chat = new Chat();
+            Chat::populateRecord($chat, $locked[0]);
             $participantIds = (new ChatParticipantService())->activeChatUserIds($chatId);
 
             $messageIds = $this->messageIdsForChat($chatId);
             $messageMediaAssetIds = $this->mediaAssetIdsForMessages($messageIds);
             $chatIconAssetIds = $this->mediaAssetIdsForChatIcon($chat);
             $mediaAssetIds = array_values(array_unique(array_merge($messageMediaAssetIds, $chatIconAssetIds)));
-            $mediaPaths = array_values(array_unique(array_merge(
-                $this->mediaPathsForAssetIds($messageMediaAssetIds),
-                $this->mediaPathsForAssetIds($chatIconAssetIds)
-            )));
-
             if ($messageIds !== []) {
+                $this->preserveReceipts($messageIds);
                 Yii::$app->db->createCommand()
                     ->delete('message_status', ['message_id' => $messageIds])
                     ->execute();
@@ -103,11 +101,9 @@ final class ChatCleanupService
                 $deletedMessages = Message::deleteAll(['id' => $messageIds, 'chat_id' => $chatId]);
             }
 
-            if ($mediaAssetIds !== []) {
-                MediaAsset::deleteAll(['id' => $mediaAssetIds]);
-            }
             (new ChatParticipantService())->deleteParticipantsForChat($chatId);
             $deletedChat = Chat::deleteAll(['id' => $chatId]);
+            $mediaPaths = $this->deleteUnreferencedAssets($mediaAssetIds);
 
             $transaction->commit();
         } catch (\Throwable $exception) {
@@ -126,6 +122,14 @@ final class ChatCleanupService
             'deleted_messages' => (int)$deletedMessages,
             'deleted_chat' => (int)$deletedChat,
         ];
+    }
+
+    private function preserveReceipts(array $messageIds): void
+    {
+        $service = new MessageService();
+        foreach (Message::find()->where(['id' => $messageIds])->andWhere(['not', ['client_message_id' => null]])->each() as $message) {
+            $service->preserveSendReceipt($message);
+        }
     }
 
     /**
@@ -178,16 +182,29 @@ final class ChatCleanupService
      * @param int[] $assetIds
      * @return string[]
      */
-    private function mediaPathsForAssetIds(array $assetIds): array
+    private function deleteUnreferencedAssets(array $assetIds): array
     {
         if ($assetIds === []) {
             return [];
         }
-
-        return array_values(array_filter(array_map('strval', MediaAsset::find()
-            ->select('storage_key')
-            ->where(['id' => $assetIds])
-            ->column())));
+        $db = Yii::$app->db;
+        $locked = LockedQuery::all(MediaAsset::find()->select(['id', 'storage_key'])
+            ->where(['id' => $assetIds])->orderBy(['id' => SORT_ASC]), $db);
+        $paths = [];
+        foreach ($locked as $asset) {
+            $id = (int)$asset['id'];
+            foreach ([MessageAttachment::class, HomeworkMediaAttachment::class, HomeworkSubmissionAttachment::class] as $model) {
+                if (LockedQuery::all($model::find()->select('media_asset_id')->where(['media_asset_id' => $id])->limit(1), $db) !== []) {
+                    continue 2;
+                }
+            }
+            if (Chat::find()->where(['icon' => 'chat-asset-icon:' . $id])->exists()) {
+                continue;
+            }
+            MediaAsset::deleteAll(['id' => $id]);
+            $paths[] = (string)$asset['storage_key'];
+        }
+        return array_values(array_filter($paths));
     }
 
     /**
@@ -195,9 +212,32 @@ final class ChatCleanupService
      */
     private function deletePhysicalMedia(array $paths): void
     {
+        if ($paths === []) return;
+        $db = Yii::$app->db;
+        if ($db->getTransaction() !== null) {
+            $commit = $rollback = null;
+            $detach = static function () use ($db, &$commit, &$rollback): void {
+                $db->off(Connection::EVENT_COMMIT_TRANSACTION, $commit);
+                $db->off(Connection::EVENT_ROLLBACK_TRANSACTION, $rollback);
+            };
+            $commit = function () use ($detach, $paths): void {
+                $detach();
+                $this->deletePhysicalMedia($paths);
+            };
+            $rollback = static function () use ($detach): void { $detach(); };
+            $db->on(Connection::EVENT_COMMIT_TRANSACTION, $commit);
+            $db->on(Connection::EVENT_ROLLBACK_TRANSACTION, $rollback);
+            return;
+        }
         $storage = new MediaStorageService();
         foreach (array_values(array_unique($paths)) as $path) {
-            $storage->deleteStoredPath((string)$path);
+            try {
+                if (!MediaAsset::find()->where(['storage_key' => $path])->exists()) {
+                    $storage->deleteStoredPath((string)$path);
+                }
+            } catch (\Throwable $exception) {
+                Yii::warning(['event' => 'chat.media_cleanup_failed', 'exception' => get_class($exception)], __METHOD__);
+            }
         }
     }
 }

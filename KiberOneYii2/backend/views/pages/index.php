@@ -15,6 +15,7 @@ $environment = $dashboard['environment'];
 $database = $dashboard['database'];
 $migrations = $dashboard['migrations'];
 $schema = $dashboard['schema'];
+$canManageDatabase = $admin !== null && $admin->isSuperAdmin();
 
 $this->title = 'Обзор — KiberOne';
 
@@ -82,7 +83,7 @@ $statCards = [
         'route' => '/admins',
         'label' => 'Сотрудники',
         'value' => $stats['staff_total'],
-        'meta' => 'тьюторских профилей: ' . $num($stats['trainers_total']),
+        'meta' => 'административные учётные записи',
     ],
     [
         'icon' => 'icon-module',
@@ -118,7 +119,6 @@ $extraStats = [
     ['label' => 'Участники в группах', 'value' => $num($stats['memberships_active'])],
     ['label' => 'Проведённые занятия', 'value' => $num($stats['lessons_completed'])],
     ['label' => 'Сдачи домашних заданий', 'value' => $num($stats['homework_submissions_total'])],
-    ['label' => 'Записи тренажёра', 'value' => $num($stats['typing_records_total'])],
     ['label' => 'Результаты печати учеников', 'value' => $num($stats['student_typing_results_total'])],
     ['label' => 'Чаты', 'value' => $num($stats['chats_total'])],
     ['label' => 'Сообщения', 'value' => $num($stats['messages_total'])],
@@ -130,36 +130,19 @@ $extraStats = [
 ];
 ?>
 <div class="admin-dashboard dashboard-page">
-    <header class="dashboard-header">
-        <div class="dashboard-header__title">
-            <h1>Обзор</h1>
-            <p>Статистика школы и состояние системы</p>
-        </div>
-        <?php if ($isAdmin): ?>
-        <div class="dashboard-header__actions">
-            <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Управление миграциями</a>
-            <?php if ($migrations['pending_count'] > 0): ?>
-                <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__red">
-                    Требуют внимания: <?= (int)$migrations['pending_count'] ?>
-                </a>
-            <?php endif; ?>
-        </div>
-        <?php endif; ?>
-    </header>
-
-    <?php if ($isAdmin && !empty($migrations['error'])): ?>
+    <?php if ($canManageDatabase && !empty($migrations['error'])): ?>
         <div class="dashboard-alert dashboard-alert--danger">
             <strong>Не удалось прочитать состояние миграций.</strong>
             <span><?= Html::encode($migrations['error']) ?></span>
         </div>
-    <?php elseif ($isAdmin && $migrations['pending_count'] > 0): ?>
+    <?php elseif ($canManageDatabase && $migrations['pending_count'] > 0): ?>
         <div class="dashboard-alert dashboard-alert--warning">
             <strong>Есть неприменённые миграции: <?= (int)$migrations['pending_count'] ?>.</strong>
             <span>Откройте раздел «Миграции» и примените их по порядку.</span>
         </div>
     <?php endif; ?>
 
-    <?php if ($isAdmin && !$schema['ok']): ?>
+    <?php if ($canManageDatabase && !$schema['ok']): ?>
         <div class="dashboard-alert dashboard-alert--danger">
             <strong>Проверка схемы БД нашла расхождения: <?= count($schema['errors']) ?>.</strong>
             <span>Проверьте миграции и структуру базы данных.</span>
@@ -170,7 +153,9 @@ $extraStats = [
         <?php foreach ($statCards as $card): ?>
             <a class="stat-card" href="<?= Html::encode(Url::to([$card['route']])) ?>">
                 <div class="stat-card__icon">
-                    <svg><use xlink:href="#<?= Html::encode($card['icon']) ?>"></use></svg>
+                    <svg>
+                        <use xlink:href="#<?= Html::encode($card['icon']) ?>"></use>
+                    </svg>
                 </div>
                 <div class="stat-card__content">
                     <div class="stat-card__value"><?= $num($card['value']) ?></div>
@@ -181,13 +166,39 @@ $extraStats = [
         <?php endforeach; ?>
     </section>
 
+    <section class="dashboard-card">
+        <div class="dashboard-card__head">
+            <div class="dashboard-card__heading">
+                <span class="dashboard-card__icon">
+                    <svg>
+                        <use xlink:href="#icon-notes"></use>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Статистика</h2>
+                    <p>Расширенные данные в кратком виде</p>
+                </div>
+            </div>
+        </div>
+        <div class="mini-stats-grid">
+            <?php foreach ($extraStats as $item): ?>
+                <div class="mini-stat">
+                    <span class="mini-stat__label"><?= Html::encode($item['label']) ?></span>
+                    <span class="mini-stat__value"><?= Html::encode($item['value']) ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
     <?php if ($isAdmin): ?>
         <section class="dashboard-panels">
             <article class="dashboard-card">
                 <div class="dashboard-card__head">
                     <div class="dashboard-card__heading">
                         <span class="dashboard-card__icon">
-                            <svg><use xlink:href="#icon-server"></use></svg>
+                            <svg>
+                                <use xlink:href="#icon-server"></use>
+                            </svg>
                         </span>
                         <div>
                             <h2>Ресурсы сервера</h2>
@@ -206,10 +217,10 @@ $extraStats = [
                             <span class="resource-meter__value"><?= Html::encode($cpuText) ?></span>
                         </div>
                         <?php if ($resources['load_percent'] !== null): ?>
-                        <div class="meter-track">
-                            <span class="meter-fill <?= Html::encode($percentClass($resources['load_percent'])) ?>"
-                                style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['load_percent'] ?? 0)))) ?>%"></span>
-                        </div>
+                            <div class="meter-track">
+                                <span class="meter-fill <?= Html::encode($percentClass($resources['load_percent'])) ?>"
+                                    style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['load_percent'] ?? 0)))) ?>%"></span>
+                            </div>
                         <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['cpu_cores'] !== null): ?>
@@ -227,10 +238,10 @@ $extraStats = [
                             <span class="resource-meter__value"><?= Html::encode($memoryText) ?></span>
                         </div>
                         <?php if ($resources['memory_percent'] !== null): ?>
-                        <div class="meter-track">
-                            <span class="meter-fill <?= Html::encode($percentClass($resources['memory_percent'])) ?>"
-                                style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['memory_percent'] ?? 0)))) ?>%"></span>
-                        </div>
+                            <div class="meter-track">
+                                <span class="meter-fill <?= Html::encode($percentClass($resources['memory_percent'])) ?>"
+                                    style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['memory_percent'] ?? 0)))) ?>%"></span>
+                            </div>
                         <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['memory_total'] !== null): ?>
@@ -247,10 +258,10 @@ $extraStats = [
                             <span class="resource-meter__value"><?= Html::encode($diskText) ?></span>
                         </div>
                         <?php if ($resources['disk_percent'] !== null): ?>
-                        <div class="meter-track">
-                            <span class="meter-fill <?= Html::encode($percentClass($resources['disk_percent'])) ?>"
-                                style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['disk_percent'] ?? 0)))) ?>%"></span>
-                        </div>
+                            <div class="meter-track">
+                                <span class="meter-fill <?= Html::encode($percentClass($resources['disk_percent'])) ?>"
+                                    style="width: <?= Html::encode((string)min(100, max(0, (float)($resources['disk_percent'] ?? 0)))) ?>%"></span>
+                            </div>
                         <?php endif; ?>
                         <div class="resource-meter__hint">
                             <?php if ($resources['disk_total'] !== null): ?>
@@ -318,135 +329,117 @@ $extraStats = [
                 </div>
             </article>
 
-            <article class="dashboard-card">
-                <div class="dashboard-card__head">
-                    <div class="dashboard-card__heading">
-                        <span class="dashboard-card__icon">
-                            <svg><use xlink:href="#icon-database"></use></svg>
+            <?php if ($canManageDatabase): ?>
+                <article class="dashboard-card">
+                    <div class="dashboard-card__head">
+                        <div class="dashboard-card__heading">
+                            <span class="dashboard-card__icon">
+                                <svg>
+                                    <use xlink:href="#icon-database"></use>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2>База данных и миграции</h2>
+                                <p>Версия, состояние схемы и последние изменения</p>
+                            </div>
+                        </div>
+                        <span class="status-pill <?= $migrations['is_up_to_date'] ? 'is-ok' : 'is-warning' ?>">
+                            <?= $migrations['is_up_to_date'] ? 'Актуально' : (!empty($migrations['error']) ? 'Недоступно' : ($migrations['orphaned_count'] > 0 ? 'Проверьте историю' : 'Ожидают: ' . (int)$migrations['pending_count'])) ?>
                         </span>
-                        <div>
-                            <h2>База данных и миграции</h2>
-                            <p>Версия, состояние схемы и последние изменения</p>
+                    </div>
+
+                    <div class="dashboard-info-grid">
+                        <div class="info-item">
+                            <span class="info-item__label">Версия базы данных</span>
+                            <span class="info-item__value"><?= Html::encode($database['version'] !== '' ? $database['version'] : 'н/д') ?></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">База данных</span>
+                            <span class="info-item__value"><?= Html::encode($database['name'] !== '' ? $database['name'] : 'н/д') ?> · <?= Html::encode($database['charset'] !== '' ? $database['charset'] : '—') ?></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">Размер БД</span>
+                            <span class="info-item__value"><?= Html::encode($bytes($database['size_bytes'])) ?></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">Таблиц в БД</span>
+                            <span class="info-item__value"><?= $num($database['tables_count']) ?></span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">Миграции</span>
+                            <span class="info-item__value">применено <?= (int)$migrations['applied_count'] ?> из <?= (int)$migrations['total'] ?></span>
+                        </div>
+                        <div class="info-item info-item--wide">
+                            <span class="info-item__label">Последняя миграция</span>
+                            <span class="info-item__value">
+                                <?php if ($migrations['last_applied'] !== null): ?>
+                                    <?= Html::encode($migrations['last_applied']['version']) ?>
+                                <?php else: ?>
+                                    ещё не применялись
+                                <?php endif; ?>
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">Время последней миграции</span>
+                            <span class="info-item__value">
+                                <?= Html::encode($migrations['last_applied'] !== null ? $time($migrations['last_applied']['apply_time']) : '—') ?>
+                            </span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-item__label">Проверка схемы</span>
+                            <span class="info-item__value"><?= $schema['ok'] ? 'ошибок нет' : 'ошибок: ' . count($schema['errors']) ?></span>
                         </div>
                     </div>
-                    <span class="status-pill <?= $migrations['is_up_to_date'] ? 'is-ok' : 'is-warning' ?>">
-                        <?= $migrations['is_up_to_date'] ? 'Актуально' : (!empty($migrations['error']) ? 'Недоступно' : ($migrations['orphaned_count'] > 0 ? 'Проверьте историю' : 'Ожидают: ' . (int)$migrations['pending_count'])) ?>
-                    </span>
-                </div>
 
-                <div class="dashboard-info-grid">
-                    <div class="info-item">
-                        <span class="info-item__label">Версия базы данных</span>
-                        <span class="info-item__value"><?= Html::encode($database['version'] !== '' ? $database['version'] : 'н/д') ?></span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">База данных</span>
-                        <span class="info-item__value"><?= Html::encode($database['name'] !== '' ? $database['name'] : 'н/д') ?> · <?= Html::encode($database['charset'] !== '' ? $database['charset'] : '—') ?></span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">Размер БД</span>
-                        <span class="info-item__value"><?= Html::encode($bytes($database['size_bytes'])) ?></span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">Таблиц в БД</span>
-                        <span class="info-item__value"><?= $num($database['tables_count']) ?></span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">Миграции</span>
-                        <span class="info-item__value">применено <?= (int)$migrations['applied_count'] ?> из <?= (int)$migrations['total'] ?></span>
-                    </div>
-                    <div class="info-item info-item--wide">
-                        <span class="info-item__label">Последняя миграция</span>
-                        <span class="info-item__value">
-                            <?php if ($migrations['last_applied'] !== null): ?>
-                                <?= Html::encode($migrations['last_applied']['version']) ?>
-                            <?php else: ?>
-                                ещё не применялись
-                            <?php endif; ?>
-                        </span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">Время последней миграции</span>
-                        <span class="info-item__value">
-                            <?= Html::encode($migrations['last_applied'] !== null ? $time($migrations['last_applied']['apply_time']) : '—') ?>
-                        </span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-item__label">Проверка схемы</span>
-                        <span class="info-item__value"><?= $schema['ok'] ? 'ошибок нет' : 'ошибок: ' . count($schema['errors']) ?></span>
-                    </div>
-                </div>
+                    <?php if (!$schema['ok']): ?>
+                        <details class="dashboard-schema-errors">
+                            <summary>Показать ошибки проверки схемы</summary>
+                            <ul>
+                                <?php foreach ($schema['errors'] as $error): ?>
+                                    <li><?= Html::encode($error) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    <?php endif; ?>
 
-                <?php if (!$schema['ok']): ?>
-                    <details class="dashboard-schema-errors">
-                        <summary>Показать ошибки проверки схемы</summary>
-                        <ul>
-                            <?php foreach ($schema['errors'] as $error): ?>
-                                <li><?= Html::encode($error) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </details>
-                <?php endif; ?>
-
-                <div class="dashboard-card__section">
-                    <h3 class="dashboard-card__section-title">Последние применённые миграции</h3>
-                    <?php if ($migrations['recent_applied'] === []): ?>
-                        <p class="dashboard-empty-text">Миграции ещё не применялись.</p>
-                    <?php else: ?>
-                        <div class="dashboard-migration-list">
-                            <?php foreach ($migrations['recent_applied'] as $migration): ?>
-                                <div class="dashboard-migration-item">
-                                    <div class="dashboard-migration-item__main">
-                                        <span class="dashboard-migration-item__name"><?= Html::encode($migration['version']) ?></span>
-                                        <span class="dashboard-migration-item__desc"><?= Html::encode($migration['name']) ?></span>
+                    <div class="dashboard-card__section">
+                        <h3 class="dashboard-card__section-title">Последние применённые миграции</h3>
+                        <?php if ($migrations['recent_applied'] === []): ?>
+                            <p class="dashboard-empty-text">Миграции ещё не применялись.</p>
+                        <?php else: ?>
+                            <div class="dashboard-migration-list">
+                                <?php foreach ($migrations['recent_applied'] as $migration): ?>
+                                    <div class="dashboard-migration-item">
+                                        <div class="dashboard-migration-item__main">
+                                            <span class="dashboard-migration-item__name"><?= Html::encode($migration['version']) ?></span>
+                                            <span class="dashboard-migration-item__desc"><?= Html::encode($migration['name']) ?></span>
+                                        </div>
+                                        <span class="dashboard-migration-item__time"><?= Html::encode($time($migration['apply_time'])) ?></span>
                                     </div>
-                                    <span class="dashboard-migration-item__time"><?= Html::encode($time($migration['apply_time'])) ?></span>
-                                </div>
-                            <?php endforeach; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ($migrations['pending_count'] > 0): ?>
+                        <div class="dashboard-pending-box">
+                            <div>
+                                <strong>Ожидают применения: <?= (int)$migrations['pending_count'] ?></strong>
+                                <span>Ближайшая: <?= Html::encode($migrations['pending'][0]['version'] ?? '') ?></span>
+                            </div>
+                            <form method="post" action="<?= Html::encode(Url::to(['/migrations/apply'])) ?>" class="dashboard-inline-form js-confirm-submit"
+                                data-confirm="Применить неприменённые миграции по порядку?">
+                                <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
+                                <button type="submit" class="btn btn__blue">Применить</button>
+                            </form>
                         </div>
                     <?php endif; ?>
-                </div>
 
-                <?php if ($migrations['pending_count'] > 0): ?>
-                    <div class="dashboard-pending-box">
-                        <div>
-                            <strong>Ожидают применения: <?= (int)$migrations['pending_count'] ?></strong>
-                            <span>Ближайшая: <?= Html::encode($migrations['pending'][0]['version'] ?? '') ?></span>
-                        </div>
-                        <form method="post" action="<?= Html::encode(Url::to(['/migrations/apply'])) ?>" class="dashboard-inline-form js-confirm-submit"
-                            data-confirm="Применить неприменённые миграции по порядку?">
-                            <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
-                            <button type="submit" class="btn btn__blue">Применить</button>
-                        </form>
+                    <div class="dashboard-card__footer">
+                        <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Открыть управление миграциями</a>
                     </div>
-                <?php endif; ?>
-
-                <div class="dashboard-card__footer">
-                    <a href="<?= Html::encode(Url::to(['/migrations'])) ?>" class="btn btn__blue">Открыть управление миграциями</a>
-                </div>
-            </article>
+                </article>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
-
-    <section class="dashboard-card">
-        <div class="dashboard-card__head">
-            <div class="dashboard-card__heading">
-                <span class="dashboard-card__icon">
-                    <svg><use xlink:href="#icon-notes"></use></svg>
-                </span>
-                <div>
-                    <h2>Дополнительная статистика</h2>
-                    <p>Остальные показатели базы данных</p>
-                </div>
-            </div>
-        </div>
-        <div class="mini-stats-grid">
-            <?php foreach ($extraStats as $item): ?>
-                <div class="mini-stat">
-                    <span class="mini-stat__label"><?= Html::encode($item['label']) ?></span>
-                    <span class="mini-stat__value"><?= Html::encode($item['value']) ?></span>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </section>
 </div>

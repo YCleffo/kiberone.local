@@ -3,16 +3,10 @@
 namespace backend\services\staff;
 
 use backend\components\Pagination;
-use app\models\AccountSettings;
-use app\models\AdminNotifications;
 use app\models\Admins;
-use app\models\ApiSession;
-use app\models\AuthEmailChallenge;
-use app\models\EmailChangeChallenge;
 use app\models\ParentInvites;
 use app\models\ParentStudent;
 use app\models\Parents;
-use app\models\PasswordResetToken;
 use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
@@ -285,15 +279,6 @@ final class StaffParentsService
         $transaction = Yii::$app->db->beginTransaction();
         try {
             ParentStudent::deleteAll(['parent_id' => $id]);
-            ApiSession::deleteAll(['actor_type' => PrincipalResolver::ACTOR_PARENT, 'actor_id' => $id]);
-            AccountSettings::deleteAll(['actor_type' => PrincipalResolver::ACTOR_PARENT, 'actor_id' => $id]);
-            AdminNotifications::deleteAll([
-                'recipient_type' => AdminNotifications::RECIPIENT_PARENT,
-                'recipient_id' => $id,
-            ]);
-            PasswordResetToken::deleteAll(['actor_type' => PrincipalResolver::ACTOR_PARENT, 'actor_id' => $id]);
-            AuthEmailChallenge::deleteAll(['actor_type' => PrincipalResolver::ACTOR_PARENT, 'actor_id' => $id]);
-            EmailChangeChallenge::deleteAll(['actor_type' => PrincipalResolver::ACTOR_PARENT, 'actor_id' => $id]);
             ParentInvites::updateAll(['used_by' => null], ['used_by' => $id]);
 
             if ($parent->delete() === false) {

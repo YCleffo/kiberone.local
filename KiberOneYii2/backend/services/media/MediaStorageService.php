@@ -185,7 +185,8 @@ final class MediaStorageService
         }
 
         if (strpos($normalized, 'uploads/chat/') === 0) {
-            return Yii::getAlias('@backend/web') . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $normalized);
+            // Легаси-путь держим вне webroot: статическая раздача без авторизации недопустима.
+            return Yii::getAlias('@runtime') . DIRECTORY_SEPARATOR . 'private-media' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $normalized);
         }
 
         return null;

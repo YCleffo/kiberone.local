@@ -120,12 +120,6 @@ class PagesController extends AdminWebController
         }
 
         $settingsService = new SettingsService();
-        $rawSettings = $settingsService->load(
-            PrincipalResolver::ACTOR_STAFF,
-            (int)$admin->id,
-            SettingsService::SCOPE_ADMIN_PANEL
-        );
-
         // Handle JSON or post inputs
         $jsonInput = json_decode(Yii::$app->request->getRawBody(), true);
         if ($jsonInput && is_array($jsonInput)) {
@@ -134,16 +128,16 @@ class PagesController extends AdminWebController
             $postData = Yii::$app->request->post();
         }
 
-        $rawSettings = AdminPanelPreferences::resolve($postData, AdminPanelPreferences::resolve($rawSettings));
-
         try {
             $result = $settingsService->saveCanonical(
                 PrincipalResolver::ACTOR_STAFF,
                 $admin,
                 SettingsService::SCOPE_ADMIN_PANEL,
-                $rawSettings,
+                $postData,
                 PrincipalResolver::ACTOR_STAFF,
-                (int)$admin->id
+                (int)$admin->id,
+                Yii::$app->request->headers->get('Idempotency-Key'),
+                mergeAdminPanel: true
             );
             return ['status' => 'success', 'settings' => $result['payload']];
         } catch (\Throwable $exception) {
@@ -157,14 +151,35 @@ class PagesController extends AdminWebController
      */
     public function actionLogin()
     {
-        $model = new LoginForm();
+        if (!Yii::$app->user->isGuest) {
+            return $this->redirect(['/pages/index']);
+        }
 
-        if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            return $this->redirect(Yii::$app->user->getReturnUrl(['/pages/index']));
+        $model = new LoginForm();
+        $request = Yii::$app->request;
+        if ($request->isPost && $request->post('cancelTwoFactor') === '1') {
+            $model->cancelTwoFactor();
+            return $this->redirect(['login'], 303);
+        }
+
+        $submitted = $request->post($model->formName(), []);
+        if (is_array($submitted) && array_key_exists('challengeId', $submitted)) {
+            $model->scenario = LoginForm::SCENARIO_TWO_FACTOR;
+        }
+
+        if ($request->isPost && is_array($submitted) && $model->load($request->post())) {
+            if ($model->login()) {
+                return $this->redirect(Yii::$app->user->getReturnUrl(['/pages/index']));
+            }
+            if ($model->scenario === LoginForm::SCENARIO_DEFAULT && $model->getPendingChallengeId() !== null) {
+                // Refreshing the confirmation page must never resubmit the password.
+                return $this->redirect(['login'], 303);
+            }
         }
 
         return $this->render('login', [
             'model' => $model,
+            'challengeId' => $model->getPendingChallengeId(),
         ]);
     }
 

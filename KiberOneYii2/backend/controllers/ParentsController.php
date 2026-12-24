@@ -3,12 +3,11 @@
 namespace backend\controllers;
 
 use app\models\AdminNotifications;
-use app\models\ChangePasswordForm;
 use app\models\Parents;
 use app\models\ParentsSearch;
 use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
-use backend\services\auth\PasswordService;
+use backend\controllers\trait\CredentialActionsTrait;
 use Yii;
 use yii\db\ActiveRecord;
 use yii\helpers\Html;
@@ -20,6 +19,8 @@ use yii\web\Response;
  */
 class ParentsController extends AdminCrudController
 {
+    use CredentialActionsTrait;
+
     protected function crudModelClass(): string
     {
         return Parents::class;
@@ -281,64 +282,66 @@ class ParentsController extends AdminCrudController
         return $this->redirect(['index']);
     }
 
-    /**
-     * @param int|string $id
-     * @return string|Response
-     */
-    public function actionChangePassword($id)
-    {
-        $user = $this->requireCrudModel($this->findModel($id), Parents::class);
-        $model = new ChangePasswordForm($user);
+    // ------------------------------------------------------------------
+    // CredentialActionsTrait hooks: выдача временного пароля родителям
+    // намеренно расходится с другими контроллерами flash-логикой —
+    // пометка о ручной передаче, условный temp_password-flash и возврат
+    // на referrer сохранены здесь явно.
+    // ------------------------------------------------------------------
 
-        if ($model->load(Yii::$app->request->post()) && $model->changePassword()) {
-            Yii::$app->session->setFlash('success', 'Пароль успешно изменен.');
-            return $this->redirect(['view', 'id' => $user->id]);
+    protected function credentialActorType(): string
+    {
+        return PrincipalResolver::ACTOR_PARENT;
+    }
+
+    protected function credentialModelClass(): string
+    {
+        return Parents::class;
+    }
+
+    protected function credentialBlockedIssuerResponse(ActiveRecord $target, mixed $issuer): ?Response
+    {
+        if (is_object($issuer)) {
+            return null;
         }
 
-        return $this->render('change-password', [
-            'model' => $model,
-            'title' => 'Изменение пароля',
-        ]);
+        Yii::$app->session->setFlash('error', 'Требуется авторизация администратора.');
+
+        return $this->redirectSafe(Yii::$app->request->referrer, ['view', 'id' => $target->id]);
+    }
+
+    protected function credentialFlashTemporaryPasswordIssued(ActiveRecord $target, array $result): void
+    {
+        $message = (string)($result['message'] ?? 'Временный пароль создан.');
+        if (($result['emailed'] ?? false) !== true) {
+            $message .= ' Передайте его родителю вручную.';
+        }
+        if (!empty($result['tempPassword'])) {
+            Yii::$app->session->setFlash('temp_password', [
+                'login' => (string)$target->email,
+                'password' => (string)$result['tempPassword'],
+                'message' => $message,
+            ]);
+        }
+        Yii::$app->session->setFlash('success', 'Временный пароль создан.');
+    }
+
+    protected function credentialIssuedRedirect(ActiveRecord $target): Response
+    {
+        return $this->redirectSafe(Yii::$app->request->referrer, ['view', 'id' => $target->id]);
     }
 
     /**
+     * Массовое удаление родителей идёт по generic CRUD-флоу
+     * AdminCrudController::actionDeleteMultiple: запись аудита удалений.
+     *
      * @param int|string $id
-     * @return Response
      */
-    public function actionIssueTemporaryPassword($id): Response
+    protected function credentialBulkAfterDelete(ActiveRecord $model, $id): void
     {
-        $parent = $this->requireCrudModel($this->findModel($id), Parents::class);
-        $issuer = Yii::$app->user->identity;
-
-        if (!is_object($issuer)) {
-            Yii::$app->session->setFlash('error', 'Требуется авторизация администратора.');
-            return $this->redirectSafe(Yii::$app->request->referrer, ['view', 'id' => $parent->id]);
-        }
-
-        $result = (new PasswordService())->issueTemporaryPassword(
-            $issuer,
-            PrincipalResolver::ACTOR_PARENT,
-            (int)$parent->id
-        );
-
-        if (($result['success'] ?? false) === true) {
-            $message = (string)($result['message'] ?? 'Временный пароль создан.');
-            if (($result['emailed'] ?? false) !== true) {
-                $message .= ' Передайте его родителю вручную.';
-            }
-            if (!empty($result['tempPassword'])) {
-                Yii::$app->session->setFlash('temp_password', [
-                    'login' => (string)$parent->email,
-                    'password' => (string)$result['tempPassword'],
-                    'message' => $message,
-                ]);
-            }
-            Yii::$app->session->setFlash('success', 'Временный пароль создан.');
-        } else {
-            Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
-        }
-
-        return $this->redirectSafe(Yii::$app->request->referrer, ['view', 'id' => $parent->id]);
+        $this->recordCrudAudit('delete', $model, [
+            'metadata' => ['deleted_id' => $id, 'attributes' => $model->attributes],
+        ]);
     }
 
     private static function statusBadge(string $status): string
@@ -347,6 +350,7 @@ class ParentsController extends AdminCrudController
             'pending' => '<span class="status-badge status-badge--pending">В обработке</span>',
             'active' => '<span class="status-badge status-badge--success">Активен</span>',
             'rejected' => '<span class="status-badge status-badge--danger">Отклонен</span>',
+            'blocked' => '<span class="status-badge status-badge--danger">Заблокирован</span>',
         ];
 
         return $statuses[$status] ?? Html::encode($status);

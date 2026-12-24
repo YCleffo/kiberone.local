@@ -3,8 +3,11 @@
 namespace backend\services\security;
 
 use app\models\RateLimitBucket;
+use backend\components\LockedQuery;
 use RuntimeException;
 use Yii;
+use yii\db\Expression;
+use yii\db\Query;
 
 final class RateLimitService
 {
@@ -25,49 +28,34 @@ final class RateLimitService
         $bucketKey = $this->bucketKey($bucketName, $scope, $windowStart);
         $dateNow = $this->formatTime($now);
 
-        $bucket = RateLimitBucket::findOne($bucketKey);
-        if (!$bucket instanceof RateLimitBucket) {
-            $bucket = new RateLimitBucket();
-            $bucket->bucket_key = $bucketKey;
-            $bucket->bucket_name = $bucketName;
-            $bucket->window_started_at = $this->formatTime($windowStart);
-            $bucket->expires_at = $this->formatTime($windowStart + $windowSeconds);
-            $bucket->hits = 1;
-            $bucket->version = 1;
-            $bucket->created_at = $dateNow;
-            $bucket->updated_at = $dateNow;
+        $db = Yii::$app->db;
+        return $db->transaction(function () use ($db, $bucketKey, $bucketName, $windowStart, $windowSeconds, $dateNow, $maxAttempts): array {
+            // The window is part of the unique key. Create it without changing an existing counter.
+            $db->createCommand()->upsert(RateLimitBucket::tableName(), [
+                'bucket_key' => $bucketKey,
+                'bucket_name' => $bucketName,
+                'window_started_at' => $this->formatTime($windowStart),
+                'expires_at' => $this->formatTime($windowStart + $windowSeconds),
+                'hits' => 0,
+                'version' => 0,
+                'created_at' => $dateNow,
+                'updated_at' => $dateNow,
+            ], false)->execute();
 
-            if ($bucket->save(false)) {
-                return ['allowed' => true, 'hits' => 1];
+            // The increment and test happen in a single statement under the row lock.
+            $changed = $db->createCommand()->update(RateLimitBucket::tableName(), [
+                'hits' => new Expression('[[hits]] + 1'),
+                'version' => new Expression('[[version]] + 1'),
+                'updated_at' => $dateNow,
+            ], ['and', ['bucket_key' => $bucketKey], ['<', 'hits', $maxAttempts]])->execute();
+
+            $rows = LockedQuery::all((new Query())->select('hits')->from(RateLimitBucket::tableName())->where(['bucket_key' => $bucketKey]), $db);
+            if ($rows === []) {
+                throw new RuntimeException('Rate limit bucket missing after upsert.');
             }
 
-            $bucket = RateLimitBucket::findOne($bucketKey);
-            if (!$bucket instanceof RateLimitBucket) {
-                throw new RuntimeException('Не удалось создать bucket ограничения запросов.');
-            }
-        }
-
-        if (strtotime((string)$bucket->expires_at) <= $now) {
-            $bucket->window_started_at = $this->formatTime($windowStart);
-            $bucket->expires_at = $this->formatTime($windowStart + $windowSeconds);
-            $bucket->hits = 1;
-            $bucket->version = (int)$bucket->version + 1;
-            $bucket->updated_at = $dateNow;
-            $saved = (bool)$bucket->save(false, ['window_started_at', 'expires_at', 'hits', 'version', 'updated_at']);
-
-            return ['allowed' => $saved, 'hits' => 1];
-        }
-
-        if ((int)$bucket->hits >= $maxAttempts) {
-            return ['allowed' => false, 'hits' => (int)$bucket->hits];
-        }
-
-        $bucket->hits = (int)$bucket->hits + 1;
-        $bucket->version = (int)$bucket->version + 1;
-        $bucket->updated_at = $dateNow;
-        $saved = (bool)$bucket->save(false, ['hits', 'version', 'updated_at']);
-
-        return ['allowed' => $saved, 'hits' => (int)$bucket->hits];
+            return ['allowed' => $changed === 1, 'hits' => (int)$rows[0]['hits']];
+        });
     }
 
     public function hit(string $bucketName, string $scope, int $maxAttempts, int $windowSeconds): bool

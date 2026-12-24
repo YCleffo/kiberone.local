@@ -5,6 +5,7 @@ namespace app\models;
 use backend\components\auth\Role;
 
 use app\models\traits\IdentityLifecycleTrait;
+use app\models\traits\AccountDeletionCleanupTrait;
 use app\models\traits\NormalizedEmailTrait;
 use Yii;
 use yii\db\ActiveRecord;
@@ -22,7 +23,6 @@ use yii\web\IdentityInterface;
  * @property string $avatar
  * @property string $last_visit
  * @property int $online
- * @property string $settings
  * @property string|null $totp_secret
  * @property int $totp_enabled
  * @property string|null $totp_recovery_codes
@@ -37,10 +37,27 @@ class Admins extends ActiveRecord implements IdentityInterface
 {
     use NormalizedEmailTrait;
     use IdentityLifecycleTrait;
+    use AccountDeletionCleanupTrait;
 
     public function getFullName(): string
     {
         return trim($this->first_name . ' ' . $this->last_name) ?: (string)$this->email;
+    }
+
+    public function getAuthKey(): string
+    {
+        return hash('sha256', implode('|', [
+            (string)$this->password,
+            (string)$this->role,
+            (string)(int)$this->getAttribute('totp_enabled'),
+            (string)$this->getAttribute('totp_secret'),
+            (string)(int)$this->getAttribute('must_change'),
+        ]));
+    }
+
+    public function validateAuthKey($authKey): bool
+    {
+        return is_string($authKey) && hash_equals($this->getAuthKey(), $authKey);
     }
 
     private const DEFAULT_SUPERADMIN_IDS = [1];
@@ -74,7 +91,7 @@ class Admins extends ActiveRecord implements IdentityInterface
             [['email'], 'filter', 'filter' => 'trim', 'skipOnEmpty' => true],
             [['email'], 'filter', 'filter' => 'mb_strtolower', 'skipOnEmpty' => true],
             ['role', 'in', 'range' => ['Тьютор', 'Помощник', 'Администратор', 'Суперадмин', 'tutor', 'assistant', 'admin', 'superadmin']],
-            [['groups_list', 'settings', 'settings_backend'], 'safe'],
+            [['groups_list'], 'safe'],
             ['avatarFile', 'file', 'skipOnEmpty' => true, 'extensions' => 'png, jpg, jpeg, webp, jfif, pjpeg, pjp', 'maxSize' => 5 * 1024 * 1024],
             // [['groups'], 'each', 'rule' => ['integer']],
         ];
@@ -110,7 +127,6 @@ class Admins extends ActiveRecord implements IdentityInterface
             'last_visit' => 'Последний визит',
             'online' => 'Онлайн',
             'avatar' => 'Аватар',
-            'settings' => 'Настройки',
         ];
     }
 
@@ -269,8 +285,6 @@ class Admins extends ActiveRecord implements IdentityInterface
         return [
             'password',
             'avatar',
-            'settings',
-            'settings_backend',
             'totp_secret',
             'totp_enabled',
             'totp_recovery_codes',

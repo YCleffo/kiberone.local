@@ -14,6 +14,9 @@ use Yii;
 final class PasswordResetService
 {
     private const PUBLIC_MESSAGE = 'Если аккаунт найден, ссылка для сброса будет отправлена на почту';
+    // Даммовый bcrypt-хэш: ветка «аккаунт не найден» тратит сопоставимое время,
+    // чтобы ответ не выдавал наличие учётки по таймингу.
+    private const ENUMERATION_DUMMY_HASH = '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
     public function requestByEmail(string $email, string $accountType = 'auto'): array
     {
@@ -31,6 +34,7 @@ final class PasswordResetService
         $principal = $this->findActor($email, $accountType);
 
         if ($principal === null) {
+            password_verify('timing-equalization-dummy', self::ENUMERATION_DUMMY_HASH);
             (new SecurityEventService())->record('auth.password_reset.request', 'success', ['account' => 'not_found'], $email);
             return ['success' => true, 'message' => self::PUBLIC_MESSAGE, 'sent' => false];
         }

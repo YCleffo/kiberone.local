@@ -5,10 +5,10 @@ namespace backend\controllers;
 use backend\components\auth\Role;
 
 use app\models\Admins;
-use app\models\ChangePasswordForm;
 use app\models\Groups;
 use backend\components\auth\PrincipalResolver;
 use backend\components\crud\CrudGridConfig;
+use backend\controllers\trait\CredentialActionsTrait;
 use backend\services\auth\PasswordGenerator;
 use backend\services\auth\PasswordService;
 use backend\services\avatar\AvatarService;
@@ -25,6 +25,8 @@ use yii\web\UploadedFile;
 
 class AdminsController extends AdminCrudController
 {
+    use CredentialActionsTrait;
+
     protected function crudModelClass(): string
     {
         return Admins::class;
@@ -32,17 +34,17 @@ class AdminsController extends AdminCrudController
 
     protected function crudTitle(): string
     {
-        return 'Админы';
+        return 'Сотрудники';
     }
 
     protected function crudCreateTitle(): string
     {
-        return 'Добавить админа';
+        return 'Добавить сотрудника';
     }
 
     protected function crudUpdateTitle(ActiveRecord $model): string
     {
-        return 'Редактировать админа';
+        return 'Редактировать сотрудника';
     }
 
     protected function crudViewTitle(ActiveRecord $model): string
@@ -97,7 +99,16 @@ class AdminsController extends AdminCrudController
                         return '<span class="not-set">(не задано)</span>';
                     }
 
-                    return implode('<br>', array_map(static fn(\app\models\Groups $group): string => Html::encode($group->name), $groupModels));
+                    $chips = [];
+                    foreach ($groupModels as $group) {
+                        $chips[] = Html::a(
+                            Html::encode($group->name),
+                            ['groups/view', 'id' => (int)$group->id],
+                            ['class' => 'group-chip', 'title' => Html::encode($group->name)]
+                        );
+                    }
+
+                    return Html::tag('div', implode('', $chips), ['class' => 'group-chip-list']);
                 },
             ],
             [
@@ -164,31 +175,24 @@ class AdminsController extends AdminCrudController
                         return '<span class="not-set">(не задано)</span>';
                     }
 
-                    return implode('<br>', array_map(static fn(\app\models\Groups $group): string => Html::encode($group->name), $groupModels));
-                },
-            ],
-            [
-                'label' => 'Фото',
-                'format' => 'raw',
-                'value' => static function (Admins $model): string {
-                    if (!$model->avatar || !file_exists(Yii::getAlias('@webroot/' . $model->avatar))) {
-                        return '<span class="text-muted">(нет фото)</span>';
+                    $chips = [];
+                    foreach ($groupModels as $group) {
+                        $chips[] = Html::a(
+                            Html::encode($group->name),
+                            ['groups/view', 'id' => (int)$group->id],
+                            ['class' => 'group-chip', 'title' => Html::encode($group->name)]
+                        );
                     }
 
-                    $imageUrl = Yii::getAlias('@web/' . $model->avatar);
-                    $imgTag = Html::img($imageUrl, [
-                        'loading' => 'lazy',
-                        'alt' => $model->first_name,
-                        'class' => 'admin-avatar-thumb',
-                    ]);
-
-                    return Html::tag('div', Html::a($imgTag, $imageUrl, [
-                        'data-fancybox' => 'admin-gallery-' . $model->id,
-                        'data-caption' => Html::encode($model->first_name . ' ' . $model->last_name),
-                    ]), ['class' => 'f faic fjcc']);
+                    return Html::tag('div', implode('', $chips), ['class' => 'group-chip-list']);
                 },
             ],
         ];
+    }
+
+    public function actionMe(): string
+    {
+        return $this->actionView((int)$this->currentAdmin()->id);
     }
 
     protected function crudViewParams(ActiveRecord $model): array
@@ -197,9 +201,27 @@ class AdminsController extends AdminCrudController
             return [];
         }
 
+        $isSelf = (int)$model->id === (int)Yii::$app->user->id;
+        $canEdit = !$model->isSuperAdmin() || $isSelf;
         return [
+            'profile' => [
+                'name' => $model->getFullName(),
+                'role' => $this->roleLabel($model->role),
+                'avatar' => $model->avatar && file_exists(Yii::getAlias('@webroot/' . $model->avatar))
+                    ? AvatarService::getThumbnailUrl($model->avatar, 150)
+                    : null,
+            ],
+            'showBack' => $this->action?->id !== 'me',
+            'showDelete' => !$isSelf && $canEdit,
+            'showUpdate' => $canEdit,
             'extraActions' => [
                 $this->temporaryPasswordAction($model),
+                [
+                    'label' => 'Изменить пароль',
+                    'url' => ['change-password', 'id' => $model->id],
+                    'class' => 'btn btn__secondary',
+                    'visible' => $canEdit,
+                ],
             ],
         ];
     }
@@ -234,7 +256,7 @@ class AdminsController extends AdminCrudController
             $model->loadDefaultValues();
         }
 
-        return $this->render('create', $this->formRenderParams($model, 'Добавить администратора'));
+        return $this->render('create', $this->formRenderParams($model, 'Добавить сотрудника'));
     }
 
     /**
@@ -269,74 +291,70 @@ class AdminsController extends AdminCrudController
         }
 
         return $this->render('update', array_merge(
-            $this->formRenderParams($model, 'Редактировать администратора'),
+            $this->formRenderParams($model, 'Редактировать сотрудника'),
             [
+                'cancelRoute' => ['view', 'id' => $model->id],
                 'extraActions' => [
                     $this->temporaryPasswordAction($model),
                     [
                         'label' => 'Изменить пароль',
                         'url' => ['change-password', 'id' => $model->id],
-                        'class' => 'btn btn__red w-100',
+                        'class' => 'btn btn__secondary',
                     ],
                 ],
             ]
         ));
     }
 
-    /**
-     * @param int|string $id
-     * @return string|Response
-     * @throws NotFoundHttpException
-     */
-    public function actionChangePassword($id)
+    // ------------------------------------------------------------------
+    // CredentialActionsTrait hooks: выдача временного пароля, смена пароля
+    // и массовое удаление сотрудников.
+    // ------------------------------------------------------------------
+
+    protected function credentialActorType(): string
     {
-        $user = $this->requireCrudModel($this->findModel($id), Admins::class);
-        $this->assertCanManageSuperAdmin($user);
-        $model = new ChangePasswordForm($user);
-
-        if ($model->load(Yii::$app->request->post()) && $model->changePassword()) {
-            Yii::$app->session->setFlash('success', 'Пароль успешно изменен.');
-            return $this->redirect(['view', 'id' => $user->id]);
-        }
-
-        return $this->render('change-password', [
-            'model' => $model,
-            'title' => 'Изменение пароля',
-        ]);
+        return PrincipalResolver::ACTOR_STAFF;
     }
 
-    /**
-     * @param int|string $id
-     * @return Response
-     * @throws NotFoundHttpException
-     */
-    public function actionIssueTemporaryPassword($id): Response
+    protected function credentialModelClass(): string
     {
-        $admin = $this->requireCrudModel($this->findModel($id), Admins::class);
-        $issuer = Yii::$app->user->identity;
+        return Admins::class;
+    }
 
-        if (!$issuer instanceof Admins) {
-            Yii::$app->session->setFlash('error', 'Требуется авторизация администратора.');
-            return $this->redirect(['view', 'id' => $admin->id]);
+    protected function credentialGuardChangePasswordTarget(ActiveRecord $model): void
+    {
+        $this->assertCanManageSuperAdmin($this->requireCrudModel($model, Admins::class));
+    }
+
+    protected function credentialBlockedIssuerResponse(ActiveRecord $target, mixed $issuer): ?Response
+    {
+        if ($issuer instanceof Admins) {
+            return null;
         }
 
-        $result = (new PasswordService())->issueTemporaryPassword(
-            $issuer,
-            PrincipalResolver::ACTOR_STAFF,
-            (int)$admin->id
-        );
+        Yii::$app->session->setFlash('error', 'Требуется авторизация администратора.');
 
-        if (($result['success'] ?? false) === true) {
-            $this->storeTemporaryPasswordFlash(
-                (string)$admin->email,
-                (string)($result['tempPassword'] ?? ''),
-                (string)($result['message'] ?? 'Временный пароль создан.')
-            );
-        } else {
-            Yii::$app->session->setFlash('error', (string)($result['message'] ?? 'Не удалось выдать временный пароль.'));
-        }
+        return $this->redirect(['view', 'id' => $target->id]);
+    }
 
-        return $this->redirect(['view', 'id' => $admin->id]);
+    protected function credentialBulkFindModel($id): ?ActiveRecord
+    {
+        return Admins::findOne($id);
+    }
+
+    protected function credentialBulkItemGuard(ActiveRecord $model, array $bulkIds): void
+    {
+        $this->assertCanDeleteAdmin($this->requireCrudModel($model, Admins::class), $bulkIds);
+    }
+
+    protected function credentialBulkBeforeDelete(ActiveRecord $model): void
+    {
+        $this->deleteAvatarFile($this->requireCrudModel($model, Admins::class));
+    }
+
+    protected function credentialBulkDeletedMessage(int $deleted): string
+    {
+        return 'Удалено сотрудников: ' . $deleted . '.';
     }
 
     /**
@@ -360,36 +378,6 @@ class AdminsController extends AdminCrudController
         }
 
         return $this->redirect(['index']);
-    }
-
-    public function actionDeleteMultiple(): Response
-    {
-        $ids = Yii::$app->request->post('selection', []);
-        if (!empty($ids)) {
-            $deleted = 0;
-            $transaction = Yii::$app->db->beginTransaction();
-            try {
-                foreach ((array)$ids as $id) {
-                    $model = Admins::findOne($id);
-                    if ($model) {
-                        $this->assertCanDeleteAdmin($model, (array)$ids);
-                        $this->deleteAvatarFile($model);
-                        if ($model->delete() > 0) {
-                            $deleted++;
-                        }
-                    }
-                }
-                $transaction->commit();
-                if ($deleted > 0) {
-                    Yii::$app->session->setFlash('success', 'Удалено сотрудников: ' . $deleted . '.');
-                }
-            } catch (\Throwable $exception) {
-                $transaction->rollBack();
-                throw $exception;
-            }
-        }
-
-        return $this->redirectSafe(Yii::$app->request->referrer, ['index']);
     }
 
     private function formRenderParams(Admins $model, string $title): array
@@ -657,18 +645,10 @@ class AdminsController extends AdminCrudController
     {
         $html = Html::encode($email);
         if (PasswordService::isPlaceholderEmail($email)) {
-            $html .= ' <span class="status-badge status-badge--pending email-placeholder-badge">Email-заглушка</span>';
+            $html .= ' <span class="email-placeholder-hint" title="Email-заглушка">'
+                . '<svg width="16" height="16" aria-hidden="true"><use href="#icon-help"></use></svg></span>';
         }
 
         return $html;
-    }
-
-    private function storeTemporaryPasswordFlash(string $login, string $password, string $message): void
-    {
-        Yii::$app->session->setFlash('temp_password', [
-            'login' => $login,
-            'password' => $password,
-            'message' => $message,
-        ]);
     }
 }

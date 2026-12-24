@@ -39,7 +39,7 @@ class Module extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'id' => 'ID',
+            'id' => 'ИД',
             'name' => 'Название модуля',
             'description' => 'Описание',
             'lessons_count' => 'Количество занятий',
