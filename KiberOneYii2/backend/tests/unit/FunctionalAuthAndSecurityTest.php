@@ -381,7 +381,16 @@ PHP;
             $diagnostic = 'db=' . (string)Yii::$app->db->createCommand('SELECT DATABASE()')->queryScalar()
                 . ' outputs=' . implode(',', $outputs);
             self::assertSame(4, $allowed, $diagnostic);
-            self::assertSame(4, (new RateLimitService())->currentHits($bucket, $scope, 3600), $diagnostic);
+            // Воркеры пишут вне транзакции теста: при REPEATABLE READ снапшот теста
+            // не видит их коммитов, поэтому проверяем строку лимита отдельным PDO-соединением.
+            $dbConfig = Yii::$app->db;
+            $fresh = new \PDO($dbConfig->dsn, $dbConfig->username, $dbConfig->password);
+            $windowStart = (int)(floor(time() / 3600) * 3600);
+            $bucketKey = hash('sha256', implode('|', [$bucket, $scope, $windowStart]));
+            $statement = $fresh->prepare('SELECT hits FROM rate_limit_bucket WHERE bucket_key = ?');
+            $statement->execute([$bucketKey]);
+            $storedHits = $statement->fetchColumn();
+            self::assertSame(4, $storedHits === false ? -1 : (int)$storedHits, $diagnostic . ' stored=' . var_export($storedHits, true));
         } finally {
             foreach ($workers as [$process, $stdout, $stderr]) {
                 if (is_resource($stdout)) fclose($stdout);

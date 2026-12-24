@@ -33,7 +33,9 @@ final class ApiHttpBoundaryTest extends TestCase
         foreach (['YII_ENV', 'YII_DEBUG'] as $name) self::$environment[$name] = getenv($name);
         $web = dirname(__DIR__, 2) . '/web';
         putenv('YII_ENV=dev');
-        putenv('YII_DEBUG=0');
+        // Отладка включена, чтобы тела 5xx несли трассировку исключения: без неё CI-логи
+        // показывают лишь общий envelope и первопричину internal error не видно.
+        putenv('YII_DEBUG=1');
         for ($i = 0; $i < 4; $i++) {
             do {
                 $port = random_int(20000, 47000);
