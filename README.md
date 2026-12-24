@@ -43,10 +43,30 @@ composer --working-dir=KiberOneYii2 install
 npm run lint
 npm run test
 npm run check
+npm run check:z-index
 npm run build
 php KiberOneYii2/vendor/bin/phpunit --configuration KiberOneYii2/phpunit.xml
 php KiberOneYii2/yii project/schema-check
+php KiberOneYii2/scripts/db_schema_smoke.php --fresh
 php KiberOneYii2/yii migrate --interactive=0
+```
+
+PHPUnit и проверка чистой установки используют отдельные временные базы и удаляют их после завершения. Данные рабочей базы в тесты не копируются.
+
+## Нагрузочный тест
+
+```powershell
+php KiberOneYii2/backend/tests/load.php --users=400 --mixed=300 --workers=12 --rounds=1
+```
+
+Тест создаёт временную локальную базу с синтетическими аккаунтами. Проверяет доставку и повторы сообщений, одновременное сохранение настроек, результаты печати, онлайн и приватность. Выводит число ошибок и задержки p95/p99. Временная база удаляется по завершении.
+
+## Повторная обработка событий
+
+Операции с inbox сохраняют подтверждение повторной отправки. Outbox фиксирует события в транзакции с изменением данных, а PHP API повторяет доставку при последующих запросах. Для ручной обработки ожидающих событий выполните команду.
+
+```powershell
+php KiberOneYii2/yii maintenance/outbox
 ```
 
 ## Аудио- и видеозвонки
