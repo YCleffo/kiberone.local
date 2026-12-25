@@ -3,9 +3,11 @@
 namespace backend\tests\unit;
 
 use app\models\ApiSession;
+use app\models\MediaAsset;
 use backend\controllers\api\v1\AuthController;
 use backend\controllers\api\v1\HealthController;
 use backend\controllers\api\v1\chat\ChatController;
+use backend\controllers\api\v1\media\MediaController;
 use backend\controllers\api\v1\parent\ChildrenController as ParentChildrenController;
 use backend\controllers\api\v1\parent\HomeworkController as ParentHomeworkController;
 use backend\controllers\api\v1\parent\ProgressController as ParentProgressController;
@@ -344,6 +346,74 @@ final class RoleAccessContractMatrixTest extends TestCase
         self::assertNotContains((int)$denied->id, $ids);
         $restricted = $this->runEndpoint(AuditEventsController::class, 'index', [], [], [], $token);
         self::assertSame(403, $restricted['status']);
+    }
+
+    /**
+     * Аутентифицированная выдача медиа: анонимный запрос отклоняется 401.
+     */
+    public function testMediaDownloadRouteRequiresAuthentication(): void
+    {
+        $asset = $this->createMediaAsset();
+
+        $response = $this->runEndpoint(MediaController::class, 'download', ['id' => (int)$asset->id]);
+
+        self::assertSame(401, $response['status']);
+        self::assertFalse($response['body']['success'] ?? true);
+        self::assertSame('unauthorized', $response['body']['error']['code'] ?? null);
+    }
+
+    /**
+     * Аутентифицированный пользователь без права доступа к медиа получает 403
+     * при просроченном или чужом (невалидном) тикете.
+     */
+    public function testMediaDownloadForbidsExpiredOrForeignTicketWithoutAccess(): void
+    {
+        $previousEnv = $this->setEnvValues(['MEDIA_DOWNLOAD_SIGNING_KEY' => 'FunctionalMediaDownloadSignKey']);
+        try {
+            $asset = $this->createMediaAsset();
+            $student = $this->createStudent('mediadownload');
+            $token = $this->issueToken('student', (int)$student->id);
+
+            $expired = $this->runEndpoint(
+                MediaController::class,
+                'download',
+                ['id' => (int)$asset->id],
+                ['expires' => (string)(time() - 120), 'ticket' => 'expired-ticket'],
+                [],
+                $token
+            );
+            self::assertSame(403, $expired['status']);
+
+            $foreign = $this->runEndpoint(
+                MediaController::class,
+                'download',
+                ['id' => (int)$asset->id],
+                ['expires' => (string)(time() + 600), 'ticket' => str_repeat('0', 64)],
+                [],
+                $token
+            );
+            self::assertSame(403, $foreign['status']);
+        } finally {
+            $this->restoreEnvValues($previousEnv);
+        }
+    }
+
+    private function createMediaAsset(): MediaAsset
+    {
+        $asset = new MediaAsset();
+        $asset->owner_type = MediaAsset::OWNER_SYSTEM;
+        $asset->owner_id = 1;
+        $asset->purpose = MediaAsset::PURPOSE_CHAT_MESSAGE;
+        $asset->storage_disk = 'private';
+        $asset->storage_key = 'functional/media-' . bin2hex(random_bytes(8)) . '.bin';
+        $asset->mime_type = 'application/octet-stream';
+        $asset->size_bytes = 16;
+        $asset->checksum_sha256 = str_repeat('a', 64);
+        $asset->status = MediaAsset::STATUS_UPLOADED;
+        $asset->created_at = date('Y-m-d H:i:s');
+        self::assertTrue($asset->save(false), json_encode($asset->getErrors(), JSON_UNESCAPED_UNICODE));
+
+        return $asset;
     }
 
     private function issueToken(string $actorType, int $actorId): string

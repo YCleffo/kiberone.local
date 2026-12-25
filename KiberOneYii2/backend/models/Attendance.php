@@ -45,7 +45,7 @@ class Attendance extends ActiveRecord
     {
         return [
             [['lesson_id', 'student_id'], 'required'],
-            [['lesson_id', 'student_id', 'additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative', 'created_by_staff_id', 'updated_by_staff_id'], 'integer'],
+            [['lesson_id', 'student_id', 'additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'counts_in_balance', 'restorative', 'created_by_staff_id', 'updated_by_staff_id'], 'integer'],
             [['additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative'], 'default', 'value' => 0],
             [['status'], 'string'],
             [['status'], 'in', 'range' => [self::STATUS_PRESENT, self::STATUS_ABSENT, self::STATUS_LATE, self::STATUS_EXCUSED]],
@@ -75,17 +75,9 @@ class Attendance extends ActiveRecord
         $groupId = (int)$lesson->groupModule->group_id;
         $startsAt = $lesson->starts_at;
 
-        $hasMembership = StudentGroupMembership::find()
-            ->where(['student_id' => $this->student_id, 'group_id' => $groupId])
-            ->andWhere(['<=', 'joined_at', $startsAt])
-            ->andWhere([
-                'or',
-                ['left_at' => null],
-                ['>=', 'left_at', $startsAt],
-            ])
-            ->exists();
-
-        if (!$hasMembership) {
+        // Правило членства описано в StudentGroupMembership::wasMemberAt — единый источник
+        // для проверки при записи посещаемости и для выборки допустимых учеников занятия.
+        if (!StudentGroupMembership::wasMemberAt((int)$this->student_id, $groupId, (string)$startsAt)) {
             $this->addError($attribute, "Ученик ID {$this->student_id} не состоял в группе ID {$groupId} на момент занятия ({$startsAt}).");
         }
     }

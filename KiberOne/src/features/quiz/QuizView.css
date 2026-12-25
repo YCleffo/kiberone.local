@@ -1,11 +1,6 @@
 /* Контейнер страницы — общий .game-view (GameUi.css); здесь только
    специфичные для квиза правила. */
 
-/* Лобби. */
-.quiz-lobby-main {
-    min-width: 0;
-}
-
 /* Конструктор: список тем + редактор выбранной темы. */
 .quiz-editor {
     display: grid;
@@ -42,8 +37,7 @@
 
 /* Формат: редакторы команд. */
 .quiz-team-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    --game-card-min: 220px;
     align-items: start;
 }
 
@@ -60,12 +54,6 @@
 .quiz-play-bar .quiz-scorebar {
     flex: 1 1 auto;
     min-width: 0;
-}
-
-.quiz-scorebar {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
 }
 
 .quiz-scorebar > div {
@@ -138,7 +126,7 @@
 }
 
 .quiz-tile small {
-    font-size: 13px;
+    font-size: var(--font-size-13);
     font-weight: 500;
     text-align: center;
     line-height: 1.1;
@@ -183,13 +171,10 @@
 .quiz-option {
     white-space: normal;
     text-align: left;
-    padding: var(--padding-12);
     min-height: 100px;
     line-height: 1.4;
     font-size: clamp(15px, 2vw, 21px);
-    background: var(--surface-subtle);
     color: var(--text-primary);
-    border-radius: var(--ui-radius);
 }
 
 .quiz-option-letter {
@@ -199,7 +184,7 @@
     border-radius: 100%;
     background: var(--surface-control);
     color: var(--text-primary);
-    font-size: 16px;
+    font-size: var(--font-size-16);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
@@ -232,8 +217,7 @@
 }
 
 .quiz-result-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    --game-card-min: 200px;
 }
 
 .quiz-result-stats strong {
@@ -242,8 +226,6 @@
 
 .quiz-team-row {
     padding: var(--padding-6) var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-subtle);
 }
 
 .quiz-team-winner {

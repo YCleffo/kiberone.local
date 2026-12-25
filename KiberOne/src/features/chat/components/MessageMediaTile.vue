@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { copyToClipboard } from '@/shared/lib/clipboard.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'

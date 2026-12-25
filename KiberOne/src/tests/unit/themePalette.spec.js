@@ -7,8 +7,8 @@ import {
     PALETTE_PRESETS,
     THEME_OPTIONS,
     resolveThemePalette
-} from '@/app/theme/palette.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
+} from '@/shared/theme/palette.js'
+import { useThemeStore } from '@/shared/stores/themeStore.js'
 
 describe('dynamic theme palettes', () => {
     beforeEach(() => {

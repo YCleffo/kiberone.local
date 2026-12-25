@@ -589,7 +589,7 @@ export function useCalendarDrag({
         if (!isDragging.value) return
 
         if (lastOriginalTask.value && lastOriginalTask.value.fullSnapshot) {
-            taskStore.tasks = JSON.parse(JSON.stringify(lastOriginalTask.value.fullSnapshot))
+            taskStore.restoreTasks(lastOriginalTask.value.fullSnapshot)
         }
 
         isDragging.value = false

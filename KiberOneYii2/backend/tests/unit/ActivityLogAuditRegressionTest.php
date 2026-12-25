@@ -74,8 +74,12 @@ final class ActivityLogAuditRegressionTest extends TestCase
         $this->assertStringContainsString('class AuditEventsController extends BaseStaffApiController', $apiCode);
         $this->assertStringContainsString('public function actionIndex(): array', $apiCode);
         $this->assertStringContainsString('public function actionView($id): array', $apiCode);
-        $this->assertStringContainsString("request->get('sort_by'", $apiCode);
-        $this->assertStringContainsString("request->get('sort_dir'", $apiCode);
-        $this->assertStringContainsString('resolveSortExpression', $apiCode);
+
+        // Выборки и сортировка журнала вынесены в сервис: контроллер остаётся тонким.
+        $serviceCode = $this->repoFile('backend/services/audit/AuditEventsQueryService.php');
+        $this->assertStringContainsString('resolveSortExpression', $serviceCode);
+        $this->assertStringContainsString("sort_by", $serviceCode);
+        $this->assertStringContainsString("sort_dir", $serviceCode);
+        $this->assertStringContainsString('Pagination::meta', $serviceCode);
     }
 }

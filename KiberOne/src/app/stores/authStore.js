@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 import {
     LEGACY_AUTH_LOCAL_STORAGE_KEYS,
@@ -246,6 +246,12 @@ export const useAuthStore = defineStore('auth', () => {
         writePresentationState(account.value, children.value, selectedChildId.value)
     }
 
+    const setActiveSessionsCount = (count) => {
+        const numeric = Number(count)
+        activeSessionsCount.value =
+            Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 0
+    }
+
     const getToken = () => {
         token.value = readTrustedSessionToken()
         return token.value
@@ -397,7 +403,7 @@ export const useAuthStore = defineStore('auth', () => {
             ['resetOnLogout', 'close']
         )
         await resetStoreAction(
-            () => import('@/app/stores/interface/toastStore.js'),
+            () => import('@/shared/stores/interface/toastStore.js'),
             'useToastStore',
             ['resetStore']
         )
@@ -428,7 +434,7 @@ export const useAuthStore = defineStore('auth', () => {
             await resetAccountScopedStores()
 
             try {
-                const { useModalStore } = await import('@/app/stores/interface/modalStore.js')
+                const { useModalStore } = await import('@/shared/stores/interface/modalStore.js')
                 useModalStore().resetOnLogout()
             } catch (error) {
                 void error
@@ -443,7 +449,7 @@ export const useAuthStore = defineStore('auth', () => {
 
             if (!silent && reason === 'manual') {
                 try {
-                    const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+                    const { useToastStore } = await import('@/shared/stores/interface/toastStore.js')
                     useToastStore().addToast({ message: 'Выход успешно выполнен' })
                 } catch (error) {
                     void error
@@ -487,6 +493,7 @@ export const useAuthStore = defineStore('auth', () => {
         clearSession,
         setSelectedChildId,
         setChildren,
+        setActiveSessionsCount,
         getToken,
         getTokenForRequest,
         logout

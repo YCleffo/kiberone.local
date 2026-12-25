@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import { roleLabels } from './mafiaLabels.js'
 
@@ -36,13 +37,13 @@ const orderedPlayers = computed(() => [...props.game.players].sort((a, b) => Num
                 <div :style="{ width: Math.min(100, game.ready_count / game.min_players * 100) + '%' }" />
             </div>
             <div class="mafia-roster g12">
-                <article v-for="player in orderedPlayers" :key="player.id" class="mafia-person f faic fjcs g12" :class="{ 'mafia-person-ready': player.ready }">
+                <article v-for="player in orderedPlayers" :key="player.id" class="mafia-person game-surface-subtle f faic fjcs g12" :class="{ 'mafia-person-ready': player.ready }">
                     <AppAvatar :name="player.name" size="md" />
                     <div class="mafia-person-copy f fdc falis g6">
                         <strong>{{ player.name }}</strong>
                         <span>{{ player.ready ? 'Готов' : 'Ожидаем' }}</span>
                     </div>
-                    <span v-if="player.ready" class="mafia-ready-dot" aria-hidden="true">✓</span>
+                    <AppIcon v-if="player.ready" name="check" size="16" color="var(--status-success-text)" />
                 </article>
                 <p v-if="!orderedPlayers.length" class="game-muted">Ожидаем подключения учеников.</p>
             </div>

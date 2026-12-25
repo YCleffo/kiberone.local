@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
 import ActiveSessionsPanel from '@/features/profile/components/ActiveSessionsPanel.vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import api from '@/shared/lib/http/axios.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
@@ -24,7 +24,7 @@ export function useProfileSessions(logContext = 'профиля') {
             const response = await api.get(apiConfig.authSessionsV1)
             const payload = unwrapApiData(response)
             if (payload.sessions) {
-                authStore.activeSessionsCount = payload.sessions.length
+                authStore.setActiveSessionsCount(payload.sessions.length)
             }
         } catch (error) {
             schoolConsole.error(`Не удалось загрузить активные сессии ${logContext}`, error)

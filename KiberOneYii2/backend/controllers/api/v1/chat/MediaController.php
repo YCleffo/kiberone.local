@@ -70,7 +70,7 @@ class MediaController extends BaseChatApiController
 
         $mediaId = (int)Yii::$app->request->post('media_id');
         if ($mediaId <= 0) {
-            return $this->fail('media_id_required', 'Требуется media_id.');
+            return $this->fail('validation_error', 'Требуется media_id.', 422);
         }
 
         $result = (new ChatAssetService())->deleteMedia($mediaId, $actor_chat_user_id);

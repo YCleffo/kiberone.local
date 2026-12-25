@@ -35,8 +35,11 @@ final class SchemaCheckService
         ],
         'attendance' => [
             'id', 'lesson_id', 'student_id', 'status', 'additional_cyberon',
-            'penalty', 'penalty_count', 'cyberon', 'restorative', 'comment',
+            'penalty', 'penalty_count', 'cyberon', 'counts_in_balance', 'restorative', 'comment',
             'created_by_staff_id', 'updated_by_staff_id', 'created_at', 'updated_at',
+        ],
+        'cyberon_recalibration' => [
+            'id', 'student_id', 'cyberon', 'created_by_staff_id', 'created_at',
         ],
         'audit_event' => [
             'id', 'request_id', 'occurred_at', 'channel', 'actor_type',
@@ -240,6 +243,10 @@ final class SchemaCheckService
             'PRIMARY' => [['id'], true],
             'uq_cps_results_attempt' => [['attempt_id'], true],
         ],
+        'cyberon_recalibration' => [
+            'idx_cyberon_recalibration_student' => [['student_id'], false],
+            'PRIMARY' => [['id'], true],
+        ],
         'email_change_challenge' => [
             'PRIMARY' => [['id'], true],
             'uq_email_change_code_hash' => [['code_hash'], true],
@@ -398,6 +405,10 @@ final class SchemaCheckService
         'cps_results' => [
             'fk_cps_results_admin' => ['admin_id', 'admins', 'CASCADE', 'CASCADE'],
             'fk_cps_results_student' => ['student_id', 'users', 'CASCADE', 'CASCADE'],
+        ],
+        'cyberon_recalibration' => [
+            'fk_cyberon_recalibration_student' => ['student_id', 'users', 'CASCADE', 'CASCADE'],
+            'fk_cyberon_recalibration_staff' => ['created_by_staff_id', 'admins', 'SET NULL', 'NO ACTION'],
         ],
         'gartic_players' => [
             'fk_gartic_players_game' => ['game_id', 'gartic_games', 'CASCADE', 'CASCADE'],

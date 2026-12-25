@@ -169,7 +169,8 @@ class HomeworkController extends BaseStaffApiController
         $result = (new HomeworkService())->gradeSubmission(
             $submissionId,
             (string) Yii::$app->request->post('status'),
-            (string) Yii::$app->request->post('tutor_comment', '')
+            (string) Yii::$app->request->post('tutor_comment', ''),
+            $this->getActor()
         );
 
         if (!$result['success']) {
@@ -193,13 +194,11 @@ class HomeworkController extends BaseStaffApiController
             return $this->fail('not_found', 'Домашнее задание не найдено.', 404);
         }
 
+        // Единая политика доступа: deleteForStaff проверит её же ещё раз внутри сервиса.
         try {
             (new HomeworkAccessPolicy())->assertStaffCanManage($this->staffContext, $homework);
         } catch (ForbiddenHttpException $exception) {
-            $viewResult = $service->viewForStaff($this->getActor(), $id);
-            if (empty($viewResult['success'])) {
-                return $this->fail('forbidden', $exception->getMessage(), 403);
-            }
+            return $this->fail('forbidden', $exception->getMessage(), 403);
         }
 
         $result = $service->deleteForStaff($this->getActor(), $id);

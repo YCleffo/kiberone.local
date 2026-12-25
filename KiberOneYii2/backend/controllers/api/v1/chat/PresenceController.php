@@ -2,6 +2,7 @@
 
 namespace backend\controllers\api\v1\chat;
 
+use backend\services\auth\SessionService;
 use backend\services\chat\PresenceService;
 use Yii;
 
@@ -32,7 +33,7 @@ class PresenceController extends BaseChatApiController
     {
         $raw = explode(',', (string)Yii::$app->request->get('ids', ''));
         if (count($raw) > 200) {
-            return $this->fail('validation_error', 'Maximum 200 IDs.', 422);
+            return $this->fail('validation_error', 'Превышен лимит: максимум 200 идентификаторов.', 422);
         }
         $ids = array_values(array_filter(array_map('intval', $raw)));
         return $this->present((new PresenceService())->staffDirectoryPresence($this->actor_chat_user_id(), $ids));
@@ -42,9 +43,7 @@ class PresenceController extends BaseChatApiController
     {
         $context = $this->authContext();
         if ($context !== null && $context->isParent() && $context->sessionId !== null) {
-            \app\models\ApiSession::updateAll(['last_used_at' => date('Y-m-d H:i:s')], [
-                'id' => $context->sessionId, 'revoked_at' => null,
-            ]);
+            (new SessionService())->touchLastUsed((int)$context->sessionId);
             return $this->success(['user_id' => $context->actorId]);
         }
         $actor_chat_user_id = $this->actor_chat_user_id();

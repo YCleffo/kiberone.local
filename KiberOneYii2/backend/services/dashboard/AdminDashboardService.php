@@ -9,6 +9,9 @@ use yii\db\Connection;
 
 final class AdminDashboardService
 {
+    private const CACHE_KEY = 'admin-dashboard:build';
+    private const CACHE_TTL = 60;
+
     /** @var Connection */
     private $db;
 
@@ -18,9 +21,43 @@ final class AdminDashboardService
     }
 
     /**
+     * Снимок дашборда. Тяжёлые проверки (миграции, схема БД) не выполняются
+     * на горячем пути каждого рендера: результат кешится на CACHE_TTL секунд,
+     * а $refresh=true принудительно пересобирает его (явный refresh).
+     *
      * @return array<string, mixed>
      */
-    public function build(): array
+    public function build(bool $refresh = false): array
+    {
+        $cache = $this->cache();
+        if (!$refresh && $cache !== null) {
+            $cached = $cache->get(self::CACHE_KEY);
+            if (is_array($cached) && isset($cached['generated_at'])) {
+                return $cached;
+            }
+        }
+
+        $payload = $this->buildPayload();
+        if ($cache !== null) {
+            $cache->set(self::CACHE_KEY, $payload, self::CACHE_TTL);
+        }
+
+        return $payload;
+    }
+
+    private function cache(): ?\yii\caching\CacheInterface
+    {
+        try {
+            return Yii::$app->has('cache') ? Yii::$app->get('cache') : null;
+        } catch (\Throwable $exception) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPayload(): array
     {
         $migrationService = new DatabaseMigrationService($this->db);
         $migrationStatus = $migrationService->status();

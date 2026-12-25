@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { isNightPhase, phaseMeta, roleInstructions, roleLabels } from './mafiaLabels.js'
@@ -61,7 +62,7 @@ async function advance() {
     <div class="mafia-round f fdc g24">
         <GamePanel class="mafia-phase fjcsb faic" :class="{ 'mafia-phase-night': night }">
             <div class="mafia-phase-heading f g12 faic">
-                <span class="mafia-phase-symbol" aria-hidden="true">{{ night ? '☾' : finished ? '✓' : '☀' }}</span>
+                <span class="mafia-phase-symbol" aria-hidden="true"><AppIcon :name="night ? 'moon' : finished ? 'check' : 'sun'" /></span>
                 <div>
                     <span v-if="night || game.day" class="mafia-phase-kicker">{{ night ? `Ночь ${game.night}` : `День ${game.day}` }}</span>
                     <h2>{{ phaseTitle }}</h2>
@@ -130,7 +131,8 @@ async function advance() {
                 <div class="mafia-actions f faic g12">
                     <AppButton v-for="voter in hostVoters" :key="voter.id" :variant="selectedVoter === voter.id ? 'primary' : 'secondary'"
                         :disabled="busy" @click="selectedVoter = voter.id">
-                        {{ playerName(voter.id) }}{{ game.ballots.some(ballot => ballot.voter === voter.id) ? ' ✓' : '' }}
+                        {{ playerName(voter.id) }}
+                        <AppIcon v-if="game.ballots.some(ballot => ballot.voter === voter.id)" name="check" size="14" />
                     </AppButton>
                 </div>
                 <span v-if="votingPlayer">Выберите игрока или пропустите ход.</span>
@@ -140,7 +142,7 @@ async function advance() {
             </div>
             <div class="mafia-roster">
                 <component :is="isTarget(player.id) ? AppButton : 'article'" v-for="player in game.players" :key="player.id"
-                    class="mafia-person mafia-player f faic fjcs g12" :class="{ 'mafia-person-selected': canChoose && currentVote === player.id, 'mafia-person-out': !player.alive }"
+                    class="mafia-person game-surface-subtle mafia-player f faic fjcs g12" :class="{ 'mafia-person-selected': canChoose && currentVote === player.id, 'mafia-person-out': !player.alive }"
                     :disabled="isTarget(player.id) ? busy : undefined"
                     :aria-pressed="isTarget(player.id) ? currentVote === player.id : undefined"
                     @click="choosePlayer(player.id)">
@@ -149,7 +151,7 @@ async function advance() {
                         <strong>{{ player.name }}</strong>
                         <span v-if="visibleRole(player)" :class="`mafia-role-${player.role}`">{{ roleLabels[player.role] }}</span>
                         <span v-if="!player.alive">Выбыл</span>
-                        <span v-else-if="canChoose && currentVote === player.id">Выбрано ✓</span>
+                        <span v-else-if="canChoose && currentVote === player.id">Выбрано <AppIcon name="check" size="14" /></span>
                     </div>
                 </component>
             </div>

@@ -8,6 +8,7 @@ use app\models\ParentStudent;
 use app\models\Users;
 use backend\components\auth\AuthContext;
 use backend\policies\ParentChildAccessPolicy;
+use backend\serializers\StaffDomainSerializer;
 
 final class ParentChildrenService
 {
@@ -22,7 +23,7 @@ final class ParentChildrenService
     {
         $links = ParentStudent::find()
             ->where(['parent_id' => $parentId])
-            ->with('student')
+            ->with('student.activeMembership.group')
             ->all();
 
         $children = [];
@@ -79,7 +80,9 @@ final class ParentChildrenService
             'email' => $student->email,
             'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($student->getAttribute('avatar'), 150),
             'group_id' => $student->activeMembership ? (int) $student->activeMembership->group_id : null,
-            'group' => $student->activeMembership && $student->activeMembership->group ? $student->activeMembership->group : null,
+            'group' => $student->activeMembership && $student->activeMembership->group
+                ? StaffDomainSerializer::group($student->activeMembership->group)
+                : null,
         ];
     }
 }

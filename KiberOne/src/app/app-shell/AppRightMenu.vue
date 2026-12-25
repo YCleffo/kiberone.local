@@ -137,7 +137,7 @@ defineEmits(['navigate', 'select-child', 'child-avatar-error', 'logout'])
                         :hint-u="isCompactRightMenuVisible ? 'Родители' : undefined"
                     >
                         <span class="shell-menu-label">Родители</span>
-                        <AppIcon name="group" />
+                        <AppIcon name="parents" />
                     </AppButton>
                     <AppButton size="lg"
                         v-if="isStaffAdmin"
@@ -151,7 +151,7 @@ defineEmits(['navigate', 'select-child', 'child-avatar-error', 'logout'])
                         :hint-u="isCompactRightMenuVisible ? 'Админ панель' : undefined"
                     >
                         <span class="shell-menu-label">Админ панель</span>
-                        <AppIcon name="admin-panel" />
+                        <AppIcon name="external" />
                     </AppButton>
                 </template>
                 <template v-else>
@@ -176,7 +176,7 @@ defineEmits(['navigate', 'select-child', 'child-avatar-error', 'logout'])
                         :hint-u="isCompactRightMenuVisible ? 'Успеваемость' : undefined"
                     >
                         <span class="shell-menu-label">Успеваемость</span>
-                        <AppIcon name="module" />
+                        <AppIcon name="chart" />
                     </AppButton>
                     <AppButton size="lg"
                         v-if="isParent"

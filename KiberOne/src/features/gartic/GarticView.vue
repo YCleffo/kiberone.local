@@ -45,7 +45,7 @@ async function handleAct(action, fields = {}) {
 </script>
 
 <template>
-    <section class="game-view app-table-scroll-region f fdc">
+    <section class="scrollbar game-view app-table-scroll-region f fdc">
         <GameErrorBanner v-if="pollError">
             <span>{{ pollError }} Действия станут доступны после обновления.</span>
             <AppButton variant="outline" :disabled="pending" @click="refresh">

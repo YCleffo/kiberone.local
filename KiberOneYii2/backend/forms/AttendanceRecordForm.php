@@ -9,6 +9,12 @@ use yii\base\Model;
 
 final class AttendanceRecordForm extends Model
 {
+    /**
+     * Потолок числовых полей посещаемости: отрицательные значения запрещаны,
+     * произвольные переполнения — тоже. Реальные начисления на порядок меньше.
+     */
+    public const MAX_VALUE = 100000;
+
     /** @var int|null */
     public $lesson_id;
 
@@ -40,7 +46,17 @@ final class AttendanceRecordForm extends Model
     {
         return [
             [['student_id', 'status'], 'required'],
-            [['lesson_id', 'student_id', 'additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative'], 'integer'],
+            [['lesson_id', 'student_id'], 'integer'],
+            [
+                ['additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative'],
+                'number',
+                'integerOnly' => true,
+                'min' => 0,
+                'max' => self::MAX_VALUE,
+                'message' => 'Значение должно быть целым числом.',
+                'tooSmall' => 'Значение не может быть отрицательным.',
+                'tooBig' => 'Значение не может превышать {max}.',
+            ],
             [['additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative'], 'default', 'value' => 0],
             [['status'], 'string'],
             [['status'], 'in', 'range' => [

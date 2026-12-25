@@ -396,6 +396,10 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         eqRealtimeCompressionDb.value = Number.isFinite(Number(value)) ? Number(value) : 0
     }
 
+    const toggleEqualizer = () => {
+        showEqualizer.value = !showEqualizer.value
+    }
+
     const buildEqSettingsSnapshot = () => ({
         version: 2,
         eqBandGains: [...eqBandGains.value],
@@ -664,6 +668,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         setCurrentTime,
         setDuration,
         setRealtimeCompressionDb,
+        toggleEqualizer,
         setPlaybackRate,
         setPitchSemitone,
         setVolume,

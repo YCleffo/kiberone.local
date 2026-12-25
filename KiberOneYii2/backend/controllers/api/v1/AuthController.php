@@ -33,7 +33,6 @@ class AuthController extends BaseApiController
             'login'      => ['POST', 'OPTIONS'],
             'link-login' => ['POST', 'OPTIONS'],
             'logout'     => ['POST', 'OPTIONS'],
-            'logout-all' => ['POST', 'OPTIONS'],
             'me'         => ['GET', 'OPTIONS'],
             'sessions'   => ['GET', 'OPTIONS'],
             'revoke-session' => ['DELETE', 'OPTIONS'],
@@ -223,19 +222,6 @@ class AuthController extends BaseApiController
         $this->clearApiSessionCookie();
 
         return $this->success(['revoked' => true]);
-    }
-
-    public function actionLogoutAll(): array
-    {
-        $context = $this->authContext();
-        if ($context === null) {
-            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
-        }
-
-        $revoked = (new LogoutService())->logoutAll($context->actorType, $context->actorId);
-        $this->clearApiSessionCookie();
-
-        return $this->success(['revoked' => $revoked]);
     }
 
     public function actionRestorePassword(): array

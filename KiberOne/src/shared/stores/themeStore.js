@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { applyPaletteToRoot, THEME_OPTIONS } from '@/app/theme/palette.js'
+import { applyPaletteToRoot, THEME_OPTIONS } from '@/shared/theme/palette.js'
 
 export const AVAILABLE_THEMES = Object.freeze(THEME_OPTIONS.map((theme) => theme.value))
 

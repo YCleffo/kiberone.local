@@ -221,7 +221,7 @@
     .mobile__vertical__gap {
         flex-wrap: wrap;
         position: relative !important;
-        z-index: 999999 !important;
+        z-index: var(--z-mobile-flow) !important;
     }
 }
 

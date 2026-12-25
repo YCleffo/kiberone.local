@@ -56,7 +56,9 @@ class PagesController extends AdminWebController
         $admin = $identity instanceof Admins ? $identity : null;
 
         return $this->render('index', [
-            'dashboard' => (new AdminDashboardService())->build(),
+            'dashboard' => (new AdminDashboardService())->build(
+                filter_var(Yii::$app->request->get('refresh'), FILTER_VALIDATE_BOOLEAN)
+            ),
             'isAdmin' => $admin !== null && $admin->isAdmin(),
             'admin' => $admin,
         ]);

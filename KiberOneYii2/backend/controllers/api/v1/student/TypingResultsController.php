@@ -93,11 +93,7 @@ class TypingResultsController extends BaseApiController
         if ($context === null) {
             return null;
         }
-        if ($context->actor instanceof Users) {
-            return $context->actor;
-        }
-        $student = Users::findOne((int)$context->actorId);
-
-        return $student instanceof Users ? $student : null;
+        // Актор уже разрешён контекстом авторизации (PrincipalResolver).
+        return $context->actor instanceof Users ? $context->actor : null;
     }
 }

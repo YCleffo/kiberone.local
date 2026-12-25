@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'
 import { clampNumber } from '@/shared/lib/math/number.js'
 import {
     DEFAULT_SPEED_OPTIONS,
@@ -109,19 +110,18 @@ watch(
         @click="callHandler(onToggleMute)"
     />
 
-    <input
+    <AppSlider
         :id="volumeSliderName"
         :data-testid="resolveTestId('volume')"
-        type="range"
-        class="video-volume-range"
         :name="volumeSliderName"
-        :value="volumeSliderValue"
-        min="0"
-        max="1"
-        step="0.05"
+        class="video-volume-slider"
+        :model-value="volumeSliderValue"
+        :min="0"
+        :max="1"
+        :step="0.05"
         :aria-label="resolvedVolumeLabel"
         :aria-valuetext="`${Math.round(volumeSliderValue * 100)}%`"
-        @input="callHandler(onSetVolume, Number($event.target.value))"
+        @update:model-value="callHandler(onSetVolume, Number($event))"
     />
 
     <AppDropdown
@@ -183,36 +183,9 @@ watch(
 </template>
 
 <style scoped>
-.video-volume-range {
+.video-volume-slider {
     width: 86px;
-    height: var(--padding-4);
     margin: 0;
-    appearance: none;
-    -webkit-appearance: none;
-    border: none;
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-    cursor: pointer;
-}
-
-.video-volume-range::-webkit-slider-thumb {
-    width: 12px;
-    height: 12px;
-    appearance: none;
-    -webkit-appearance: none;
-    border: none;
-    border-radius: 100%;
-    background: var(--main-color);
-    cursor: pointer;
-}
-
-.video-volume-range::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    border: none;
-    border-radius: 100%;
-    background: var(--main-color);
-    cursor: pointer;
 }
 
 .video-settings-dropdown {

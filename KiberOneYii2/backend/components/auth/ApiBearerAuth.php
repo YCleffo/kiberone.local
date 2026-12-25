@@ -52,6 +52,7 @@ class ApiBearerAuth extends AuthMethod
             'error' => [
                 'code' => 'unauthorized',
                 'message' => 'Требуется авторизация.',
+                'fields' => [],
             ],
         ];
     }

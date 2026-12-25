@@ -18,7 +18,6 @@ use app\models\Parents;
 use app\models\PasswordResetToken;
 use app\models\StudentGroupMembership;
 use app\models\Users;
-use backend\controllers\api\v1\chat\ChatController;
 use backend\controllers\api\v1\chat\MessageController;
 use backend\controllers\api\v1\staff\ParentInvitesController;
 use backend\services\chat\ChatParticipantService;
@@ -611,12 +610,6 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertSame('Admin edited via alias', Message::findOne($adminMessageId)->encrypted_text);
 
         $this->setApiAuthContext($this->staffContextFor($admin));
-        Yii::$app->request->setBodyParams(['title' => 'Controller Updated Title']);
-        $chatController = new ChatController('functional', Yii::$app);
-        $chatResponse = $chatController->actionUpdate($chatId);
-        self::assertTrue($chatResponse['success'], json_encode($chatResponse, JSON_UNESCAPED_UNICODE));
-        self::assertSame('Controller Updated Title', Chat::findOne($chatId)->title);
-
         Yii::$app->request->setBodyParams(['content' => 'Controller edited message']);
         $messageController = new MessageController('functional', Yii::$app);
         $messageResponse = $messageController->actionUpdate($adminMessageId);
@@ -699,7 +692,7 @@ final class CrudScenariosParentsChatTest extends TestCase
 
         $allowed = $service->studentAttendance($student, ['group_id' => (int)$groupA->id]);
         self::assertTrue($allowed['success']);
-        self::assertSame((int)$groupA->id, (int)$allowed['group']->id);
+        self::assertSame((int)$groupA->id, (int)$allowed['group']['id']);
         $denied = $service->studentAttendance($student, ['group_id' => (int)$groupB->id]);
         self::assertFalse($denied['success']);
         self::assertSame(403, $denied['status']);

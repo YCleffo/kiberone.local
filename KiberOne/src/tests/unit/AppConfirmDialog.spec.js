@@ -4,7 +4,7 @@ import AppConfirmDialog from '@/shared/ui/feedback/dialogs/AppConfirmDialog.vue'
 import AppFormActions from '@/shared/ui/actions/AppFormActions.vue'
 import { useConfirm, confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { setActivePinia, createPinia } from 'pinia'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 
 describe('AppConfirmDialog.vue', () => {
     let attachTarget

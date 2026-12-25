@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia, disposePinia } from 'pinia'
 import { useChatNotificationSettingsStore } from '@/features/chat/stores/chatNotificationSettingsStore.js'
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => ({ addToast: vi.fn() })
 }))
 

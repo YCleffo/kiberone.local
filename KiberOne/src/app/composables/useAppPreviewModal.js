@@ -1,5 +1,5 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { usePhotoZoom } from '@/shared/media/usePhotoZoom.js'
 import { useFullscreen } from '@/shared/lib/composables/useFullscreen.js'
 import {

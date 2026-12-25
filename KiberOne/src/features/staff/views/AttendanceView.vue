@@ -5,7 +5,7 @@ import '@/features/staff/styles/staff-layout.css'
 
 import { onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import AppDropdown from '@/shared/ui/navigation/menus/AppDropdown.vue'
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
 
                                     <div
                                         v-if="selectedGroupId"
-                                        class="attendance-floating-calendar-body"
+                                        class="attendance-floating-calendar-body scrollbar--hidden"
                                     >
                                         <CalendarPickerPanel
                                             :calendar="calendar"

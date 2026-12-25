@@ -9,6 +9,7 @@ use app\models\Parents;
 use app\models\StudentGroupMembership;
 use app\models\Users;
 use backend\components\auth\PrincipalResolver;
+use backend\components\validators\PasswordStrengthValidator;
 use backend\services\audit\AuditService;
 use backend\services\auth\SessionService;
 use backend\services\csv\CsvValueSanitizer;
@@ -1094,8 +1095,10 @@ final class BulkStudentService
         $generatePassword = false;
         $mustChange = 0;
         if ($providedPassword !== '') {
-            if (mb_strlen($providedPassword, 'UTF-8') < 8) {
-                $addError('password', 'Пароль должен быть не короче 8 символов.');
+            // Единая политика пароля (PasswordStrengthValidator): длина и буквы с цифрами.
+            $passwordError = null;
+            if (!(new PasswordStrengthValidator())->validate($providedPassword, $passwordError)) {
+                $addError('password', (string)$passwordError);
             }
             if (array_key_exists('must_change', $data)) {
                 $mustChange = $this->toBool($data['must_change']) ? 1 : 0;
@@ -1497,10 +1500,8 @@ final class BulkStudentService
             return null;
         }
 
-        return array_values(array_unique(array_filter(array_map(
-            'intval',
-            AdminGroup::find()->select('group_id')->where(['admin_id' => (int)$actor->id])->column()
-        ))));
+        // Единый хелпер скоупинга групп — AdminGroup::groupIdsForAdmin (без inline-дубля).
+        return AdminGroup::groupIdsForAdmin((int)$actor->id);
     }
 
     private function isAdmin(Admins $actor): bool

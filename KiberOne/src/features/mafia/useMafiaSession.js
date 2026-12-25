@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import api from '@/shared/lib/http/axios.js'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { isAdminRole } from '@/shared/lib/roleLabels.js'

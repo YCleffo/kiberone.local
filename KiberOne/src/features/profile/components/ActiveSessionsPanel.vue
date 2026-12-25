@@ -4,8 +4,8 @@ import AppSectionHeader from '@/shared/ui/display/AppSectionHeader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 
@@ -39,7 +39,7 @@ const loadSessions = async () => {
         const payload = unwrapApiData(response)
         sessions.value = Array.isArray(payload.sessions) ? payload.sessions : []
         const authStore = useAuthStore()
-        authStore.activeSessionsCount = sessions.value.length
+        authStore.setActiveSessionsCount(sessions.value.length)
     } catch (error) {
         const message = getApiErrorMessage(error, 'Не удалось загрузить активные сессии.')
         loadError.value = message
@@ -99,7 +99,7 @@ const revokeSession = async (session) => {
         await revokeAuthSession(session.id)
         sessions.value = sessions.value.filter((item) => item.id !== session.id)
         const authStore = useAuthStore()
-        authStore.activeSessionsCount = sessions.value.length
+        authStore.setActiveSessionsCount(sessions.value.length)
         toastStore.addToast({ message: 'Сессия завершена' })
         await loadSessions()
     } catch (error) {
@@ -210,7 +210,7 @@ onMounted(loadSessions)
             class="sessions-empty"
         />
 
-        <div v-else class="sessions-list f fdc g12">
+        <div v-else class="sessions-list scrollbar f fdc g12">
             <div v-if="currentSession" class="session-section f fdc g6">
                 <article class="session-row session-row--current f faic fjcsb g12">
                     <div class="session-device-icon f faic fjcc">

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
 import TaskForm from '@/features/staff/forms/TaskForm.vue'
 import { translateTaskType } from '@/shared/ui/date-picker/bigCalendarUtils.js'

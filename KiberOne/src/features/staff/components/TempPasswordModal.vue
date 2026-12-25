@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import CredentialsModalBody from '@/shared/ui/feedback/dialogs/CredentialsModalBody.vue'
 import CredentialCopyRow from '@/shared/ui/feedback/dialogs/CredentialCopyRow.vue'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'

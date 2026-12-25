@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useCallStore } from '../stores/callStore.js'
 import { useChatStore } from '../stores/chatStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { getDialogPortalTarget } from '@/shared/lib/composables/useDialogLayer.js'
 import AppDialogSurface from '@/shared/ui/feedback/dialogs/AppDialogSurface.vue'
 

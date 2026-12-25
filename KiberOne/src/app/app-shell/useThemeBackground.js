@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 
 export function useThemeBackground() {

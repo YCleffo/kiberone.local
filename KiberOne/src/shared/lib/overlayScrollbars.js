@@ -3,9 +3,9 @@
  *
  * Нативные полосы прокрутки скрыты глобально (layout.css), поэтому не могут
  * отодвигать интерфейс. Для каждого контейнера со скроллом (.scrollbar)
- * навешивается тонкая полоска-оверлей: абсолютное позиционирование поверх
- * контента (layout не занимает), видна при наведении курсора и во время
- * перетаскивания бегунка, без кнопок-стрелок. Бегунок тянется мышью.
+ * навешивается тонкая полоска-оверлей: трек кладётся ВНУТРЬ контейнера и
+ * прижат его видимому краю (layout не занимает), виден при наведении курсора
+ * и во время перетаскивания бегунка, без кнопок-стрелок. Бегунок тянется мышью.
  */
 const ATTACH_FLAG = '__kiberOverlayScrollbar'
 // Vue навешивает оверлеи только по классу .scrollbar, поэтому формы-контролы
@@ -33,25 +33,26 @@ const isScrollable = (el, axis) => {
 }
 
 const setVisibility = (entry) => {
-    // Полосу нельзя гасить, пока курсор на бегунке: трек — сосед контейнера,
-    // и на нём el получает mouseleave. Видимость = контейнер || трек || drag.
+    // Полосу нельзя гасить, пока курсор на бегунке: во время перетаскивания
+    // указатель захвачен бегунком, и el может получить mouseleave.
+    // Видимость = контейнер || трек || drag.
     const visible = entry.hovering || entry.hoveringTrack || entry.dragging
     entry.tracks.forEach((track) => track.classList.toggle('overlay-scrollbar--visible', visible))
 }
 
+// Треки живут внутри скролл-контейнера, поэтому их координаты заданы в системе
+// координат контента (containing block = padding box контейнера): чтобы полоса
+// оставалась прижатой к видимому краю, к смещению прибавляется текущий скролл.
 const syncGeometry = (entry, axis) => {
     const track = axis === 'y' ? entry.trackY : entry.trackX
     const thumb = axis === 'y' ? entry.thumbY : entry.thumbX
     const el = entry.el
-    if (!track || !thumb || !track.parentElement || !el.isConnected) return
-
-    const hostRect = track.parentElement.getBoundingClientRect()
-    const elRect = el.getBoundingClientRect()
+    if (!track || !thumb || !track.isConnected || !el.isConnected) return
 
     if (axis === 'y') {
-        const trackHeight = Math.max(0, elRect.height - EDGE_INSET * 2)
-        track.style.top = `${elRect.top - hostRect.top + EDGE_INSET}px`
-        track.style.left = `${elRect.right - hostRect.left - TRACK_SIZE - EDGE_INSET}px`
+        const trackHeight = Math.max(0, el.clientHeight - EDGE_INSET * 2)
+        track.style.top = `${el.scrollTop + EDGE_INSET}px`
+        track.style.left = `${el.scrollLeft + el.clientWidth - TRACK_SIZE - EDGE_INSET}px`
         track.style.height = `${trackHeight}px`
 
         const ratio = Math.max(el.clientHeight / Math.max(1, el.scrollHeight), MIN_THUMB_RATIO)
@@ -59,9 +60,9 @@ const syncGeometry = (entry, axis) => {
         thumb.style.height = `${thumbHeight}px`
         entry.geomY = { trackHeight, thumbHeight }
     } else {
-        const trackWidth = Math.max(0, elRect.width - EDGE_INSET * 2)
-        track.style.left = `${elRect.left - hostRect.left + EDGE_INSET}px`
-        track.style.bottom = `${hostRect.bottom - elRect.bottom + EDGE_INSET}px`
+        const trackWidth = Math.max(0, el.clientWidth - EDGE_INSET * 2)
+        track.style.left = `${el.scrollLeft + EDGE_INSET}px`
+        track.style.top = `${el.scrollTop + el.clientHeight - TRACK_SIZE - EDGE_INSET}px`
         track.style.width = `${trackWidth}px`
 
         const ratio = Math.max(el.clientWidth / Math.max(1, el.scrollWidth), MIN_THUMB_RATIO)
@@ -94,7 +95,11 @@ const syncAll = (entry) => {
 }
 
 const syncScroll = (entry) => {
+    // При прокрутке трек должен следовать за видимым краем контейнера,
+    // поэтому синхронизируем геометрию, а не только положение бегунка.
+    syncGeometry(entry, 'y')
     placeThumb(entry, 'y')
+    syncGeometry(entry, 'x')
     placeThumb(entry, 'x')
 }
 
@@ -148,6 +153,8 @@ const detach = (el) => {
     // attach() снова навесит оверлей, а не пропустит элемент навсегда.
     delete el[ATTACH_FLAG]
     entry.tracks.forEach((track) => track.remove())
+    // Возвращаем исходное позиционирование контейнера.
+    el.style.position = entry.restoredPosition
     el.removeEventListener('scroll', entry.onScroll)
     el.removeEventListener('mouseenter', entry.onEnter)
     el.removeEventListener('mouseleave', entry.onLeave)
@@ -168,6 +175,12 @@ const attach = (el) => {
     const entry = { el, tracks: [], hovering: false, hoveringTrack: false, dragging: false }
     entries.set(el, entry)
 
+    // Трек позиционируется абсолютно, поэтому контейнер обязан быть
+    // containing block для своих детей: статичный контейнер превращаем
+    // в relative и запоминаем исходное inline-значение для detach().
+    entry.restoredPosition = el.style.position
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
+
     const makeTrack = (axis) => {
         const track = document.createElement('div')
         track.className = `overlay-scrollbar overlay-scrollbar--${axis}`
@@ -182,7 +195,7 @@ const attach = (el) => {
         const thumb = document.createElement('div')
         thumb.className = 'overlay-scrollbar__thumb'
         track.appendChild(thumb)
-        el.parentElement.appendChild(track)
+        el.appendChild(track)
         entry.tracks.push(track)
         bindThumbDrag(entry, thumb, axis)
         if (axis === 'y') {

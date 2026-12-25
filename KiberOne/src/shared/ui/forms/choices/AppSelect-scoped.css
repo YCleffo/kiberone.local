@@ -58,7 +58,7 @@
 
 .app-select-dropdown {
     position: fixed;
-    z-index: 2147483200;
+    z-index: var(--z-dropdown);
     overflow: hidden;
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
@@ -68,7 +68,7 @@
 }
 
 .app-select-dropdown.is-obscured {
-    z-index: 2147482200;
+    z-index: var(--z-select-obscured);
     pointer-events: none;
 }
 

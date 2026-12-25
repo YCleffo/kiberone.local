@@ -269,7 +269,7 @@
         background-color: var(--interactive-color);
         color: var(--white);
         box-shadow: 0 2px 8px 0 var(--black-mutted-4);
-        z-index: 10000001;
+        z-index: var(--z-mobile-menu-toggle);
     }
 
     .nav__mobile__head.menu__open {
@@ -283,7 +283,7 @@
         background-color: var(--surface-primary);
         padding: var(--padding-8);
         border-radius: var(--ui-radius) !important;
-        z-index: 9000;
+        z-index: var(--z-mobile-menu);
         align-items: stretch;
     }
 
@@ -367,7 +367,7 @@
         display: flex;
         margin-top: 0;
         position: relative;
-        z-index: 10000000;
+        z-index: var(--z-mobile-logo);
     }
 
     .mobile__btn__head {
@@ -584,7 +584,7 @@
         box-shadow: 0 -1px 0 0 var(--main-color);
         padding: var(--padding-8);
         border-radius: var(--ui-radius) !important;
-        z-index: 9000;
+        z-index: var(--z-mobile-menu);
         align-items: stretch;
     }
 

@@ -2,7 +2,7 @@
 import { HOMEWORK_STATUS, getStatusVariant, getStatusText, isAwaitingReview } from '@/shared/lib/homeworkStatus.js'
 import { ref, onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 

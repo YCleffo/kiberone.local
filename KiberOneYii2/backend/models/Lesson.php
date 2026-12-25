@@ -132,11 +132,7 @@ class Lesson extends ActiveRecord
         return Users::find()
             ->innerJoin('student_group_memberships sgm', 'sgm.student_id = users.id')
             ->where(['sgm.group_id' => $groupId])
-            ->andWhere(['<=', 'sgm.joined_at', $this->starts_at])
-            ->andWhere([
-                'or',
-                ['sgm.left_at' => null],
-                ['>=', 'sgm.left_at', $this->starts_at],
-            ]);
+            // Условие членства — общий хелпер StudentGroupMembership (тот же момент, что и у посещаемости).
+            ->andWhere(StudentGroupMembership::memberAtCondition('sgm', (string)$this->starts_at));
     }
 }

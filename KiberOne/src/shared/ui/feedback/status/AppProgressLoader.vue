@@ -69,7 +69,7 @@ export default defineComponent({
     width: calc(100vw / var(--ui-scale, 1));
     height: calc(100vh / var(--ui-scale, 1));
     background: var(--surface-primary);
-    z-index: 1000;
+    z-index: var(--z-raised);
 }
 
 .progress-wrapper {

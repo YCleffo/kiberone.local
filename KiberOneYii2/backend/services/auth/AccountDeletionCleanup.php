@@ -20,6 +20,14 @@ final class AccountDeletionCleanup
             $db->createCommand()->delete($table, $actor)->execute();
         }
 
+        // Переписи киберонов: история ученика удаляется вместе с ним (как FK CASCADE),
+        // ссылки на сотрудника обнуляются (как FK SET NULL).
+        if ($type === PrincipalResolver::ACTOR_STUDENT) {
+            $db->createCommand()->delete('cyberon_recalibration', ['student_id' => $id])->execute();
+        } elseif ($type === PrincipalResolver::ACTOR_STAFF) {
+            $db->createCommand()->update('cyberon_recalibration', ['created_by_staff_id' => null], ['created_by_staff_id' => $id])->execute();
+        }
+
         $recipients = $type === PrincipalResolver::ACTOR_STAFF
             ? [AdminNotifications::RECIPIENT_STAFF, AdminNotifications::RECIPIENT_ADMIN]
             : [$type];

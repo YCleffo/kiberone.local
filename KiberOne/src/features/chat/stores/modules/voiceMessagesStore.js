@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { requestChatMedia } from '../../lib/mediaPermissions.js'
 
 export const useChatVoiceMessagesStore = defineStore('chatVoiceMessagesStore', () => {

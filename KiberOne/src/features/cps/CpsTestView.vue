@@ -5,6 +5,8 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import GamePanel from '@/features/games/public/GamePanel.vue'
+import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
 import '@/features/games/public/GameUi.css'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useCpsSession, calculateCps, CPS_TIME_TARGETS, CPS_CLICK_TARGETS } from './useCpsSession.js'
@@ -91,7 +93,7 @@ const removeSelectedRecords = async () => {
 </script>
 
 <template>
-    <div class="game-view cps-page f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+    <div class="scrollbar game-view cps-page f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
         <div class="cps-page-header f faic fjcsb g12 fw">
             <AppTabs
                 v-model="activeTab"
@@ -102,16 +104,16 @@ const removeSelectedRecords = async () => {
             />
         </div>
 
-        <div v-if="failure" class="cps-status f faic fjcsb g12 fw" role="status">
+        <GameErrorBanner v-if="failure" role="status">
             <span>{{ failure }}</span>
             <AppButton variant="secondary" size="sm" :loading="loading || saving" @click="loadHistory">
                 Повторить
             </AppButton>
-        </div>
+        </GameErrorBanner>
 
         <template v-if="activeTab === 'test'">
-            <div class="cps-layout">
-                <section class="cps-panel f fdc">
+            <div class="game-lobby-grid">
+                <GamePanel class="cps-panel">
                     <div class="cps-options f fdc falis g12">
                         <AppTabs
                             :model-value="mode"
@@ -185,9 +187,9 @@ const removeSelectedRecords = async () => {
                             {{ status === 'finished' ? 'Ещё раз' : 'Начать заново' }}
                         </AppButton>
                     </div>
-                </section>
+                </GamePanel>
 
-                <aside class="cps-panel cps-personal f fdc">
+                <GamePanel as="aside" class="cps-panel cps-personal">
                     <div class="f faic g12">
                         <AppIcon name="clock" :size="28" />
                         <h2>Личный рекорд</h2>
@@ -202,22 +204,22 @@ const removeSelectedRecords = async () => {
                     <AppButton variant="outline" block @click="activeTab = 'records'" :disabled="running">
                         Все рекорды
                     </AppButton>
-                </aside>
+                </GamePanel>
             </div>
         </template>
 
         <template v-else>
-            <section v-for="group in recordGroups" :key="group.mode" class="cps-panel f fdc">
+            <GamePanel v-for="group in recordGroups" :key="group.mode" class="cps-panel">
                 <h2>{{ group.title }}</h2>
-                <div class="cps-record-grid">
+                <div class="cps-record-grid game-card-grid">
                     <div v-for="entry in group.entries" :key="entry.target" class="cps-record-item f fdc g6">
                         <span class="cps-muted">{{ entry.target }} {{ group.mode === 'time' ? 'с' : 'кликов' }}</span>
                         <strong>{{ entry.record ? recordLabel(entry.record) : '—' }}</strong>
                         <small v-if="entry.record">{{ entry.record.cps.toFixed(2) }} CPS</small>
                     </div>
                 </div>
-            </section>
-            <section class="cps-panel f fdc">
+            </GamePanel>
+            <GamePanel class="cps-panel">
                 <header class="f faic fjcsb g12 fw">
                     <h2>История попыток</h2>
                     <div class="f faic g8">
@@ -284,7 +286,7 @@ const removeSelectedRecords = async () => {
                         />
                     </template>
                 </AppDataTable>
-            </section>
+            </GamePanel>
         </template>
     </div>
 </template>
@@ -297,18 +299,7 @@ const removeSelectedRecords = async () => {
     font-weight: 600;
 }
 
-.cps-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 290px);
-    align-items: start;
-    gap: var(--gap-16);
-}
-
 .cps-panel {
-    min-width: 0;
-    padding: var(--padding-16);
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
     gap: var(--gap-16);
 }
 
@@ -411,16 +402,8 @@ const removeSelectedRecords = async () => {
     margin-top: auto;
 }
 
-.cps-status {
-    padding: var(--padding-12);
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-    font-size: var(--font-size-13);
-}
-
 .cps-record-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    --game-card-min: 125px;
     gap: var(--gap-8);
 }
 
@@ -441,20 +424,12 @@ const removeSelectedRecords = async () => {
 }
 
 @media (max-width: 1040px) {
-    .cps-layout {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .cps-personal {
         align-self: auto;
     }
 }
 
 @media (max-width: 540px) {
-    .cps-panel {
-        padding: var(--padding-12);
-    }
-
     .cps-stat span {
         font-size: var(--font-size-11);
     }

@@ -369,7 +369,7 @@ defineExpose({ focusInput, blurInput })
 .typing-focus-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 2147481900;
+    z-index: var(--z-typing-focus);
     pointer-events: none;
     background: color-mix(in srgb, var(--black-solid) 64%, var(--transparent));
     background: light-dark(

@@ -1,6 +1,6 @@
 ﻿import { onMounted, onUnmounted } from 'vue'
 import { confirmAction, useConfirm } from '@/shared/lib/composables/useConfirm.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { registerUnsavedChanges } from '@/shared/lib/unsavedChanges.js'
 
 export function useFormSafety(isDirty, customBeforeClose = null, options = {}) {

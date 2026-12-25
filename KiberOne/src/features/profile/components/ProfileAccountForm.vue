@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useUserStore } from '@/features/student/public/user.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import ProfileEditorCore from './ProfileEditorCore.vue'

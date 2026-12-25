@@ -120,9 +120,7 @@ const trackTitle = computed(() =>
                                     :show-equalizer="playerStore.showEqualizer"
                                     @toggle-repeat="toggleRepeatMode"
                                     @set-speed="setSpeed"
-                                    @toggle-equalizer="
-                                        playerStore.showEqualizer = !playerStore.showEqualizer
-                                    "
+                                    @toggle-equalizer="playerStore.toggleEqualizer()"
                                 />
                                 <div class="audio-volume-control f faic g6">
                                     <AppButton
@@ -209,9 +207,7 @@ const trackTitle = computed(() =>
                             :show-equalizer="playerStore.showEqualizer"
                             @toggle-repeat="toggleRepeatMode"
                             @set-speed="setSpeed"
-                            @toggle-equalizer="
-                                playerStore.showEqualizer = !playerStore.showEqualizer
-                            "
+                            @toggle-equalizer="playerStore.toggleEqualizer()"
                         />
                         <div class="f faic g6">
                             <div class="audio-volume-control f faic g6">

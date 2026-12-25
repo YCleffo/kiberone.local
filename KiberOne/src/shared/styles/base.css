@@ -335,7 +335,7 @@ hr {
 .content__menu__body {
     border-radius: var(--ui-radius);
     position: fixed;
-    z-index: 99999999;
+    z-index: var(--z-content-menu);
     overflow: hidden;
     background-color: var(--surface-raised);
     box-shadow: 0 8px 24px var(--black-mutted-4);
@@ -530,7 +530,7 @@ button[aria-disabled='true'],
     inset: 0 auto auto 0;
     width: max-content;
     will-change: transform;
-    z-index: 2147483647;
+    z-index: var(--z-tooltip);
     pointer-events: none;
 }
 

@@ -5,7 +5,7 @@ import FileItemsView from '@/shared/media/FileItemsView.vue'
 import { useFileItems } from '@/shared/media/useFileItems.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { buildPreviewFileNode, downloadFileItem } from '@/shared/media/filePreviewHelpers.js'
 import { getFileNameParts } from '@/shared/media/fileHelpers.js'
 

@@ -5,7 +5,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 import { useUserStore } from '@/features/student/public/user.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const qrModules = import.meta.glob('../../../shared/ui/system/AppQrCode.vue')

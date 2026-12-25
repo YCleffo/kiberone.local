@@ -74,26 +74,34 @@ final class StaffDomainSerializer
     }
 
     /**
+     * @param Groups[]|null $groups Предзагруженные группы сотрудника (иначе читается relation-запрос).
      * @return array<string,mixed>
      */
-    public static function staffUserWithGroups(Admins $admin): array
+    public static function staffUserWithGroups(Admins $admin, ?array $groups = null): array
     {
         $data = self::staffUser($admin);
         $data['avatar'] = AvatarService::getThumbnailPath($admin->avatar, 150);
-        $groups = [];
-        try {
-            foreach ($admin->getGroups()->all() as $group) {
-                $groups[] = [
-                    'id' => (int)$group->id,
-                    'name' => $group->name,
-                ];
-            }
-        } catch (\Throwable $exception) {
-            $groups = [];
-        }
-        $data['groups'] = $groups;
+        $data['groups'] = array_map(
+            static fn ($group): array => [
+                'id' => (int)$group->id,
+                'name' => $group->name,
+            ],
+            $groups ?? self::staffGroups($admin)
+        );
 
         return $data;
+    }
+
+    /**
+     * @return Groups[]
+     */
+    private static function staffGroups(Admins $admin): array
+    {
+        try {
+            return $admin->getGroups()->all();
+        } catch (\Throwable $exception) {
+            return [];
+        }
     }
 
     /**
@@ -352,6 +360,7 @@ final class StaffDomainSerializer
             $studentId = (int)$record->student_id;
             $status = (string)$record->status;
             $cyberon = (int)$record->cyberon;
+            $countsInBalance = (int)$record->counts_in_balance;
             $additionalCyberon = (int)$record->additional_cyberon;
             $penalty = (int)$record->penalty;
             $penaltyCount = (int)$record->penalty_count;
@@ -365,6 +374,7 @@ final class StaffDomainSerializer
             $studentId = (int)($record['student_id'] ?? 0);
             $status = (string)($record['status'] ?? Attendance::STATUS_PRESENT);
             $cyberon = (int)($record['cyberon'] ?? 0);
+            $countsInBalance = (int)($record['counts_in_balance'] ?? 1);
             $additionalCyberon = (int)($record['additional_cyberon'] ?? 0);
             $penalty = (int)($record['penalty'] ?? 0);
             $penaltyCount = (int)($record['penalty_count'] ?? 0);
@@ -383,6 +393,7 @@ final class StaffDomainSerializer
             'penalty' => $penalty,
             'penalty_count' => $penaltyCount,
             'cyberon' => $cyberon,
+            'counts_in_balance' => $countsInBalance,
             'restorative' => $restorative,
             'comment' => $comment,
             'created_by_staff_id' => $createdBy,

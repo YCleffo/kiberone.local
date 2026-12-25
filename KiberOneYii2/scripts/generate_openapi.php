@@ -60,7 +60,6 @@ $publicTargets = [
     'api/v1/parent/registration/captcha' => true,
     'api/v1/parent/registration/find-child' => true,
     'api/v1/parent/registration/register' => true,
-    'api/v1/media/download' => true,
 ];
 
 $adminOnlyTargets = [
@@ -344,7 +343,6 @@ $summaries = [
     'POST /auth/login' => 'Вход в систему (staff/student/parent)',
     'POST /auth/link-login' => 'Вход ученика по одноразовой ссылке',
     'POST /auth/logout' => 'Выход из текущей сессии',
-    'POST /auth/logout-all' => 'Завершить все сессии аккаунта',
     'GET /auth/me' => 'Профиль текущего аккаунта и роли',
     'GET /mafia' => 'Состояние игры Мафия в текущей учебной группе',
     'POST /mafia/action' => 'Создать лобби, подтвердить готовность, голосовать или управлять фазой игры',
@@ -450,8 +448,7 @@ $summaries = [
     'POST /staff/lessons/reschedule' => 'Перенести занятие',
     'POST /staff/lessons/cancel-batch' => 'Отменить занятия пакетно',
     'GET /staff/attendance' => 'Посещаемость (с учётом области видимости)',
-    'POST /staff/attendance' => 'Сохранить посещаемость',
-    'GET /staff/attendance/by-date' => 'Посещаемость на дату',
+    'POST /staff/attendance/save' => 'Сохранить посещаемость',
     'POST /staff/attendance/restorative' => 'Сохранить восстановительные отметки',
     'POST /staff/admin-groups' => 'Связи сотрудник-группа',
     'GET /staff/search' => 'Поиск по данным (с учётом области видимости)',
@@ -532,8 +529,6 @@ $summaries = [
     'POST /chats/calls' => 'Начать аудио- или видеозвонок',
     'POST /chats/calls/action' => 'Ответить, отклонить, завершить звонок или передать сигнал WebRTC',
     'POST /chats/messages/update' => 'Редактировать сообщение чата',
-    'PATCH /chats/{id}' => 'Обновить групповой чат',
-    'POST /chats/update' => 'Обновить групповой чат',
     'POST /students/me/update' => 'Обновить профиль ученика',
     'POST /students/me/avatar' => 'Обновить аватар ученика',
     'POST /students/me/password' => 'Сменить пароль ученика',
@@ -544,7 +539,6 @@ $summaries = [
     'POST /students/me/email' => 'Подтвердить смену email ученика',
     'GET /notifications' => 'Уведомления текущего аккаунта',
     'POST /notifications/read' => 'Отметить уведомления прочитанными',
-    'GET /media/assets/{id}/download' => 'Скачать медиафайл',
 ];
 
 $queryParams = [
@@ -558,10 +552,6 @@ $queryParams = [
     'GET /staff/tasks/birthdays' => [
         ['name' => 'start_date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date'], 'description' => 'Начало диапазона (YYYY-MM-DD или DD.MM.YYYY)'],
         ['name' => 'end_date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date'], 'description' => 'Конец диапазона (YYYY-MM-DD или DD.MM.YYYY)'],
-    ],
-    'GET /staff/attendance/by-date' => [
-        ['name' => 'date', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date'], 'description' => 'Дата занятия'],
-        ['name' => 'group_id', 'in' => 'query', 'schema' => ['type' => 'integer'], 'description' => 'ID группы'],
     ],
     'GET /staff/lessons' => [
         ['name' => 'group_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
@@ -640,7 +630,7 @@ $requestSchemas = [
     'POST /staff/tasks/update' => ['#/components/schemas/TaskUpsertRequest', false],
     'PATCH /staff/tasks/{id}' => ['#/components/schemas/TaskUpsertRequest', false],
     'POST /staff/tasks/{id}/update' => ['#/components/schemas/TaskUpsertRequest', false],
-    'POST /staff/attendance' => ['#/components/schemas/AttendanceSaveRequest', true],
+    'POST /staff/attendance/save' => ['#/components/schemas/AttendanceSaveRequest', true],
     'PUT /staff/lessons/{id}/attendance' => ['#/components/schemas/AttendanceSaveRequest', true],
     'POST /staff/lessons/{id}/attendance' => ['#/components/schemas/AttendanceSaveRequest', true],
     'POST /staff/attendance/restorative' => ['#/components/schemas/AttendanceSaveRequest', true],
@@ -675,8 +665,6 @@ $requestSchemas = [
     'POST /chats/calls' => ['#/components/schemas/CallStartRequest', true],
     'POST /chats/calls/action' => ['#/components/schemas/CallActionRequest', true],
     'POST /chats/messages/update' => ['#/components/schemas/MessageUpdateRequest', true],
-    'PATCH /chats/{id}' => ['#/components/schemas/ChatUpdateRequest', false],
-    'POST /chats/update' => ['#/components/schemas/ChatUpdateRequest', false],
 ];
 
 $successSchemas = [
@@ -691,7 +679,6 @@ $successSchemas = [
     'GET /staff/users' => 'StudentsResponse',
     'GET /staff/students' => 'StudentsResponse',
     'GET /staff/attendance' => 'AttendanceListResponse',
-    'GET /staff/attendance/by-date' => 'AttendanceListResponse',
     'GET /students/me/homeworks' => 'HomeworksResponse',
     'GET /students/me/progress' => 'ProgressResponse',
     'GET /parents/me/children/progress' => 'ProgressResponse',
@@ -717,8 +704,6 @@ $successSchemas = [
     'POST /chats/calls' => 'CallResponse',
     'POST /chats/calls/action' => 'CallResponse',
     'POST /chats/messages/update' => 'GenericSuccess',
-    'PATCH /chats/{id}' => 'GenericSuccess',
-    'POST /chats/update' => 'GenericSuccess',
     'GET /cps-results' => 'CpsResultsResponse',
     'POST /cps-results' => 'CpsResultsResponse',
     'DELETE /cps-results/{id}' => 'CpsResultsResponse',
@@ -731,7 +716,6 @@ $rawResponses = [
     'GET /openapi.yaml' => ['application/yaml' => 'Спецификация OpenAPI 3.0.3 в формате YAML'],
     'GET /staff/bulk/students/export' => ['text/csv' => 'CSV-файл экспорта учеников', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'XLSX-файл экспорта учеников'],
     'GET /staff/bulk/groups/export' => ['text/csv' => 'CSV-файл экспорта групп', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'XLSX-файл экспорта групп'],
-    'GET /media/assets/{id}/download' => ['application/octet-stream' => 'Бинарное содержимое медиафайла'],
 ];
 
 $tagsDescription = [
@@ -1013,16 +997,6 @@ $schemas = [
             'content' => ['type' => 'string', 'description' => 'Новый текст/шифротекст сообщения (алиасы: text, encrypted_text).'],
             'text' => ['type' => 'string'],
             'encrypted_text' => ['type' => 'string'],
-        ],
-        'additionalProperties' => true,
-    ],
-    'ChatUpdateRequest' => [
-        'type' => 'object',
-        'properties' => [
-            'title' => ['type' => 'string', 'description' => 'Заголовок группового чата (алиас: name).'],
-            'name' => ['type' => 'string'],
-            'icon' => ['type' => 'string', 'nullable' => true, 'description' => 'URL загруженной иконки или пустая строка для сброса.'],
-            'icon_asset_id' => ['type' => 'integer', 'nullable' => true],
         ],
         'additionalProperties' => true,
     ],
@@ -1599,7 +1573,7 @@ foreach ($operations as $op) {
     }
 
     if (in_array($op['method'], ['POST', 'PUT', 'PATCH'], true) && !str_ends_with($path, '/logout')
-        && !str_ends_with($path, '/logout-all') && !str_ends_with($path, '/2fa/setup')
+        && !str_ends_with($path, '/2fa/setup')
         && !str_ends_with($path, '/2fa/confirm') && !str_ends_with($path, '/2fa/disable')
     ) {
         if (isset($requestSchemas[$key])) {

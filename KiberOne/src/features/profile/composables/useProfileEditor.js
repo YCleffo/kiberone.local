@@ -5,7 +5,7 @@ import { useGroupsStore } from '@/features/staff/public/groups.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
 import {
     PROFILE_IMAGE_PRESETS,

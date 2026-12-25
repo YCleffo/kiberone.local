@@ -16,7 +16,6 @@ class ChatController extends BaseChatApiController
             'participants' => ['POST', 'OPTIONS'],
             'clear-history' => ['POST', 'OPTIONS'],
             'delete' => ['POST', 'OPTIONS'],
-            'update' => ['PATCH', 'POST', 'OPTIONS'],
         ]);
     }
 
@@ -52,7 +51,6 @@ class ChatController extends BaseChatApiController
         if (empty($result['success'])) {
             $failMsg = (string)($result['message'] ?? 'Не удалось создать чат.');
             Yii::warning("[chat-api] Ошибка создания чата: actor={$actor_chat_user_id}, status={$status}, error={$failMsg}", __METHOD__);
-            error_log("[chat-api] Ошибка создания чата: actor={$actor_chat_user_id}, status={$status}, error={$failMsg}");
             return $this->fail(
                 $status === 403 ? 'chat_forbidden' : 'chat_create_failed',
                 $failMsg,
@@ -62,24 +60,6 @@ class ChatController extends BaseChatApiController
         }
 
         return $this->success(ChatSerializer::createResult($result), $status);
-    }
-
-    public function actionUpdate(?int $id = null): array
-    {
-        $context = $this->authContext();
-        if ($context === null) {
-            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
-        }
-        $actor_chat_user_id = $this->actor_chat_user_id();
-        if ($actor_chat_user_id <= 0) {
-            return $this->chatContextRequired();
-        }
-        $payload = $this->requestBody();
-        if ($id !== null && $id > 0) {
-            $payload['chat_id'] = $id;
-        }
-
-        return $this->presentChatMutation((new ChatService())->updateChat($payload, $actor_chat_user_id));
     }
 
     public function actionParticipants(): array

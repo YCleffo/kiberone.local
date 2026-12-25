@@ -9,11 +9,11 @@ vi.mock('@/shared/lib/http/axios.js', () => ({
     default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }
 }))
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => ({ addToast: vi.fn() })
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({ openErrorModal: vi.fn() })
 }))
 

@@ -1,4 +1,4 @@
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 
 export function useFileValidation(options = {}) {
     const errorModalStore = useErrorModalStore()

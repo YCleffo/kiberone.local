@@ -103,10 +103,9 @@ class LessonsController extends BaseStaffApiController
             return $this->serviceResult($lessonRes);
         }
 
-        return [
-            'success' => true,
+        return $this->success([
             'lesson' => $lessonRes['lesson'] ?? null,
             'attendance' => $lessonRes['attendance'] ?? [],
-        ];
+        ]);
     }
 }

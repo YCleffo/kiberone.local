@@ -44,7 +44,7 @@ async function takeHostGame() {
 </script>
 
 <template>
-    <section class="game-view app-table-scroll-region f fdc">
+    <section class="scrollbar game-view app-table-scroll-region f fdc">
         <div v-if="group || hosted || game?.can_cancel" class="mafia-header f faic g12 fjce">
                 <div v-if="group || hosted" class="mafia-group-label f faic g12">
                     <AppIcon name="group" size="20" />
@@ -69,7 +69,9 @@ async function takeHostGame() {
                 :initial-players="game?.players || []" :busy="busy" @start="startHosted" />
             <template v-else>
                 <MafiaRound :key="game.game_key" :game="game" :is-staff="isStaff" :busy="busy" @act="act" />
-                <AppButton v-if="finished" variant="primary" @click="newHostedGame = true">Новая игра</AppButton>
+                <div class="game-actions f faic">
+                    <AppButton v-if="finished" variant="primary" @click="newHostedGame = true">Новая игра</AppButton>
+                </div>
             </template>
         </template>
         <div v-else-if="!group && snapshot" class="mafia-choose f fdc g16">
@@ -103,7 +105,7 @@ async function takeHostGame() {
             </div>
         </div>
         <GameEmpty v-else-if="group && !game">
-            <span class="mafia-phase-symbol" aria-hidden="true">☾</span>
+            <span class="mafia-phase-symbol" aria-hidden="true"><AppIcon name="moon" /></span>
             <strong>{{ isStaff ? 'Начните игру в группе' : 'Ожидайте ведущего' }}</strong>
             <p>{{ isStaff ? 'Откройте лобби. Ученики присоединятся из своего личного кабинета.' : 'Когда ведущий откроет лобби, оно появится здесь автоматически.' }}</p>
             <AppButton v-if="snapshot.can_create" variant="primary" :disabled="busy" @click="act('create')">Создать лобби</AppButton>
@@ -111,7 +113,9 @@ async function takeHostGame() {
         <MafiaLobby v-else-if="game?.phase === 'lobby'" :game="game" :is-staff="isStaff" :busy="busy" @act="act" />
         <template v-else-if="game">
             <MafiaRound :key="game.game_key" :game="game" :is-staff="isStaff" :busy="busy" @act="act" />
-            <AppButton v-if="finished && snapshot.can_create" variant="primary" :disabled="busy" @click="act('create')">Новая игра</AppButton>
+            <div class="game-actions f faic">
+                <AppButton v-if="finished && snapshot.can_create" variant="primary" :disabled="busy" @click="act('create')">Новая игра</AppButton>
+            </div>
         </template>
     </section>
 </template>

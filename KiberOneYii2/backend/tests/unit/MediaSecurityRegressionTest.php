@@ -128,13 +128,6 @@ final class MediaSecurityRegressionTest extends TestCase
         }
     }
 
-    public function testCollisionId(): void
-    {
-        $downloadController = file_get_contents(dirname(__DIR__, 2) . '/controllers/api/v1/media/DownloadController.php');
-
-        $this->assertStringContainsString('MediaAsset::findOne($id)', $downloadController);
-    }
-
     public function testTamperedTicket(): void
     {
         $previous = getenv('MEDIA_DOWNLOAD_SIGNING_KEY');

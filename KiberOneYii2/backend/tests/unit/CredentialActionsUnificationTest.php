@@ -6,6 +6,7 @@ use backend\controllers\AdminsController;
 use backend\controllers\ParentsController;
 use backend\controllers\trait\CredentialActionsTrait;
 use backend\controllers\UsersController as WebUsersController;
+use backend\controllers\api\v1\media\MediaController;
 use backend\controllers\api\v1\staff\GroupsController as ApiGroupsController;
 use backend\controllers\api\v1\staff\UsersController as ApiUsersController;
 use backend\services\staff\StaffApiService;
@@ -251,9 +252,34 @@ final class CredentialActionsUnificationTest extends TestCase
             '/staff/groups/transfer-student',
             '/staff/students/transfer',
             '/staff/students/{id}/transfer',
+            '/auth/logout-all',
+            '/chats/update',
+            '/chats/{id}',
+            '/staff/attendance/by-date',
         ] as $deadPath) {
             self::assertStringNotContainsString($deadPath, $spec, "Мёртвый путь не должен попадать в openapi: $deadPath");
         }
+    }
+
+    /**
+     * Маршрут выдачи медиа восстановлен как аутентифицированный (ранее числился
+     * мёртвым): он присутствует в конфигурации и openapi, а экшен download не
+     * входит в публичные действия контроллера.
+     */
+    public function testMediaDownloadRouteIsAliveAndAuthenticated(): void
+    {
+        $config = $this->repoFile('backend/config/main.php');
+        self::assertStringContainsString('api/v1/media/assets/', $config, "Маршрут загрузки медиа должен быть в конфигурации");
+
+        $specFile = dirname(__DIR__, 2) . '/web/openapi.yaml';
+        self::assertFileExists($specFile);
+        $spec = (string)file_get_contents($specFile);
+        self::assertStringContainsString('/media/assets/{id}/download', $spec, "Маршрут загрузки медиа должен быть в openapi");
+
+        $controller = new MediaController('media', Yii::$app);
+        $publicActions = new ReflectionMethod($controller, 'publicActions');
+        $publicActions->setAccessible(true);
+        self::assertNotContains('download', $publicActions->invoke($controller), "Экшен download не должен быть публичным");
     }
 
     private function repoFile(string $path): string

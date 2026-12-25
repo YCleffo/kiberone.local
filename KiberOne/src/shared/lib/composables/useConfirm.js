@@ -1,5 +1,5 @@
 import { reactive, readonly } from 'vue'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 
 const state = reactive({
     isOpen: false,

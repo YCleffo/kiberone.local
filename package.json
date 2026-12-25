@@ -7,7 +7,7 @@
     "build": "npm --prefix KiberOne run build",
     "test": "npm --prefix KiberOne run test",
     "lint": "npm --prefix KiberOne run lint",
-    "check": "npm --prefix KiberOne run check:styles && npm --prefix KiberOne run check:components && npm --prefix KiberOne run check:imports && npm --prefix KiberOne run check:forms && npm run check:z-index",
+    "check": "npm --prefix KiberOne run check:styles && npm --prefix KiberOne run check:components && npm --prefix KiberOne run check:imports && npm --prefix KiberOne run check:forms && npm --prefix KiberOne run check:api && npm run check:z-index",
     "check:z-index": "npm --prefix KiberOne run check:z-index",
     "host": "node scripts/host.mjs",
     "accent": "node KiberOne/scripts/check-accent-bg.mjs"

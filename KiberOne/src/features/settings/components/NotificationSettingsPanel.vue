@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 
 const emit = defineEmits(['pick-duration'])

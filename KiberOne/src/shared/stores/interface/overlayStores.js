@@ -237,6 +237,43 @@ export const useModalStore = defineStore('modalStore', {
             }
         },
 
+        // Закрывает все меню/фильтр перед переходом по ссылке и синхронизирует
+        // историю: убирает modal-hash текущей записи и уменьшает счётчик стека.
+        closeAllMenusBeforeNavigation() {
+            const hadMenuHistory = Boolean(
+                this.isMenuOpenRight ||
+                this.isMenuOpenLeft ||
+                this.isMobileHeadMenuOpen ||
+                this.isFilterOpen
+            )
+
+            this.isMenuOpenRight = false
+            this.isMenuOpenLeft = false
+            this.isMobileHeadMenuOpen = false
+            this.isFilterOpen = false
+
+            if (!hadMenuHistory || typeof window === 'undefined') return
+
+            if (window.location.hash.startsWith('#modal-')) {
+                try {
+                    const historyState = { ...(window.history.state || {}) }
+                    delete historyState.isKiberoneModal
+                    delete historyState.index
+                    window.history.replaceState(
+                        historyState,
+                        '',
+                        `${window.location.pathname}${window.location.search}`
+                    )
+                } catch {
+                    // Меню должно закрыться даже если браузер не дал заменить history state.
+                }
+            }
+
+            if (this.historyStackCount > 0) {
+                this.historyStackCount = Math.max(0, this.historyStackCount - 1)
+            }
+        },
+
         closeLastOpenItem() {
             const result = requestDialogBack()
             if (result !== undefined) return result

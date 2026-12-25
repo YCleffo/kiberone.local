@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'

@@ -3,8 +3,8 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 describe('GlobalToast', () => {
     let wrapper

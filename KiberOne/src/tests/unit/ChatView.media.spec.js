@@ -96,15 +96,15 @@ vi.mock('@/shared/ui/navigation/stores/contextMenuStore.js', () => ({
     useContextMenuStore: () => mocks.menuStore
 }))
 
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => mocks.modalStore
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => mocks.errorModalStore
 }))
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => mocks.toastStore
 }))
 vi.mock('@/features/chat/stores/chatGlobalAudioStore.js', () => ({

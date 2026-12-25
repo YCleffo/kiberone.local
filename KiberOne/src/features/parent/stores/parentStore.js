@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import {

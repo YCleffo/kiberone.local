@@ -161,8 +161,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { DEFAULT_ACCENT } from '@/shared/theme/palette.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppSlider from '@/shared/ui/forms/fields/AppSlider.vue'

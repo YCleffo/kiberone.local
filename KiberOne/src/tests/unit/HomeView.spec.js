@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import HomeView from '@/features/staff/views/HomeView.vue'
 import CalendarDatePicker from '@/shared/ui/date-picker/CalendarDatePicker.vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { setupTestPinia } from '@/tests/helpers'
 
 describe('HomeView.vue', () => {

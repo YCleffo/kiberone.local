@@ -19,7 +19,6 @@ class BaseApiController extends Controller
     private const MUST_CHANGE_PASSWORD_ALLOWED_ROUTES = [
         'api/v1/auth/me',
         'api/v1/auth/logout',
-        'api/v1/auth/logout-all',
         'api/v1/auth/sessions',
         'api/v1/auth/revoke-session',
         'api/v1/auth/revoke-other-sessions',

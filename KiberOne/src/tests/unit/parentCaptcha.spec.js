@@ -10,7 +10,7 @@ vi.mock('@/shared/lib/http/axios.js', async () => {
     return { default: createAxiosMock() }
 })
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({ openErrorModal: openErrorModalMock })
 }))
 

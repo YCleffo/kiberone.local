@@ -9,8 +9,8 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import {
     useContextMenuStore,
     normalizeContextMenuEvent,

@@ -5,13 +5,18 @@ namespace backend\tests\unit;
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\ApiSession;
+use app\models\Attendance;
+use app\models\GroupModule;
 use app\models\Groups;
+use app\models\Lesson;
+use app\models\Module;
 use app\models\Tasks;
 use app\models\Users;
 use backend\components\auth\AuthContext;
 use backend\components\auth\CurrentAuthContext;
 use backend\components\auth\PrincipalResolver;
 use backend\controllers\AdminGroupController;
+use backend\controllers\api\v1\staff\AttendanceController;
 use backend\controllers\api\v1\staff\UsersController;
 use backend\services\auth\PasswordService;
 use backend\services\profile\ProfileService;
@@ -173,6 +178,74 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         // 5. Attendance reading succeeds
         $tutorAttendance = $service->attendance($tutor);
         self::assertTrue($tutorAttendance['success']);
+    }
+
+    public function testAttendanceListIsScopedByGroupsAndSaveValidatesRecords(): void
+    {
+        $tutor = $this->createAdmin(200030, 'tutor');
+        $groupA = $this->createGroup('Группа Посещаемости А');
+        $groupB = $this->createGroup('Группа Посещаемости Б');
+        $this->linkAdminGroup((int)$tutor->id, (int)$groupA->id);
+
+        $studentA = $this->createStudent('AttendanceStudentA', (int)$groupA->id);
+        $studentB = $this->createStudent('AttendanceStudentB', (int)$groupB->id);
+
+        $module = new Module();
+        $module->name = 'Модуль Посещаемости ' . uniqid();
+        $module->lessons_count = 2;
+        $module->save(false);
+
+        $moduleA = $this->createGroupModule((int)$groupA->id, (int)$module->id);
+        $moduleB = $this->createGroupModule((int)$groupB->id, (int)$module->id);
+        $lessonA = $this->createLesson((int)$moduleA->id);
+        $lessonB = $this->createLesson((int)$moduleB->id);
+
+        $attendanceA = $this->createAttendance((int)$lessonA->id, (int)$studentA->id, Attendance::STATUS_PRESENT);
+        $attendanceB = $this->createAttendance((int)$lessonB->id, (int)$studentB->id, Attendance::STATUS_PRESENT);
+
+        $service = new StaffApiService();
+
+        // 1. Список скоупится по группам: тьютор видит записи только своей группы.
+        $list = $service->attendance($tutor);
+        self::assertTrue($list['success']);
+        $listedIds = array_map('intval', array_column($list['data'], 'id'));
+        self::assertContains((int)$attendanceA->id, $listedIds);
+        self::assertNotContains((int)$attendanceB->id, $listedIds);
+
+        // 2. Сохранение валидирует запись через AttendanceRecordForm.
+        $missingStudent = $service->saveAttendance($tutor, [['status' => Attendance::STATUS_PRESENT]]);
+        self::assertFalse($missingStudent['success']);
+        self::assertArrayHasKey('errors', $missingStudent);
+
+        $invalidStatus = $service->saveAttendance($tutor, [
+            ['student_id' => (int)$studentA->id, 'lesson_id' => (int)$lessonA->id, 'status' => 'не-статус'],
+        ]);
+        self::assertFalse($invalidStatus['success']);
+
+        // 3. Сохранение на занятие чужой группы запрещено.
+        $forbidden = $service->saveAttendance($tutor, [
+            ['student_id' => (int)$studentB->id, 'lesson_id' => (int)$lessonB->id, 'status' => Attendance::STATUS_PRESENT],
+        ]);
+        self::assertFalse($forbidden['success']);
+        self::assertSame(403, $forbidden['status'] ?? 0);
+
+        // 4. Корректное сохранение обновляет запись в разрешённой группе.
+        $saved = $service->saveAttendance($tutor, [
+            ['student_id' => (int)$studentA->id, 'lesson_id' => (int)$lessonA->id, 'status' => Attendance::STATUS_ABSENT],
+        ]);
+        self::assertTrue($saved['success']);
+        $refreshed = Attendance::findOne((int)$attendanceA->id);
+        self::assertNotNull($refreshed);
+        self::assertSame(Attendance::STATUS_ABSENT, $refreshed->status);
+    }
+
+    public function testAttendanceControllerVerbsAreSplitPerAction(): void
+    {
+        // Один экшен на глагол: index accepts only GET, save accepts only POST.
+        $verbs = (new AttendanceController('attendance', Yii::$app))->verbs();
+
+        self::assertSame(['GET', 'OPTIONS'], $verbs['index'] ?? null);
+        self::assertSame(['POST', 'OPTIONS'], $verbs['save'] ?? null);
     }
 
     public function testTutorAndAssistantReceive403OnAdministrativeMutations(): void
@@ -423,6 +496,7 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $passwordService = $this->repoFile('backend/services/auth/PasswordService.php');
         $admins = $this->repoFile('backend/models/Admins.php');
         $usersController = $this->repoFile('backend/controllers/api/v1/staff/UsersController.php');
+        $staffSerializer = $this->repoFile('backend/serializers/StaffDomainSerializer.php');
         $accountSerializer = $this->repoFile('backend/serializers/AccountSerializer.php');
 
         $this->assertStringContainsString('public function isSuperAdmin(): bool', $admins);
@@ -441,7 +515,10 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         $this->assertStringContainsString('Системный суперадмин не может быть удалён', $admins);
         $this->assertStringContainsString('public function viewStaff(Admins $actor, int $id): array', $profileService);
         $this->assertStringContainsString("'can_edit' => \$actor->isAdmin() && (\$isSelf || !\$admin->isSuperAdmin())", $profileService);
-        $this->assertStringContainsString("'isSuperAdmin' => \$admin->isSuperAdmin()", $usersController);
+        // Список сотрудников сериализуется StaffDomainSerializer; контроллер делегирует сервису.
+        $this->assertStringContainsString('StaffApiService())->staffList(', $usersController);
+        $this->assertStringContainsString('$isSuperAdmin = $admin instanceof Admins ? $admin->isSuperAdmin()', $staffSerializer);
+        $this->assertStringContainsString("'isSuperAdmin' => \$isSuperAdmin", $staffSerializer);
         $this->assertStringContainsString('$isSuperAdmin = $actor instanceof Admins && $actor->isSuperAdmin();', $accountSerializer);
         $this->assertStringContainsString("Role::normalize(\$actor->role ?? null)", $accountSerializer);
         $this->assertStringContainsString("\$account['isSuperAdmin'] = \$isSuperAdmin;", $accountSerializer);
@@ -637,6 +714,39 @@ final class StaffAuthorizationMatrixRegressionTest extends TestCase
         }
 
         return $user;
+    }
+
+    private function createGroupModule(int $groupId, int $moduleId): GroupModule
+    {
+        $module = new GroupModule();
+        $module->group_id = $groupId;
+        $module->module_id = $moduleId;
+        $module->status = GroupModule::STATUS_PLANNED;
+        $module->save(false);
+
+        return $module;
+    }
+
+    private function createLesson(int $groupModuleId): Lesson
+    {
+        $lesson = new Lesson();
+        $lesson->group_module_id = $groupModuleId;
+        $lesson->starts_at = date('Y-m-d H:i:s');
+        $lesson->status = Lesson::STATUS_SCHEDULED;
+        $lesson->save(false);
+
+        return $lesson;
+    }
+
+    private function createAttendance(int $lessonId, int $studentId, string $status): Attendance
+    {
+        $attendance = new Attendance();
+        $attendance->lesson_id = $lessonId;
+        $attendance->student_id = $studentId;
+        $attendance->status = $status;
+        $attendance->save(false);
+
+        return $attendance;
     }
 
     private function authenticateAs(Admins $actor): string

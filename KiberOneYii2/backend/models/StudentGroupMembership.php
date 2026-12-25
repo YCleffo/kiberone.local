@@ -90,6 +90,36 @@ class StudentGroupMembership extends ActiveRecord
         return $this->hasOne(Groups::class, ['id' => 'group_id']);
     }
 
+    /**
+     * Единственное место, где описано правило «ученик состоял в группе на момент времени»:
+     * вступил не позже момента и ещё не вышел (или вышел не раньше).
+     * Используется валидацией посещаемости и выборкой допустимых учеников занятия.
+     *
+     * @param string $alias Префикс таблицы-алиаса (например, 'sgm') или '' без префикса.
+     * @return array Условие для ActiveQuery.
+     */
+    public static function memberAtCondition(string $alias, string $moment): array
+    {
+        $prefix = $alias === '' ? '' : $alias . '.';
+
+        return [
+            'and',
+            ['<=', $prefix . 'joined_at', $moment],
+            ['or', [$prefix . 'left_at' => null], ['>=', $prefix . 'left_at', $moment]],
+        ];
+    }
+
+    /**
+     * Состоял ли ученик в группе на указанный момент (начало занятия).
+     */
+    public static function wasMemberAt(int $studentId, int $groupId, string $moment): bool
+    {
+        return static::find()
+            ->where(['student_id' => $studentId, 'group_id' => $groupId])
+            ->andWhere(self::memberAtCondition('', $moment))
+            ->exists();
+    }
+
     /** @param int[] $studentIds */
     public static function replaceGroupRoster(int $groupId, array $studentIds): void
     {

@@ -6,8 +6,8 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { getApiErrorMessage } from '@/shared/lib/http/apiHelpers.js'
 import { unifiedToNative } from '@/vendor/emoji-mart/src/utils/index.js'
 
@@ -282,54 +282,32 @@ const sendMessage = async () => {
         ...props.replyTo,
         author: getMessageReferenceAuthor(props.replyTo, currentChat.value, '', chatStore.students)
     } : null
-    const replyReference = replyTarget ? chatStore.buildMessageReference(replyTarget) : null
     const attachmentsToSend = attachments.value.slice()
     const attachmentChunks = attachmentsToSend.length
         ? chunkArray(attachmentsToSend, MEDIA_GROUP_LIMIT)
         : [[]]
     const baseText = message.value.trim()
-    const now = new Date()
     const tempMessages = []
 
     attachmentChunks.forEach((chunk, index) => {
         const textToSend = index === 0 ? baseText : ''
-        const tempId = `temp_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`
+        const chunkReplyTo = index === 0 ? replyTarget : null
         const optimisticAttachments = chunk.map(buildOptimisticAttachment)
         const mediaIds = optimisticAttachments.map((a) => a.mediaId).filter(Boolean)
 
-        const optimisticMessage = {
-            id: tempId,
-            chat_id: chatId,
+        const optimisticMessage = chatStore.addOptimisticMessage({
+            chatId,
             text: textToSend,
-            attachments: optimisticAttachments,
-            media_url: optimisticAttachments[0]?.url || 'none',
-            reply_to: index === 0 ? replyReference : null,
-            forwarded_from: null,
-            direction: 'to',
-            date: new Date(now.getTime() + index).toISOString(),
-            created_at: new Date(now.getTime() + index)
-                .toISOString()
-                .replace('T', ' ')
-                .split('.')[0],
-            read: false,
-            delivered: false,
-            isSelected: false,
-            _pending: true,
-            _failed: false,
-            _retryOptions: {
-                text: textToSend,
-                mediaIds,
-                replyTo: index === 0 ? replyTarget : null,
-                optimisticAttachments
-            }
-        }
+            mediaIds,
+            replyTo: chunkReplyTo,
+            attachments: optimisticAttachments
+        })
 
-        chatStore.messages.push(optimisticMessage)
         tempMessages.push({
-            tempId,
+            tempId: optimisticMessage.id,
             textToSend,
             sourceAttachments: chunk,
-            replyTo: index === 0 ? replyTarget : null,
+            replyTo: chunkReplyTo,
             optimisticAttachments
         })
     })

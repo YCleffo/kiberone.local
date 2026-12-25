@@ -202,7 +202,7 @@
 import { computed } from 'vue'
 import { getDialogPortalTarget } from '@/shared/lib/composables/useDialogLayer.js'
 import AppModalHeader from '@/shared/ui/feedback/dialogs/AppModalHeader.vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import AppDialogSurface from '@/shared/ui/feedback/dialogs/AppDialogSurface.vue'
 import { useAppPreviewModal } from '@/app/composables/useAppPreviewModal.js'
 import ChatPreviewVideoPlayer from '@/features/media/components/video/ChatPreviewVideoPlayer.vue'

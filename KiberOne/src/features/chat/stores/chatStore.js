@@ -195,6 +195,7 @@ export const useChatStore = defineStore('chatStore', () => {
         initializeChatSession: connectivityStore.initializeChatSession,
 
         // messagesStore actions
+        addOptimisticMessage: messagesStore.addOptimisticMessage,
         retrySendMessage: messagesStore.retrySendMessage,
         removeFailedMessage: messagesStore.removeFailedMessage,
         findPendingMessage: messagesStore.findPendingMessage,

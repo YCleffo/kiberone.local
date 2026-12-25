@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { ProfileAccountForm, ProfileIdentityCard } from '@/features/profile/public/profileView.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
 import { ActiveSessionsPanel } from '@/features/profile/public/sessions.js'

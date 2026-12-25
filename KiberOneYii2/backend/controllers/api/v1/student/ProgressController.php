@@ -24,9 +24,8 @@ class ProgressController extends BaseApiController
             return $this->fail('forbidden', 'Требуется аккаунт ученика.', 403);
         }
 
-        $student = $context->actor instanceof Users
-            ? $context->actor
-            : Users::findOne((int)$context->actorId);
+        // Актор уже разрешён контекстом авторизации (PrincipalResolver).
+        $student = $context->actor;
         if (!$student instanceof Users) {
             return $this->fail('not_found', 'Ученик не найден.', 404);
         }

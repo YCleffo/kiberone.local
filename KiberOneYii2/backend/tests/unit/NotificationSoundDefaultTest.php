@@ -39,7 +39,7 @@ final class NotificationSoundDefaultTest extends TestCase
 
     public function testFrontendDefaultsAndOneTimeLocalStorageMigrationKeepSoundOff(): void
     {
-        $modalStore = $this->projectFile('KiberOne/src/app/stores/interface/uiPreferencesStore.js');
+        $modalStore = $this->projectFile('KiberOne/src/shared/stores/interface/uiPreferencesStore.js');
         self::assertMatchesRegularExpression('/isNotificationSoundEnabled:\s*false/', $modalStore);
         self::assertMatchesRegularExpression('/isHapticAudioEnabled:\s*false/', $modalStore);
         self::assertStringContainsString('if (!this.isNotificationSoundEnabled) return', $modalStore);

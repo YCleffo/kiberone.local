@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
         >
             <AppStatSummaryGrid :items="groupStats" class="groups-stats" />
 
-            <div class="groups-workspace" :class="{ 'is-detail-open': selectedGroup }">
+            <div class="groups-workspace scrollbar" :class="{ 'is-detail-open': selectedGroup }">
                 <section v-if="!selectedGroup" class="groups-directory-panel f fdc g12">
                     <StaffDirectoryToolbar
                         v-model="groupSearchQuery"

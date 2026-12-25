@@ -48,8 +48,6 @@ export default {
     createGroupModuleLesson: (groupModuleId) =>
         apiV1Url(`/staff/group-modules/${groupModuleId}/lessons`),
     groupLessons: (groupId) => apiV1Url(`/staff/groups/${groupId}/lessons`),
-    lessons: apiV1Url('/staff/lessons'),
-    createLesson: apiV1Url('/staff/lessons'),
     lessonDetails: (id) => apiV1Url(`/staff/lessons/${id}`),
     updateLesson: (id) => apiV1Url(`/staff/lessons/${id}`),
     deleteLesson: (id) => apiV1Url(`/staff/lessons/${id}`),
@@ -82,7 +80,6 @@ export default {
 
     modules: apiV1Url('/staff/modules'),
     addModules: apiV1Url('/staff/modules'),
-    updateModules: apiV1Url('/staff/modules/update'),
 
     addTask: apiV1Url('/staff/tasks'),
     loadTask: apiV1Url('/staff/tasks/load'),
@@ -91,6 +88,7 @@ export default {
     getBirthdays: apiV1Url('/staff/tasks/birthdays'),
 
     attendance: apiV1Url('/staff/attendance'),
+    saveAttendance: apiV1Url('/staff/attendance/save'),
     deleteAttendanceRecord: (id) => apiV1Url(`/staff/attendance/${id}`),
     addRestorative: apiV1Url('/staff/attendance/restorative'),
     adminGroups: apiV1Url('/staff/admin-groups'),

@@ -274,7 +274,7 @@ const bulkStudentColumns = [
 
                         <ul
                             v-if="previewResult.errors.length > 0"
-                            class="bulk-errors f fdc g6"
+                            class="bulk-errors scrollbar f fdc g6"
                             aria-label="Ошибки предварительной проверки"
                         >
                             <li
@@ -321,7 +321,7 @@ const bulkStudentColumns = [
                         </div>
                         <ul
                             v-if="importResult.errors.length > 0"
-                            class="bulk-errors f fdc g6"
+                            class="bulk-errors scrollbar f fdc g6"
                             aria-label="Ошибки импорта"
                         >
                             <li

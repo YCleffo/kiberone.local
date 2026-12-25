@@ -13,7 +13,7 @@ vi.mock('@/features/student/public/user.js', () => ({
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => ({ messages: [] })
 }))
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({ openErrorModal: vi.fn() })
 }))
 vi.mock('@/features/chat/lib/voiceWaveform.js', () => ({ loadVoiceWaveform: vi.fn() }))

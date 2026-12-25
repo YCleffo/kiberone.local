@@ -1,6 +1,6 @@
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 
 export function useMessageActions() {

@@ -3,7 +3,7 @@ import { ref, shallowRef, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig.js'
 import { requestChatMedia } from '../lib/mediaPermissions.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useChatVoiceMessagesStore } from './modules/voiceMessagesStore.js'
 
 const randomKey = () =>

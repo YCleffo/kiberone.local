@@ -91,14 +91,14 @@ vi.mock('@/features/chat/stores/chatGlobalAudioStore.js', () => ({
     })
 }))
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => ({
         resetStore: mocks.resetToast,
         addToast: mocks.addToast
     })
 }))
 
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => ({
         resetOnLogout: mocks.resetOnLogout
     })

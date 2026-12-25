@@ -2,13 +2,15 @@
 import { fetchTypingResults } from '@/features/student/services/studentApi.js'
 import { isAbsentStatus } from '@/shared/lib/attendanceStatus.js'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useAttendanceStore } from '@/features/staff/public/attendance.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { toSchoolCalendarDate } from '@/shared/lib/dateHelpers.js'
 import { buildWpmChartGeometry } from '@/features/typing/public/chart.js'
 import { TYPING_SUBMODE_LABELS } from '@/features/typing/public/typingEngine.js'
+import TypingSummaryCard from '@/features/typing/public/TypingSummaryCard.vue'
+import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
 
 const modalStore = useModalStore()
 const authStore = useAuthStore()
@@ -141,7 +143,15 @@ const getMonth = (date) => monthShortNames[date.getMonth()]
 
 const todayKey = ref(dateKeyOf(new Date()))
 
-const viewMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+// Сетка месяца занятий строится общим календарным композаблом;
+// за фичей остаются только данные ячеек (посещения/wpm/кибероны).
+const {
+    currentDate: viewMonth,
+    dates: monthDates,
+    previousMonth,
+    nextMonth,
+    localizedDaysOfWeek
+} = useCalendarGrid(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
 
 const monthLabel = computed(() =>
     viewMonth.value.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
@@ -157,34 +167,24 @@ const canGoNext = computed(() => {
 })
 
 const calendarWeeks = computed(() => {
-    const year = viewMonth.value.getFullYear()
-    const month = viewMonth.value.getMonth()
-    const firstDay = new Date(year, month, 1)
-    const offset = (firstDay.getDay() + 6) % 7
-    const daysInMonth = new Date(year, month + 1, 0).getDate()
-    const cells = []
-    for (let i = 0; i < offset; i += 1) {
-        cells.push(null)
-    }
-    for (let day = 1; day <= daysInMonth; day += 1) {
-        const date = new Date(year, month, day)
+    const futureCutoff = new Date(dateKeyOf(new Date())).getTime()
+    const cells = monthDates.value.map((cell) => {
+        if (cell.isPrevMonth || cell.isNextMonth) return null
+        const date = cell.date
         const key = dateKeyOf(date)
         const dayEntries = entriesByKey.value.get(key) || []
         const typing = typingByDate.value[key]
-        cells.push({
+        return {
             key,
-            day,
+            day: date.getDate(),
             isToday: key === todayKey.value,
-            isFuture: date.getTime() > new Date(dateKeyOf(new Date())).getTime(),
+            isFuture: date.getTime() > futureCutoff,
             hasEntry: dayEntries.length > 0,
             absent: dayEntries.length > 0 && dayEntries.every((entry) => entry.absent),
             cyberon: dayEntries.reduce((sum, entry) => sum + Number(entry.cyberon || 0), 0),
             wpm: typing ? Math.round(Number(typing.wpm || 0)) : 0
-        })
-    }
-    while (cells.length % 7 !== 0) {
-        cells.push(null)
-    }
+        }
+    })
     const weeks = []
     for (let i = 0; i < cells.length; i += 7) {
         weeks.push(cells.slice(i, i + 7))
@@ -221,7 +221,11 @@ watch(
 
 const shiftMonth = (delta) => {
     userNavigated.value = true
-    viewMonth.value = new Date(viewMonth.value.getFullYear(), viewMonth.value.getMonth() + delta, 1)
+    if (delta < 0) {
+        previousMonth()
+    } else {
+        nextMonth()
+    }
 }
 
 const selectDay = (cell) => {
@@ -293,41 +297,7 @@ onMounted(() => {
                 </div>
             </section>
 
-            <section v-if="typingSummary" class="student-typing-card f fdc g12">
-                <div class="f faic fjcsb g12 fw-w">
-                    <div>
-                        <h3>Рекорды печати</h3>
-                        <p>
-                            Тренировок сегодня: {{ typingSummary.todayCount }} · лучший результат
-                            {{ Math.round(typingSummary.todayBestWpm) }} слов/мин
-                        </p>
-                    </div>
-                    <div class="f faic g12 fw-w">
-                        <span class="app-chip app-chip--solid">
-                            Рекорд: {{ Math.round(typingSummary.bestWpm) }} слов/мин
-                        </span>
-                        <span class="app-chip app-chip--solid">
-                            Точность: {{ Math.round(typingSummary.bestAccuracy) }}%
-                        </span>
-                    </div>
-                </div>
-                <svg
-                    v-if="typingSummary.chartPoints"
-                    viewBox="0 0 600 150"
-                    class="student-typing-chart"
-                    role="img"
-                    aria-label="График рекордов печати"
-                >
-                    <polyline
-                        :points="typingSummary.chartPoints.wpmPolyline"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="3"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                </svg>
-            </section>
+            <TypingSummaryCard v-if="typingSummary" :summary="typingSummary" />
 
             <template v-if="entries.length > 0">
                 <h2 class="student-diary__section-title">Календарь занятий</h2>
@@ -357,7 +327,7 @@ onMounted(() => {
                     </div>
 
                     <div class="student-calendar__weekdays" aria-hidden="true">
-                        <span v-for="name in ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']" :key="name">
+                        <span v-for="name in localizedDaysOfWeek" :key="name">
                             {{ name }}
                         </span>
                     </div>
@@ -518,32 +488,6 @@ onMounted(() => {
     color: var(--text-secondary);
 }
 
-.student-typing-card {
-    width: 100%;
-    padding: var(--padding-16) var(--padding-24);
-    border-radius: var(--ui-radius);
-    background: var(--surface-primary);
-    color: var(--text-primary);
-    box-shadow: inset 0 0 0 1px var(--border-color-card);
-}
-
-.student-typing-card h3 {
-    font-size: var(--font-size-18);
-    font-weight: 700;
-}
-
-.student-typing-card p {
-    margin-top: var(--padding-4);
-    font-size: var(--font-size-13);
-    color: var(--text-secondary);
-}
-
-.student-typing-chart {
-    width: 100%;
-    height: 120px;
-    color: var(--interactive-color);
-}
-
 .student-calendar {
     display: flex;
     flex-direction: column;
@@ -567,6 +511,7 @@ onMounted(() => {
     color: var(--text-secondary);
     font-size: var(--font-size-12);
     text-align: center;
+    text-transform: lowercase;
 }
 
 .student-calendar__grid {

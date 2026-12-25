@@ -6,6 +6,21 @@ use PHPUnit\Framework\TestCase;
 
 final class AttendanceServiceRegressionTest extends TestCase
 {
+    public function testAttendanceControllerSplitsListAndSaveVerbs(): void
+    {
+        // Один экшен на глагол: список — только GET, сохранение — только POST.
+        $controllerSource = $this->repoFile('backend/controllers/api/v1/staff/AttendanceController.php');
+        $this->assertStringContainsString('public function actionIndex(): array', $controllerSource);
+        $this->assertStringContainsString('public function actionSave(): array', $controllerSource);
+        $this->assertStringContainsString('saveAttendance($this->getActor(), $this->recordsPayload())', $controllerSource);
+        // Ветвление по методу запроса в контроллере больше не допускается.
+        $this->assertStringNotContainsString('isPost', $controllerSource);
+
+        $config = $this->repoFile('backend/config/main.php');
+        $this->assertStringContainsString("'GET api/v1/staff/attendance' => 'api/v1/staff/attendance/index'", $config);
+        $this->assertStringContainsString("'POST api/v1/staff/attendance/save' => 'api/v1/staff/attendance/save'", $config);
+        $this->assertStringNotContainsString("'POST api/v1/staff/attendance' => 'api/v1/staff/attendance/index'", $config);
+    }
     public function testAttendanceFormExistsAndHasValidRules(): void
     {
         $formFile = $this->repoFile('backend/forms/AttendanceRecordForm.php');

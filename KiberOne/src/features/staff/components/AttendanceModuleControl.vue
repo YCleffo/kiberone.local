@@ -5,8 +5,8 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useModulesStore } from '@/features/staff/stores/modulesStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 
 const props = defineProps({
     selectedGroupId: {

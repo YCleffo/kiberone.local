@@ -4,7 +4,7 @@ import api from '@/shared/lib/http/axios.js'
 import { getApiErrorMessage, isSuccessfulResponse, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
 import { useUserStore } from '@/features/student/public/user.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import {
     appendWpmSample,
     buildPromptWords,

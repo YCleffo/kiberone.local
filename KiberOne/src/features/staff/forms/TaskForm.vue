@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useUserStore } from '@/features/student/public/user.js'
 import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'

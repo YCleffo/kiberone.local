@@ -1,7 +1,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { useTaskStore } from '@/features/staff/public/tasks.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 import { areSystemSoundsEnabled, getAppAudioContext } from '@/shared/lib/systemAudio.js'
 
 const permissionStatus = ref('default')

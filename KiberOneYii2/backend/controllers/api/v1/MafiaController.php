@@ -19,7 +19,7 @@ final class MafiaController extends BaseApiController
     {
         $context = $this->authContext();
         if ($context === null) {
-            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
         }
         $group = filter_var(Yii::$app->request->get('group_id', 0), FILTER_VALIDATE_INT);
         if ($group === false || $group < 0) {
@@ -38,7 +38,7 @@ final class MafiaController extends BaseApiController
     {
         $context = $this->authContext();
         if ($context === null) {
-            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
         }
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
         $body = $this->requestBody();

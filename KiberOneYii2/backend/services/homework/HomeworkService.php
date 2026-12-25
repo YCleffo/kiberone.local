@@ -98,6 +98,8 @@ final class HomeworkService
             }
         }
 
+        $actorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
+        $outbox = new MutationOutbox();
         $transaction = Yii::$app->db->beginTransaction();
         try {
             if ($submissionIds !== []) {
@@ -114,6 +116,7 @@ final class HomeworkService
             if ($assetIds !== []) {
                 MediaAsset::deleteAll(['id' => $assetIds]);
             }
+            $eventId = $outbox->enqueue('homework.delete', PrincipalResolver::ACTOR_STAFF, $actorId, 'homework', (string)$homeworkId);
             $transaction->commit();
         } catch (Throwable $e) {
             if ($transaction && $transaction->isActive) {
@@ -121,6 +124,7 @@ final class HomeworkService
             }
             return ['success' => false, 'message' => 'Ошибка при удалении домашнего задания.'];
         }
+        $outbox->publish($eventId);
 
         $storage = new MediaStorageService();
         foreach (array_values(array_unique($mediaPaths)) as $path) {
@@ -203,6 +207,7 @@ final class HomeworkService
             return ['success' => false, 'message' => 'Не удалось сохранить вложение домашнего задания.', 'status' => 422, 'code' => 'validation_error'];
         }
 
+        $outbox = new MutationOutbox();
         $transaction = Yii::$app->db->beginTransaction();
         try {
             if (!$homework->save()) {
@@ -222,6 +227,7 @@ final class HomeworkService
             foreach ($assets as $asset) {
                 $assetService->attachToHomework($asset, $homeworkId, $sortOrder++);
             }
+            $eventId = $outbox->enqueue('homework.update', PrincipalResolver::ACTOR_STAFF, $ownerId, 'homework', (string)$homeworkId);
             $transaction->commit();
         } catch (Throwable $exception) {
             if ($transaction && $transaction->isActive) {
@@ -231,6 +237,7 @@ final class HomeworkService
             Yii::error($exception->getMessage(), __METHOD__);
             return ['success' => false, 'message' => 'Не удалось сохранить домашнее задание.', 'status' => 500, 'code' => 'server_error'];
         }
+        $outbox->publish($eventId);
 
         $homework = Homework::find()
             ->where(['id' => $homeworkId])
@@ -316,14 +323,8 @@ final class HomeworkService
 
     private function staffCanManageHomework(\app\models\Admins|int|string $actor, Homework $homework): bool
     {
-        $tutorId = $actor instanceof Admins ? (int)$actor->id : (int)$actor;
-        $isAdmin = $actor instanceof Admins ? $actor->isAdmin() : false;
-        if ($isAdmin || (int)$homework->author_id === $tutorId) {
-            return true;
-        }
-        $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $tutorId])->column();
-
-        return in_array((int)$homework->groupId, array_map('intval', $allowed), true);
+        // Единая политика с контроллером: HomeworkAccessPolicy (админ, автор или куратор группы).
+        return $this->accessPolicy->canStaffManage($actor, $homework);
     }
 
     /**
@@ -349,7 +350,11 @@ final class HomeworkService
             ->with(['lesson.groupModule.group', 'lesson.groupModule.module', 'author', 'mediaAttachments.mediaAsset', 'assignments.student', 'assignments.submission']);
 
         if (!$isAdmin) {
-            $query->andWhere(['author_id' => $tutorId]);
+            // То же правило, что и в HomeworkAccessPolicy: свои задания или группы куратора.
+            $scope = $this->accessPolicy->staffListCondition($tutorId, false);
+            if ($scope !== []) {
+                $query->andWhere($scope);
+            }
         }
         if (!empty($filters['lesson_id'])) {
             $query->andWhere(['lesson_id' => (int)$filters['lesson_id']]);
@@ -728,7 +733,7 @@ final class HomeworkService
         return array_map(fn(HomeworkSubmission $submission): array => $this->serializeSubmission($submission), $items);
     }
 
-    public function gradeSubmission(int $submissionId, string $status, string $comment): array
+    public function gradeSubmission(int $submissionId, string $status, string $comment, ?Admins $actor = null): array
     {
         if ($status === 'rejected') {
             $status = HomeworkSubmission::STATUS_REVISION_REQUIRED;
@@ -748,6 +753,7 @@ final class HomeworkService
             ];
         }
 
+        $outbox = new MutationOutbox();
         $transaction = Yii::$app->db->beginTransaction();
         try {
             $rows = LockedQuery::all((new Query())->from(HomeworkSubmission::tableName())->where(['id' => $submissionId]), Yii::$app->db);
@@ -758,6 +764,7 @@ final class HomeworkService
             $submission = new HomeworkSubmission();
             HomeworkSubmission::populateRecord($submission, $rows[0]);
             $changed = $submission->status !== $status || (string)$submission->tutor_comment !== $comment;
+            $eventId = null;
             if ($changed || $submission->checked_at === null) {
                 $submission->status = $status;
                 $submission->tutor_comment = $comment;
@@ -768,10 +775,24 @@ final class HomeworkService
                 }
                 if ($changed) {
                     (new HomeworkNotificationService())->notifyHomeworkChecked($submission, $status, $comment, false);
+                    if ($actor !== null) {
+                        $eventId = $outbox->enqueue(
+                            'homework.grade',
+                            PrincipalResolver::ACTOR_STAFF,
+                            (int)$actor->id,
+                            'homework_submission',
+                            (string)$submissionId,
+                            ['status' => $status]
+                        );
+                    }
                 }
             }
             $result = ['success' => true, 'submission' => $this->serializeSubmission($submission)];
             $transaction->commit();
+            if ($eventId !== null) {
+                $outbox->publish($eventId);
+            }
+
             return $result;
         } catch (Throwable $exception) {
             if ($transaction->isActive) {

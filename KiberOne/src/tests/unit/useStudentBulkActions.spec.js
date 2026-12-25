@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
     ]
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({
         openErrorModal: mocks.openErrorModal
     })

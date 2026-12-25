@@ -7,25 +7,28 @@ use backend\controllers\api\v1\BaseApiController;
 use backend\services\media\MediaAssetDownloadAdapter;
 use backend\services\media\MediaDownloadResponder;
 
-class DownloadController extends BaseApiController
+/**
+ * Аутентифицированная выдача медиафайлов.
+ *
+ * Маршрут GET api/v1/media/assets/<id>/download требует авторизацию
+ * (bearer/сессия — как остальные API-экшены: экшен не входит в publicActions).
+ * Тикет и право доступа проверяет MediaDownloadResponder через
+ * MediaAssetDownloadAdapter (MediaDownloadTicketService + MediaAccessPolicy).
+ */
+class MediaController extends BaseApiController
 {
     public function verbs(): array
     {
         return [
-            'index' => ['GET', 'OPTIONS'],
+            'download' => ['GET', 'OPTIONS'],
             'options' => ['OPTIONS'],
         ];
-    }
-
-    protected function publicActions(): array
-    {
-        return ['index', 'options'];
     }
 
     /**
      * @return array|\yii\web\Response
      */
-    public function actionIndex(int $id)
+    public function actionDownload(int $id)
     {
         $asset = MediaAsset::findOne($id);
         if ($asset === null) {

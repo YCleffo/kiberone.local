@@ -8,7 +8,12 @@ final class StaffApiSecurityScopingRegressionTest extends TestCase
 {
     private function getServiceFile(): string
     {
-        $file = dirname(__DIR__, 3) . '/backend/services/staff/StaffApiService.php';
+        return $this->repoFile('backend/services/staff/StaffApiService.php');
+    }
+
+    private function repoFile(string $path): string
+    {
+        $file = dirname(__DIR__, 3) . '/' . $path;
         $contents = file_get_contents($file);
         self::assertIsString($contents);
         return $contents;
@@ -20,14 +25,17 @@ final class StaffApiSecurityScopingRegressionTest extends TestCase
 
         // Enforce tutor group scope in student listing
         $this->assertStringContainsString('students(Admins $actor, array $query)', $code);
-        $this->assertStringContainsString('AdminGroup::find()->select(\'group_id\')->where([\'admin_id\' => $actor->id])->column()', $code);
+        // Скоупинг групп — через единый хелпер (inline-дубли убраны):
+        $this->assertStringContainsString('$this->allowed_group_ids($actor)', $code);
+        $this->assertStringContainsString('function groupIdsForAdmin', $this->repoFile('backend/models/AdminGroup.php'));
         $this->assertStringContainsString('StaffDomainSerializer::students($students->all())', $code);
 
         // Enforce tutor scope on student creation/update
         $this->assertStringContainsString('createStudent(Admins $actor, array $data, ?UploadedFile $avatar = null)', $code);
         $this->assertStringContainsString('updateStudent(Admins $actor, int $id, array $data, ?UploadedFile $avatar = null)', $code);
         $this->assertStringContainsString('isEmailUnique($email, PrincipalResolver::ACTOR_STUDENT', $code);
-        $this->assertStringContainsString('Пароль должен быть не короче 8 символов.', $code);
+        // Политика пароля — единый валидатор (сообщения проверяются функциональными тестами).
+        $this->assertStringContainsString('PasswordStrengthValidator', $code);
 
         // Enforce audit log on student mutations
         $this->assertStringContainsString('AuditService', $code);
@@ -93,7 +101,10 @@ final class StaffApiSecurityScopingRegressionTest extends TestCase
         // Attendance validation
         $this->assertStringContainsString('Некорректная дата', $code);
         $this->assertStringContainsString('не найден', $code);
-        $this->assertStringContainsString('не состоял в группе', $code);
+        // Правило членства — единый источник StudentGroupMembership::wasMemberAt,
+        // сообщение об ошибке живёт в валидаторе модели Attendance.
+        $this->assertStringContainsString('StudentGroupMembership::wasMemberAt', $this->repoFile('backend/models/Attendance.php'));
+        $this->assertStringContainsString('не состоял в группе', $this->repoFile('backend/models/Attendance.php'));
 
         // Attendance lookup is strictly by lesson_id and student_id
         $this->assertStringContainsString('Attendance::findOne([', $code);

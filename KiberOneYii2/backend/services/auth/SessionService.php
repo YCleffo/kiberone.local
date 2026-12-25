@@ -118,6 +118,17 @@ final class SessionService
         );
     }
 
+    /**
+     * Отметить активность текущей сессии (last_used_at) для присутствия.
+     */
+    public function touchLastUsed(int $sessionId): int
+    {
+        return (int) ApiSession::updateAll(
+            ['last_used_at' => date('Y-m-d H:i:s')],
+            ['id' => $sessionId, 'revoked_at' => null]
+        );
+    }
+
     private function hmac(?string $value): ?string
     {
         $value = trim((string)$value);

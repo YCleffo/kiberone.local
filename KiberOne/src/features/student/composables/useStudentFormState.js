@@ -1,7 +1,5 @@
-import { ref, computed, watch, onScopeDispose } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
-import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
-import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { DEFAULT_STUDENT_CONTRACT, DEFAULT_STUDENT_STATUS } from './useStudentFormPayload.js'
 
 export function useStudentFormState(initialStudent = null, isEditMode = false) {
@@ -15,14 +13,11 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
     const status = ref(DEFAULT_STUDENT_STATUS)
     const email = ref('')
     const password = ref('')
+    // Перепись киберонов: пустая строка = без переписи; значение меняет вес истории.
+    const cyberon_recalibration = ref('')
 
-    // Calendar logic
+    // Выбранная через пикер дата; null = используется birthdate из карточки ученика.
     const selectedDate = ref(null)
-    const initialDate = new Date()
-    initialDate.setFullYear(initialDate.getFullYear() - 10)
-    const calendar = useCalendarGrid(initialDate)
-    const { currentDate, viewMode } = calendar
-    viewMode.value = 'years'
 
     const getFormattedDate = (date) => {
         if (!date) return ''
@@ -31,6 +26,22 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         const day = String(date.getDate()).padStart(2, '0')
         return `${year}-${month}-${day}`
     }
+
+    // Значение «Дня рождения» для DateTimeComboPicker (строка YYYY-MM-DD):
+    // выбранный пикером приоритетнее исходного birthdate карточки.
+    const birthdayValue = computed({
+        get: () => (selectedDate.value ? getFormattedDate(selectedDate.value) : birthdate.value),
+        set: (value) => {
+            if (!value) {
+                selectedDate.value = null
+                return
+            }
+            const parts = String(value).slice(0, 10).split('-').map(Number)
+            if (parts.length === 3 && parts.every(Number.isFinite)) {
+                selectedDate.value = new Date(parts[0], parts[1] - 1, parts[2])
+            }
+        }
+    })
 
     const snapshotForm = () => ({
         first_name: first_name.value,
@@ -42,37 +53,11 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         phone_number: phone_number.value,
         status: status.value,
         email: email.value,
-        password: password.value
+        password: password.value,
+        cyberon_recalibration: cyberon_recalibration.value
     })
 
     const { isDirty, resetDirty } = useDirtySnapshot(snapshotForm)
-
-    const openDropdownId = ref(null)
-    let closeCalendarTimer = null
-    onScopeDispose(() => clearTimeout(closeCalendarTimer))
-
-    const handleDateSelect = () => {
-        if (viewMode.value === 'days' && selectedDate.value) {
-            clearTimeout(closeCalendarTimer)
-            closeCalendarTimer = setTimeout(() => {
-                openDropdownId.value = null
-                viewMode.value = 'years'
-            }, getAppTransitionDuration())
-        }
-    }
-
-    const calendarId = 999
-    const isCalendarOpen = computed(() => openDropdownId.value === calendarId)
-
-    const toggleCalendar = () => {
-        clearTimeout(closeCalendarTimer)
-        openDropdownId.value = isCalendarOpen.value ? null : calendarId
-    }
-
-    const setOpenDropdown = (id) => {
-        clearTimeout(closeCalendarTimer)
-        openDropdownId.value = id
-    }
 
     watch(
         () => initialStudent,
@@ -84,11 +69,6 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
                 group_id.value =
                     newStudent?.current_membership?.group_id || newStudent?.group_id || 0
                 birthdate.value = newStudent?.birthdate || ''
-                const parts = birthdate.value.split('-').map(Number)
-                if (parts.length === 3 && parts.every(Number.isFinite)) {
-                    currentDate.value = new Date(parts[0], parts[1] - 1, parts[2])
-                    calendar.years.value = Array.from({ length: 12 }, (_, i) => parts[0] - 5 + i)
-                }
                 contract.value = ['да', 'yes'].includes(String(newStudent?.contract || '').toLowerCase())
                     ? 'Да'
                     : DEFAULT_STUDENT_CONTRACT
@@ -99,6 +79,7 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
                     : DEFAULT_STUDENT_STATUS
                 email.value = newStudent?.email || ''
                 password.value = ''
+                cyberon_recalibration.value = ''
 
                 resetDirty()
             }
@@ -106,52 +87,7 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         { immediate: true, deep: true }
     )
 
-    const formattedBirthdate = computed(() => {
-        return birthdate.value
-            ? 'День рождения ' +
-                  new Date(birthdate.value).toLocaleDateString('ru-RU', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                  })
-            : ''
-    })
-
-    const formattedSelectedDate = computed(() => {
-        return selectedDate.value
-            ? 'Новое ' +
-                  selectedDate.value.toLocaleDateString('ru-RU', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                  })
-            : ''
-    })
-
-    const displayDate = computed(() => {
-        return formattedSelectedDate.value || formattedBirthdate.value || 'Выберите день рождения'
-    })
-
-    const selectDate = (dateObj) => {
-        selectedDate.value = dateObj.date
-        currentDate.value = new Date(dateObj.date)
-        viewMode.value = 'days'
-        handleDateSelect()
-    }
-
-    const clearDate = () => {
-        selectedDate.value = null
-        birthdate.value = ''
-    }
-
-    const isSelected = (dateObj) => {
-        return birthdate.value || selectedDate.value
-            ? getFormattedDate(dateObj.date) === (selectedDate.value ? getFormattedDate(selectedDate.value) : birthdate.value)
-            : false
-    }
-
     return {
-        calendar,
         first_name,
         last_name,
         group_id,
@@ -162,17 +98,11 @@ export function useStudentFormState(initialStudent = null, isEditMode = false) {
         status,
         email,
         password,
+        cyberon_recalibration,
         selectedDate,
         isDirty,
         resetDirty,
-        openDropdownId,
-        isCalendarOpen,
-        displayDate,
-        getFormattedDate,
-        toggleCalendar,
-        setOpenDropdown,
-        selectDate,
-        clearDate,
-        isSelected
+        birthdayValue,
+        getFormattedDate
     }
 }

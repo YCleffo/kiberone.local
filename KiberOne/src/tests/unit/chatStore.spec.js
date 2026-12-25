@@ -32,7 +32,7 @@ vi.mock('@/features/parent/stores/parentStore.js', () => ({
     })
 }))
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => ({
         addToast: vi.fn()
     })

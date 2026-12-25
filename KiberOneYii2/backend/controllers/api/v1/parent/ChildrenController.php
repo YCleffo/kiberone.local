@@ -32,13 +32,15 @@ class ChildrenController extends BaseParentApiController
     public function actionAttendance(): array
     {
         $context = $this->approvedParent();
-        return is_array($context)
-            ? $context
-            : (new ProfileService())->parentAttendance(
-                $context->actor,
-                (int)Yii::$app->request->post('studentId', 0),
-                (int)Yii::$app->request->post('group_id', 0)
-            );
+        if (is_array($context)) {
+            return $context;
+        }
+
+        return $this->serviceResult((new ProfileService())->parentAttendance(
+            $context->actor,
+            (int)Yii::$app->request->post('studentId', 0),
+            (int)Yii::$app->request->post('group_id', 0)
+        ));
     }
 
 }

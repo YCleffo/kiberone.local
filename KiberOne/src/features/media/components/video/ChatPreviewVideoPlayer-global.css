@@ -39,7 +39,7 @@
     position: fixed;
     right: 24px;
     bottom: 24px;
-    z-index: 2147483200;
+    z-index: var(--z-video-mini);
     width: min(430px, calc(90vw / var(--ui-scale, 1)));
     height: min(310px, calc(72dvh / var(--ui-scale, 1)));
     min-height: 248px;
@@ -228,7 +228,7 @@
     position: absolute;
     bottom: 100%;
     margin-bottom: var(--padding-8);
-    z-index: 2147483200;
+    z-index: var(--z-video-hint);
     min-width: 44px;
     padding: var(--padding-6) var(--padding-6);
     border-radius: var(--ui-radius);
@@ -383,7 +383,7 @@
         opacity var(--motion-duration-fast) var(--motion-ease-standard),
         transform var(--motion-duration-fast) var(--motion-ease-standard),
         visibility var(--motion-delay-none) var(--motion-ease-linear) var(--motion-duration-fast);
-    z-index: 2147483200;
+    z-index: var(--z-video-tone-hint);
 }
 
 .chat-video-player
@@ -446,7 +446,7 @@
 .chat-video-player.is-mini .video-range-hover-hint {
     bottom: 100%;
     margin-bottom: var(--padding-12);
-    z-index: 2147483600;
+    z-index: var(--z-video-hint);
 }
 
 .chat-video-player .video-range-hover-preview-loading {
@@ -487,7 +487,7 @@
 .chat-video-player .viewer-icon-btn[hint-u],
 .chat-video-player .app-select-trigger[hint-u],
 .chat-video-player .media-timeline-slider[hint-u] {
-    z-index: 2147483300;
+    z-index: var(--z-video-control);
 }
 
 @media (max-width: 1040px) {
@@ -570,7 +570,6 @@
 }
 
 .chat-video-player .video-range-hover-hint {
-    z-index: 2147483640;
     padding: var(--padding-6);
     background: var(--surface-primary);
     color: var(--interactive-color);
@@ -609,7 +608,7 @@
 
 .chat-video-player .video-range-hover-hint,
 .chat-video-player .waveform-hover-hint {
-    z-index: 2147483600 !important;
+    z-index: var(--z-video-hint) !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: none !important;

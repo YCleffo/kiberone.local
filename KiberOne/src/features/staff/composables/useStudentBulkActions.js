@@ -1,6 +1,6 @@
 import { computed, ref, unref } from 'vue'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
 

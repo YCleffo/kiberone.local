@@ -4,6 +4,7 @@
  * Нативная полоса прокрутки полностью скрыта (см. css/myStyle.css), а поверх
  * контента рисуются абсолютные треки без кнопок-стрелок: бегунок виден при
  * наведении на контейнер и перетаскивается мышью. Отступы layout не занимают.
+ * Треки кладутся внутрь скролл-контейнера и прижаты к его видимому краю.
  *
  * Отличия от фронтенд-версии: здесь нет сборки, поэтому файл — самозапускающийся
  * скрипт, и треки навешиваются на все прокручиваемые контейнеры, а не на класс
@@ -36,27 +37,28 @@
     };
 
     var setVisibility = function (entry) {
-        // Полосу нельзя гасить, пока курсор на бегунке: трек — сосед контейнера,
-        // и на нём el получает mouseleave. Видимость = контейнер || трек || drag.
+        // Полосу нельзя гасить, пока курсор на бегунке: во время перетаскивания
+        // указатель захвачен бегунком, и el может получить mouseleave.
+        // Видимость = контейнер || трек || drag.
         var visible = entry.hovering || entry.hoveringTrack || entry.dragging;
         entry.tracks.forEach(function (track) {
             track.classList.toggle('overlay-scrollbar--visible', visible);
         });
     };
 
+    // Треки живут внутри скролл-контейнера, поэтому их координаты заданы в системе
+    // координат контента (containing block = padding box контейнера): чтобы полоса
+    // оставалась прижатой к видимому краю, к смещению прибавляется текущий скролл.
     var syncGeometry = function (entry, axis) {
         var track = axis === 'y' ? entry.trackY : entry.trackX;
         var thumb = axis === 'y' ? entry.thumbY : entry.thumbX;
         var el = entry.el;
-        if (!track || !thumb || !track.parentElement || !el.isConnected) return;
-
-        var hostRect = track.parentElement.getBoundingClientRect();
-        var elRect = el.getBoundingClientRect();
+        if (!track || !thumb || !track.isConnected || !el.isConnected) return;
 
         if (axis === 'y') {
-            var trackHeight = Math.max(0, elRect.height - EDGE_INSET * 2);
-            track.style.top = (elRect.top - hostRect.top + EDGE_INSET) + 'px';
-            track.style.left = (elRect.right - hostRect.left - TRACK_SIZE - EDGE_INSET) + 'px';
+            var trackHeight = Math.max(0, el.clientHeight - EDGE_INSET * 2);
+            track.style.top = (el.scrollTop + EDGE_INSET) + 'px';
+            track.style.left = (el.scrollLeft + el.clientWidth - TRACK_SIZE - EDGE_INSET) + 'px';
             track.style.height = trackHeight + 'px';
 
             var ratioY = Math.max(el.clientHeight / Math.max(1, el.scrollHeight), MIN_THUMB_RATIO);
@@ -64,9 +66,9 @@
             thumb.style.height = thumbHeight + 'px';
             entry.geomY = { trackHeight: trackHeight, thumbHeight: thumbHeight };
         } else {
-            var trackWidth = Math.max(0, elRect.width - EDGE_INSET * 2);
-            track.style.left = (elRect.left - hostRect.left + EDGE_INSET) + 'px';
-            track.style.bottom = (hostRect.bottom - elRect.bottom + EDGE_INSET) + 'px';
+            var trackWidth = Math.max(0, el.clientWidth - EDGE_INSET * 2);
+            track.style.left = (el.scrollLeft + EDGE_INSET) + 'px';
+            track.style.top = (el.scrollTop + el.clientHeight - TRACK_SIZE - EDGE_INSET) + 'px';
             track.style.width = trackWidth + 'px';
 
             var ratioX = Math.max(el.clientWidth / Math.max(1, el.scrollWidth), MIN_THUMB_RATIO);
@@ -99,7 +101,11 @@
     };
 
     var syncScroll = function (entry) {
+        // При прокрутке трек должен следовать за видимым краем контейнера,
+        // поэтому синхронизируем геометрию, а не только положение бегунка.
+        syncGeometry(entry, 'y');
         placeThumb(entry, 'y');
+        syncGeometry(entry, 'x');
         placeThumb(entry, 'x');
     };
 
@@ -153,6 +159,8 @@
         // attach() снова навесит оверлей, а не пропустит элемент навсегда.
         delete el[ATTACH_FLAG];
         entry.tracks.forEach(function (track) { track.remove(); });
+        // Возвращаем исходное позиционирование контейнера.
+        el.style.position = entry.restoredPosition;
         el.removeEventListener('scroll', entry.onScroll);
         el.removeEventListener('mouseenter', entry.onEnter);
         el.removeEventListener('mouseleave', entry.onLeave);
@@ -173,6 +181,12 @@
         var entry = { el: el, tracks: [], hovering: false, hoveringTrack: false, dragging: false };
         entries.set(el, entry);
 
+        // Трек позиционируется абсолютно, поэтому контейнер обязан быть
+        // containing block для своих детей: статичный контейнер превращаем
+        // в relative и запоминаем исходное inline-значение для detach().
+        entry.restoredPosition = el.style.position;
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+
         var makeTrack = function (axis) {
             var track = document.createElement('div');
             track.className = 'overlay-scrollbar overlay-scrollbar--' + axis;
@@ -187,7 +201,7 @@
             var thumb = document.createElement('div');
             thumb.className = 'overlay-scrollbar__thumb';
             track.appendChild(thumb);
-            el.parentElement.appendChild(track);
+            el.appendChild(track);
             entry.tracks.push(track);
             bindThumbDrag(entry, thumb, axis);
             if (axis === 'y') {

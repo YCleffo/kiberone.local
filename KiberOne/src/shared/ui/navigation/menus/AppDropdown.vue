@@ -121,12 +121,12 @@ defineExpose({ isOpen, toggleDropdown, dropdownRef })
 
 .app-dropdown.dropdown__open,
 .app-dropdown.dropdown__closing {
-    z-index: 1000;
+    z-index: var(--z-raised);
 }
 
 .dropdown__header {
     position: relative;
-    z-index: 100;
+    z-index: var(--z-content-raised);
 }
 
 .dropdown__button {

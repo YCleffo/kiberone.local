@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
 import { createStorageMock } from '@/tests/helpers'
 
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => ({
         closeModal: vi.fn()
     })

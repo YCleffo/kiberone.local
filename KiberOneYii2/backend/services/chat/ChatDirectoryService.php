@@ -27,10 +27,12 @@ final class ChatDirectoryService
         $roleFilter = $this->resolveRoleFilter($query['role'] ?? 'all');
         $limit = min(500, max(1, (int)($query['limit'] ?? 100)));
 
-        $users = $this->userProfiles($search, $roleFilter, (int)($currentStorageUserId ?: $currentUserId));
+        // LIMIT в SQL: teachers сортируются первыми, поэтому для верхних $limit
+        // достаточно первых $limit строк каждого подзапроса.
+        $users = $this->userProfiles($search, $roleFilter, (int)($currentStorageUserId ?: $currentUserId), $limit);
         $admins = $roleFilter === 'student'
             ? []
-            : $this->staffProfiles($search, (int)($currentStorageUserId ?: $currentUserId));
+            : $this->staffProfiles($search, (int)($currentStorageUserId ?: $currentUserId), $limit);
 
         $profiles = array_merge($admins, $users);
         usort($profiles, static function (array $a, array $b): int {
@@ -109,7 +111,7 @@ final class ChatDirectoryService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private function userProfiles(string $search, string $roleFilter, int $currentStorageUserId): array
+    private function userProfiles(string $search, string $roleFilter, int $currentStorageUserId, int $limit): array
     {
         if ($roleFilter === 'teacher') {
             return [];
@@ -164,7 +166,9 @@ final class ChatDirectoryService
             ORDER BY
                 u.first_name ASC,
                 u.last_name ASC
+            LIMIT :limit
         ";
+        $params[':limit'] = $limit;
 
         $rows = self::db()->createCommand($sql, $params)->queryAll();
 
@@ -384,7 +388,7 @@ final class ChatDirectoryService
     /**
      * @return array<int,array<string,mixed>>
      */
-    private function staffProfiles(string $search, int $currentStorageUserId): array
+    private function staffProfiles(string $search, int $currentStorageUserId, int $limit): array
     {
         $conditions = [];
         $params = [];
@@ -415,7 +419,8 @@ final class ChatDirectoryService
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
 
-        $sql .= ' ORDER BY a.first_name ASC, a.last_name ASC';
+        $sql .= ' ORDER BY a.first_name ASC, a.last_name ASC LIMIT :limit';
+        $params[':limit'] = $limit;
 
         $profiles = [];
         foreach (self::db()->createCommand($sql, $params)->queryAll() as $admin) {

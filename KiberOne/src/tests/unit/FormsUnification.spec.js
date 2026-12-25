@@ -21,7 +21,8 @@ describe('Forms Unification Tests', () => {
                 global: {
                     stubs: {
                         AppSelect: { template: '<div class="stub-select" />' },
-                        CalendarGrid: { template: '<div />' },
+                        DateTimeComboPicker: { template: '<div />' },
+                        AppNumberInput: { template: '<input />' },
                         AppInput: { template: '<input />' },
                         AppIcon: { template: '<i />' },
                         AppButton: { template: '<button><slot /></button>' }
@@ -47,7 +48,8 @@ describe('Forms Unification Tests', () => {
                 global: {
                     stubs: {
                         AppSelect: { template: '<div class="stub-select" />' },
-                        CalendarGrid: { template: '<div />' },
+                        DateTimeComboPicker: { template: '<div />' },
+                        AppNumberInput: { template: '<input />' },
                         AppInput: { template: '<input />' },
                         AppIcon: { template: '<i />' },
                         AppButton: { template: '<button><slot /></button>' }

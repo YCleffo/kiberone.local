@@ -4,12 +4,15 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
+import GamePanel from '@/features/games/public/GamePanel.vue'
+import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
 import '@/features/games/public/GameUi.css'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TypingStage from './TypingStage.vue'
 import TypingKeyboard from './TypingKeyboard.vue'
 import TypingRecordsPanel from './components/TypingRecordsPanel.vue'
+import TypingChart from './public/TypingChart.vue'
 import { useTypingSession } from './useTypingSession.js'
 import { useTypingPointerGuard } from './useTypingPointerGuard.js'
 import {
@@ -310,8 +313,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="game-view f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
-        <div v-if="saveError" class="typing-trainer__save-error f faic fjcsb g12" role="alert">
+    <div class="scrollbar game-view f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+        <GameErrorBanner v-if="saveError" role="alert">
             <span>{{ saveError }}</span>
             <AppButton
                 type="button"
@@ -321,7 +324,7 @@ onBeforeUnmount(() => {
             >
                 {{ pendingSaving ? 'Сохраняем…' : 'Повторить сохранение' }}
             </AppButton>
-        </div>
+        </GameErrorBanner>
 
         <div class="f faic fjcsb g12 fw">
             <AppTabs
@@ -346,8 +349,8 @@ onBeforeUnmount(() => {
         </div>
 
         <template v-if="activeTab === 'typing'">
-            <section
-                class="typing-trainer__toolbar f fdc g12"
+            <GamePanel
+                class="typing-trainer__toolbar"
                 :class="{ 'typing-trainer__toolbar--open': mobileSettingsOpen }"
             >
                 <div class="typing-trainer__row f faic g8 fw">
@@ -483,7 +486,7 @@ onBeforeUnmount(() => {
                         Применить текст
                     </AppButton>
                 </div>
-            </section>
+            </GamePanel>
 
             <section v-if="!result && !showCustomEditor" class="typing-trainer__stage-wrap f fdc g12">
                 <TypingStage
@@ -559,13 +562,13 @@ onBeforeUnmount(() => {
                 />
             </section>
 
-            <section v-else-if="result" class="typing-result f fdc">
+            <GamePanel v-else-if="result" class="typing-result">
                 <div class="typing-result__head f faic fjcsb g12">
                     <div>
                         <span class="typing-result__eyebrow">Результат</span>
                         <h2>{{ resultTitle }}</h2>
                     </div>
-                    <div class="typing-result__actions f faic g8">
+                    <div class="typing-result__actions game-actions f faic g8">
                         <AppButton type="button" variant="secondary" @click="restartSame">
                             Ещё раз
                         </AppButton>
@@ -614,26 +617,8 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <div v-if="chartPoints" class="typing-result__chart f fdc">
-                    <svg viewBox="0 0 600 165" role="img" aria-label="График скорости печати">
-                        <line x1="20" y1="145" x2="580" y2="145" class="typing-chart__axis" />
-                        <polyline
-                            :points="chartPoints.rawPolyline"
-                            class="typing-chart__raw"
-                            fill="none"
-                        />
-                        <polyline
-                            :points="chartPoints.wpmPolyline"
-                            class="typing-chart__wpm"
-                            fill="none"
-                        />
-                    </svg>
-                    <div class="typing-result__legend f faic fjce g12">
-                        <span><i class="typing-legend typing-legend--wpm" /> WPM</span>
-                        <span><i class="typing-legend typing-legend--raw" /> Сырая</span>
-                    </div>
-                </div>
-            </section>
+                <TypingChart :geometry="chartPoints" />
+            </GamePanel>
         </template>
 
         <template v-else>

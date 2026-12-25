@@ -42,7 +42,9 @@ final class ParentInvitesRegressionTest extends TestCase
 
         // Verify tutor scope check in generateInvite
         $this->assertStringContainsString('generateInvite(Admins $actor, int $studentId)', $service);
-        $this->assertStringContainsString('AdminGroup::find()->select(\'group_id\')->where([\'admin_id\' => $actor->id])->column()', $service);
+        // Скоупинг групп — через единый хелпер (inline-дубли убраны).
+        $this->assertStringContainsString('$this->allowed_group_ids($actor)', $service);
+        $this->assertStringContainsString('function groupIdsForAdmin', $this->repoFile('backend/models/AdminGroup.php'));
         $this->assertStringContainsString('in_array($student_group_id, $allowed_group_ids, true)', $service);
 
         // Verify generation rate limit (maximum 1 per student per minute)

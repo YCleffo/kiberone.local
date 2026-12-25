@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 import ThemeCanvasBackground from '@/shared/ui/background/ThemeCanvasBackground.vue'
 
 afterEach(() => {

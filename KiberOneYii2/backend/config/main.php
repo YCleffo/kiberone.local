@@ -156,7 +156,6 @@ $config = [
                 'POST api/v1/auth/login' => 'api/v1/auth/login',
                 'POST api/v1/auth/link-login' => 'api/v1/auth/link-login',
                 'POST api/v1/auth/logout' => 'api/v1/auth/logout',
-                'POST api/v1/auth/logout-all' => 'api/v1/auth/logout-all',
                 'GET api/v1/auth/me' => 'api/v1/auth/me',
                 'GET api/v1/auth/sessions' => 'api/v1/auth/sessions',
                 'POST api/v1/auth/sessions/revoke-others' => 'api/v1/auth/revoke-other-sessions',
@@ -245,15 +244,13 @@ $config = [
                 'POST api/v1/chat-files' => 'api/v1/chat/media/upload',
                 'POST api/v1/chat-files/delete' => 'api/v1/chat/media/delete',
                 'POST api/v1/chat-icons' => 'api/v1/chat/media/upload-icon',
-                'GET api/v1/media/assets/<id:\d+>/download' => 'api/v1/media/download',
+                'GET api/v1/media/assets/<id:\d+>/download' => 'api/v1/media/media/download',
                 'GET api/v1/chat-users' => 'api/v1/chat/user/index',
                 'GET api/v1/chat-users/companion' => 'api/v1/chat/user/companion',
                 'GET api/v1/chat-users/<id:\d+>' => 'api/v1/chat/user/profile',
                 'GET api/v1/presence/batch' => 'api/v1/chat/presence/batch',
                 'GET api/v1/presence/last-visit' => 'api/v1/chat/presence/last-visit',
                 'POST api/v1/presence/last-visit' => 'api/v1/chat/presence/update-last-visit',
-                'PATCH api/v1/chats/<id:\d+>' => 'api/v1/chat/chat/update',
-                'POST api/v1/chats/update' => 'api/v1/chat/chat/update',
 
                 'GET api/v1/staff/groups' => 'api/v1/staff/groups/index',
                 'POST api/v1/staff/groups' => 'api/v1/staff/groups/create',
@@ -366,8 +363,7 @@ $config = [
                 'GET api/v1/staff/tasks/birthdays' => 'api/v1/staff/tasks/birthdays',
 
                 'GET api/v1/staff/attendance' => 'api/v1/staff/attendance/index',
-                'GET api/v1/staff/attendance/by-date' => 'api/v1/staff/attendance/by-date',
-                'POST api/v1/staff/attendance' => 'api/v1/staff/attendance/index',
+                'POST api/v1/staff/attendance/save' => 'api/v1/staff/attendance/save',
                 'DELETE api/v1/staff/attendance/<id:\d+>' => 'api/v1/staff/attendance/delete',
                 'POST api/v1/staff/attendance/delete' => 'api/v1/staff/attendance/delete',
                 'POST api/v1/staff/attendance/restorative' => 'api/v1/staff/attendance/restorative',
@@ -487,8 +483,12 @@ $config = [
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
         Yii::$app->response->statusCode = 404;
         Yii::$app->response->data = [
-            'status' => 'error',
-            'message' => 'На ' . $apiHost . ' доступны только /api/v1/* endpoints.',
+            'success' => false,
+            'error' => [
+                'code' => 'not_found',
+                'message' => 'На ' . $apiHost . ' доступны только /api/v1/* endpoints.',
+                'fields' => [],
+            ],
         ];
         Yii::$app->response->send();
         Yii::$app->end();

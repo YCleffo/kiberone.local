@@ -43,6 +43,24 @@ final class AccountDeletionCleanupTest extends TestCase
             }
             $asset = $this->createMedia((int)$staff->id, MediaAsset::STATUS_ATTACHED);
             $unpublished = $this->createMedia((int)$staff->id, MediaAsset::STATUS_UPLOADED);
+
+            // Переписи киберонов: строка ученика удаляется вместе с учеником,
+            // а ссылка сотрудника в строке другого ученика обнуляется (история сохраняется).
+            $extraStudent = $this->createStudent('cleanupExtra');
+            $recalNow = date('Y-m-d H:i:s');
+            Yii::$app->db->createCommand()->insert('cyberon_recalibration', [
+                'student_id' => (int)$student->id,
+                'cyberon' => 5,
+                'created_by_staff_id' => (int)$staff->id,
+                'created_at' => $recalNow,
+            ])->execute();
+            Yii::$app->db->createCommand()->insert('cyberon_recalibration', [
+                'student_id' => (int)$extraStudent->id,
+                'cyberon' => 7,
+                'created_by_staff_id' => (int)$staff->id,
+                'created_at' => $recalNow,
+            ])->execute();
+
             Yii::$app->db->createCommand()->insert('chat', [
                 'created_by_type' => 'staff', 'created_by_id' => (int)$admin->id,
                 'is_group' => 1, 'title' => 'Shared fixture',
@@ -52,12 +70,25 @@ final class AccountDeletionCleanupTest extends TestCase
             $service = new StaffApiService();
             self::assertTrue($service->deleteStudent($admin, (int)$student->id)['success']);
             $this->assertRemoved('student', (int)$student->id);
+            self::assertSame(
+                0,
+                (int)(new Query())->from('cyberon_recalibration')->where(['student_id' => (int)$student->id])->count(),
+                'Переписи киберонов удаляются вместе с учеником.'
+            );
             self::assertSame(1, $this->actorCount('account_settings', 'parent', (int)$parent->id));
 
             self::assertTrue((new StaffParentsService())->deleteParent($admin, (int)$parent->id)['success']);
             $this->assertRemoved('parent', (int)$parent->id);
             self::assertTrue($service->deleteStaff($admin, (int)$staff->id)['success']);
             $this->assertRemoved('staff', (int)$staff->id);
+            self::assertSame(
+                0,
+                (int)(new Query())->from('cyberon_recalibration')->where(['created_by_staff_id' => (int)$staff->id])->count(),
+                'Ссылки удалённого сотрудника в переписях обнуляются.'
+            );
+            $historyRow = (new Query())->from('cyberon_recalibration')->where(['student_id' => (int)$extraStudent->id])->one();
+            self::assertNotNull($historyRow, 'История переписи другого ученика сохраняется.');
+            self::assertNull($historyRow['created_by_staff_id']);
             self::assertSame(MediaAsset::STATUS_ATTACHED, MediaAsset::findOne($asset->id)->status);
             self::assertSame(MediaAsset::STATUS_EXPIRED, MediaAsset::findOne($unpublished->id)->status);
         } finally {

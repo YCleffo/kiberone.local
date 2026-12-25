@@ -8,7 +8,7 @@ import {
     isVideoFileItem
 } from '@/shared/media/useFileItems.js'
 import { formatFileSize, getFileExtension, getFileIconName } from '@/shared/media/fileHelpers.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 
 const isPreviewFileNode = (node) => Boolean(node && node.type === 'file')
 

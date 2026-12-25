@@ -1,5 +1,5 @@
 <template>
-    <div class="restore-page f falis fjcc">
+    <div class="restore-page scrollbar f falis fjcc">
         <AppForm
             class="restore-card f fdc g24 w-100"
             :aria-labelledby="titleId"

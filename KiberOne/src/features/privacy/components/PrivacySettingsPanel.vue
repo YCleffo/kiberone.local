@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 import { usePrivacySettingsStore } from '@/features/privacy/stores/privacySettingsStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 const privacyStore = usePrivacySettingsStore()
 const preferences = useUiPreferencesStore()

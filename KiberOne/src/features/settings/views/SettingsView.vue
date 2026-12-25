@@ -8,10 +8,10 @@ import {
     DEFAULT_BASS_INTENSITY,
     normalizeBassIntensity,
     useUiPreferencesStore
-} from '@/app/stores/interface/uiPreferencesStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
-import { DEFAULT_ACCENT, THEME_OPTIONS } from '@/app/theme/palette.js'
+} from '@/shared/stores/interface/uiPreferencesStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useThemeStore } from '@/shared/stores/themeStore.js'
+import { DEFAULT_ACCENT, THEME_OPTIONS } from '@/shared/theme/palette.js'
 import SettingsRow from '@/shared/ui/forms/fields/SettingsRow.vue'
 import ThemePickerOverlay from '@/features/settings/components/ThemePickerOverlay.vue'
 import TransitionSpeedPickerOverlay from '@/features/settings/components/TransitionSpeedPickerOverlay.vue'

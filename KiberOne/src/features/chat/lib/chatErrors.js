@@ -1,5 +1,5 @@
 import schoolConsole from '@/shared/lib/schoolConsole.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 
 export const handleApiError = (error, contextLabel) => {
     if (error && (error.name === 'CanceledError' || error.message === 'canceled')) {

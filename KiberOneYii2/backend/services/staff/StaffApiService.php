@@ -4,12 +4,15 @@ namespace backend\services\staff;
 
 use backend\components\ApiDateTime;
 use backend\components\LockedQuery;
+use backend\components\Pagination;
 use backend\components\auth\Role;
+use backend\components\validators\PasswordStrengthValidator;
 
 
 use app\models\AdminGroup;
 use app\models\Admins;
 use app\models\Attendance;
+use app\models\CyberonRecalibration;
 use app\models\GroupModule;
 use app\models\Groups;
 use app\models\Homework;
@@ -31,10 +34,12 @@ use backend\components\auth\PrincipalResolver;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\audit\AuditService;
 use backend\services\avatar\AvatarService;
+use backend\services\students\CyberonRecalibrationService;
 use backend\services\typing\StudentTypingResultService;
 use yii\web\UploadedFile;
 use backend\services\auth\PasswordService;
 use backend\services\media\MediaStorageService;
+use backend\services\settings\PrivacySettingsService;
 use DateTime;
 use Yii;
 use yii\db\Expression;
@@ -286,7 +291,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed_group_ids = $this->allowed_group_ids($actor);
             if (!in_array($group_id, $allowed_group_ids, true)) {
                 return $this->fail('Можно назначать учеников только в закреплённые за вами группы.', 403, 'forbidden');
             }
@@ -397,7 +402,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed_group_ids = $this->allowed_group_ids($actor);
             if (!in_array($newGroupId, $allowed_group_ids, true)) {
                 return $this->fail('Нет доступа к целевой группе.', 403, 'forbidden');
             }
@@ -436,20 +441,18 @@ final class StaffApiService
      */
     public function students(Admins $actor, array $query): array
     {
-        $students = Users::find();
+        // activeMembership.group подгружается одним запросом: сериализатор ученика
+        // обращается к членству и группе каждого ученика (иначе N+1).
+        $students = Users::find()->with('activeMembership.group');
         $group_id = (int)($query['group_id'] ?? 0);
-        $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+        $allowed_group_ids = $this->allowed_group_ids($actor);
 
         if ($group_id > 0) {
             if (!$actor->isAdmin() && !in_array($group_id, $allowed_group_ids, true)) {
                 return [
                     'success' => true,
                     'students' => [],
-                    'pagination' => [
-                        'total' => 0,
-                        'page' => 1,
-                        'limit' => min(10000, max(1, (int)($query['limit'] ?? 10000))),
-                    ]
+                    'pagination' => Pagination::meta(1, Pagination::fullListLimit($query), 0),
                 ];
             }
             $students->innerJoin('student_group_memberships sgm', 'sgm.student_id = users.id')
@@ -460,7 +463,7 @@ final class StaffApiService
         }
 
         $page = max(1, (int)($query['page'] ?? 1));
-        $limit = min(10000, max(1, (int)($query['limit'] ?? 10000)));
+        $limit = Pagination::fullListLimit($query);
         $offset = ($page - 1) * $limit;
 
         $count = (int)$students->count();
@@ -469,11 +472,7 @@ final class StaffApiService
         return [
             'success' => true,
             'students' => StaffDomainSerializer::students($students->all()),
-            'pagination' => [
-                'total' => $count,
-                'page' => $page,
-                'limit' => $limit,
-            ]
+            'pagination' => Pagination::meta($page, $limit, $count),
         ];
     }
 
@@ -489,7 +488,7 @@ final class StaffApiService
 
         $group_id = (int)($data['group_id'] ?? 0);
         if (!$actor->isAdmin() && $group_id > 0) {
-            $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed_group_ids = $this->allowed_group_ids($actor);
             if (!in_array($group_id, $allowed_group_ids, true)) {
                 return $this->fail('Можно создавать учеников только в закреплённых за вами группах.', 403, 'forbidden');
             }
@@ -503,8 +502,10 @@ final class StaffApiService
         }
 
         if (!empty($data['password'])) {
-            if (mb_strlen((string)$data['password']) < 8) {
-                return $this->fail('Пароль должен быть не короче 8 символов.');
+            // Единая политика пароля (PasswordStrengthValidator): длина и буквы с цифрами.
+            $passwordError = null;
+            if (!(new PasswordStrengthValidator())->validate((string)$data['password'], $passwordError)) {
+                return $this->fail((string)$passwordError);
             }
         }
 
@@ -580,6 +581,18 @@ final class StaffApiService
             }
         }
 
+        // Перепись киберонов валидируется в начале метода, до любых изменений:
+        // некорректное значение не должно влиять на карточку ученика и баланс.
+        $recalibration = null;
+        if (array_key_exists('cyberon_recalibration', $data)
+            && $data['cyberon_recalibration'] !== null
+            && $data['cyberon_recalibration'] !== '') {
+            $recalibration = filter_var($data['cyberon_recalibration'], FILTER_VALIDATE_INT);
+            if ($recalibration === false || $recalibration < 0) {
+                return $this->fail('Перепись киберонов: укажите целое число больше или равное нулю.');
+            }
+        }
+
         if (!empty($data['email'])) {
             $email = mb_strtolower(trim((string)$data['email']));
             if (!$this->isEmailUnique($email, PrincipalResolver::ACTOR_STUDENT, $id)) {
@@ -588,8 +601,10 @@ final class StaffApiService
         }
 
         if (!empty($data['password'])) {
-            if (mb_strlen((string)$data['password']) < 8) {
-                return $this->fail('Пароль должен быть не короче 8 символов.');
+            // Единая политика пароля (PasswordStrengthValidator): длина и буквы с цифрами.
+            $passwordError = null;
+            if (!(new PasswordStrengthValidator())->validate((string)$data['password'], $passwordError)) {
+                return $this->fail((string)$passwordError);
             }
         }
 
@@ -598,33 +613,60 @@ final class StaffApiService
             $student->password = Yii::$app->security->generatePasswordHash((string)$data['password']);
         }
 
-        $saved = (new AvatarService())->handleUpload($student, $avatar, 'avatar', function () use ($student, $data, $currentGroupId, $activeM): void {
-            if (!array_key_exists('group_id', $data)) {
-                return;
+        // Сохранение ученика (вместе с членством в группе) и перепись киберонов
+        // выполняются в одной транзакции: при сбое любого шага изменения ученика откатываются.
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $saved = (new AvatarService())->handleUpload($student, $avatar, 'avatar', function () use ($student, $data, $currentGroupId, $activeM): void {
+                if (!array_key_exists('group_id', $data)) {
+                    return;
+                }
+                $requestedGroupId = (int)$data['group_id'];
+                if ($requestedGroupId === $currentGroupId) {
+                    return;
+                }
+                $now = date('Y-m-d H:i:s');
+                if ($activeM) {
+                    $activeM->left_at = $now;
+                    $activeM->status = StudentGroupMembership::STATUS_TRANSFERRED;
+                    $activeM->save(false);
+                }
+                if ($requestedGroupId > 0) {
+                    $newM = new StudentGroupMembership([
+                        'student_id' => (int)$student->id,
+                        'group_id' => $requestedGroupId,
+                        'joined_at' => $now,
+                        'status' => StudentGroupMembership::STATUS_ACTIVE,
+                    ]);
+                    $newM->save(false);
+                }
+            });
+            if (!$saved) {
+                $transaction->rollBack();
+                return ['success' => false, 'errors' => $student->getErrors()];
             }
-            $requestedGroupId = (int)$data['group_id'];
-            if ($requestedGroupId === $currentGroupId) {
-                return;
-            }
-            $now = date('Y-m-d H:i:s');
-            if ($activeM) {
-                $activeM->left_at = $now;
-                $activeM->status = StudentGroupMembership::STATUS_TRANSFERRED;
-                $activeM->save(false);
-            }
-            if ($requestedGroupId > 0) {
-                $newM = new StudentGroupMembership([
-                    'student_id' => (int)$student->id,
-                    'group_id' => $requestedGroupId,
-                    'joined_at' => $now,
-                    'status' => StudentGroupMembership::STATUS_ACTIVE,
+
+            if ($recalibration !== null) {
+                if (!(new CyberonRecalibrationService())->recalibrate((int)$student->id, $recalibration, (int)$actor->id)) {
+                    $transaction->rollBack();
+                    return $this->fail('Не удалось выполнить перепись киберонов.', 500, 'error');
+                }
+                (new AuditService())->record('student.cyberon_recalibration', 'success', [
+                    'actor_type' => PrincipalResolver::ACTOR_STAFF,
+                    'actor_id' => $actor->id,
+                    'subject_type' => 'student',
+                    'subject_id' => $student->id,
                 ]);
-                $newM->save(false);
             }
-        });
-        if (!$saved) {
-            return ['success' => false, 'errors' => $student->getErrors()];
+
+            $transaction->commit();
+        } catch (\Throwable $exception) {
+            if ($transaction->isActive) {
+                $transaction->rollBack();
+            }
+            throw $exception;
         }
+
         $student->refresh();
 
         (new AuditService())->record('student.update', 'success', [
@@ -657,6 +699,7 @@ final class StaffApiService
             StudentGroupMembership::deleteAll(['student_id' => $id]);
             ParentStudent::deleteAll(['student_id' => $id]);
             ParentInvites::deleteAll(['student_id' => $id]);
+            CyberonRecalibration::deleteAll(['student_id' => $id]);
 
             if ($student->delete() === false) {
                 $transaction->rollBack();
@@ -766,7 +809,7 @@ final class StaffApiService
     public function groupModules(Admins $actor, int $groupId): array
     {
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array($groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -889,7 +932,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array($groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -934,7 +977,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$gm->group_id, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -985,7 +1028,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$gm->group_id, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -1013,7 +1056,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$gm->group_id, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -1053,7 +1096,7 @@ final class StaffApiService
                 return $this->fail('Учебный модуль не найден.');
             }
             if (!$actor->isAdmin()) {
-                $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+                $allowed = $this->allowed_group_ids($actor);
                 if (!in_array((int)$gm->group_id, $allowed, true)) {
                     return $this->fail('Доступ запрещён.', 403, 'forbidden');
                 }
@@ -1061,7 +1104,7 @@ final class StaffApiService
             $query->where(['group_module_id' => $groupModuleId])->orderBy(['lesson_number' => SORT_ASC]);
         } elseif ($groupId > 0) {
             if (!$actor->isAdmin()) {
-                $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+                $allowed = $this->allowed_group_ids($actor);
                 if (!in_array($groupId, $allowed, true)) {
                     return $this->fail('Доступ запрещён.', 403, 'forbidden');
                 }
@@ -1138,13 +1181,15 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
         }
 
-        $eligibleStudents = $lesson->getEligibleStudentsQuery()->all();
+        // activeMembership.group подгружается одним запросом (сериализатор ученика
+        // обращается к членству и группе каждого ученика, иначе N+1).
+        $eligibleStudents = $lesson->getEligibleStudentsQuery()->with('activeMembership.group')->all();
 
         $homeworks = [];
         foreach ($lesson->homeworks as $homework) {
@@ -1223,7 +1268,7 @@ final class StaffApiService
 
         $groupId = (int)$groupModule->group_id;
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array($groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -1283,7 +1328,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -1327,7 +1372,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -1610,7 +1655,7 @@ final class StaffApiService
     {
         $query = Attendance::find()->innerJoinWith('lesson.groupModule');
         if (!$actor->isAdmin()) {
-            $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed_group_ids = $this->allowed_group_ids($actor);
             $query->andWhere(['group_modules.group_id' => $allowed_group_ids]);
         }
         return [
@@ -1618,37 +1663,6 @@ final class StaffApiService
             'data' => array_map(
                 static fn (Attendance $record): array => StaffDomainSerializer::attendanceWithLesson($record, $record->lesson),
                 $query->all()
-            ),
-        ];
-    }
-
-    /**
-     * @param Admins $actor
-     * @param array<string,mixed> $query
-     * @return array<string,mixed>
-     */
-    public function attendanceByDate(Admins $actor, array $query): array
-    {
-        $date = $this->normalizeDate(trim((string)($query['date'] ?? '')));
-        $groupId = (int)($query['group_id'] ?? 0);
-        $builder = Attendance::find()
-            ->innerJoinWith('lesson.groupModule');
-        if (!$actor->isAdmin()) {
-            $allowedGroupIds = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
-            $builder->andWhere(['group_modules.group_id' => $allowedGroupIds]);
-        }
-        if ($groupId > 0) {
-            $builder->andWhere(['group_modules.group_id' => $groupId]);
-        }
-        if ($date !== '') {
-            $builder->andWhere(['like', 'lessons.starts_at', $date . '%', false]);
-        }
-
-        return [
-            'success' => true,
-            'data' => array_map(
-                static fn (Attendance $record): array => StaffDomainSerializer::attendanceWithLesson($record, $record->lesson),
-                $builder->all()
             ),
         ];
     }
@@ -1695,7 +1709,9 @@ final class StaffApiService
                     return $this->fail("Занятие не указано (lesson_id required) в строке {$index}.");
                 }
 
-                $lesson = Lesson::findOne($lessonId);
+                // groupModule подгружается сразу: правило членства в модели
+                // обращается к нему, повторный запрос не нужен.
+                $lesson = Lesson::find()->where(['id' => $lessonId])->with('groupModule')->one();
                 if (!$lesson) {
                     $transaction->rollBack();
                     return $this->fail("Занятие {$lessonId} не найдено для записи {$index}.");
@@ -1707,22 +1723,6 @@ final class StaffApiService
                     return $this->fail("Нет доступа к группе {$lessonGroupId}.", 403, 'forbidden');
                 }
 
-                // Verify student belonged to this group at the date of the lesson
-                $isEligible = StudentGroupMembership::find()
-                    ->where(['student_id' => $studentId, 'group_id' => $lessonGroupId])
-                    ->andWhere(['<=', 'joined_at', $lesson->starts_at])
-                    ->andWhere([
-                        'or',
-                        ['left_at' => null],
-                        ['>=', 'left_at', $lesson->starts_at],
-                    ])
-                    ->exists();
-
-                if (!$isEligible) {
-                    $transaction->rollBack();
-                    return $this->fail("Ученик {$studentId} не состоял в группе {$lessonGroupId} на дату занятия {$lesson->starts_at}.");
-                }
-
                 $attendance = Attendance::findOne([
                     'lesson_id' => (int)$lesson->id,
                     'student_id' => $studentId,
@@ -1731,20 +1731,35 @@ final class StaffApiService
                 $attendance->lesson_id = (int)$lesson->id;
                 $attendance->student_id = $studentId;
                 $attendance->status = $form->status;
-                $attendance->additional_cyberon = (int)($recordData['additional_cyberon'] ?? 0);
-                $attendance->penalty = (int)($recordData['penalty'] ?? 0);
-                $attendance->penalty_count = (int)($recordData['penalty_count'] ?? 0);
-                $attendance->cyberon = (int)($recordData['cyberon'] ?? 0);
-                $attendance->restorative = (int)($recordData['restorative'] ?? 0);
-                $attendance->comment = isset($recordData['comment']) ? (string)$recordData['comment'] : null;
+                // Числовые поля и комментарий берутся из провалидированной формы
+                // (целые, 0..MAX_VALUE), а не из сырых данных запроса.
+                $attendance->additional_cyberon = (int)$form->additional_cyberon;
+                $attendance->penalty = (int)$form->penalty;
+                $attendance->penalty_count = (int)$form->penalty_count;
+                $attendance->cyberon = (int)$form->cyberon;
+                $attendance->restorative = (int)$form->restorative;
+                $attendance->comment = $form->comment !== null && $form->comment !== '' ? (string)$form->comment : null;
+
+                // Членство ученика в группе на момент занятия проверяет правило модели
+                // (StudentGroupMembership::wasMemberAt) — единый источник для всех трёх мест.
+                // Занятие подставляется в relation, чтобы валидатор не делал повторный запрос.
+                $attendance->populateRelation('lesson', $lesson);
 
                 $this->stampAttendanceAuthor($attendance, $actor);
                 if (!$attendance->save()) {
                     $transaction->rollBack();
+                    $errors = $attendance->getErrors();
+                    $firstMessage = '';
+                    foreach ($errors as $messages) {
+                        if (!empty($messages)) {
+                            $firstMessage = (string)$messages[0];
+                            break;
+                        }
+                    }
                     return [
                         'success' => false,
-                        'message' => "Не удалось сохранить запись посещаемости в строке {$index}.",
-                        'errors' => $attendance->getErrors(),
+                        'message' => $firstMessage !== '' ? $firstMessage : "Не удалось сохранить запись посещаемости в строке {$index}.",
+                        'errors' => $errors,
                     ];
                 }
 
@@ -1885,7 +1900,29 @@ final class StaffApiService
                     }
                 }
 
-                $attendance->restorative = (int)($recordData['restorative'] ?? 1);
+                // Значение отработки проходит через ту же форму, что и обычная запись
+                // посещаемости (целое, 0..MAX_VALUE), а не через сырые данные запроса.
+                $form = new \backend\forms\AttendanceRecordForm();
+                $form->setAttributes([
+                    'lesson_id' => (int)$attendance->lesson_id,
+                    'student_id' => (int)$attendance->student_id,
+                    'status' => (string)$attendance->status,
+                    'additional_cyberon' => (int)$attendance->additional_cyberon,
+                    'penalty' => (int)$attendance->penalty,
+                    'penalty_count' => (int)$attendance->penalty_count,
+                    'cyberon' => (int)$attendance->cyberon,
+                    'restorative' => $recordData['restorative'] ?? 1,
+                ]);
+                if (!$form->validate()) {
+                    $transaction->rollBack();
+                    return [
+                        'success' => false,
+                        'message' => "Ошибка проверки данных в строке {$index}.",
+                        'errors' => $form->getErrors(),
+                    ];
+                }
+
+                $attendance->restorative = (int)$form->restorative;
                 $this->stampAttendanceAuthor($attendance, $actor);
                 if (!$attendance->save(false)) {
                     $transaction->rollBack();
@@ -2166,7 +2203,7 @@ final class StaffApiService
             ->andWhere(['not', ['users.birthdate' => null]]);
 
         if (!$actor->isAdmin()) {
-            $allowed_group_ids = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed_group_ids = $this->allowed_group_ids($actor);
             $birthdayQuery->andWhere(['groups.id' => $allowed_group_ids]);
         }
 
@@ -2364,6 +2401,50 @@ final class StaffApiService
         return $result;
     }
 
+    /**
+     * Список сотрудников для каталога администрации: сериализация через
+     * StaffDomainSerializer, группы и приватность подтягиваются батчем.
+     *
+     * @return array<string,mixed>
+     */
+    public function staffList(Admins $actor): array
+    {
+        if (!$actor->isAdmin()) {
+            return $this->fail('Доступ запрещён.', 403, 'forbidden');
+        }
+
+        $admins = Admins::find()->all();
+        $adminIds = array_map(static fn (Admins $admin): int => (int)$admin->id, $admins);
+        $privacy = (new PrivacySettingsService())->loadMany(PrincipalResolver::ACTOR_STAFF, $adminIds);
+
+        // Батч связей и групп: два запроса на весь список вместо N+1.
+        $links = $adminIds === []
+            ? []
+            : AdminGroup::find()->where(['admin_id' => $adminIds])->all();
+        $groupIds = array_values(array_unique(array_map(static fn (AdminGroup $link): int => (int)$link->group_id, $links)));
+        $groupsById = $groupIds === []
+            ? []
+            : Groups::find()->where(['id' => $groupIds])->indexBy('id')->all();
+        $groupsByAdmin = [];
+        foreach ($links as $link) {
+            $group = $groupsById[(int)$link->group_id] ?? null;
+            if ($group !== null) {
+                $groupsByAdmin[(int)$link->admin_id][] = $group;
+            }
+        }
+
+        $data = [];
+        foreach ($admins as $admin) {
+            $item = StaffDomainSerializer::staffUserWithGroups($admin, $groupsByAdmin[(int)$admin->id] ?? []);
+            $showPresence = $privacy[(int)$admin->id]['show_online_status'] ?? true;
+            $item['last_visit'] = $showPresence ? ApiDateTime::iso($admin->last_visit) : null;
+            $item['online'] = $showPresence && (bool)$item['online'];
+            $data[] = $item;
+        }
+
+        return ['success' => true, 'data' => $data];
+    }
+
     public function deleteGroupModule(Admins $actor, int $id): array
     {
         $gm = GroupModule::findOne($id);
@@ -2372,7 +2453,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$gm->group_id, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -2412,7 +2493,7 @@ final class StaffApiService
         }
 
         if (!$actor->isAdmin()) {
-            $allowed = AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column();
+            $allowed = $this->allowed_group_ids($actor);
             if (!in_array((int)$lesson->groupId, $allowed, true)) {
                 return $this->fail('Доступ запрещён.', 403, 'forbidden');
             }
@@ -2551,8 +2632,9 @@ final class StaffApiService
             return true;
         }
 
-        // Check Admins
-        $adminQuery = Admins::find()->where('LOWER(email) = :email', [':email' => $email]);
+        // Все таблицы идентичности хранят нормализованный email (NormalizedEmailTrait),
+        // уникальность опирается на uq_*_email_normalized — проверяем по тому же полю.
+        $adminQuery = Admins::find()->where(['email_normalized' => $email]);
         if ($exceptType === PrincipalResolver::ACTOR_STAFF) {
             $adminQuery->andWhere(['!=', 'id', $exceptId]);
         }
@@ -2561,7 +2643,7 @@ final class StaffApiService
         }
 
         // Check Users (Student)
-        $studentQuery = Users::find()->where('LOWER(email) = :email', [':email' => $email]);
+        $studentQuery = Users::find()->where(['email_normalized' => $email]);
         if ($exceptType === PrincipalResolver::ACTOR_STUDENT) {
             $studentQuery->andWhere(['!=', 'id', $exceptId]);
         }
@@ -2570,7 +2652,7 @@ final class StaffApiService
         }
 
         // Check Parents
-        $parentQuery = Parents::find()->where('LOWER(email) = :email', [':email' => $email]);
+        $parentQuery = Parents::find()->where(['email_normalized' => $email]);
         if ($exceptType === PrincipalResolver::ACTOR_PARENT) {
             $parentQuery->andWhere(['!=', 'id', $exceptId]);
         }
@@ -2608,7 +2690,8 @@ final class StaffApiService
      */
     private function allowed_group_ids(Admins $actor): array
     {
-        return array_values(array_unique(array_map('intval', AdminGroup::find()->select('group_id')->where(['admin_id' => $actor->id])->column())));
+        // Единый хелпер скоупинга групп — AdminGroup::groupIdsForAdmin (без inline-дублей).
+        return AdminGroup::groupIdsForAdmin((int)$actor->id);
     }
 
     /**

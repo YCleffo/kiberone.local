@@ -114,7 +114,7 @@ const emit = defineEmits(['close'])
 .app-modal-header.sticky-header {
     position: sticky;
     top: 0;
-    z-index: 100;
+    z-index: var(--z-content-raised);
 }
 
 .app-modal-header :deep(.close__btn:focus-visible) {

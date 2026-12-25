@@ -197,6 +197,7 @@ if (lazyCycle.length > 0) {
 
 // Keep legacy dependencies and oversized modules visible while preventing new debt.
 // Public feature entry points live under features/<feature>/public/.
+// The shared layer must not depend on app/ or features/ at all.
 const posixRelative = (file) => path.relative(sourceRoot, file).replaceAll('\\', '/')
 const productionSource = (file) => {
     const relative = posixRelative(file)
@@ -209,13 +210,20 @@ for (const [file, dependencies] of fullGraph) {
     if (!productionSource(file)) continue
     const from = posixRelative(file)
     const fromFeature = featureOf(from)
+    const fromShared = from.startsWith('shared/')
     for (const dependency of dependencies) {
         const to = posixRelative(dependency)
         const toFeature = featureOf(to)
+        if (fromShared) {
+            // shared — нижний слой: не должен зависеть ни от app, ни от features.
+            if (to.startsWith('app/') || toFeature) {
+                privateEdges.add(`${from} -> ${to}`)
+            }
+            continue
+        }
         if (!toFeature) continue
         const crossFeature = fromFeature && fromFeature !== toFeature
-        const sharedToFeature = from.startsWith('shared/')
-        if ((crossFeature && !to.startsWith(`features/${toFeature}/public/`)) || sharedToFeature) {
+        if (crossFeature && !to.startsWith(`features/${toFeature}/public/`)) {
             privateEdges.add(`${from} -> ${to}`)
         }
     }

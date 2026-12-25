@@ -66,7 +66,7 @@ function start() {
             <div class="f faic g6"><AppCheckbox v-model="sheriff" aria-label="Шериф" :disabled="automatic" /> Шериф</div>
             <span>Мирные жители: {{ Math.max(0, citizens) }}</span>
         </div>
-        <div class="mafia-actions f faic g12">
+        <div class="game-actions f faic g12 fw">
             <AppButton variant="primary" :disabled="!valid || busy" @click="start">Раздать роли и начать</AppButton>
             <span v-if="players.length < 4">Выберите минимум 4 игроков</span>
             <span v-else-if="!valid">Проверьте количество ролей</span>

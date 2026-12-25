@@ -866,7 +866,7 @@
 .chat__drop__overlay {
     position: absolute;
     inset: 0;
-    z-index: 100;
+    z-index: var(--z-content-raised);
     background: var(--chat-drop-overlay-bg);
 
 
@@ -960,7 +960,7 @@
     bottom: 24px;
     width: 480px;
     max-width: calc(90vw / var(--ui-scale, 1));
-    z-index: 999999;
+    z-index: var(--z-floating-player);
     padding: var(--padding-6);
     border-radius: var(--ui-radius);
     background: var(--surface-primary);

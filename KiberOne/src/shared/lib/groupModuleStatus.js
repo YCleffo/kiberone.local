@@ -1,4 +1,4 @@
-export const GROUP_MODULE_STATUS = Object.freeze({
+const GROUP_MODULE_STATUS = Object.freeze({
     PLANNED: 'planned',
     ACTIVE: 'active',
     COMPLETED: 'completed',

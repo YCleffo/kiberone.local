@@ -8,7 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 import {
     defaultExportFilename,

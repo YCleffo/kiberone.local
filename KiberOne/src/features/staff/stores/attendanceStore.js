@@ -68,12 +68,39 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         }
     }
 
+    // Общее сохранение посещаемости (POST /staff/attendance/save): тело — список записей.
+    const saveAttendance = async (recordsList) => {
+        const payload = Array.isArray(recordsList) ? recordsList : [recordsList]
+        try {
+            const response = await api.post(apiConfig.saveAttendance, payload)
+            const result = response.data
+            if (result && result.success !== false) {
+                await loadAttendance(true).catch(() => {})
+                return {
+                    ...result,
+                    success: true,
+                    sentCount: payload.length,
+                    data: result.data?.data ?? result.data
+                }
+            }
+            return {
+                success: false,
+                message: getApiErrorMessage(result, 'Ошибка сохранения посещаемости.')
+            }
+        } catch (error) {
+            return {
+                success: false,
+                message: getApiErrorMessage(error, 'Ошибка сохранения посещаемости.')
+            }
+        }
+    }
+
     const submitAttendance = async (recordsList, lessonId = null) => {
         const lid = lessonId || currentLessonId.value || recordsList?.[0]?.lesson_id
         if (lid) {
             return saveLessonAttendance(lid, recordsList)
         }
-        return null
+        return saveAttendance(recordsList)
     }
 
     const loadStudentAttendance = async () => {
@@ -195,6 +222,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         loadAttendance,
         loadLessonAttendance,
         saveLessonAttendance,
+        saveAttendance,
         submitAttendance,
         loadStudentAttendance,
         submitRestorative,

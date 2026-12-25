@@ -25,7 +25,7 @@ function checkStyles(css, path, lineOffset = 0) {
     sheet.walkDecls(declaration => {
         if (declaration.prop.startsWith('--')) variables.add(declaration.prop)
         if (declaration.prop === 'z-index' || /--.*z-index$/.test(declaration.prop) || /--z-/.test(declaration.prop)) {
-            declarations.push({ path, value: declaration.value, line: declaration.source.start.line + lineOffset })
+            declarations.push({ path, prop: declaration.prop, value: declaration.value, line: declaration.source.start.line + lineOffset })
         }
     })
 }
@@ -40,21 +40,52 @@ for (const path of [...sourceFiles(frontend), ...sourceFiles(backend)]) {
         }
     }
     if (!path.endsWith('.css')) {
-        for (const match of content.matchAll(/\bzIndex\s*:\s*(-?\d+(?:\.\d+)?)/g)) {
-            declarations.push({ path, value: match[1], line: content.slice(0, match.index).split('\n').length })
+        for (const match of content.matchAll(/\bzIndex\s*:\s*(var\(--[\w-]+(?:,\s*-?\d+)?\)|-?\d+(?:\.\d+)?)/g)) {
+            declarations.push({ path, prop: 'zIndex', value: match[1], line: content.slice(0, match.index).split('\n').length })
         }
         // Generated CSS and literal inline style declarations outside Vue style blocks.
         const inlineSource = path.endsWith('.vue')
             ? content.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, block => block.replace(/[^\n]/g, ' '))
             : content
         for (const match of inlineSource.matchAll(/(?<![\w-])z-index\s*:\s*([^;\n"'<>}]+)/g)) {
-            declarations.push({ path, value: match[1].trim(), line: inlineSource.slice(0, match.index).split('\n').length })
+            declarations.push({ path, prop: 'z-index', value: match[1].trim(), line: inlineSource.slice(0, match.index).split('\n').length })
         }
     }
 }
 
-for (const { path, line, value } of declarations) {
+const isFrontendFile = path => path.startsWith(frontend)
+const isLayerToken = prop => /^--z-/.test(prop)
+const literalIn = value => /^-?\d+$/.test(value) && Number(value) >= -2147483648 && Number(value) <= 2147483647
+
+// Первый проход: определения слоёв --z-* (шкала в tokens.css и админских токенах).
+// Значения разных слоёв обязаны быть уникальны — иначе слои коллидируют.
+const tokenLayers = new Map()
+for (const { path, prop, value, line } of declarations) {
+    if (!isLayerToken(prop)) continue
     const location = relative(root, path) + ':' + line
+    const literal = value.trim()
+    assert.ok(literalIn(literal), location + ': invalid layer token value ' + value)
+    if (!tokenLayers.has(literal)) tokenLayers.set(literal, [])
+    tokenLayers.get(literal).push({ name: prop, location, frontend: isFrontendFile(path) })
+}
+for (const [literal, entries] of tokenLayers) {
+    const names = new Set(entries.map(entry => entry.name))
+    assert.ok(names.size === 1, 'duplicate layer token value ' + literal + ' used by: ' +
+        entries.map(entry => entry.name + ' (' + entry.location + ')').join(', '))
+}
+const frontendTokenValues = new Set(
+    [...tokenLayers].filter(([, entries]) => entries.some(entry => entry.frontend)).map(([literal]) => literal)
+)
+
+// Второй проход: использования слоёв. Сырые литералы фронтенда не должны
+// повторять значения токенов шкалы, а page-level слои (>= 100) — дублироваться
+// в разных файлах: одинаковый литерал в двух слоях = конфликт наложения.
+// Внутренняя стекизация компонентов (< 100) живёт в изолированных контекстах
+// наложения, поэтому межфайловый запрет на неё не распространяется.
+const rawFilesByValue = new Map()
+for (const { path, line, value, prop } of declarations) {
+    const location = relative(root, path) + ':' + line
+    if (isLayerToken(prop)) continue
     const values = value.trim().match(/^var\((--[\w-]+)(?:,\s*(-?\d+))?\)$/)
     if (values) {
         assert.ok(values[2] !== undefined || variables.has(values[1]), location + ': undefined layer variable ' + value)
@@ -62,8 +93,18 @@ for (const { path, line, value } of declarations) {
     }
     const literal = values ? values[2] : value.trim()
     if (['auto', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'].includes(literal)) continue
-    assert.ok(/^-?\d+$/.test(literal) && Number(literal) >= -2147483648 && Number(literal) <= 2147483647,
-        location + ': invalid z-index ' + value)
+    assert.ok(literalIn(literal), location + ': invalid z-index ' + value)
+    if (!isFrontendFile(path) || values) continue
+    assert.ok(!frontendTokenValues.has(literal),
+        location + ': raw z-index ' + literal + ' collides with a layer token value — use var(--z-*)')
+    if (Number(literal) >= 100) {
+        if (!rawFilesByValue.has(literal)) rawFilesByValue.set(literal, new Map())
+        const files = rawFilesByValue.get(literal)
+        const file = relative(root, path)
+        assert.ok(!files.has(file), location + ': duplicate page-level z-index ' + literal +
+            ' (already declared at ' + files.get(file) + ')')
+        files.set(file, location)
+    }
 }
 console.log('Layer declarations checked:', declarations.length)
 

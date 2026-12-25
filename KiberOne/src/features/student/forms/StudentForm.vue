@@ -1,12 +1,12 @@
 <script setup>
 import AppDialogActions from '@/shared/ui/actions/AppDialogActions.vue'
 import { generateParentInvite } from '@/app/services/accountApi.js'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { computed, onMounted, ref } from 'vue'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useGroupsStore } from '@/features/staff/public/groups.js'
 import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useStudentFormState } from '@/features/student/composables/useStudentFormState.js'
@@ -14,7 +14,8 @@ import {
     useStudentFormOptions,
     buildStudentPayload
 } from '@/features/student/composables/useStudentFormPayload.js'
-import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
+import DateTimeComboPicker from '@/shared/ui/date-picker/DateTimeComboPicker.vue'
+import AppNumberInput from '@/shared/ui/forms/fields/AppNumberInput.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
@@ -69,67 +70,6 @@ useFormSafety(isDirty)
 
 const { optionsGroup, optionsContract, optionsStatus } = useStudentFormOptions(groupsStore)
 const isEmailPlaceholder = computed(() => isPlaceholderEmail(formState.email.value))
-const birthdayRoot = ref(null)
-const birthdayTrigger = ref(null)
-
-const openBirthdayOnFocus = (event) => {
-    if (event.currentTarget.matches(':focus-visible') && !formState.isCalendarOpen.value) {
-        formState.toggleCalendar()
-    }
-}
-
-const closeBirthday = () => formState.setOpenDropdown(null)
-
-const birthdayFocusOut = (event) => {
-    if (event.relatedTarget && !birthdayRoot.value?.contains(event.relatedTarget)) closeBirthday()
-}
-
-const focusBirthdayTrigger = () => {
-    birthdayTrigger.value?.focus({ preventScroll: true })
-    closeBirthday()
-}
-
-const birthdayKeydown = async (event) => {
-    if (event.key === 'Escape' && formState.isCalendarOpen.value) {
-        event.preventDefault()
-        event.stopPropagation()
-        focusBirthdayTrigger()
-        return
-    }
-    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }
-    if (!(event.key in steps)) return
-    event.preventDefault()
-    if (!formState.isCalendarOpen.value) formState.toggleCalendar()
-    await nextTick()
-    const cells = [...(birthdayRoot.value?.querySelectorAll(
-        '.year-cell, .month-cell, button.day:not(.prev):not(.next)'
-    ) || [])]
-    if (!cells.length) return
-    const index = cells.indexOf(document.activeElement)
-    const columns = formState.calendar.viewMode.value === 'days' ? 7 : 3
-    const step = steps[event.key] * (['ArrowDown', 'ArrowUp'].includes(event.key) ? columns : 1)
-    cells[index < 0 ? 0 : (index + step + cells.length) % cells.length]?.focus()
-}
-
-watch(formState.calendar.viewMode, async () => {
-    if (!formState.isCalendarOpen.value || !birthdayRoot.value?.contains(document.activeElement)) return
-    await nextTick()
-    if (!formState.isCalendarOpen.value) return
-    const root = birthdayRoot.value
-    const cell = root?.querySelector('.month-cell.active, .year-cell.active, button.day.selected') ||
-        root?.querySelector('.month-cell, .year-cell, button.day:not(.prev):not(.next)')
-    cell?.focus()
-})
-
-const selectBirthday = (date) => {
-    formState.selectDate(date)
-    focusBirthdayTrigger()
-}
-
-const clearBirthday = () => {
-    formState.clearDate()
-    focusBirthdayTrigger()
-}
 
 const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncAction(
     async () => {
@@ -177,6 +117,12 @@ const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncActio
 const submitStudent = async () => {
     if (!formState.first_name.value.trim() || !formState.last_name.value.trim()) {
         errorModalStore.openErrorModal('Укажите имя и фамилию ученика.')
+        return
+    }
+
+    const recalibrationRaw = String(formState.cyberon_recalibration.value ?? '').trim()
+    if (isEditMode.value && recalibrationRaw !== '' && !/^\d+$/.test(recalibrationRaw)) {
+        errorModalStore.openErrorModal('Перепись киберонов: укажите целое число больше или равное нулю.')
         return
     }
 
@@ -314,64 +260,13 @@ onMounted(async () => {
             </div>
         </div>
         <div class="f g12 falis w-100 mobile__vertical__gap">
-            <div class="f fdc g6 falis w-100 app-select-wrapper">
+            <div class="f fdc g6 falis w-100">
                 <label class="app-select-label">День рождения</label>
-                <div
-                    ref="birthdayRoot"
-                    :class="[
-                        'app-select student-birthday-select date-picker-dropdown relative w-100',
-                        formState.isCalendarOpen.value ? 'is-open' : ''
-                    ]"
-                    @click.stop
-                    @focusout="birthdayFocusOut"
-                    @keydown="birthdayKeydown"
-                >
-                    <button
-                        ref="birthdayTrigger"
-                        type="button"
-                        class="app-select-trigger student-birthday-trigger w-100 f faic fjcsb pointer u__s"
-                        aria-label="День рождения"
-                        :aria-expanded="formState.isCalendarOpen.value"
-                        @focus="openBirthdayOnFocus"
-                        @click.stop="formState.toggleCalendar"
-                    >
-                        <span class="app-select-single">
-                            <span>{{ formState.displayDate.value }}</span>
-                        </span>
-                        <span class="app-select-actions">
-                            <span
-                                class="app-select-arrow"
-                                :class="{ 'is-open': formState.isCalendarOpen.value }"
-                                aria-hidden="true"
-                            >
-                                <AppIcon
-                                    name="arrow-down"
-                                    size="16"
-                                    color="var(--interactive-color)"
-                                />
-                            </span>
-                        </span>
-                    </button>
-                    <transition name="k-scale">
-                        <div
-                            v-if="formState.isCalendarOpen.value"
-                            class="dropdown__menu f fdc g12 scrollbar"
-                        >
-                            <CalendarPickerPanel
-                                :calendar="formState.calendar"
-                                :is-selected="formState.isSelected"
-                                :show-today="false"
-                                @select-date="selectBirthday"
-                            >
-                                <template #actions>
-                                    <AppButton type="button" variant="secondary" size="sm" @click="clearBirthday">
-                                        Без даты
-                                    </AppButton>
-                                </template>
-                            </CalendarPickerPanel>
-                        </div>
-                    </transition>
-                </div>
+                <DateTimeComboPicker
+                    v-model="formState.birthdayValue.value"
+                    date-only
+                    placeholder="Выберите день рождения"
+                />
             </div>
             <div class="f fdc g6 falis w-100 app-select-wrapper">
                 <label class="app-select-label">Статус</label>
@@ -419,6 +314,21 @@ onMounted(async () => {
                 autocomplete="new-password"
                 aria-label="Пароль ученика"
                 class="g12"
+            />
+        </div>
+        <div v-if="isEditMode" class="f g12 mobile__vertical__gap__768">
+            <AppNumberInput
+                id="student-cyberon-recalibration"
+                v-model="formState.cyberon_recalibration.value"
+                name="student_cyberon_recalibration"
+                :min="0"
+                :max="999999"
+                :maxlength="6"
+                label="Кибероны (перепись)"
+                placeholder="Сколько киберонов у ученика сейчас"
+                autocomplete="off"
+                aria-label="Перепись киберонов"
+                hint="Заполняйте только при переписи: прежние записи останутся в истории, но перестанут влиять на баланс, отсчёт за занятия начнётся с нового значения."
             />
         </div>
         <div class="f g12 mobile__vertical__gap__768">
@@ -500,25 +410,5 @@ onMounted(async () => {
 .student-radio-tabs :deep(.option-content) {
     width: 100%;
     justify-content: center;
-}
-
-.student-birthday-select .dropdown__menu {
-    position: relative;
-    margin-top: 6px;
-    width: 100%;
-    max-height: calc(49dvh / var(--ui-scale, 1));
-    min-height: 120px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--ui-radius);
-}
-
-.student-birthday-select :deep(.calendar-picker-panel > .header) {
-    position: sticky;
-    top: calc(-1 * var(--padding-12));
-    z-index: 5;
-    background: var(--surface-primary);
-    padding-block: var(--padding-6);
-    flex-wrap: wrap;
 }
 </style>

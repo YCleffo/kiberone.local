@@ -42,8 +42,10 @@ describe('overlayScrollbars', () => {
         const el = makeContainer()
         await tick()
 
-        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
+        const track = el.querySelector('.overlay-scrollbar--y')
         expect(track).not.toBeNull()
+        // Трек обязан жить внутри скролл-контейнера, а не на уровне body.
+        expect(track.parentElement).toBe(el)
         expect(track.querySelector('.overlay-scrollbar__thumb')).not.toBeNull()
     })
 
@@ -51,7 +53,7 @@ describe('overlayScrollbars', () => {
         const el = makeContainer()
         await tick()
 
-        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
+        const track = el.querySelector('.overlay-scrollbar--y')
         expect(track.classList.contains('overlay-scrollbar--visible')).toBe(false)
 
         el.dispatchEvent(new Event('mouseenter'))
@@ -97,7 +99,7 @@ describe('overlayScrollbars', () => {
         el.appendChild(document.createElement('div'))
         await tick()
 
-        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
+        const track = el.querySelector('.overlay-scrollbar--y')
         expect(track).not.toBeNull()
     })
 

@@ -1,6 +1,6 @@
 <script setup>
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useCopyToClipboard } from '@/shared/lib/composables/useCopyToClipboard.js'
 import CredentialsModalBody from '@/shared/ui/feedback/dialogs/CredentialsModalBody.vue'
 import CredentialCopyRow from '@/shared/ui/feedback/dialogs/CredentialCopyRow.vue'

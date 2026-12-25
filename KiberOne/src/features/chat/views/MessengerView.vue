@@ -5,11 +5,11 @@ import { useChatPolling } from '@/features/chat/composables/useChatPolling.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import { computed, onMounted, watch } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchChatUserProfile } from '@/features/chat/services/chatApi.js'
 import { openDirectChat } from '@/features/chat/lib/openDirectChat.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 
 const { width } = useWindowSize()
 const isMobileTrue = computed(() => width.value <= 1040)

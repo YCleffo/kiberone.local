@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, onUnmounted, ref } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useCalendarNotifications } from '@/features/notifications/composables/useCalendarNotifications.js'
 
 export function useAppGlobalListeners() {

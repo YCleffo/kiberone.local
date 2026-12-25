@@ -1,5 +1,5 @@
 import { onMounted, onBeforeUnmount } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 
 export function useFullscreen() {
     const modalStore = useModalStore()
@@ -44,7 +44,11 @@ export function useFullscreen() {
     }
 
     const handleFullscreenChange = () => {
-        modalStore.isFullScreen = !!document.fullscreenElement
+        if (document.fullscreenElement) {
+            modalStore.openFullscreen()
+        } else {
+            modalStore.closeFullscreen()
+        }
     }
 
     // const handleFullScreenKey = (event) => {

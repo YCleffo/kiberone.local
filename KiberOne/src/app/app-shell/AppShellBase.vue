@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAppShell } from './useAppShell.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import AppNavigation from '@/app/app-shell/AppNavigation.vue'
 import AppGameMenuLinks from './AppGameMenuLinks.vue'
@@ -141,7 +141,7 @@ const rightMenuAction = computed(() => {
                                     @click="closeMenusBeforeNavigation"
                                 >
                                     <span>Отчёты</span>
-                                    <AppIcon name="module" />
+                                    <AppIcon name="list" />
                                 </RouterLink>
                                 <RouterLink
                                     v-if="isStaffAdmin"
@@ -159,7 +159,7 @@ const rightMenuAction = computed(() => {
                                     @click="closeMenusBeforeNavigation"
                                 >
                                     <span>Родители</span>
-                                    <AppIcon name="group" />
+                                    <AppIcon name="parents" />
                                 </RouterLink>
                                 <RouterLink
                                     to="/notifications"
@@ -194,7 +194,7 @@ const rightMenuAction = computed(() => {
                                     @click="closeMenusBeforeNavigation"
                                 >
                                     <span>Успеваемость</span>
-                                    <AppIcon name="module" />
+                                    <AppIcon name="chart" />
                                 </RouterLink>
                                 <RouterLink
                                     to="/homework-parent"
@@ -325,23 +325,18 @@ const rightMenuAction = computed(() => {
 
     <AppNavigation type="mobile" :role="role" v-if="isAuthenticated && !isOnLoginPage" />
 
-    <button
+    <AppButton
         v-if="isAuthenticated && !isOnLoginPage"
-        type="button"
+        variant="unstyled"
+        icon-only
         class="mobile-menu-toggle u__s"
         :aria-expanded="isMobileHeadMenuOpen"
         :aria-label="isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
         :title="isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню'"
+        :icon="isMobileHeadMenuOpen ? 'menu-close' : 'menu-grid'"
+        :icon-size="isMobileHeadMenuOpen ? 24 : 22"
         @click="toggleMobileHeadMenu"
-    >
-        <AppIcon v-if="isMobileHeadMenuOpen" name="menu-close" size="24" />
-        <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <circle cx="9" cy="9" r="2" fill="currentColor" />
-            <circle cx="15" cy="9" r="2" fill="currentColor" />
-            <circle cx="9" cy="15" r="2" fill="currentColor" />
-            <circle cx="15" cy="15" r="2" fill="currentColor" />
-        </svg>
-    </button>
+    />
 
     <div
         :class="[

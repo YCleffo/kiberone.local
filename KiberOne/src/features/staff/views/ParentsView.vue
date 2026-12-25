@@ -14,10 +14,10 @@ import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDi
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
 import ParentForm from '@/features/staff/forms/ParentForm.vue'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 import {

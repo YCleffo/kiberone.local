@@ -19,7 +19,7 @@ final class GarticController extends BaseApiController
     {
         $context = $this->authContext();
         if ($context === null) {
-            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
         }
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
         $gameId = filter_var(Yii::$app->request->get('game_id', 0), FILTER_VALIDATE_INT);
@@ -30,7 +30,7 @@ final class GarticController extends BaseApiController
     {
         $context = $this->authContext();
         if ($context === null) {
-            return $this->fail('forbidden', 'Требуется авторизация.', 403);
+            return $this->fail('unauthorized', 'Требуется авторизация.', 401);
         }
         Yii::$app->response->headers->set('Cache-Control', 'no-store');
         return $this->success((new GarticService())->action($context, $this->requestBody()));

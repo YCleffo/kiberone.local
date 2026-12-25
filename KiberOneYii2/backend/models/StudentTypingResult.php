@@ -38,14 +38,35 @@ class StudentTypingResult extends ActiveRecord
     {
         return [
             [['student_id', 'practice_date', 'created_at'], 'required'],
+            [['practice_date'], 'date', 'format' => 'php:Y-m-d'],
             [['wpm', 'raw_wpm', 'accuracy', 'consistency'], 'number'],
             [['student_id', 'errors', 'corrections', 'elapsed_ms', 'words', 'chars'], 'integer'],
-            [['wpm_samples'], 'safe'],
+            [['wpm_samples'], 'validateWpmSamples'],
             [['mode'], 'string', 'max' => 32],
             [['language'], 'string', 'max' => 8],
             [['attempt_id', 'attempt_hash'], 'string', 'max' => 64],
             [['student_id'], 'exist', 'targetClass' => Users::class, 'targetAttribute' => ['student_id' => 'id']],
         ];
+    }
+
+    /**
+     * wpm_samples хранится в JSON-колонке: допустимы корректный JSON-массив
+     * (строкой или уже разобранным драйвером) либо пусто.
+     */
+    public function validateWpmSamples(string $attribute): void
+    {
+        $value = $this->$attribute;
+        if ($value === null || $value === '' || $value === []) {
+            return;
+        }
+
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        if (!is_array($value)) {
+            $this->addError($attribute, 'Замеры скорости должны быть корректным JSON-массивом.');
+        }
     }
 
     public function getStudent(): ActiveQuery

@@ -1,6 +1,6 @@
 import { useTaskStore } from '@/features/staff/stores/taskStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import ViewTask from '@/features/staff/components/ViewTask.vue'
 import TaskForm from '@/features/staff/forms/TaskForm.vue'

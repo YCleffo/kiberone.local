@@ -180,7 +180,7 @@ body.app-content-fullscreen #app__cont {
 body.app-content-fullscreen .app__container__menu {
     position: fixed !important;
     inset: 0 !important;
-    z-index: 100;
+    z-index: var(--z-content-raised);
     width: 100% !important;
     height: 100% !important;
     max-height: none !important;

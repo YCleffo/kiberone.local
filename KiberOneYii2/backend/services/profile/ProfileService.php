@@ -19,6 +19,7 @@ use backend\services\auth\SessionService;
 use backend\services\parent\ParentChildrenService;
 use backend\services\settings\SettingsService;
 use Yii;
+use yii\db\Expression;
 use yii\web\UploadedFile;
 
 final class ProfileService
@@ -36,14 +37,30 @@ final class ProfileService
             return $this->fail('Сотрудник не найден.');
         }
 
+        $groupModels = $admin->getGroups()->orderBy(['name' => SORT_ASC])->all();
+        $groupIds = array_map(static fn (Groups $group): int => (int)$group->id, $groupModels);
+        $studentCounts = [];
+        if ($groupIds !== []) {
+            // Один GROUP BY вместо count-запроса на каждую группу.
+            $rows = StudentGroupMembership::find()
+                ->select(['group_id', 'cnt' => new Expression('COUNT(*)')])
+                ->where(['group_id' => $groupIds, 'status' => 'active'])
+                ->andWhere(['left_at' => null])
+                ->groupBy(['group_id'])
+                ->asArray()
+                ->all();
+            foreach ($rows as $row) {
+                $studentCounts[(int)$row['group_id']] = (int)$row['cnt'];
+            }
+        }
         $groups = [];
-        foreach ($admin->getGroups()->orderBy(['name' => SORT_ASC])->all() as $group) {
+        foreach ($groupModels as $group) {
             $groups[] = [
                 'id' => (int)$group->id,
                 'group_id' => (int)$group->id,
                 'name' => (string)$group->name,
                 'group_name' => (string)$group->name,
-                'student_count' => (int)StudentGroupMembership::find()->where(['group_id' => (int)$group->id, 'status' => 'active'])->andWhere(['left_at' => null])->count(),
+                'student_count' => $studentCounts[(int)$group->id] ?? 0,
             ];
         }
 
@@ -242,7 +259,7 @@ final class ProfileService
             return $this->fail('User was not found.');
         }
 
-        return $this->storeAvatar($student, $file, 'admin', static function (string $path): string {
+        return $this->storeAvatar($student, $file, 'student', static function (string $path): string {
             return '/' . ltrim($path, '/');
         });
     }
@@ -300,7 +317,13 @@ final class ProfileService
             $attendance
         );
 
-        return ['success' => true, 'data' => $records, 'group' => $group_id > 0 ? Groups::findOne($group_id) : null];
+        return [
+            'success' => true,
+            'data' => $records,
+            'group' => $group_id > 0 && ($group = Groups::findOne($group_id))
+                ? \backend\serializers\StaffDomainSerializer::group($group)
+                : null,
+        ];
     }
 
     /**

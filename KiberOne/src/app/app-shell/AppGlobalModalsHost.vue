@@ -56,8 +56,8 @@ import { computed } from 'vue'
 import AppFormDialog from '@/shared/ui/feedback/dialogs/AppFormDialog.vue'
 import AppPreviewModalHost from '@/app/app-shell/AppPreviewModalHost.vue'
 import SystemAlertModal from '@/shared/ui/feedback/dialogs/SystemAlertModal.vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 
 const modalStore = useModalStore()

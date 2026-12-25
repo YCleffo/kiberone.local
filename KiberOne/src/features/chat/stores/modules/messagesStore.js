@@ -464,6 +464,57 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         messages, parkedSelections: session.parkedSelections
     })
 
+    // Монотонная база дат: оптимистичные сообщения должны получать строго
+    // возрастающие date/created_at, даже если несколько чанков добавляются в одном тике.
+    let optimisticDateBase = 0
+
+    // Создаёт оптимистичное сообщение по внутренней схеме стора
+    // (_pending/_failed/_retryOptions) и кладёт его в конец текущей ленты.
+    const addOptimisticMessage = ({
+        chatId,
+        text = '',
+        mediaIds = null,
+        replyTo = null,
+        attachments = []
+    } = {}) => {
+        if (!chatId) return null
+
+        const optimisticAttachments = Array.isArray(attachments) ? attachments : []
+        const resolvedMediaIds = Array.isArray(mediaIds)
+            ? mediaIds
+            : optimisticAttachments.map((item) => item.mediaId).filter(Boolean)
+
+        optimisticDateBase = Math.max(Date.now(), optimisticDateBase + 1)
+        const created = new Date(optimisticDateBase)
+
+        const optimisticMessage = {
+            id: `temp_${optimisticDateBase}_${Math.random().toString(36).substr(2, 9)}`,
+            chat_id: chatId,
+            text,
+            attachments: optimisticAttachments,
+            media_url: optimisticAttachments[0]?.url || 'none',
+            reply_to: replyTo ? buildMessageReference(replyTo) : null,
+            forwarded_from: null,
+            direction: 'to',
+            date: created.toISOString(),
+            created_at: created.toISOString().replace('T', ' ').split('.')[0],
+            read: false,
+            delivered: false,
+            isSelected: false,
+            _pending: true,
+            _failed: false,
+            _retryOptions: {
+                text,
+                mediaIds: resolvedMediaIds,
+                replyTo,
+                optimisticAttachments
+            }
+        }
+
+        messages.value.push(optimisticMessage)
+        return optimisticMessage
+    }
+
     const retrySendMessage = async (msg) => {
         if (!msg || !msg._retryOptions) return
 
@@ -569,6 +620,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         toggleSelection,
         resetSelection,
         setDynamicRangeSelection,
+        addOptimisticMessage,
         retrySendMessage,
         removeFailedMessage,
         findPendingMessage,

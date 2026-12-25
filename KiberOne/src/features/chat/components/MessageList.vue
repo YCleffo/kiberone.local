@@ -2,11 +2,11 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, onUnmounted } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { createMessageVisibility } from '@/features/chat/lib/messageVisibility.js'
 import { useMessageActions } from '../composables/useMessageActions.js'
 import ForwardModal from './ForwardModal.vue'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 import MessageRows from './MessageRows.vue'
 import { buildMessageRows, messageRowKey } from '../lib/virtualMessageLayout.js'
 import { useVirtualMessageWindow } from '../composables/useVirtualMessageWindow.js'
@@ -569,15 +569,16 @@ defineExpose({
 <template>
     <div class="chat__message-area f fdc" :style="{ '--chat-composer-inset': `${bottomInset}px` }">
         <transition name="k-fade">
-            <button
-                type="button"
+            <AppButton
+                v-if="showScrollToBottomBtn || chatStore.hasMoreNewMessages"
+                variant="unstyled"
+                icon-only
                 aria-label="К последним сообщениям"
                 class="message__to__bottom pointer u__s f faic fjcc"
+                icon="arrow-down"
+                :icon-size="18"
                 @click="jumpToLatest"
-                v-if="showScrollToBottomBtn || chatStore.hasMoreNewMessages"
-            >
-                <AppIcon name="arrow-down" size="18" />
-            </button>
+            />
         </transition>
         <div
             ref="chatBodyRef"

@@ -36,15 +36,15 @@ vi.mock('@/features/chat/stores/chatStore.js', () => ({
 vi.mock('@/features/chat/stores/callStore.js', () => ({
     useCallStore: () => ({ busy: false, call: null, start: vi.fn() })
 }))
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => createModalStoreMock()
 }))
 
-vi.mock('@/app/stores/interface/toastStore.js', () => ({
+vi.mock('@/shared/stores/interface/toastStore.js', () => ({
     useToastStore: () => createToastStoreMock()
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => createErrorModalStoreMock()
 }))
 

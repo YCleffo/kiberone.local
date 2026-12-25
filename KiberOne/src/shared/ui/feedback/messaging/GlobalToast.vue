@@ -1,8 +1,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 const toastStore = useToastStore()
 const preferences = useUiPreferencesStore()
@@ -206,7 +206,7 @@ onUnmounted(() => {
 
     padding: var(--padding-6) var(--padding-12);
     border-radius: var(--ui-radius);
-    z-index: 2147483500;
+    z-index: var(--z-toast);
     width: max-content;
     max-width: min(380px, calc(90dvw / var(--ui-scale, 1)));
     min-height: 38px;

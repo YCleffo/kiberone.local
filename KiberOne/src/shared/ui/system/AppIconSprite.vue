@@ -38,11 +38,6 @@
             <circle cx="16.5" cy="16.5" r="1.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M2.5 9H21.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-attendance-alt" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M16 4C18.175 4.01211 19.3529 4.10856 20.1213 4.87694C21 5.75562 21 7.16983 21 9.99826V15.9983C21 18.8267 21 20.2409 20.1213 21.1196C19.2426 21.9983 17.8284 21.9983 15 21.9983H9C6.17157 21.9983 4.75736 21.9983 3.87868 21.1196C3 20.2409 3 18.8267 3 15.9983V9.99826C3 7.16983 3 5.75562 3.87868 4.87694C4.64706 4.10856 5.82497 4.01211 8 4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M9 13.4L10.7143 15L15 11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M8 3.5C8 2.67157 8.67157 2 9.5 2H14.5C15.3284 2 16 2.67157 16 3.5V4.5C16 5.32843 15.3284 6 14.5 6H9.5C8.67157 6 8 5.32843 8 4.5V3.5Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
             <symbol id="icon-audio-collapse" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M10.5 16.5V13.5H7.5M10.5 13.5L7 17" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
@@ -174,10 +169,6 @@
             <path d="M19.0068 5L5.00684 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M19 19L5 5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-close-modal" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M14.5 9.50002L9.5 14.5M9.49998 9.5L14.5 14.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
             <symbol id="icon-close-small" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M19.0068 5L5.00684 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M19 19L5 5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -235,10 +226,6 @@
             <circle cx="16" cy="8" r="2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-file-crd" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-file-csv" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M5.11865 14.3686C5.11865 12.8105 5.11865 12.0315 5.60268 11.5475C6.0867 11.0635 6.86572 11.0635 8.42377 11.0635H10.0763C11.6344 11.0635 12.4134 11.0635 12.8974 11.5475C13.3815 12.0315 13.3815 12.8105 13.3815 14.3686V15.1949C13.3815 16.7529 13.3815 17.532 12.8974 18.016C12.4134 18.5 11.6344 18.5 10.0763 18.5H8.42377C6.86572 18.5 6.0867 18.5 5.60268 18.016C5.11865 17.532 5.11865 16.7529 5.11865 15.1949V14.3686Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M5.11865 14.3457H13.3813" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -261,16 +248,6 @@
             <symbol id="icon-file-docx" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M6 14.5H14" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M6 18H11.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-file-dwg" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 10H6.5C5.67157 10 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13M8 10V13M8 10H9.5C10.3284 10 11 10.6716 11 11.5C11 12.3284 10.3284 13 9.5 13M8 13H6.5M8 13V16M8 13H9.5M6.5 13C5.67157 13 5 13.6716 5 14.5C5 15.3284 5.67157 16 6.5 16M8 16H6.5M8 16V17.5C8 18.3284 7.32843 19 6.5 19C5.67157 19 5 18.3284 5 17.5C5 16.6716 5.67157 16 6.5 16M9.5 13C8.67157 13 8 13.6716 8 14.5C8 15.3284 8.67157 16 9.5 16C10.3284 16 11 15.3284 11 14.5C11 13.6716 10.3284 13 9.5 13Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-file-eps" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 10H6.5C5.67157 10 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13M8 10V13M8 10H9.5C10.3284 10 11 10.6716 11 11.5C11 12.3284 10.3284 13 9.5 13M8 13H6.5M8 13V16M8 13H9.5M6.5 13C5.67157 13 5 13.6716 5 14.5C5 15.3284 5.67157 16 6.5 16M8 16H6.5M8 16V17.5C8 18.3284 7.32843 19 6.5 19C5.67157 19 5 18.3284 5 17.5C5 16.6716 5.67157 16 6.5 16M9.5 13C8.67157 13 8 13.6716 8 14.5C8 15.3284 8.67157 16 9.5 16C10.3284 16 11 15.3284 11 14.5C11 13.6716 10.3284 13 9.5 13Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
@@ -303,27 +280,10 @@
             <path d="M12 5.5C12 5.0286 12 4.79289 12.1464 4.64645C12.2929 4.5 12.5286 4.5 13 4.5H13.5C13.9714 4.5 14.2071 4.5 14.3536 4.64645C14.5 4.79289 14.5 5.0286 14.5 5.5V6C14.5 6.4714 14.5 6.70711 14.3536 6.85355C14.2071 7 13.9714 7 13.5 7H13C12.5286 7 12.2929 7 12.1464 6.85355C12 6.70711 12 6.4714 12 6V5.5Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M12 10.5C12 10.0286 12 9.79289 12.1464 9.64645C12.2929 9.5 12.5286 9.5 13 9.5H13.5C13.9714 9.5 14.2071 9.5 14.3536 9.64645C14.5 9.79289 14.5 10.0286 14.5 10.5V11C14.5 11.4714 14.5 11.7071 14.3536 11.8536C14.2071 12 13.9714 12 13.5 12H13C12.5286 12 12.2929 12 12.1464 11.8536C12 11.7071 12 11.4714 12 11V10.5Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-file-javs" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M7 14L6 15L7 16M11.5 16L12.5 17L11.5 18M10 14L8.5 18" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-file-jpeg" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <circle cx="16" cy="8" r="2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
-            <symbol id="icon-file-mdb" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M5.11865 14.3686C5.11865 12.8105 5.11865 12.0315 5.60268 11.5475C6.0867 11.0635 6.86572 11.0635 8.42377 11.0635H10.0763C11.6344 11.0635 12.4134 11.0635 12.8974 11.5475C13.3815 12.0315 13.3815 12.8105 13.3815 14.3686V15.1949C13.3815 16.7529 13.3815 17.532 12.8974 18.016C12.4134 18.5 11.6344 18.5 10.0763 18.5H8.42377C6.86572 18.5 6.0867 18.5 5.60268 18.016C5.11865 17.532 5.11865 16.7529 5.11865 15.1949V14.3686Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M5.11865 14.3457H13.3813" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M8.48779 11.0635L8.48779 18.4999" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-file-mid" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M13 18V10V2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <circle cx="9" cy="18" r="4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M19 8C15.6863 8 13 5.31371 13 2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
             <symbol id="icon-file-mov" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M5.62305 14.8629C5.62305 13.6791 5.62305 13.0871 5.95001 12.6887C6.00986 12.6158 6.07674 12.5489 6.14967 12.4891C6.54808 12.1621 7.14 12.1621 8.32383 12.1621C9.50767 12.1621 10.0996 12.1621 10.498 12.4891C10.5709 12.5489 10.6378 12.6158 10.6977 12.6887C11.0246 13.0871 11.0246 13.6791 11.0246 14.8629V15.223C11.0246 16.4068 11.0246 16.9988 10.6977 17.3972C10.6378 17.4701 10.5709 17.537 10.498 17.5968C10.0996 17.9238 9.50767 17.9238 8.32383 17.9238C7.14 17.9238 6.54808 17.9238 6.14967 17.5968C6.07674 17.537 6.00986 17.4701 5.95001 17.3972C5.62305 16.9988 5.62305 16.4068 5.62305 15.223V14.8629Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -365,19 +325,8 @@
             <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
-            <symbol id="icon-file-ps" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 10H6.5C5.67157 10 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13M8 10V13M8 10H9.5C10.3284 10 11 10.6716 11 11.5C11 12.3284 10.3284 13 9.5 13M8 13H6.5M8 13V16M8 13H9.5M6.5 13C5.67157 13 5 13.6716 5 14.5C5 15.3284 5.67157 16 6.5 16M8 16H6.5M8 16V17.5C8 18.3284 7.32843 19 6.5 19C5.67157 19 5 18.3284 5 17.5C5 16.6716 5.67157 16 6.5 16M9.5 13C8.67157 13 8 13.6716 8 14.5C8 15.3284 8.67157 16 9.5 16C10.3284 16 11 15.3284 11 14.5C11 13.6716 10.3284 13 9.5 13Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-file-psd" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M8 10H6.5C5.67157 10 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13M8 10V13M8 10H9.5C10.3284 10 11 10.6716 11 11.5C11 12.3284 10.3284 13 9.5 13M8 13H6.5M8 13V16M8 13H9.5M6.5 13C5.67157 13 5 13.6716 5 14.5C5 15.3284 5.67157 16 6.5 16M8 16H6.5M8 16V17.5C8 18.3284 7.32843 19 6.5 19C5.67157 19 5 18.3284 5 17.5C5 16.6716 5.67157 16 6.5 16M9.5 13C8.67157 13 8 13.6716 8 14.5C8 15.3284 8.67157 16 9.5 16C10.3284 16 11 15.3284 11 14.5C11 13.6716 10.3284 13 9.5 13Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-file-pub" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M6 14.5H14" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M6 18H11.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
@@ -389,25 +338,10 @@
             <path d="M12 5.5C12 5.0286 12 4.79289 12.1464 4.64645C12.2929 4.5 12.5286 4.5 13 4.5H13.5C13.9714 4.5 14.2071 4.5 14.3536 4.64645C14.5 4.79289 14.5 5.0286 14.5 5.5V6C14.5 6.4714 14.5 6.70711 14.3536 6.85355C14.2071 7 13.9714 7 13.5 7H13C12.5286 7 12.2929 7 12.1464 6.85355C12 6.70711 12 6.4714 12 6V5.5Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M12 10.5C12 10.0286 12 9.79289 12.1464 9.64645C12.2929 9.5 12.5286 9.5 13 9.5H13.5C13.9714 9.5 14.2071 9.5 14.3536 9.64645C14.5 9.79289 14.5 10.0286 14.5 10.5V11C14.5 11.4714 14.5 11.7071 14.3536 11.8536C14.2071 12 13.9714 12 13.5 12H13C12.5286 12 12.2929 12 12.1464 11.8536C12 11.7071 12 11.4714 12 11V10.5Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-file-raw" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <circle cx="16" cy="8" r="2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
-            <symbol id="icon-file-rss" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M7 14L6 15L7 16M11.5 16L12.5 17L11.5 18M10 14L8.5 18" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-file-svg" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M8 10H6.5C5.67157 10 5 10.6716 5 11.5C5 12.3284 5.67157 13 6.5 13M8 10V13M8 10H9.5C10.3284 10 11 10.6716 11 11.5C11 12.3284 10.3284 13 9.5 13M8 13H6.5M8 13V16M8 13H9.5M6.5 13C5.67157 13 5 13.6716 5 14.5C5 15.3284 5.67157 16 6.5 16M8 16H6.5M8 16V17.5C8 18.3284 7.32843 19 6.5 19C5.67157 19 5 18.3284 5 17.5C5 16.6716 5.67157 16 6.5 16M9.5 13C8.67157 13 8 13.6716 8 14.5C8 15.3284 8.67157 16 9.5 16C10.3284 16 11 15.3284 11 14.5C11 13.6716 10.3284 13 9.5 13Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M13 2.2627V5.0003C13 7.35732 13 8.53583 13.7322 9.26806C14.4645 10.0003 15.643 10.0003 18 10.0003H21.58" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9998 10.9312 22 11.8079 22 13.5625V14C22 17.7712 22 19.6566 20.8284 20.8281C19.6569 21.9997 17.7712 22 14 22L9.9969 21.9997C6.22761 21.9997 4.34284 21.9997 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-file-tiff" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <circle cx="16" cy="8" r="2" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            <path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
             <symbol id="icon-file-txt" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M6 14.5H14" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -456,9 +390,6 @@
             <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M18 10L13 10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M2 6.94975C2 6.06722 2 5.62595 2.06935 5.25839C2.37464 3.64031 3.64031 2.37464 5.25839 2.06935C5.62595 2 6.06722 2 6.94975 2C7.33642 2 7.52976 2 7.71557 2.01738C8.51665 2.09229 9.27652 2.40704 9.89594 2.92051C10.0396 3.03961 10.1763 3.17633 10.4497 3.44975L11 4C11.8158 4.81578 12.2237 5.22367 12.7121 5.49543C12.9804 5.64471 13.2651 5.7626 13.5604 5.84678C14.0979 6 14.6747 6 15.8284 6H16.2021C18.8345 6 20.1506 6 21.0062 6.76946C21.0849 6.84024 21.1598 6.91514 21.2305 6.99383C22 7.84935 22 9.16554 22 11.7979V14C22 17.7712 22 19.6569 20.8284 20.8284C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V6.94975Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
-            <symbol id="icon-frame-square" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M18.6169 2.40487C19.4062 2.62149 20.0251 2.95402 20.5355 3.46447C21.0457 3.97463 21.3781 4.59312 21.5948 5.38184M14.2227 2.00736C13.5461 2 12.8076 2 12 2C11.1924 2 10.4539 2 9.7773 2.00736M21.5952 18.6167C21.3786 19.406 21.0461 20.0249 20.5356 20.5354C20.0254 21.0455 19.407 21.378 18.6182 21.5946M21.9926 14.2228C22 13.5461 22 12.8077 22 12C22 11.1924 22 10.454 21.9926 9.77734M5.3833 21.5952C4.59397 21.3786 3.97509 21.0461 3.46464 20.5356C2.95447 20.0254 2.62203 19.407 2.4054 18.6182M9.77725 21.9926C10.4539 22 11.1923 22 12 22C12.8076 22 13.546 22 14.2227 21.9926M2.40478 5.3833C2.62141 4.59397 2.95394 3.97509 3.46438 3.46464C3.97455 2.95447 4.59304 2.62203 5.38176 2.4054M2.00736 9.77725C2 10.4539 2 11.1923 2 12C2 12.8076 2 13.546 2.00736 14.2227" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
             <symbol id="icon-fullscreen-cursors-off" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M14 22C14 18.2288 14 16.3431 15.1716 15.1716C16.3431 14 18.2288 14 22 14" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -568,9 +499,6 @@
             <symbol id="icon-minus" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M20 12L4 12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-modal-frame" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M18.6169 2.40487C19.4062 2.62149 20.0251 2.95402 20.5355 3.46447C21.0457 3.97463 21.3781 4.59312 21.5948 5.38184M14.2227 2.00736C13.5461 2 12.8076 2 12 2C11.1924 2 10.4539 2 9.7773 2.00736M21.5952 18.6167C21.3786 19.406 21.0461 20.0249 20.5356 20.5354C20.0254 21.0455 19.407 21.378 18.6182 21.5946M21.9926 14.2228C22 13.5461 22 12.8077 22 12C22 11.1924 22 10.454 21.9926 9.77734M5.3833 21.5952C4.59397 21.3786 3.97509 21.0461 3.46464 20.5356C2.95447 20.0254 2.62203 19.407 2.4054 18.6182M9.77725 21.9926C10.4539 22 11.1923 22 12 22C12.8076 22 13.546 22 14.2227 21.9926M2.40478 5.3833C2.62141 4.59397 2.95394 3.97509 3.46438 3.46464C3.97455 2.95447 4.59304 2.62203 5.38176 2.4054M2.00736 9.77725C2 10.4539 2 11.1923 2 12C2 12.8076 2 13.546 2.00736 14.2227" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-module" viewBox="0 0 24 24" fill="none" overflow="visible">
             <path d="M4 8C4 5.17157 4 3.75736 4.87868 2.87868C5.75736 2 7.17157 2 10 2H14C16.8284 2 18.2426 2 19.1213 2.87868C20 3.75736 20 5.17157 20 8V16C20 18.8284 20 20.2426 19.1213 21.1213C18.2426 22 16.8284 22 14 22H10C7.17157 22 5.75736 22 4.87868 21.1213C4 20.2426 4 18.8284 4 16V8Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M19.8978 16H7.89778C6.96781 16 6.50282 16 6.12132 16.1022C5.08604 16.3796 4.2774 17.1883 4 18.2235" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -657,9 +585,6 @@
             <path d="M15.5 10.5C15.5 11.0523 15.2761 11.5 15 11.5C14.7239 11.5 14.5 11.0523 14.5 10.5C14.5 9.94772 14.7239 9.5 15 9.5C15.2761 9.5 15.5 9.94772 15.5 10.5Z" stroke="currentColor" stroke-linecap="round"/>
             <ellipse cx="9" cy="10.5" rx="0.5" ry="1" stroke="currentColor" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-square-checkbox" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M18.6169 2.40487C19.4062 2.62149 20.0251 2.95402 20.5355 3.46447C21.0457 3.97463 21.3781 4.59312 21.5948 5.38184M14.2227 2.00736C13.5461 2 12.8076 2 12 2C11.1924 2 10.4539 2 9.7773 2.00736M21.5952 18.6167C21.3786 19.406 21.0461 20.0249 20.5356 20.5354C20.0254 21.0455 19.407 21.378 18.6182 21.5946M21.9926 14.2228C22 13.5461 22 12.8077 22 12C22 11.1924 22 10.454 21.9926 9.77734M5.3833 21.5952C4.59397 21.3786 3.97509 21.0461 3.46464 20.5356C2.95447 20.0254 2.62203 19.407 2.4054 18.6182M9.77725 21.9926C10.4539 22 11.1923 22 12 22C12.8076 22 13.546 22 14.2227 21.9926M2.40478 5.3833C2.62141 4.59397 2.95394 3.97509 3.46438 3.46464C3.97455 2.95447 4.59304 2.62203 5.38176 2.4054M2.00736 9.77725C2 10.4539 2 11.1923 2 12C2 12.8076 2 13.546 2.00736 14.2227" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
             <symbol id="icon-students" viewBox="0 0 24 24" fill="none" overflow="visible">
             <circle cx="9" cy="6" r="4" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M15 9C16.6569 9 18 7.65685 18 6C18 4.34315 16.6569 3 15 3" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
@@ -728,6 +653,12 @@
             <path d="M18 15C18 15 18.5 14.1 18.5 12C18.5 11.1381 18.4158 10.4784 18.3165 10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             <path d="M22 2L2 22" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
+            <symbol id="icon-chart" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M4 4V20H20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 16V11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M13 16V7" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M17 16V13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            </symbol>
             <symbol id="icon-close-frame" viewBox="0 0 36 36" fill="none" overflow="visible">
             <g transform="translate(18 18) scale(1.12) translate(-18 -18)">
             <path
@@ -740,43 +671,35 @@
             />
             </g>
             </symbol>
-            <symbol id="icon-pitch-minor" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 16V6l7-1.5V13" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <ellipse cx="5.5" cy="16" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
-            <ellipse cx="12.5" cy="13" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <symbol id="icon-external" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M15 4H10C6.22876 4 4 6.22876 4 10V14C4 17.7712 6.22876 20 10 20H14C17.7712 20 20 17.7712 20 14V9" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M14 4H20V10" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 4L12 12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-pitch-major" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 18V6l7-1.5V11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <ellipse cx="5.5" cy="18" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
-            <ellipse cx="12.5" cy="11" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <symbol id="icon-menu-grid" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <circle cx="9" cy="9" r="2" fill="currentColor"/>
+            <circle cx="15" cy="9" r="2" fill="currentColor"/>
+            <circle cx="9" cy="15" r="2" fill="currentColor"/>
+            <circle cx="15" cy="15" r="2" fill="currentColor"/>
             </symbol>
-            <symbol id="icon-pitch-fifth" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M8 17V6l7-2v11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            <ellipse cx="5.5" cy="17" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
-            <ellipse cx="12.5" cy="15" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
-            <ellipse cx="16.5" cy="9" rx="2.5" ry="2" stroke="currentColor" stroke-width="inherit"/>
+            <symbol id="icon-mafia" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M7 15V10C7 6.5 8.5 4 12 4C15.5 4 17 6.5 17 10V15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M7 12H17" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M3 17C3 16.4477 3.44772 16 4 16H20C20.5523 16 21 16.4477 21 17C21 17.5523 20.5523 18 20 18H4C3.44772 18 3 17.5523 3 17Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-pitch-up" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M6 12L12 6L18 12M6 19L12 13L18 19" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <symbol id="icon-parents" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <circle cx="8.5" cy="7.5" r="3.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M3 20C3 16.6863 5.68629 14 9 14C12.3137 14 15 16.6863 15 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <circle cx="17.5" cy="10" r="2.5" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M16 20C16 17.7909 17.1193 16.5 18.5 16.5C19.8807 16.5 21 17.7909 21 20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-pitch-down" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M6 5L12 11L18 5M6 12L12 18L18 12" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <symbol id="icon-quiz" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M6 4H18C19.1046 4 20 4.89543 20 6V13C20 14.1046 19.1046 15 18 15H11L6 19V15C4.89543 15 4 14.1046 4 13V6C4 4.89543 4.89543 4 6 4Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.2 8.8C10.2 7.80589 11.0059 7 12 7C12.9941 7 13.8 7.80589 13.8 8.8C13.8 10.2 12 10.2 12 11.6" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <path d="M12 14L12 14.01" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
             </symbol>
-            <symbol id="icon-reverb-room" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <rect x="4" y="7" width="16" height="13" rx="2" stroke="currentColor" stroke-width="inherit"/>
-            <path d="M4 11H20" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
-            </symbol>
-            <symbol id="icon-reverb-hall" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M3 21H21M5 21V8L12 4L19 8V21M9 21V14H15V21M9 9H15" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-reverb-church" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M12 2V7M10 4.5H14M6 21V10L12 7L18 10V21M10 21V15H14V21" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-reverb-cathedral" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M12 2V7M10 4.5H14M3 21H21M6 21V9L9 7L12 9L15 7L18 9V21M9 21V15H15V21M10 10V11M14 10V11" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
-            </symbol>
-            <symbol id="icon-reverb-tunnel" viewBox="0 0 24 24" fill="none" overflow="visible">
-            <path d="M4 21V11A8 8 0 0120 11V21M8 21V11A4 4 0 0116 11V21" stroke="currentColor" stroke-width="inherit" stroke-linecap="round"/>
+            <symbol id="icon-star" viewBox="0 0 24 24" fill="none" overflow="visible">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="inherit" stroke-linecap="round" stroke-linejoin="round"/>
             </symbol>
         </defs>
     </svg>

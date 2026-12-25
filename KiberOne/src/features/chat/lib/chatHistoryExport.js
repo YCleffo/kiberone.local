@@ -66,7 +66,7 @@ function renderMessage(message, baseUrl, chat, messagesById) {
     <time>${escapeHtml(time)}</time></div></article>`
 }
 
-export function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
+function createChatHistoryExportHtml({ chat, messages = [], baseUrl = '' } = {}) {
     const sorted = [...messages].sort((a, b) => Number(a.id) - Number(b.id))
     const name = escapeHtml(chat?.name || 'Чат')
     const messagesById = new Map(sorted.map(message => [String(message.id), message]))

@@ -3,7 +3,7 @@ import { resolvePasswordEndpoint, changeAccountPassword, confirmStudentEmail, se
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useAsyncAction } from '@/shared/lib/composables/useAsyncAction.js'
 import AuthCardShell from '@/features/auth/components/AuthCardShell.vue'
 import PasswordConfirmFields from '@/features/auth/components/PasswordConfirmFields.vue'

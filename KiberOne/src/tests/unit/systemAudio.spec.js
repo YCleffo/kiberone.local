@@ -3,7 +3,7 @@ import {
     areSystemSoundsEnabled,
     migrateNotificationSoundDefaults
 } from '@/shared/lib/systemAudio.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { createStorageMock, setupTestPinia } from '@/tests/helpers'
 
 describe('systemAudio notification sound defaults', () => {

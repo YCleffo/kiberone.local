@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import StaffForm from '@/features/staff/forms/StaffForm.vue'
 import apiConfig from '@/apiConfig'
 import api from '@/shared/lib/http/axios.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 
 vi.mock('@/shared/lib/http/axios.js', () => ({
     default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }

@@ -270,7 +270,7 @@ onUnmounted(() => {
         width var(--motion-duration-standard) var(--motion-ease-standard),
         height var(--motion-duration-standard) var(--motion-ease-standard),
         opacity var(--motion-duration-standard) var(--motion-ease-standard);
-    z-index: 2147483646;
+    z-index: var(--z-cursor);
     will-change: transform;
     backface-visibility: hidden;
 }
@@ -289,7 +289,7 @@ onUnmounted(() => {
     background-color: var(--interactive-color);
     box-shadow: 0 2px 8px var(--black-mutted-4);
     border-radius: 100%;
-    z-index: 2147483647;
+    z-index: var(--z-cursor);
     will-change: transform;
     backface-visibility: hidden;
 }

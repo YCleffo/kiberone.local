@@ -50,6 +50,19 @@ class AdminGroup extends \yii\db\ActiveRecord
     }
 
     /**
+     * Идентификаторы групп, закреплённых за сотрудником (уникальные, intval).
+     * Единый источник для скоупинга групп в сервисах staff — без inline-дублей запроса.
+     *
+     * @return int[]
+     */
+    public static function groupIdsForAdmin(int $adminId): array
+    {
+        $ids = static::find()->select('group_id')->where(['admin_id' => $adminId])->column();
+
+        return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /**
      * Gets query for [[Admin]].
      *
      * @return \yii\db\ActiveQuery

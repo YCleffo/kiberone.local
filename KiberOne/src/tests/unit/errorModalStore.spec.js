@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 
 describe('errorModalStore', () => {
     beforeEach(() => {

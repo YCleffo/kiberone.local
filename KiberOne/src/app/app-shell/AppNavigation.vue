@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useNavigationShadow } from '@/shared/lib/composables/useNavigationShadow.js'
 import { studentPrimaryLinks } from './studentNavigation.js'

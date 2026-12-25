@@ -4,14 +4,15 @@ import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 import { fetchStudentTypingResults } from '@/features/staff/public/typingResults.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import { buildWpmChartGeometry } from '@/features/typing/public/chart.js'
+import TypingSummaryCard from '@/features/typing/public/TypingSummaryCard.vue'
 
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
 import { useAttendanceStore } from '@/features/staff/public/attendance.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { ProfileIdentityCard } from '@/features/profile/public/profileView.js'
 import StudentForm from '../forms/StudentForm.vue'
 
@@ -240,40 +241,7 @@ onMounted(async () => {
             </template>
         </ProfileIdentityCard>
 
-        <section v-if="typingSummary" class="view-typing-card f fdc g12">
-            <div class="f faic fjcsb g12 fw-w">
-                <div>
-                    <h3>Рекорды печати</h3>
-                    <p>
-                        Тренировок сегодня: {{ typingSummary.todayCount }} · лучший результат
-                        {{ Math.round(typingSummary.todayBestWpm) }} слов/мин
-                    </p>
-                </div>
-                <div class="f faic g12 fw-w">
-                    <span class="app-chip app-chip--solid">
-                        Рекорд: {{ Math.round(typingSummary.bestWpm) }} слов/мин
-                    </span>
-                    <span class="app-chip app-chip--solid">
-                        Точность: {{ Math.round(typingSummary.bestAccuracy) }}%
-                    </span>
-                </div>
-            </div>
-            <svg
-                v-if="typingSummary.chartPoints"
-                viewBox="0 0 600 150"
-                class="view-typing-chart"
-                role="img"
-                aria-label="График рекордов печати"
-            >
-                <polyline
-                    :points="typingSummary.chartPoints.wpmPolyline"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                />
-            </svg>
+        <TypingSummaryCard v-if="typingSummary" :summary="typingSummary">
             <div v-if="typingSummary.records.length" class="view-typing-records f fdc g6">
                 <div
                     v-for="record in typingSummary.records"
@@ -288,7 +256,7 @@ onMounted(async () => {
                 </div>
             </div>
             <p v-else class="view-typing-empty">Тренировок ещё не было</p>
-        </section>
+        </TypingSummaryCard>
 
         <div class="view-history-table f fdc g12">
             <AppDataTable

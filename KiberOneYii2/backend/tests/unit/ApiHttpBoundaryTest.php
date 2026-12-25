@@ -13,7 +13,6 @@ final class ApiHttpBoundaryTest extends TestCase
         'api/v1/auth/login', 'api/v1/auth/link-login', 'api/v1/auth/restore-password',
         'api/v1/auth/confirm-password-reset', 'api/v1/parent/registration/captcha',
         'api/v1/parent/registration/register', 'api/v1/parent/registration/find-child',
-        'api/v1/media/download',
     ];
 
     private static array $servers = [];
@@ -134,7 +133,6 @@ final class ApiHttpBoundaryTest extends TestCase
             }
             self::assertGreaterThanOrEqual(200, $result['status'], $diagnostic);
             self::assertLessThan(500, $result['status'], $diagnostic);
-            if ($result['target'] === 'api/v1/media/download') self::assertSame(404, $result['status']);
         }
     }
 
@@ -191,7 +189,7 @@ final class ApiHttpBoundaryTest extends TestCase
         foreach ($this->routes() as $route) {
             if (in_array($route['target'], self::PUBLIC_ACTIONS, true)) continue;
             // Actual session revocation is exercised in FunctionalAuthAndSecurityTest.
-            if (in_array($route['target'], ['api/v1/auth/logout', 'api/v1/auth/logout-all', 'api/v1/auth/revoke-session', 'api/v1/auth/revoke-other-sessions'], true)) continue;
+            if (in_array($route['target'], ['api/v1/auth/logout', 'api/v1/auth/revoke-session', 'api/v1/auth/revoke-other-sessions'], true)) continue;
             $roles = $spec['paths'][$route['spec_path']][strtolower($route['method'])]['x-required-roles'] ?? [];
             foreach (['staff:admin', 'student', 'parent:approved', 'staff:tutor', 'staff:assistant'] as $role) {
                 if (in_array($role, $roles, true)) {
@@ -200,7 +198,7 @@ final class ApiHttpBoundaryTest extends TestCase
                 }
             }
         }
-        self::assertGreaterThan(220, count($requests));
+        self::assertGreaterThan(215, count($requests));
         $failures = [];
         foreach ($this->send($requests) as $result) {
             if ($result['status'] < 200 || $result['status'] >= 500) {

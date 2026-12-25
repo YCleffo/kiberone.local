@@ -380,31 +380,95 @@ final class ChatService
             ->all();
 
         $latestMessages = $withLatest ? (new MessageService())->latestMessagesForChats($chatIds, $actor_chat_user_id) : [];
-        $result = [];
         $participantService = new ChatParticipantService();
+
+        $dialogChatIds = [];
         foreach ($chats as $chat) {
-            $companionId = null;
             if ((int)$chat->is_group === 0) {
-                foreach ($participantService->activeChatUserIds((int)$chat->id) as $chat_user_id) {
-                    if ((int)$chat_user_id !== $membershipUserId) {
-                        $companionId = (int)$chat_user_id;
-                        break;
-                    }
+                $dialogChatIds[] = (int)$chat->id;
+            }
+        }
+
+        // Батчинг: участники всех диалогов одним запросом вместо N+1.
+        $participantsByChat = [];
+        if ($dialogChatIds !== []) {
+            $rows = ChatParticipant::find()
+                ->select(['chat_id', 'participant_type', 'participant_id'])
+                ->where(['chat_id' => $dialogChatIds, 'left_at' => null])
+                ->asArray()
+                ->all();
+            foreach ($rows as $row) {
+                $participantsByChat[(int)$row['chat_id']][] = $row;
+            }
+        }
+
+        // Батчинг: непрочитанные по всем чатам одним GROUP BY-запросом.
+        $unreadByChat = $this->unreadCountsForChats($chatIds, $actor_chat_user_id);
+
+        // Батчинг: профили собеседников одним запросом на каждого типа сущности.
+        $companionByChat = [];
+        foreach ($dialogChatIds as $chatId) {
+            foreach ($participantsByChat[$chatId] ?? [] as $row) {
+                $legacyId = $participantService->legacyChatUserIdForPrincipal((string)$row['participant_type'], (int)$row['participant_id']);
+                if ($legacyId > 0 && $legacyId !== $membershipUserId) {
+                    $companionByChat[$chatId] = $legacyId;
+                    break;
                 }
             }
+        }
+        $profilesById = $this->resolveChatProfilesByIds(array_values(array_unique(array_values($companionByChat))));
+
+        // Батчинг: иконки групповых чатов одним запросом media assets.
+        $iconsByChat = $this->resolveChatIcons($chats);
+
+        $privacy = new \backend\services\settings\PrivacySettingsService();
+
+        // Батчинг: получатели диалогов и их приватность одним проходом
+        // (loadManyPrincipals — по запросу на тип актора вместо N+1 в account_settings).
+        $recipientsByChat = [];
+        $allPrincipals = [];
+        foreach ($dialogChatIds as $chatId) {
+            foreach ($participantsByChat[$chatId] ?? [] as $row) {
+                $type = (string)$row['participant_type'];
+                $principalId = (int)$row['participant_id'];
+                $legacyId = $participantService->legacyChatUserIdForPrincipal($type, $principalId);
+                if ($legacyId > 0 && $legacyId !== $membershipUserId) {
+                    $recipientsByChat[$chatId][] = ['type' => $type, 'id' => $principalId];
+                    $allPrincipals[] = ['type' => $type, 'id' => $principalId];
+                }
+            }
+        }
+        $privacyByPrincipal = $privacy->loadManyPrincipals($allPrincipals);
+
+        $result = [];
+        foreach ($chats as $chat) {
+            $chatId = (int)$chat->id;
+            $isGroup = (int)$chat->is_group === 1;
+
+            $companionId = $companionByChat[$chatId] ?? null;
+            $profile = $companionId !== null ? ($profilesById[$companionId] ?? null) : null;
+
+            $name = (string)$chat->title;
+            if (!$isGroup && $profile !== null) {
+                $profileName = trim((string)($profile['first_name'] ?? '') . ' ' . (string)($profile['last_name'] ?? ''));
+                if ($profileName !== '') {
+                    $name = $profileName;
+                }
+            }
+            $icon = $isGroup
+                ? ($iconsByChat[$chatId] ?? null)
+                : ($profile !== null && !empty($profile['avatar']) ? (string)$profile['avatar'] : null);
+
             $result[] = [
-                'id' => (int)$chat->id,
-                'name' => $this->chatDisplayName($chat, $membershipUserId),
-                'icon' => $this->chatDisplayIcon($chat, $membershipUserId),
+                'id' => $chatId,
+                'name' => $name,
+                'icon' => $icon,
                 'date' => date('c', strtotime((string)$chat->created_at)),
-                'type' => (int)$chat->is_group === 1 ? 'group' : 'dialog',
-                'unread_count' => $this->unreadCount((int)$chat->id, $actor_chat_user_id),
+                'type' => $isGroup ? 'group' : 'dialog',
+                'unread_count' => $unreadByChat[$chatId] ?? 0,
                 'companion_id' => $companionId,
-                'permissions' => (new \backend\services\settings\PrivacySettingsService())->capabilitiesForChat(
-                    (int)$chat->id,
-                    $actor_chat_user_id
-                ),
-            ] + ($withLatest ? ['last_message' => $latestMessages[(int)$chat->id] ?? null] : []);
+                'permissions' => $privacy->combineCapabilitiesFromMap($recipientsByChat[$chatId] ?? [], $privacyByPrincipal),
+            ] + ($withLatest ? ['last_message' => $latestMessages[$chatId] ?? null] : []);
         }
 
         $presence = (new PresenceService())->snapshots(array_filter(array_column($result, 'companion_id')));
@@ -944,6 +1008,183 @@ final class ChatService
                 ]
             )
             ->count();
+    }
+
+    /**
+     * Непрочитанные по списку чатов одним GROUP BY-запросом.
+     *
+     * @param int[] $chatIds
+     * @return array<int,int>
+     */
+    private function unreadCountsForChats(array $chatIds, int $actor_chat_user_id): array
+    {
+        $chatIds = array_values(array_unique(array_map('intval', $chatIds)));
+        if ($chatIds === []) {
+            return [];
+        }
+
+        $principal = (new ChatParticipantService())->principalFromLegacyChatUserId($actor_chat_user_id);
+        $rows = (new \yii\db\Query())
+            ->select(['chat_id' => 'm.chat_id', 'cnt' => new \yii\db\Expression('COUNT(*)')])
+            ->from(['m' => Message::tableName()])
+            ->where(['m.chat_id' => $chatIds])
+            ->andWhere(
+                'NOT ((m.sender_type = :actor_type AND m.sender_principal_id = :actor_id) OR (m.sender_type IS NULL AND m.sender_id = :legacy_actor_id))',
+                [
+                    ':actor_type' => $principal['type'],
+                    ':actor_id' => $principal['id'],
+                    ':legacy_actor_id' => $actor_chat_user_id,
+                ]
+            )
+            ->andWhere(
+                'NOT EXISTS (
+                    SELECT 1
+                    FROM message_status ms
+                    WHERE ms.message_id = m.id
+                      AND (
+                        (ms.reader_type = :reader_type AND ms.reader_principal_id = :reader_id)
+                        OR ms.user_id = :read_user_id
+                      )
+                      AND ms.is_read = 1
+                )',
+                [
+                    ':reader_type' => $principal['type'],
+                    ':reader_id' => $principal['id'],
+                    ':read_user_id' => $actor_chat_user_id,
+                ]
+            )
+            ->groupBy(['m.chat_id'])
+            ->all();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int)$row['chat_id']] = (int)$row['cnt'];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Пакетная версия resolveChatProfileById: один запрос на учеников и один на сотрудников.
+     *
+     * @param int[] $chat_user_ids
+     * @return array<int,array<string,mixed>>
+     */
+    private function resolveChatProfilesByIds(array $chat_user_ids): array
+    {
+        $studentIds = [];
+        $adminIds = [];
+        foreach ($chat_user_ids as $chat_user_id) {
+            $chat_user_id = (int)$chat_user_id;
+            if ($this->isAdminChatUserId($chat_user_id)) {
+                $adminId = $this->toAdminIdFromChatUserId($chat_user_id);
+                if ($adminId > 0) {
+                    $adminIds[] = $adminId;
+                }
+            } elseif ($chat_user_id > 0) {
+                $studentIds[] = $chat_user_id;
+            }
+        }
+
+        $profiles = [];
+        $studentIds = array_values(array_unique($studentIds));
+        if ($studentIds !== []) {
+            $rows = Users::find()
+                ->select(['users.id', 'users.first_name', 'users.last_name', 'users.avatar', 'users.email', 'users.last_visit', 'student_group_memberships.group_id'])
+                ->joinWith('activeMembership', false)
+                ->where(['users.id' => $studentIds])
+                ->asArray()
+                ->all();
+            foreach ($rows as $row) {
+                $id = (int)$row['id'];
+                if (isset($profiles[$id])) {
+                    continue;
+                }
+                $group_id = $row['group_id'] ?? null;
+                $profiles[$id] = [
+                    'id' => $id,
+                    'first_name' => $row['first_name'] ?? '',
+                    'last_name' => $row['last_name'] ?? '',
+                    'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'] ?? null, 150),
+                    'group_id' => $group_id !== null ? (int)$group_id : null,
+                    'email' => $row['email'] ?? null,
+                    'last_visit' => ApiDateTime::iso($row['last_visit'] ?? null),
+                    'is_online' => PresenceService::isOnline($row['last_visit'] ?? null),
+                    'chat_role' => 'student',
+                ];
+            }
+        }
+
+        $adminIds = array_values(array_unique($adminIds));
+        if ($adminIds !== []) {
+            $rows = Admins::find()
+                ->select(['id', 'first_name', 'last_name', 'avatar', 'email', 'last_visit', 'online'])
+                ->where(['id' => $adminIds])
+                ->asArray()
+                ->all();
+            foreach ($rows as $row) {
+                $chat_user_id = $this->toAdminChatUserId((int)$row['id']);
+                if ($chat_user_id <= 0) {
+                    continue;
+                }
+                $profiles[$chat_user_id] = [
+                    'id' => $chat_user_id,
+                    'first_name' => $row['first_name'] ?? '',
+                    'last_name' => $row['last_name'] ?? '',
+                    'avatar' => \backend\services\avatar\AvatarService::getThumbnailPath($row['avatar'] ?? null, 150),
+                    'group_id' => null,
+                    'email' => $row['email'] ?? null,
+                    'last_visit' => ApiDateTime::iso($row['last_visit'] ?? null),
+                    'is_online' => PresenceService::isOnline($row['last_visit'] ?? null, (bool)($row['online'] ?? 0)),
+                    'chat_role' => 'teacher',
+                ];
+            }
+        }
+
+        return $profiles;
+    }
+
+    /**
+     * Иконки чатов: asset-иконки групп подтягиваются одним запросом media assets.
+     *
+     * @param Chat[] $chats
+     * @return array<int,?string>
+     */
+    private function resolveChatIcons(array $chats): array
+    {
+        $icons = [];
+        $mediaIds = [];
+        foreach ($chats as $chat) {
+            if ((int)$chat->is_group !== 1) {
+                continue;
+            }
+            $icon = trim((string)$chat->icon);
+            $icons[(int)$chat->id] = $icon;
+            if (strpos($icon, 'chat-asset-icon:') === 0) {
+                $mediaId = (int)substr($icon, strlen('chat-asset-icon:'));
+                if ($mediaId > 0) {
+                    $mediaIds[] = $mediaId;
+                }
+            }
+        }
+
+        $mediaIds = array_values(array_unique($mediaIds));
+        $assets = $mediaIds === [] ? [] : MediaAsset::find()->where(['id' => $mediaIds])->indexBy('id')->all();
+        $assetService = new MediaAssetService();
+        foreach ($icons as $chatId => $icon) {
+            if ($icon === '') {
+                $icons[$chatId] = null;
+                continue;
+            }
+            if (strpos($icon, 'chat-asset-icon:') === 0) {
+                $asset = $assets[(int)substr($icon, strlen('chat-asset-icon:'))] ?? null;
+                $icons[$chatId] = $asset !== null && (string)$asset->purpose === MediaAsset::PURPOSE_CHAT_ICON
+                    ? $assetService->buildDownloadUrl($asset)
+                    : null;
+            }
+        }
+
+        return $icons;
     }
 
     private function serializeChatIconUrl(mixed $icon): ?string

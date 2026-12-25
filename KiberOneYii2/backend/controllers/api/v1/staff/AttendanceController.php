@@ -10,8 +10,8 @@ class AttendanceController extends BaseStaffApiController
     public function verbs(): array
     {
         return array_merge(parent::verbs(), [
-            'index' => ['GET', 'POST', 'OPTIONS'],
-            'by-date' => ['GET', 'OPTIONS'],
+            'index' => ['GET', 'OPTIONS'],
+            'save' => ['POST', 'OPTIONS'],
             'restorative' => ['POST', 'OPTIONS'],
             'admin-groups' => ['POST', 'OPTIONS'],
             'delete' => ['DELETE', 'POST', 'OPTIONS'],
@@ -20,16 +20,12 @@ class AttendanceController extends BaseStaffApiController
 
     public function actionIndex(): array
     {
-        if (Yii::$app->request->isPost) {
-            return $this->serviceResult((new StaffApiService())->saveAttendance($this->getActor(), $this->recordsPayload()));
-        }
-
         return $this->serviceResult((new StaffApiService())->attendance($this->getActor()));
     }
 
-    public function actionByDate(): array
+    public function actionSave(): array
     {
-        return $this->serviceResult((new StaffApiService())->attendanceByDate($this->getActor(), Yii::$app->request->get()));
+        return $this->serviceResult((new StaffApiService())->saveAttendance($this->getActor(), $this->recordsPayload()));
     }
 
     public function actionRestorative(): array

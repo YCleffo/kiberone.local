@@ -35,7 +35,7 @@
     line-height: 1.5;
 }
 
-/* Единая сцена лобби: основная колонка + узкая боковая, по центру экрана.
+/* Единая сцена лобби: основная колонка + узкая боковая, на всю ширину экрана.
    Корневой контейнер лобби у всех игр (Mafia, Gartic). */
 .game-lobby-grid {
     display: grid;
@@ -43,11 +43,19 @@
     align-items: start;
     gap: var(--gap-24);
     width: 100%;
-    max-width: 1100px;
-    margin-inline: auto;
 }
 
-/* Заголовок этапа (h2 + game-muted описание) растянут на всю сетку лобби. */
+/* Ряды действий этапа (Назад/Далее/Создать) центрируются по панели. */
+.game-actions {
+    justify-content: center;
+}
+
+/* Заголовок этапа (h2 + game-muted описание) — шапка этапа игры или конструктора. */
+.game-stage-head {
+    min-width: 0;
+}
+
+/* Внутри лобби-сетки заголовок растянут на всю её ширину. */
 .game-lobby-grid > .game-stage-head {
     grid-column: 1 / -1;
 }
@@ -76,6 +84,20 @@
     min-width: 0;
 }
 
+/* Тонкая поверхность внутри панелей игр: строки списков, бейджи, поля ввода.
+   Нестандартный отступ фичи переопределяют через .game-view <класс>. */
+.game-surface-subtle {
+    padding: var(--padding-12);
+    border-radius: var(--ui-radius);
+    background: var(--surface-subtle);
+}
+
+/* Сетка игровых карточек: ширина карточки задаётся классом фичи через --game-card-min. */
+.game-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--game-card-min)), 1fr));
+}
+
 .game-error {
     flex-direction: row;
     padding: var(--padding-16);
@@ -95,7 +117,8 @@
 .game-card {
     min-height: 72px;
     padding: var(--padding-12);
-    text-align: left;
+    text-align: center;
+    justify-content: center;
     cursor: pointer;
     border-radius: var(--ui-radius);
     background: var(--surface-subtle);
@@ -103,6 +126,11 @@
     transition:
         background-color var(--motion-duration-quick) var(--motion-ease-standard),
         box-shadow var(--motion-duration-quick) var(--motion-ease-standard);
+}
+
+.game-card .game-card__copy {
+    align-items: center;
+    text-align: center;
 }
 
 .game-card:hover:not(:disabled) {

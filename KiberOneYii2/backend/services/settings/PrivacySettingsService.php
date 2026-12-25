@@ -48,14 +48,66 @@ final class PrivacySettingsService
     /** @return array<string,bool> */
     public function capabilitiesForChat(int $chatId, int $actorChatUserId): array
     {
-        $capabilities = self::DEFAULTS;
         $chat = Chat::findOne($chatId);
         if (!$chat instanceof Chat || (int)$chat->is_group === 1) {
-            return $capabilities;
+            return self::DEFAULTS;
         }
 
-        foreach ($this->recipientPrincipals($chatId, $actorChatUserId) as $principal) {
-            $recipient = $this->load($principal['type'], $principal['id']);
+        return $this->combineCapabilities($this->recipientPrincipals($chatId, $actorChatUserId));
+    }
+
+    /**
+     * Capability-объединение для готового списка получателей (батчинг в listChats).
+     *
+     * @param array<int,array{type:string,id:int}> $recipientPrincipals
+     * @return array<string,bool>
+     */
+    public function combineCapabilities(array $recipientPrincipals): array
+    {
+        return $this->combineCapabilitiesFromMap($recipientPrincipals, $this->loadManyPrincipals($recipientPrincipals));
+    }
+
+    /**
+     * Пакетная загрузка приватности для списка принципалов: по одному
+     * запросу на тип актора вместо запроса на каждого получателя (N+1).
+     *
+     * @param array<int,array{type:string,id:int}> $principals
+     * @return array<string,array<string,bool>> карта "type:id" => capabilities
+     */
+    public function loadManyPrincipals(array $principals): array
+    {
+        $idsByType = [];
+        foreach ($principals as $principal) {
+            $type = (string)($principal['type'] ?? '');
+            $id = (int)($principal['id'] ?? 0);
+            if ($type === '' || $id <= 0) {
+                continue;
+            }
+            $idsByType[$type][$id] = true;
+        }
+
+        $loaded = [];
+        foreach ($idsByType as $type => $ids) {
+            foreach ($this->loadMany($type, array_keys($ids)) as $id => $capabilities) {
+                $loaded[$type . ':' . $id] = $capabilities;
+            }
+        }
+
+        return $loaded;
+    }
+
+    /**
+     * Capability-объединение из предзагруженной карты loadManyPrincipals.
+     *
+     * @param array<int,array{type:string,id:int}> $recipientPrincipals
+     * @param array<string,array<string,bool>> $loaded
+     * @return array<string,bool>
+     */
+    public function combineCapabilitiesFromMap(array $recipientPrincipals, array $loaded): array
+    {
+        $capabilities = self::DEFAULTS;
+        foreach ($recipientPrincipals as $principal) {
+            $recipient = $loaded[(string)($principal['type'] ?? '') . ':' . (int)($principal['id'] ?? 0)] ?? self::DEFAULTS;
             foreach (array_keys(self::DEFAULTS) as $key) {
                 $capabilities[$key] = $capabilities[$key] && $recipient[$key];
             }

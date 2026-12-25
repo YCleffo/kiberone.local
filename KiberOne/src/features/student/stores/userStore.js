@@ -16,14 +16,14 @@ import {
     readTotpErrorMessage
 } from '@/shared/lib/twoFactor.js'
 const showUserSuccessToast = async (...args) => {
-    const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+    const { useToastStore } = await import('@/shared/stores/interface/toastStore.js')
     const [title, message, duration] = args
     const text = ['Успех', 'Успех:', 'Готово'].includes(title) && message ? message : title
     useToastStore().addToast(duration ? { message: text, duration } : { message: text })
 }
 
 const openUserErrorModal = async (...args) => {
-    const { useErrorModalStore } = await import('@/app/stores/interface/errorModalStore.js')
+    const { useErrorModalStore } = await import('@/shared/stores/interface/errorModalStore.js')
     useErrorModalStore().openErrorModal(...args)
 }
 
@@ -549,7 +549,7 @@ export const useUserStore = defineStore('user', () => {
             if (isSuccessResponse(response?.data)) {
                 settingsRetryDelay = 0
                 lastSavedSettingsSerialized = serialized
-                const { useToastStore } = await import('@/app/stores/interface/toastStore.js')
+                const { useToastStore } = await import('@/shared/stores/interface/toastStore.js')
                 useToastStore().addToast({ message: 'Настройки сохранены', groupKey: 'settings-saved' })
             }
             resolvers.forEach((r) => r.resolve(response?.data))

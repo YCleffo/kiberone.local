@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import { useUserStore } from '@/features/student/public/user.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 
 export const useTaskStore = defineStore('taskStore', () => {
     const tasks = ref([])
@@ -224,6 +224,13 @@ export const useTaskStore = defineStore('taskStore', () => {
         return currentTask.value
     }
 
+    // Восстанавливает задачи из снимка (например, отмена drag-переноса в календаре).
+    // Структурированное клонирование изолирует стор от мутаций внешнего снимка.
+    const restoreTasks = (snapshot) => {
+        if (!Array.isArray(snapshot)) return
+        tasks.value = structuredClone(snapshot)
+    }
+
     const removeTask = async (taskId) => {
         const previousTasks = [...tasks.value]
         try {
@@ -313,6 +320,7 @@ export const useTaskStore = defineStore('taskStore', () => {
         currentTask,
         selectedDate,
         removeTask,
+        restoreTasks,
         ensureBirthdayMonths,
         setSelectedDate,
         resetLocalState

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 import {
     formatNotificationPayload,
     formatNotificationTime,

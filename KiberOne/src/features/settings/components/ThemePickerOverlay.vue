@@ -1,8 +1,8 @@
 <script setup>
 import { onBeforeUnmount } from 'vue'
 import SettingsChoiceOverlay from '@/shared/ui/navigation/controls/SettingsChoiceOverlay.vue'
-import { resolveThemePalette, THEME_OPTIONS } from '@/app/theme/palette.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
+import { resolveThemePalette, THEME_OPTIONS } from '@/shared/theme/palette.js'
+import { useThemeStore } from '@/shared/stores/themeStore.js'
 
 defineProps({ currentTheme: { type: String, default: '' } })
 const emit = defineEmits(['select', 'close'])

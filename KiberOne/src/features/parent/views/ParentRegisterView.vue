@@ -1,8 +1,8 @@
 <script setup>
 import { registerParent, findParentChild, fetchParentCaptcha } from '@/features/parent/services/registrationApi.js'
 import { onMounted, ref, watch } from 'vue'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
@@ -358,7 +358,7 @@ const handleRegister = async () => {
                         </AppButton>
                     </div>
 
-                    <div v-if="searchResults.length > 0" class="parent-search-results f fdc g6">
+                    <div v-if="searchResults.length > 0" class="parent-search-results scrollbar f fdc g6">
                         <div
                             v-for="student in searchResults"
                             :key="student.id"

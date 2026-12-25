@@ -70,59 +70,64 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-    <transition name="k-scale">
-        <div
-            v-if="menuStore.isVisible"
-            :style="{
-                top: menuTop + 'px',
-                left: menuStore.position.x + 'px',
-                width: menuStore.activeWidth + 'px'
-            }"
-            class="content__menu__body f fdc"
-            :class="{ 'context-submenu': submenuStack.length }"
-            role="menu"
-            :aria-label="menuStore.menuTitle || undefined"
-        >
-            <div v-if="menuStore.menuTitle && !submenuStack.length" class="content__menu__title" :title="menuStore.menuTitle">
-                {{ menuStore.menuTitle }}
-            </div>
-            <input
-                v-if="canSearch"
-                v-model="submenuQuery"
-                id="context-menu-search"
-                name="context-menu-search"
-                type="search"
-                autocomplete="off"
-                class="content__menu__search"
-                placeholder="Поиск…"
-                aria-label="Поиск по пунктам меню"
-                @click.stop
-            >
-            <span
-                v-for="(item, index) in items"
-                :key="index"
-                role="menuitem"
-                tabindex="0"
-                @click.stop="handleItemClick(item)"
-                @keydown.enter.prevent="handleItemClick(item)"
-                @keydown.space.prevent="handleItemClick(item)"
-                class="content__menu__item f faic pointer w-100"
-                :class="{
-                    all__border: items.length === 1 && !menuStore.menuTitle,
-                    'content__menu__item--danger': item.danger,
-                    'is-disabled': item.disabled
+    <!-- Попап рендерим в body — в тот же слой и координатное пространство, что и у кнопки
+         действий. Иначе position:fixed привязывается к transform/contain-предку дерева
+         приложения, и попап «уезжает» от кнопки (например, к левому краю). -->
+    <Teleport to="body">
+        <transition name="k-scale">
+            <div
+                v-if="menuStore.isVisible"
+                :style="{
+                    top: menuTop + 'px',
+                    left: menuStore.position.x + 'px',
+                    width: menuStore.activeWidth + 'px'
                 }"
+                class="content__menu__body f fdc"
+                :class="{ 'context-submenu scrollbar': submenuStack.length }"
+                role="menu"
+                :aria-label="menuStore.menuTitle || undefined"
             >
-                <AppIcon v-if="item.icon" :name="item.icon" size="15" />
-                <span class="content__menu__label">{{ item.label }}</span>
-                <AppIcon v-if="item.children" name="arrow-down" size="14" class="context-submenu-arrow" />
-            </span>
-        </div>
-    </transition>
+                <div v-if="menuStore.menuTitle && !submenuStack.length" class="content__menu__title" :title="menuStore.menuTitle">
+                    {{ menuStore.menuTitle }}
+                </div>
+                <input
+                    v-if="canSearch"
+                    v-model="submenuQuery"
+                    id="context-menu-search"
+                    name="context-menu-search"
+                    type="search"
+                    autocomplete="off"
+                    class="content__menu__search"
+                    placeholder="Поиск…"
+                    aria-label="Поиск по пунктам меню"
+                    @click.stop
+                >
+                <span
+                    v-for="(item, index) in items"
+                    :key="index"
+                    role="menuitem"
+                    tabindex="0"
+                    @click.stop="handleItemClick(item)"
+                    @keydown.enter.prevent="handleItemClick(item)"
+                    @keydown.space.prevent="handleItemClick(item)"
+                    class="content__menu__item f faic pointer w-100"
+                    :class="{
+                        all__border: items.length === 1 && !menuStore.menuTitle,
+                        'content__menu__item--danger': item.danger,
+                        'is-disabled': item.disabled
+                    }"
+                >
+                    <AppIcon v-if="item.icon" :name="item.icon" size="15" />
+                    <span class="content__menu__label">{{ item.label }}</span>
+                    <AppIcon v-if="item.children" name="arrow-down" size="14" class="context-submenu-arrow" />
+                </span>
+            </div>
+        </transition>
+    </Teleport>
 </template>
 
 <style scoped>
-.context-submenu { max-height: calc(100dvh - 16px); overflow-y: auto; scrollbar-color: var(--interactive-color) var(--transparent); }
+.context-submenu { max-height: calc(100dvh - 16px); overflow-y: auto; }
 .context-submenu-arrow { transform: rotate(-90deg); margin-left: auto; }
 .content__menu__search {
     width: calc(100% - var(--padding-12) * 2);

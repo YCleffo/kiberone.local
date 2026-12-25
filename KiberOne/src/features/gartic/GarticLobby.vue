@@ -19,6 +19,9 @@ const props = defineProps({
 const emit = defineEmits(['act', 'resume'])
 
 const auth = useAuthStore()
+// Групповой формат доступен только персоналу (как в MafiaView/quiz): ученику
+// остаётся свободная игра.
+const isStaff = computed(() => auth.account?.actor_type === 'staff')
 const step = ref('home')
 const gameKind = ref('free')
 const mode = ref('normal')
@@ -105,13 +108,10 @@ function createGame() {
             class="game-lobby-grid"
             :class="{ 'gartic-lobby-grid--single': !openLobbies.length }"
         >
-            <header class="game-stage-head f fdc g6">
-                <h2>Лобби Gartic Phone</h2>
-                <p class="game-muted">Создай игру для группы или присоединься к открытой комнате.</p>
-            </header>
             <GamePanel class="gartic-lobby-create">
-                <div class="gartic-kind-grid g12">
+                <div class="gartic-kind-grid game-card-grid g12">
                     <GameCard
+                        v-if="isStaff"
                         icon="group"
                         title="Создать игру для группы"
                         description="Выберите группу и пригласите её учеников"
@@ -134,7 +134,7 @@ function createGame() {
                     <li
                         v-for="lobby in openLobbies"
                         :key="lobby.id"
-                        class="gartic-lobby-row f faic g12 fw fjcsb"
+                        class="gartic-lobby-row game-surface-subtle f faic g12 fw fjcsb"
                     >
                         <div class="f fdc g6">
                             <strong>{{ lobby.mode_label }}</strong>
@@ -160,11 +160,11 @@ function createGame() {
             class="gartic-history"
         >
             <h3>История игр</h3>
-            <div class="gartic-history-grid g12">
+            <div class="gartic-history-grid game-card-grid g12">
                 <article
                     v-for="game in historyGames"
                     :key="game.id"
-                    class="gartic-history-card f fdc g6"
+                    class="gartic-history-card game-surface-subtle f fdc g6"
                 >
                     <DrawingCanvas :model-value="game.drawing" readonly />
                     <div class="f faic g6 fw">
@@ -182,13 +182,10 @@ function createGame() {
 
         <GamePanel v-if="step === 'mode'">
             <header class="f fdc g6">
-                <div class="f faic g12 fw">
-                    <AppButton variant="ghost" @click="goBack">Назад</AppButton>
-                    <h2>Режим игры · {{ kindLabel }}</h2>
-                </div>
+                <h2>Режим игры · {{ kindLabel }}</h2>
                 <p class="game-muted">Режим задаёт минимальное число игроков и лимиты времени на шаги.</p>
             </header>
-            <div class="gartic-mode-grid g12" role="radiogroup" aria-label="Режим игры">
+            <div class="gartic-mode-grid game-card-grid g12" role="radiogroup" aria-label="Режим игры">
                 <GameCard
                     v-for="item in GARTIC_MODES"
                     :key="item.id"
@@ -204,7 +201,7 @@ function createGame() {
                     </small>
                 </GameCard>
             </div>
-            <div class="f faic g8 fw">
+            <div class="game-actions f faic g8 fw">
                 <AppButton variant="ghost" :disabled="busy" @click="goBack">Назад</AppButton>
                 <AppButton variant="primary" :disabled="busy" @click="step = 'players'">
                     Далее
@@ -214,10 +211,7 @@ function createGame() {
 
         <GamePanel v-else-if="step === 'players'">
             <header class="f fdc g6">
-                <div class="f faic g12 fw">
-                    <AppButton variant="ghost" @click="goBack">Назад</AppButton>
-                    <h2>Пригласить игроков · {{ kindLabel }}</h2>
-                </div>
+                <h2>Пригласить игроков · {{ kindLabel }}</h2>
                 <p class="game-muted">Отметь участников партии — ты уже участвуешь в игре.</p>
             </header>
 
@@ -242,7 +236,7 @@ function createGame() {
             </div>
 
             <p v-if="createError" class="game-field-error" role="alert">{{ createError }}</p>
-            <div class="f faic g8 fw">
+            <div class="game-actions f faic g8 fw">
                 <AppButton variant="ghost" :disabled="busy" @click="goBack">Назад</AppButton>
                 <AppButton variant="primary" :disabled="busy" @click="createGame">
                     Создать комнату

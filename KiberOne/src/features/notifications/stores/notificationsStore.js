@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
 import schoolConsole from '@/shared/lib/schoolConsole.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 
 const extractListPayload = (body) => {

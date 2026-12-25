@@ -1,7 +1,7 @@
 import { computed, ref, onMounted, onBeforeUnmount, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useParentStore } from '@/features/parent/stores/parentStore.js'
@@ -155,39 +155,7 @@ export function useAppShell({ props }) {
     }
 
     const closeMenusBeforeNavigation = (event) => {
-        const hadMenuHistory = Boolean(
-            modalStore.isMenuOpenRight ||
-            modalStore.isMenuOpenLeft ||
-            modalStore.isMobileHeadMenuOpen ||
-            modalStore.isFilterOpen
-        )
-
-        modalStore.isMenuOpenRight = false
-        modalStore.isMenuOpenLeft = false
-        modalStore.isMobileHeadMenuOpen = false
-        modalStore.isFilterOpen = false
-
-        if (hadMenuHistory && typeof window !== 'undefined') {
-            if (window.location.hash.startsWith('#modal-')) {
-                try {
-                    const historyState = { ...(window.history.state || {}) }
-                    delete historyState.isKiberoneModal
-                    delete historyState.index
-                    window.history.replaceState(
-                        historyState,
-                        '',
-                        `${window.location.pathname}${window.location.search}`
-                    )
-                } catch {
-                    // Меню должно закрыться даже если браузер не дал заменить history state.
-                }
-            }
-
-            if (modalStore.historyStackCount > 0) {
-                modalStore.historyStackCount = Math.max(0, modalStore.historyStackCount - 1)
-            }
-        }
-
+        modalStore.closeAllMenusBeforeNavigation()
         modalStore.saveStateToLocalStorage?.()
 
         const link = event?.currentTarget

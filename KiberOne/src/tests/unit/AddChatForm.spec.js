@@ -44,11 +44,11 @@ vi.mock('@/features/chat/stores/chatStore.js', () => ({
     })
 }))
 
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => mockModalStore
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => mockErrorModalStore
 }))
 

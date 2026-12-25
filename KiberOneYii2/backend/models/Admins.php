@@ -81,6 +81,7 @@ class Admins extends ActiveRecord implements IdentityInterface
     public function rules(): array
     {
         return [
+            [['email', 'first_name', 'last_name'], 'required'],
             [['birthdate', 'last_visit'], 'safe'],
             [['online'], 'integer'],
             [['email'], 'string', 'max' => 100],

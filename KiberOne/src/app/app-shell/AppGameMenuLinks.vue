@@ -5,8 +5,8 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 defineProps({ mobile: Boolean, compact: Boolean })
 const emit = defineEmits(['navigate'])
 const games = [
-    { to: '/quiz', label: 'Квиз', icon: 'module' },
-    { to: '/mafia', label: 'Мафия', icon: 'group' },
+    { to: '/quiz', label: 'Квиз', icon: 'quiz' },
+    { to: '/mafia', label: 'Мафия', icon: 'mafia' },
     { to: '/gartic', label: 'Gartic Phone', icon: 'palette' },
     { to: '/typing', label: 'Тренажёр печати', icon: 'keyboard' },
     { to: '/cps', label: 'Тест скорости кликов', icon: 'cursor-on' }

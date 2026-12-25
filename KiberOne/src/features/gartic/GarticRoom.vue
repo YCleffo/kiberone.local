@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="gartic-room-actions f faic g6 fjce">
                 <AppButton
-                    v-if="game.status === 'lobby'"
+                    v-if="game.status === 'lobby' && game.is_host"
                     variant="primary"
                     :disabled="busy || !game.can_start"
                     @click="emit('act', 'start', { game_id: game.id })"
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
                     <li
                         v-for="player in game.players"
                         :key="`${player.actor_type}-${player.actor_id}`"
-                        class="gartic-player f faic g6"
+                        class="gartic-player game-surface-subtle f faic g6"
                         :class="{ 'gartic-player-me': player.is_me }"
                     >
                         <AppAvatar :name="player.name" size="sm" />
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
                             {{ playersWord(modeInfo.minPlayers - game.players.length) }}, чтобы начать.
                         </template>
                     </p>
-                    <div class="gartic-steps f fdc g6" aria-label="Порядок шагов">
+                    <div class="gartic-steps game-surface-subtle f fdc g6" aria-label="Порядок шагов">
                         <span
                             v-for="(step, index) in game.steps"
                             :key="`${step.type}-${index}`"
@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
                 </template>
 
                 <template v-else-if="game.status === 'playing'">
-                    <header class="gartic-stage-head f faic g12 fjcsb fw">
+                    <header class="f faic g12 fjcsb fw">
                         <h3>{{ myTask ? myTask.type_label : 'Ожидание хода' }}</h3>
                         <span
                             v-if="countdownLabel"
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
                     </header>
 
                     <template v-if="myTask">
-                        <p v-if="myTask.input_text" class="gartic-task-input">
+                        <p v-if="myTask.input_text" class="gartic-task-input game-surface-subtle">
                             {{ myTask.input_text }}
                         </p>
                         <DrawingCanvas
@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
                         <section
                             v-for="(round, roundIndex) in revealRounds"
                             :key="`round-${roundIndex}`"
-                            class="gartic-reveal-round f fdc g12"
+                            class="gartic-reveal-round game-surface-subtle f fdc g12"
                         >
                             <h4>Раунд {{ roundIndex + 1 }}</h4>
                             <ol class="gartic-reveal-chain f fdc g12">
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
                             <li
                                 v-for="(player, index) in rankedPlayers"
                                 :key="`result-${player.actor_type}-${player.actor_id}`"
-                                class="gartic-result-row f faic g6"
+                                class="gartic-result-row game-surface-subtle f faic g6"
                             >
                                 <span class="gartic-result-place">{{ index + 1 }}</span>
                                 <span class="gartic-player-name">{{ player.name }}</span>

@@ -502,6 +502,46 @@ final class CrudScenariosTest extends TestCase
         self::assertFalse(StudentGroupMembership::find()->where(['student_id' => $studentId])->exists());
     }
 
+    public function testStudentPasswordPolicyRejectsWeakPasswords(): void
+    {
+        $admin = $this->createAdmin('admin');
+        $service = new StaffApiService();
+
+        // Только длина без букв/цифр больше не проходит: единый PasswordStrengthValidator.
+        $weakCreate = $service->createStudent($admin, [
+            'first_name' => 'Weak',
+            'last_name' => 'Password',
+            'email' => 'weak_password_' . bin2hex(random_bytes(4)) . '@functional.test',
+            'password' => '12345678',
+        ]);
+        self::assertFalse($weakCreate['success'], 'Пароль без букв отклоняется при создании.');
+        self::assertStringContainsString(
+            'букву и одну цифру',
+            (string)($weakCreate['message'] ?? '')
+        );
+
+        $created = $service->createStudent($admin, [
+            'first_name' => 'Strong',
+            'last_name' => 'Password',
+            'email' => 'strong_password_' . bin2hex(random_bytes(4)) . '@functional.test',
+            'password' => 'SecretPassword123!',
+        ]);
+        self::assertTrue($created['success'], json_encode($created, JSON_UNESCAPED_UNICODE));
+        $studentId = (int)$created['student']['id'];
+
+        $weakUpdate = $service->updateStudent($admin, $studentId, ['password' => '12345678']);
+        self::assertFalse($weakUpdate['success'], 'Пароль без букв отклоняется при обновлении.');
+
+        $shortUpdate = $service->updateStudent($admin, $studentId, ['password' => 'Ab1']);
+        self::assertFalse($shortUpdate['success'], 'Короткий пароль отклоняется.');
+        self::assertStringContainsString('не менее 8 символов', (string)($shortUpdate['message'] ?? ''));
+
+        $okUpdate = $service->updateStudent($admin, $studentId, ['password' => 'NewSecret42!']);
+        self::assertTrue($okUpdate['success'], json_encode($okUpdate, JSON_UNESCAPED_UNICODE));
+
+        $service->deleteStudent($admin, $studentId);
+    }
+
     public function testNameOnlyStudentsAndGroupCrud(): void
     {
         $admin = $this->createAdmin('admin');

@@ -5,7 +5,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { formatFileItemSize, getFileItemIcon } from '@/shared/media/useFileItems.js'
 import { buildPreviewFileNode } from '@/shared/media/filePreviewHelpers.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { fetchChatHistory } from '../services/chatHistory.js'
 import { CHAT_MEDIA_TABS, collectChatMedia } from '../lib/chatMedia.js'
 

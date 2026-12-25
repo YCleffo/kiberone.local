@@ -5,7 +5,7 @@ import {
 } from '@/features/chat/stores/chatGlobalAudioStore.js'
 import { useUserStore } from '@/features/student/public/user.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { getMediaFileName, normalizeMediaUrl } from '@/shared/media/fileHelpers.js'
 import { parseMediaTrackName } from '@/shared/media/mediaHelpers.js'
 import { getMessageFileItems, isVoiceFileItem } from '@/shared/media/useFileItems.js'
@@ -627,7 +627,7 @@ export function useGlobalChatAudioPlayer() {
         ) {
             return
         }
-        playerStore.showEqualizer = false
+        playerStore.toggleEqualizer()
     }
 
     onMounted(() => {

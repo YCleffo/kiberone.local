@@ -4,7 +4,7 @@ import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import { getFileItemName, isAudioFileItem } from '@/shared/media/useFileItems.js'
 import { useAvatarUrl } from '@/shared/lib/composables/useAvatarUrl.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 const chatStore = useChatStore()
 const preferences = useUiPreferencesStore()

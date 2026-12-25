@@ -1,6 +1,6 @@
 <script setup>
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import HomeworkAttachmentsModalBody from '@/features/homework/components/HomeworkAttachmentsModalBody.vue'
 
 const props = defineProps({

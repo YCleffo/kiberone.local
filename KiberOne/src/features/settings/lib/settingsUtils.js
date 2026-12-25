@@ -1,4 +1,4 @@
-import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
+import { DEFAULT_ACCENT } from '@/shared/theme/palette.js'
 
 export function getSettingsSliderProgress(value, min, max) {
     const span = Number(max) - Number(min)

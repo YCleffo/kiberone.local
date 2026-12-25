@@ -182,43 +182,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
-  /auth/logout-all:
-    post:
-      tags:
-      - Auth
-      summary: Завершить все сессии аккаунта
-      description: 'Требуется активная сессия; действия выполняются только для текущего
-        актора. Контроллер: `api/v1/auth/logout-all`.'
-      operationId: postAuthLogoutAll
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      - student
-      - parent:approved
-      x-access-scope: self
-      x-controller-action: api/v1/auth/logout-all
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /auth/me:
     get:
       tags:
@@ -1513,101 +1476,6 @@ paths:
           $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
-  /chats/update:
-    post:
-      tags:
-      - Chat
-      summary: Обновить групповой чат
-      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
-        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
-        `api/v1/chat/chat/update`.'
-      operationId: postChatsUpdate
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      - student
-      x-access-scope: chat-participant
-      x-controller-action: api/v1/chat/chat/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ChatUpdateRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /chats/{id}:
-    patch:
-      tags:
-      - Chat
-      summary: Обновить групповой чат
-      description: 'Сотрудник или ученик в контексте чата; родитель не поддерживается
-        (422 chat_context_required). Доступ ограничен участием в чате. Контроллер:
-        `api/v1/chat/chat/update`.'
-      operationId: patchChatsId
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      - student
-      x-access-scope: chat-participant
-      x-controller-action: api/v1/chat/chat/update
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-        description: Числовой идентификатор (id)
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ChatUpdateRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /cps-results:
     delete:
       tags:
@@ -2069,14 +1937,22 @@ paths:
     get:
       tags:
       - Media
-      summary: Скачать медиафайл
-      description: 'Публичный endpoint, авторизация не требуется. Контроллер: `api/v1/media/download`.'
+      summary: 'GET /media/assets/{id}/download — media/media: download'
+      description: 'Требуется аутентификация; данные ограничены текущим актором. Контроллер:
+        `api/v1/media/media/download`.'
       operationId: getMediaAssetsIdDownload
       x-required-roles:
-      - guest
-      x-access-scope: public
-      x-controller-action: api/v1/media/download
-      security: []
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      - student
+      - parent:approved
+      x-access-scope: self
+      x-controller-action: api/v1/media/media/download
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
       parameters:
       - name: id
         in: path
@@ -2086,14 +1962,21 @@ paths:
         description: Числовой идентификатор (id)
       responses:
         200:
-          description: Файл
+          description: Успешный ответ
           content:
-            application/octet-stream:
+            application/json:
               schema:
-                type: string
-                format: binary
+                $ref: '#/components/schemas/GenericSuccess'
         400:
           $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
         500:
           $ref: '#/components/responses/InternalServerError'
   /notifications:
@@ -2959,93 +2842,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         500:
           $ref: '#/components/responses/InternalServerError'
-    post:
-      tags:
-      - 'Staff: Attendance'
-      summary: Сохранить посещаемость
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/attendance/index`.'
-      operationId: postStaffAttendance
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/attendance/index
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AttendanceSaveRequest'
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericSuccess'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        422:
-          $ref: '#/components/responses/ValidationError'
-        500:
-          $ref: '#/components/responses/InternalServerError'
-  /staff/attendance/by-date:
-    get:
-      tags:
-      - 'Staff: Attendance'
-      summary: Посещаемость на дату
-      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
-        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
-        Контроллер: `api/v1/staff/attendance/by-date`.'
-      operationId: getStaffAttendanceByDate
-      x-required-roles:
-      - staff:superadmin
-      - staff:admin
-      - staff:tutor
-      - staff:assistant
-      x-access-scope: staff
-      x-controller-action: api/v1/staff/attendance/by-date
-      security:
-      - bearerAuth: []
-      - apiSessionCookie: []
-      parameters:
-      - name: date
-        in: query
-        schema:
-          type: string
-          format: date
-        description: Дата занятия
-      - name: group_id
-        in: query
-        schema:
-          type: integer
-        description: ID группы
-      responses:
-        200:
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AttendanceListResponse'
-        400:
-          $ref: '#/components/responses/BadRequest'
-        401:
-          $ref: '#/components/responses/Unauthorized'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        500:
-          $ref: '#/components/responses/InternalServerError'
   /staff/attendance/delete:
     post:
       tags:
@@ -3107,6 +2903,48 @@ paths:
       - staff:assistant
       x-access-scope: staff
       x-controller-action: api/v1/staff/attendance/restorative
+      security:
+      - bearerAuth: []
+      - apiSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceSaveRequest'
+      responses:
+        200:
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericSuccess'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        500:
+          $ref: '#/components/responses/InternalServerError'
+  /staff/attendance/save:
+    post:
+      tags:
+      - 'Staff: Attendance'
+      summary: Сохранить посещаемость
+      description: 'Доступно сотрудникам с доменной ролью (superadmin/admin/tutor/assistant).
+        Для тьютора и помощника данные ограничены закреплёнными группами (admin_group).
+        Контроллер: `api/v1/staff/attendance/save`.'
+      operationId: postStaffAttendanceSave
+      x-required-roles:
+      - staff:superadmin
+      - staff:admin
+      - staff:tutor
+      - staff:assistant
+      x-access-scope: staff
+      x-controller-action: api/v1/staff/attendance/save
       security:
       - bearerAuth: []
       - apiSessionCookie: []
@@ -10791,22 +10629,6 @@ components:
           type: string
         encrypted_text:
           type: string
-      additionalProperties: true
-    ChatUpdateRequest:
-      type: object
-      properties:
-        title:
-          type: string
-          description: 'Заголовок группового чата (алиас: name).'
-        name:
-          type: string
-        icon:
-          type: string
-          nullable: true
-          description: URL загруженной иконки или пустая строка для сброса.
-        icon_asset_id:
-          type: integer
-          nullable: true
       additionalProperties: true
     CallStartRequest:
       type: object

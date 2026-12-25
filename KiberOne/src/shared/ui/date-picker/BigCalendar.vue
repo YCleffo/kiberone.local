@@ -273,7 +273,7 @@ watchEffect(() => {
                         width: dragDimensions.width + 'px',
                         height: dragDimensions.height + 'px',
                         pointerEvents: 'none',
-                        zIndex: 999999,
+                        zIndex: 'var(--z-drag-preview)',
                         position: 'fixed',
                         left: 0,
                         top: 0

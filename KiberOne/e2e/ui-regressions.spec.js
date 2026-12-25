@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { login } from './helpers/auth.js'
-import { resolveThemePalette, THEME_OPTIONS } from '../src/app/theme/palette.js'
+import { resolveThemePalette, THEME_OPTIONS } from '../src/shared/theme/palette.js'
 
 const config = {
     staffEmail: process.env.E2E_STAFF_EMAIL || '',

@@ -1,12 +1,12 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { useContentFullscreen } from '@/shared/lib/composables/useContentFullscreen.js'
 import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const route = useRoute()
 const modalStore = useModalStore()
@@ -254,16 +254,17 @@ onUnmounted(() => {
                     'app-quick-actions--menu-open': modalStore.isMobileHeadMenuOpen
                 }"
             >
-                <button
+                <AppButton
                     ref="trigger"
-                    type="button"
+                    variant="unstyled"
+                    icon-only
                     class="quick-actions-btn f faic fjcc pointer u__s"
                     aria-label="Действия"
                     hint-u="Действия"
+                    icon="menu-dots"
+                    :icon-size="24"
                     @click.stop="openMenu"
-                >
-                    <AppIcon name="menu-dots" size="24" color="var(--white)" />
-                </button>
+                />
                 <div id="app-floating-pagination" class="app-floating-pagination f faic fjcc"></div>
             </div>
         </transition>
@@ -288,7 +289,7 @@ body:has(.main .app-data-table-track-x[data-scrollable='true']) {
     position: fixed;
     bottom: calc(var(--quick-actions-bottom) + var(--floating-table-clearance, 0px));
     right: calc(32px + var(--compact-right-menu-offset));
-    z-index: 9999;
+    z-index: var(--z-quick-actions);
     pointer-events: none;
 }
 
@@ -328,7 +329,7 @@ body.app-content-fullscreen .app-quick-actions--menu-open {
     left: calc((100% - var(--compact-right-menu-offset)) / 2);
     bottom: var(--floating-pagination-bottom);
     transform: translateX(-50%);
-    z-index: 10000;
+    z-index: var(--z-floating-pagination);
     max-width: calc(100vw / var(--ui-scale, 1) - 64px - var(--compact-right-menu-offset));
     pointer-events: none;
 }

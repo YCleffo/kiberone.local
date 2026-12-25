@@ -7,7 +7,9 @@ const rootRef = ref(null)
 
 defineExpose({
     focus: () => rootRef.value?.focus?.(),
-    blur: () => rootRef.value?.blur?.()
+    blur: () => rootRef.value?.blur?.(),
+    // Позиционирование всплывающих слоёв по кнопке (меню действий и т.п.).
+    getBoundingClientRect: () => rootRef.value?.getBoundingClientRect?.()
 })
 
 const props = defineProps({

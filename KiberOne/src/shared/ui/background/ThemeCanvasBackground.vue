@@ -3,8 +3,8 @@ import schoolConsole from '@/shared/lib/schoolConsole.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { VERTEX_SHADER, FRAGMENT_SHADER } from './themeCanvasShaders.js'
 import { createBackgroundFrameLoop } from './backgroundFrameLoop.js'
-import { useThemeStore } from '@/app/stores/themeStore.js'
-import { useUiPreferencesStore } from '@/app/stores/interface/uiPreferencesStore.js'
+import { useThemeStore } from '@/shared/stores/themeStore.js'
+import { useUiPreferencesStore } from '@/shared/stores/interface/uiPreferencesStore.js'
 
 const themeStore = useThemeStore()
 const preferences = useUiPreferencesStore()

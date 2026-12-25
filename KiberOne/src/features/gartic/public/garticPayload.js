@@ -6,7 +6,7 @@
 
 import { normalizeStroke } from './renderStrokes.js'
 
-export const TASK_TEXT_MIN_LENGTH = 1
+const TASK_TEXT_MIN_LENGTH = 1
 export const TASK_TEXT_MAX_LENGTH = 500
 export const MAX_STROKES = 600
 

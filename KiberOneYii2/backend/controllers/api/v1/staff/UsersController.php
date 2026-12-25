@@ -2,10 +2,8 @@
 
 namespace backend\controllers\api\v1\staff;
 
-use app\models\Admins;
 use backend\components\auth\PrincipalResolver;
 use backend\services\auth\PasswordService;
-use backend\services\avatar\AvatarService;
 use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 use backend\services\students\StudentLoginLinkService;
@@ -128,39 +126,13 @@ class UsersController extends BaseStaffApiController
             return $forbidden;
         }
 
-        $admins = Admins::find()->with('groups')->all();
-        $privacy = (new \backend\services\settings\PrivacySettingsService())->loadMany('staff', array_map(static fn($admin) => (int)$admin->id, $admins));
-        $data = [];
-        foreach ($admins as $admin) {
-            $groups = [];
-            try {
-                $groupModels = $admin->groups;
-                foreach ($groupModels as $group) {
-                    $groups[] = [
-                        'id' => (int)$group->id,
-                        'name' => $group->name,
-                    ];
-                }
-            } catch (\Throwable $exception) {
-                $groups = [];
-            }
-
-            $data[] = [
-                'id' => (int)$admin->id,
-                'email' => $admin->email,
-                'first_name' => $admin->first_name,
-                'last_name' => $admin->last_name,
-                'role' => $admin->role,
-                'isSuperAdmin' => $admin->isSuperAdmin(),
-                'birthdate' => $admin->birthdate,
-                'avatar' => AvatarService::getThumbnailPath($admin->avatar, 150),
-                'last_visit' => $privacy[$admin->id]['show_online_status'] ? \backend\components\ApiDateTime::iso($admin->last_visit) : null,
-                'online' => (int)($privacy[$admin->id]['show_online_status'] && \backend\services\chat\PresenceService::isOnline($admin->last_visit, (bool)$admin->online)),
-                'groups' => $groups,
-            ];
+        $result = (new StaffApiService())->staffList($this->getActor());
+        if (empty($result['success'])) {
+            return $this->serviceResult($result);
         }
 
-        return ['success' => true, 'data' => $data];
+        // Прежняя форма ответа: data — плоский список сотрудников.
+        return $this->success($result['data']);
     }
 
     public function actionStaffProfile(int $id): array

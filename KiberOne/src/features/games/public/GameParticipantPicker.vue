@@ -117,8 +117,9 @@ onMounted(load)
         </form>
         <div v-if="participants.length" class="f faic g6 fw">
             <AppButton v-for="person in participants" :key="person.id" variant="secondary" size="sm"
+                icon="close" icon-position="right" :icon-size="12"
                 :aria-label="`Удалить ${person.name}`" @click="remove(person.id)">
-                {{ person.name }} ×
+                {{ person.name }}
             </AppButton>
         </div>
         <div v-if="groupSelect" class="f faic g6 fw" aria-label="Группы">

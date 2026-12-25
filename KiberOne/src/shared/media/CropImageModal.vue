@@ -5,8 +5,8 @@ import { computed, ref, onMounted, nextTick } from 'vue'
 import { useImageCropper } from '@/shared/lib/composables/useImageCropper.js'
 import { getFileNameParts } from '@/shared/media/fileHelpers.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 
 const props = defineProps({
     fileObj: {

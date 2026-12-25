@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, computed } from 'vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import {
     ProfileViewBase,
     ProfileAccountForm,

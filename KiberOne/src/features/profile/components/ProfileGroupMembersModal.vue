@@ -3,7 +3,7 @@ import { maskProfileEmail } from '@/shared/lib/email.js'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentDirectoryStore } from '@/features/staff/public/studentDirectory.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 
 const props = defineProps({
     group: {

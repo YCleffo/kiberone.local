@@ -1,11 +1,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useContentFullscreen } from '@/shared/lib/composables/useContentFullscreen.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
@@ -13,7 +15,8 @@ import GameCard from '@/features/games/public/GameCard.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import GameParticipantPicker from '@/features/games/public/GameParticipantPicker.vue'
 import '@/features/games/public/GameUi.css'
-import { buildSummary, createEmptyQuestion, createQuiz, quizAges, shuffleOptions, validateQuiz } from './quizQuestions.js'
+import { buildSummary, createEmptyQuestion, quizAges, shuffleOptions, validateQuiz } from './quizQuestions.js'
+import { buildQuizFromBankSet, pickBankSetIndex } from './quizBank.js'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -28,6 +31,8 @@ const wizardSteps = ['questions', 'format', 'start']
 const wizardTitles = { questions: 'Вопросы', format: 'Формат', start: 'Старт' }
 const age = ref('6-8')
 const groups = ref([])
+// Индекс набора банка, из которого собран текущий квиз; null — квиз создан вручную.
+const bankSetIndex = ref(null)
 const draft = ref(null)
 const editGroup = ref(0)
 const activeCell = ref(null)
@@ -88,6 +93,12 @@ const currentQuestion = computed(() => {
 const currentAnswer = computed(() => activeCell.value ? answers.value[activeCell.value.id] : null)
 const summary = computed(() => buildSummary(ageLabel.value, draft.value ?? [], teamMode.value, teams.value))
 
+// Собирает новый перемешанный набор банка для текущего возраста.
+function startBankRound() {
+    bankSetIndex.value = pickBankSetIndex(age.value)
+    groups.value = buildQuizFromBankSet(age.value, bankSetIndex.value)
+}
+
 function loadQuiz() {
     let saved = null
     try {
@@ -95,7 +106,12 @@ function loadQuiz() {
     } catch {
         toast.addToast({ message: 'Не удалось прочитать сохранённый квиз. Загружен стандартный набор.' })
     }
-    groups.value = validateQuiz(saved) ? saved : createQuiz(age.value)
+    if (validateQuiz(saved)) {
+        groups.value = saved
+        bankSetIndex.value = null
+    } else {
+        startBankRound()
+    }
     refreshDraftState()
 }
 
@@ -152,6 +168,7 @@ function exitConstructor() {
     writeDraftStorage()
     if (draftValid.value) {
         groups.value = copy(draft.value)
+        bankSetIndex.value = null
         try {
             localStorage.setItem(storageKey(), JSON.stringify(draft.value))
             localStorage.removeItem(draftStorageKey())
@@ -212,7 +229,7 @@ async function resetToBank() {
         message: `Все изменения вопросов будут заменены стандартным набором для возраста ${ageLabel.value}.`,
         confirmText: 'Сбросить'
     })) return
-    draft.value = createQuiz(age.value)
+    draft.value = buildQuizFromBankSet(age.value, bankSetIndex.value ?? pickBankSetIndex(age.value))
     wizardError.value = ''
     toast.addToast({ message: 'Стандартные вопросы загружены в редактор' })
 }
@@ -294,7 +311,10 @@ function startPlay() {
         toast.addToast({ message: 'Квиз для этого возраста пока не подготовлен.' })
         return
     }
-    if (completed.value === 25) resetGame()
+    if (completed.value === 25) {
+        resetGame()
+        if (bankSetIndex.value !== null) startBankRound()
+    }
     enterPlay()
 }
 
@@ -309,6 +329,7 @@ async function startFromConstructor() {
     }
     if (!await confirmRestart()) return
     groups.value = copy(draft.value)
+    bankSetIndex.value = null
     try {
         localStorage.setItem(storageKey(), JSON.stringify(draft.value))
         localStorage.removeItem(draftStorageKey())
@@ -333,6 +354,7 @@ async function exitGame() {
 
 function playAgain() {
     resetGame()
+    if (bankSetIndex.value !== null) startBankRound()
     enterPlay()
 }
 
@@ -400,42 +422,28 @@ loadQuiz()
 </script>
 
 <template>
-    <section class="game-view quiz-view app-table-scroll-region f fdc">
-        <div v-if="stage === 'lobby'" class="game-lobby-grid">
-            <header class="game-stage-head f fdc g6">
-                <h2>Квиз</h2>
-                <p class="game-muted">5 тем по 5 вопросов и суперигра на 1000 баллов. Выбирайте возраст и открывайте игровое поле.</p>
-            </header>
-            <div class="quiz-lobby-main f fdc g12">
-                <AppTabs
-                    :model-value="age"
-                    :items="quizAges"
-                    variant="pills"
-                    aria-label="Возраст"
-                    @change="event => changeAge(event.value)"
+    <section class="scrollbar game-view quiz-view app-table-scroll-region f fdc">
+        <GamePanel v-if="stage === 'lobby'">
+            <AppTabs
+                :model-value="age"
+                :items="quizAges"
+                variant="pills"
+                aria-label="Возраст"
+                @change="event => changeAge(event.value)"
+            />
+            <template v-if="canEdit">
+                <GameCard
+                    icon="edit"
+                    :title="draftExists ? 'Продолжить конструктор' : 'Создать квиз'"
+                    description="5 тем по 5 вопросов: текст вопроса, варианты ответа и правильный ответ."
+                    @click="openConstructor"
                 />
-                <GamePanel>
-                    <template v-if="canEdit">
-                        <GameCard
-                            icon="edit"
-                            :title="draftExists ? 'Продолжить конструктор' : 'Создать квиз'"
-                            description="5 тем по 5 вопросов: текст вопроса, варианты ответа и правильный ответ."
-                            @click="openConstructor"
-                        />
-                        <AppButton variant="primary" block :disabled="!playable" @click="startPlay">Играть</AppButton>
-                    </template>
-                    <template v-else>
-                        <AppButton v-if="playable" variant="primary" block @click="startPlay">Играть</AppButton>
-                        <p v-else class="game-muted">Квиз для этого возраста пока не подготовлен. Попросите учителя создать его в конструкторе.</p>
-                    </template>
-                </GamePanel>
-            </div>
-            <GamePanel as="aside">
-                <strong>Как играть</strong>
-                <p class="game-muted">Открывайте темы на игровом поле и отвечайте на вопросы: обычные вопросы стоят от 100 до 500 баллов, суперигра — 1000.</p>
-                <p v-if="canEdit" class="game-muted">{{ draftExists ? 'На этом устройстве есть сохранённый квиз или черновик.' : 'Свой квиз можно подготовить в конструкторе.' }}</p>
-            </GamePanel>
-        </div>
+                <AppButton variant="primary" block :disabled="!playable" @click="startPlay">Играть</AppButton>
+            </template>
+            <template v-else>
+                <AppButton variant="primary" block @click="startPlay">Играть</AppButton>
+            </template>
+        </GamePanel>
 
         <template v-else-if="stage === 'constructor'">
             <header class="game-stage-head f fdc g6">
@@ -445,9 +453,9 @@ loadQuiz()
 
             <template v-if="wizardStep === 'questions'">
                 <div class="f faic g12 fw">
-                    <AppButton variant="secondary" icon="attach-doc" @click="importInput?.click()">Загрузить JSON</AppButton>
-                    <AppButton variant="secondary" icon="download" @click="exportQuiz">Скачать JSON</AppButton>
-                    <AppButton variant="secondary" @click="resetToBank">Сбросить к банку</AppButton>
+                    <AppButton variant="secondary" icon="attach-doc" aria-label="Загрузить квиз из JSON" @click="importInput?.click()">Загрузить</AppButton>
+                    <AppButton variant="secondary" icon="download" aria-label="Скачать квиз в JSON" @click="exportQuiz">Скачать</AppButton>
+                    <AppButton variant="secondary" icon="refresh" aria-label="Сбросить вопросы к банку" @click="resetToBank">Сбросить</AppButton>
                     <input ref="importInput" id="quiz-import" name="quiz-import" type="file" accept=".json,application/json" hidden @change="importQuiz" />
                 </div>
                 <div class="quiz-editor g24">
@@ -459,11 +467,11 @@ loadQuiz()
                             @click="editGroup = gi"
                         >
                             <strong>{{ group.title || `Тема ${gi + 1}` }}</strong>
-                            <small>{{ group.questions.length }} из 5 вопросов</small>
+                            <small>{{ group.questions.length }}/5</small>
                         </AppButton>
                     </nav>
                     <GamePanel class="quiz-editor-main">
-                        <AppInput v-model="draft[editGroup].title" label="Название темы" />
+                        <AppInput v-model="draft[editGroup].title" label="Название темы" placeholder="Название темы" />
                         <GamePanel v-for="(question, qi) in draft[editGroup].questions" :key="qi" as="article" class="quiz-question-card">
                             <header class="f faic fjcsb g12 fw">
                                 <strong>{{ isSuper(editGroup, qi) ? 'Суперигра · 1000 баллов' : `Вопрос ${qi + 1} · ${points(editGroup, qi)} баллов` }}</strong>
@@ -473,17 +481,15 @@ loadQuiz()
                                     <AppButton variant="ghost" size="sm" icon="trash" icon-only :aria-label="`Удалить вопрос ${qi + 1}`" @click="removeQuestion(editGroup, qi)" />
                                 </div>
                             </header>
-                            <AppTextarea v-model="question.text" :label="`Текст вопроса ${qi + 1}`" :rows="2" />
+                            <AppTextarea v-model="question.text" :label="`Текст вопроса ${qi + 1}`" :placeholder="`Текст вопроса ${qi + 1}`" :rows="2" />
                             <div class="f fdc g6">
                                 <div v-for="(_, oi) in question.options" :key="oi" class="f faic g6">
-                                    <AppButton
-                                        size="sm" icon="check-circle" icon-only
-                                        :variant="question.correct === oi ? 'primary' : 'secondary'"
-                                        :aria-pressed="question.correct === oi"
+                                    <AppCheckbox
+                                        :model-value="question.correct === oi"
                                         :aria-label="`Вариант ${oi + 1} — правильный ответ`"
-                                        @click="question.correct = oi"
+                                        @update:model-value="(checked) => { if (checked) question.correct = oi }"
                                     />
-                                    <AppInput v-model="question.options[oi]" class="min-w-0" :aria-label="`Вариант ${oi + 1}`" />
+                                    <AppInput v-model="question.options[oi]" class="min-w-0" placeholder="Текст ответа" />
                                 </div>
                             </div>
                         </GamePanel>
@@ -498,7 +504,7 @@ loadQuiz()
                     <p class="game-muted">{{ teamMode ? 'Игра делится на команды: перед вопросом выбирайте, какая команда отвечает.' : 'Общий счёт без деления на команды.' }}</p>
                 </GamePanel>
                 <template v-if="teamMode">
-                    <div class="quiz-team-grid g12">
+                    <div class="quiz-team-grid game-card-grid g12">
                         <GamePanel v-for="team in teams" :key="team.id" class="quiz-team">
                             <div class="f faic g6">
                                 <AppInput v-model="team.name" class="min-w-0" aria-label="Название команды" placeholder="Название команды" />
@@ -547,7 +553,7 @@ loadQuiz()
                             </div>
                         </template>
                     </div>
-                    <div class="f faic g12 fw">
+                    <div class="game-actions f faic g12 fw">
                         <AppButton variant="primary" @click="startFromConstructor">Начать игру</AppButton>
                         <AppButton variant="secondary" @click="prevStep">Назад</AppButton>
                     </div>
@@ -570,7 +576,7 @@ loadQuiz()
                 <p class="game-muted">Вопрос {{ Math.min(completed + 1, 25) }} из 25 · счёт: {{ score }} баллов</p>
             </header>
             <div class="quiz-play-bar f faic g12 fw">
-                <div class="quiz-scorebar f faic fjcsb g12">
+                <div class="quiz-scorebar game-surface-subtle f faic fjcsb g12">
                     <template v-if="teamPlay">
                         <div v-for="team in teamScores" :key="team.id" class="f fdc g6" :class="{ 'quiz-current-team': activeCell && questionTeam === team.id }">
                             <span>{{ team.name }}</span><strong>{{ team.score }}</strong>
@@ -602,7 +608,7 @@ loadQuiz()
                     <div class="quiz-options g12">
                         <AppButton
                             v-for="(option, index) in currentQuestion.options" :key="index"
-                            class="quiz-option f faic g12"
+                            class="quiz-option game-surface-subtle f faic g12"
                             :class="{
                                 'quiz-option-correct': currentAnswer && index === currentQuestion.correct,
                                 'quiz-option-wrong': currentAnswer && index === currentAnswer.option && !currentAnswer.correct
@@ -641,11 +647,11 @@ loadQuiz()
                         @click="openQuestion(gi, qi)"
                     >
                         <template v-if="answers[cellId(gi, qi)]">
-                            <span>{{ answers[cellId(gi, qi)].correct ? '✓' : '×' }}</span>
+                            <AppIcon :name="answers[cellId(gi, qi)].correct ? 'check' : 'close'" size="32" />
                             <small>{{ answers[cellId(gi, qi)].teamId ? teamName(answers[cellId(gi, qi)].teamId) : answers[cellId(gi, qi)].correct ? 'Верно' : 'Ответ дан' }}</small>
                         </template>
                         <template v-else-if="isSuper(gi, qi)">
-                            <span>★</span>
+                            <AppIcon name="star" size="32" />
                             <small>{{ superUnlocked ? 'Суперигра · 1000' : 'После 24 вопросов' }}</small>
                         </template>
                         <template v-else>{{ points(gi, qi) }}</template>
@@ -660,19 +666,19 @@ loadQuiz()
                 <p class="game-muted">Возраст {{ ageLabel }} · сыграно {{ completed }} из 25 вопросов.</p>
             </header>
             <GamePanel class="quiz-results">
-                <div class="quiz-result-stats g12">
+                <div class="quiz-result-stats game-card-grid g12">
                     <div class="f fdc g6"><span class="game-muted">Общий счёт</span><strong>{{ score }}</strong></div>
                     <div class="f fdc g6"><span class="game-muted">Верных ответов</span><strong>{{ correctCount }} из 25</strong></div>
                 </div>
                 <template v-if="teamPlay">
                     <h3>Команды</h3>
-                    <div v-for="team in teamScores" :key="team.id" class="quiz-team-row f faic fjcsb g12" :class="{ 'quiz-team-winner': winningTeams.some(winner => winner.id === team.id) }">
+                    <div v-for="team in teamScores" :key="team.id" class="quiz-team-row game-surface-subtle f faic fjcsb g12" :class="{ 'quiz-team-winner': winningTeams.some(winner => winner.id === team.id) }">
                         <span>{{ team.name }}</span>
                         <strong>{{ team.score }}</strong>
                     </div>
                     <p class="game-muted">Победители: {{ winningTeams.map(team => team.name).join(', ') }}</p>
                 </template>
-                <div class="f faic g12 fw">
+                <div class="game-actions f faic g12 fw">
                     <AppButton variant="primary" @click="playAgain">Сыграть ещё раз</AppButton>
                     <AppButton variant="secondary" @click="toLobbyFromResults">В лобби</AppButton>
                 </div>

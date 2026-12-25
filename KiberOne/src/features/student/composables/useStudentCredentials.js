@@ -1,7 +1,7 @@
 import { createStudentLoginLink, resetAccountPassword } from '@/app/services/accountApi.js'
 import { ref, computed } from 'vue'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { TempPasswordModal, LoginLinkModal } from '@/features/staff/public/studentCredentials.js'
 import { isAdminRole } from '@/shared/lib/roleLabels.js'
 import { isPlaceholderEmail } from '@/shared/lib/email.js'

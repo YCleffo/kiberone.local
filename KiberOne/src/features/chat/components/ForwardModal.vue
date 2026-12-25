@@ -1,9 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
-import { useErrorModalStore } from '@/app/stores/interface/errorModalStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
+import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 

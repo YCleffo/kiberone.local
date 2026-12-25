@@ -47,7 +47,7 @@ onMounted(() => {
             class="notifications-state"
         />
 
-        <div v-else class="notifications-history f fdc g12">
+        <div v-else class="notifications-history scrollbar f fdc g12">
             <NotificationCard
                 v-for="item in notifications"
                 :key="item.id"

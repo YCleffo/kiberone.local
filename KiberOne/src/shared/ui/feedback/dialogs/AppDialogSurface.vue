@@ -106,7 +106,7 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     width: 100%;
     height: 100%;
     background: var(--overlay-backdrop);
-    z-index: 2147482300;
+    z-index: var(--z-modal);
     padding: var(--padding-24);
     box-sizing: border-box;
     overflow: hidden;

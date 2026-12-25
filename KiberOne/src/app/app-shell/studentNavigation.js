@@ -6,11 +6,11 @@ export const studentPrimaryLinks = [
 
 export const studentMenuLinks = [
     { to: '/homework-student', text: 'Домашние задания', icon: 'homework' },
-    { to: '/progress', text: 'Успеваемость', icon: 'module' },
+    { to: '/progress', text: 'Успеваемость', icon: 'chart' },
     { to: '/cyberon', text: 'Кибероны', icon: 'cyberon' },
     { to: '/notifications', text: 'Уведомления', icon: 'notification' },
-    { to: '/quiz', text: 'Квиз', icon: 'module' },
-    { to: '/mafia', text: 'Мафия', icon: 'group' },
+    { to: '/quiz', text: 'Квиз', icon: 'quiz' },
+    { to: '/mafia', text: 'Мафия', icon: 'mafia' },
     { to: '/gartic', text: 'Gartic Phone', icon: 'palette' },
     { to: '/cps', text: 'Тест скорости кликов', icon: 'cursor-on' },
     { to: '/settings', text: 'Настройки', icon: 'settings' }

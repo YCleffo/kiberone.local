@@ -14,11 +14,11 @@ vi.mock('@/shared/lib/composables/useConfirm.js', () => ({
     confirmAction: (args) => mocks.confirmAction(args)
 }))
 
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({ openErrorModal: mocks.openErrorModal })
 }))
 
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => ({ closeModal: mocks.closeModal })
 }))
 

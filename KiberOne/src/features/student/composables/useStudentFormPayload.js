@@ -34,6 +34,8 @@ export function buildStudentPayload(formState) {
         formattedDate = formState.getFormattedDate(formState.selectedDate.value)
     }
 
+    const recalibration = String(formState?.cyberon_recalibration?.value ?? '').trim()
+
     return {
         first_name: (formState?.first_name?.value || '').trim(),
         last_name: (formState?.last_name?.value || '').trim(),
@@ -44,7 +46,9 @@ export function buildStudentPayload(formState) {
         full_name_of_parents: formState?.full_name_of_parents?.value || '',
         phone_number: formState?.phone_number?.value || '',
         email: formState?.email?.value || '',
-        password: formState?.password?.value || ''
+        password: formState?.password?.value || '',
+        // Перепись киберонов уходит на сервер только когда поле заполнено.
+        ...(recalibration !== '' ? { cyberon_recalibration: Number(recalibration) } : {})
     }
 }
 

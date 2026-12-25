@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { setThemeChangedListener, useThemeStore } from '@/app/stores/themeStore.js'
-import { useToastStore } from '@/app/stores/interface/toastStore.js'
-import { DEFAULT_ACCENT } from '@/app/theme/palette.js'
+import { setThemeChangedListener, useThemeStore } from '@/shared/stores/themeStore.js'
+import { useToastStore } from '@/shared/stores/interface/toastStore.js'
+import { DEFAULT_ACCENT } from '@/shared/theme/palette.js'
 import {
     getAppAudioContext,
     migrateNotificationSoundDefaults,

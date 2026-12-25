@@ -53,9 +53,6 @@ const getFileItemId = (file, fallbackIndex = 0) => {
 const getFileItemExtension = (file) =>
     getFileExtension(getFileItemName(file) || getFileItemRawUrl(file))
 
-export const getFileItemExtensionLabel = (file) =>
-    (getFileItemExtension(file) || 'file').slice(0, 5).toUpperCase()
-
 export const getFileItemIcon = (file) =>
     file?.icon || getFileIconName(getFileItemName(file) || getFileItemRawUrl(file))
 
@@ -184,7 +181,6 @@ export function useFileItems(source, options = {}) {
         normalizeFileItems,
         getMessageFileItems,
         getFileItemName,
-        getFileItemExtensionLabel,
         getFileItemIcon,
         getFileItemSize,
         formatFileItemSize,

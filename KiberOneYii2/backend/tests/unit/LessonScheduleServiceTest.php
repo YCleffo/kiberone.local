@@ -442,6 +442,7 @@ final class LessonScheduleServiceTest extends TestCase
                 penalty INTEGER DEFAULT 0,
                 penalty_count INTEGER DEFAULT 0,
                 cyberon INTEGER DEFAULT 0,
+                counts_in_balance INTEGER DEFAULT 1,
                 restorative INTEGER DEFAULT 0,
                 comment TEXT NULL,
                 created_by_staff_id INTEGER NULL,

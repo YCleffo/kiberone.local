@@ -4,6 +4,9 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import GamePanel from '@/features/games/public/GamePanel.vue'
+import GameEmpty from '@/features/games/public/GameEmpty.vue'
+import TypingChart from '../public/TypingChart.vue'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import {
     TYPING_SUBMODE_LABELS,
@@ -86,7 +89,7 @@ const historyRows = computed(() =>
 </script>
 
 <template>
-    <section class="typing-records f fdc">
+    <GamePanel class="typing-records">
         <div class="typing-records__head f faic fjcsb g12 fw">
             <div>
                 <span class="typing-result__eyebrow">Статистика</span>
@@ -136,28 +139,7 @@ const historyRows = computed(() =>
                 </div>
             </div>
 
-            <div
-                v-if="historyChartPoints"
-                class="typing-result__chart typing-history__chart f fdc"
-            >
-                <svg viewBox="0 0 600 165" role="img" aria-label="График рекордов">
-                    <line x1="20" y1="145" x2="580" y2="145" class="typing-chart__axis" />
-                    <polyline
-                        :points="historyChartPoints.rawPolyline"
-                        class="typing-chart__raw"
-                        fill="none"
-                    />
-                    <polyline
-                        :points="historyChartPoints.wpmPolyline"
-                        class="typing-chart__wpm"
-                        fill="none"
-                    />
-                </svg>
-                <div class="typing-result__legend f faic fjce g12">
-                    <span><i class="typing-legend typing-legend--wpm" /> WPM</span>
-                    <span><i class="typing-legend typing-legend--raw" /> Сырая</span>
-                </div>
-            </div>
+            <TypingChart :geometry="historyChartPoints" label="График рекордов" />
 
             <AppDataTable
                 class="typing-history__table-wrap"
@@ -209,15 +191,15 @@ const historyRows = computed(() =>
             </AppDataTable>
         </template>
 
-        <div v-else class="typing-records__empty f fdc faic fjcc g12">
+        <GameEmpty v-else>
             <p>
                 Пока нет рекордов. Начните первую разминку — результат сразу появится здесь.
             </p>
             <AppButton type="button" variant="primary" @click="emit('back')">
                 Начать печатать
             </AppButton>
-        </div>
-    </section>
+        </GameEmpty>
+    </GamePanel>
 </template>
 
 <style scoped src="./TypingRecordsPanel-scoped.css"></style>

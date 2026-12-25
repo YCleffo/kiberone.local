@@ -3,7 +3,7 @@ import { isStudentAccount } from '@/shared/lib/roleLabels.js'
 import CustomCursor from '@/shared/ui/system/CustomCursor.vue'
 import AppShellBase from '@/app/app-shell/AppShellBase.vue'
 import { computed, defineAsyncComponent } from 'vue'
-import { useModalStore } from '@/app/stores/interface/modalStore.js'
+import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import AppProgressLoader from '@/shared/ui/feedback/status/AppProgressLoader.vue'
 import { useRoute } from 'vue-router'
@@ -138,7 +138,7 @@ const appRole = computed(() => {
     width: calc(100vw / var(--ui-scale, 1));
     height: calc(100vh / var(--ui-scale, 1));
     height: calc(100dvh / var(--ui-scale, 1));
-    z-index: 2147483640;
+    z-index: var(--z-exception);
     background-color: var(--surface-primary);
     color: var(--interactive-color);
     padding: var(--padding-24);

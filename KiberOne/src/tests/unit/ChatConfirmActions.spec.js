@@ -11,10 +11,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/features/chat/stores/chatStore.js', () => ({
     useChatStore: () => ({ clearChatHistory: mocks.clearChatHistory, deleteChat: mocks.deleteChat })
 }))
-vi.mock('@/app/stores/interface/modalStore.js', () => ({
+vi.mock('@/shared/stores/interface/modalStore.js', () => ({
     useModalStore: () => ({ closeModal: vi.fn() })
 }))
-vi.mock('@/app/stores/interface/errorModalStore.js', () => ({
+vi.mock('@/shared/stores/interface/errorModalStore.js', () => ({
     useErrorModalStore: () => ({ openErrorModal: mocks.openErrorModal })
 }))
 
