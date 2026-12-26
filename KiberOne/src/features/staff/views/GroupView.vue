@@ -1,7 +1,7 @@
 <script setup>
 import { useGroupDirectory } from '../composables/useGroupDirectory.js'
 import '@/features/staff/styles/staff-layout.css'
-import { onBeforeUnmount, watchEffect } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
@@ -15,13 +15,13 @@ import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDi
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const {
-    modalStore, canManageGroups, isMenuOpenRight, isMenuOpenLeft, isHeadersControls,
-    floatingPaginationTarget, groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
+    modalStore, canManageGroups, isHeadersControls,
+    floatingPaginationTarget, isFloatingActionsReady, groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
     studentSortDirection, groupColumns, groupStudentColumns, onGroupHeaderClick,
-    onGroupStudentHeaderClick, groupTableEmptyTitle, groupTableEmptyDescription, selectedGroupId,
+    onGroupStudentHeaderClick, groupTableEmptyTitle, groupTableEmptyDescription, groupsLoading, studentsLoading, groupsError, studentsError, retryGroups, retryStudents, selectedGroupId,
     currentPage, sortedGroups, filteredGroups, selectedGroup, selectedGroupMeta,
     groupStudentCount, selectGroupFromPicker, openAddGroupFromPicker, totalPages,
-    paginatedStudents, studentSelection, groupRowClass, groupStudentRowClass, bulkAction,
+    paginatedStudents, selectedGroupStudents, studentSelection, groupRowClass, groupStudentRowClass, bulkAction,
     bulkTargetGroupId, selectedStudentCount, bulkActionOptions, bulkGroupOptions,
     applyBulkAction, groupStats, formattedDate,
     getStudentName, selectGroup, closeGroup, openEditGroupForm, openChangeStudent, removeGroup,
@@ -31,24 +31,24 @@ const {
 const router = useRouter()
 const quickActions = useQuickActionsStore()
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'group-picker',
-        label: 'Группа',
+        label: sortedGroups.value.length ? 'Группа' : 'Добавить группу',
         icon: 'group',
         order: 10,
-        children: () => [
+        hidden: groupsLoading.value || Boolean(groupsError.value) || (!sortedGroups.value.length && !canManageGroups.value),
+        action: sortedGroups.value.length ? undefined : openAddGroupFromPicker,
+        children: sortedGroups.value.length ? () => [
             ...(canManageGroups.value
                 ? [{ label: 'Добавить группу', icon: 'user-add', action: openAddGroupFromPicker }]
                 : []),
-            ...(sortedGroups.value.length
-                ? sortedGroups.value.map(group => ({
-                    label: group.name,
-                    icon: 'group',
-                    action: () => selectGroupFromPicker(group)
-                }))
-                : [{ label: 'Групп пока нет', disabled: true }])
-        ]
+            ...sortedGroups.value.map(group => ({
+                label: group.name,
+                icon: 'group',
+                action: () => selectGroupFromPicker(group)
+            }))
+        ] : undefined
     })
     quickActions.registerAction({
         id: 'group-mafia',
@@ -113,7 +113,25 @@ watchEffect(() => {
                 }
         ))
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// hidden/label читаются eagerly (права, выбранная группа, выделение) —
+// перезаписываем регистрацию при изменении этих источников; children-геттеры
+// со списком групп остаются ленивыми.
+watch(
+    [
+        groupsLoading, groupsError, () => sortedGroups.value.length,
+        () => canManageGroups.value,
+        () => selectedGroup.value,
+        () => studentSelection.isAllSelected.value,
+        () => selectedGroupId.value,
+        () => paginatedStudents.value.length,
+        () => selectedStudentCount.value
+    ],
+    registerQuickActions
+)
 
 onBeforeUnmount(() => {
     ;['group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-select-all', 'group-bulk']
@@ -129,17 +147,16 @@ onBeforeUnmount(() => {
         <div
             class="groups-content f fdc g24 h-100"
             :class="[
-                { width__auto: isMenuOpenRight },
-                { width__auto: isMenuOpenLeft },
                 { height__on__time: isHeadersControls },
                 { full__screen: modalStore.isFullScreen }
             ]"
         >
-            <AppStatSummaryGrid :items="groupStats" class="groups-stats" />
+            <AppStatSummaryGrid v-if="sortedGroups.length && !groupsLoading && !groupsError" :items="groupStats" class="groups-stats" />
 
             <div class="groups-workspace scrollbar" :class="{ 'is-detail-open': selectedGroup }">
                 <section v-if="!selectedGroup" class="groups-directory-panel f fdc g12">
                     <StaffDirectoryToolbar
+                        v-if="!groupsLoading && !groupsError && sortedGroups.length > 0"
                         v-model="groupSearchQuery"
                         input-id="groups-search"
                         aria-label="Поиск групп"
@@ -147,10 +164,18 @@ onBeforeUnmount(() => {
                         class="admin-toolbar"
                     />
 
+                    <AppEmptyState
+                        v-if="groupsError"
+                        title="Не удалось загрузить группы"
+                        action-text="Повторить"
+                        @action-click="retryGroups"
+                    />
                     <AppDataTable
+                        v-else
                         class="groups-table"
                         :columns="groupColumns"
                         :rows="filteredGroups"
+                        :loading="groupsLoading"
                         row-key="id"
                         clickable-rows
                         :row-class="groupRowClass"
@@ -229,7 +254,7 @@ onBeforeUnmount(() => {
                                 @click="closeGroup"
                             />
                             <div class="f fdc g4 min-w-0">
-                                <strong class="text-truncate">{{ selectedGroup.name }}</strong>
+                                <strong class="text-truncate" :title="selectedGroup.name">{{ selectedGroup.name }}</strong>
                                 <span class="selected-group-schedule text-truncate">{{
                                     selectedGroupMeta
                                 }}</span>
@@ -267,6 +292,7 @@ onBeforeUnmount(() => {
                     </div>
 
                     <StaffDirectoryToolbar
+                        v-if="!studentsLoading && !studentsError && selectedGroupStudents.length > 0"
                         v-model="studentSearchQuery"
                         input-id="group-students-search"
                         aria-label="Поиск учеников группы"
@@ -274,15 +300,25 @@ onBeforeUnmount(() => {
                         class="admin-toolbar"
                     />
 
+                    <AppEmptyState
+                        v-if="studentsError"
+                        title="Не удалось загрузить учеников"
+                        action-text="Повторить"
+                        @action-click="retryStudents"
+                    />
                     <AppDataTable
+                        v-else
+                        :loading="studentsLoading"
                         class="group-students-table"
                         :columns="groupStudentColumns"
                         :rows="paginatedStudents"
                         row-key="id"
                         :row-class="groupStudentRowClass"
                         :empty="paginatedStudents.length === 0"
-                        empty-title="В этой группе пока нет учеников"
-                        empty-description="Добавьте учеников или отредактируйте состав группы"
+                        :empty-title="selectedGroupStudents.length ? 'Ничего не найдено' : 'В группе нет учеников'"
+                        :empty-description="selectedGroupStudents.length
+                            ? 'Попробуйте изменить поисковый запрос'
+                            : 'Добавьте учеников или отредактируйте состав группы'"
                         @header-click="onGroupStudentHeaderClick"
                     >
                         <template #header="{ column }">

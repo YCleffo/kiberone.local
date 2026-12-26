@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .time-wheel {
         width: 64px;
         height: 176px;

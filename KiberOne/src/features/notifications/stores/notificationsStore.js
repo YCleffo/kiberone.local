@@ -61,6 +61,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     const notifications = ref([])
     const unreadCount = ref(0)
     const isLoading = ref(false)
+    const loadError = ref(false)
     let fetchPromise = null
     let generation = 0
 
@@ -75,12 +76,14 @@ export const useNotificationsStore = defineStore('notifications', () => {
                 const response = await api.get(endpoints.list)
                 if (currentGeneration !== generation) return
                 const data = extractListPayload(response.data)
+                loadError.value = !data
                 if (data) {
                     notifications.value = data.notifications
                     unreadCount.value = data.unreadCount
                 }
             } catch (error) {
                 if (currentGeneration !== generation) return
+                loadError.value = true
                 schoolConsole.error('Не удалось загрузить уведомления', error)
                 if (!silent) {
                     useToastStore().addToast({
@@ -144,6 +147,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         notifications.value = []
         unreadCount.value = 0
         isLoading.value = false
+        loadError.value = false
         fetchPromise = null
     }
 
@@ -151,6 +155,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         notifications,
         unreadCount,
         isLoading,
+        loadError,
         fetchNotifications,
         markAsRead,
         reset

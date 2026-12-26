@@ -39,7 +39,6 @@ export function useAppShell({ props }) {
     const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
     const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
     const isMobileHeadMenuOpen = computed(() => modalStore.isMobileHeadMenuOpen)
-    const areBothMenusOpen = computed(() => isMenuOpenRight.value && isMenuOpenLeft.value)
 
     const hiddenPages = [
         '/login',
@@ -51,11 +50,6 @@ export function useAppShell({ props }) {
     const isOnLoginPage = computed(() => hiddenPages.includes(route.path))
 
     const hasSettings = computed(() => route.meta?.hasSettings === true)
-
-    const isOnLkPage = computed(() => {
-        if (isTutor.value) return route.path === '/lk'
-        return route.path === '/lk-student' || route.path === '/parent-home'
-    })
 
     const avatars = computed(() => getShellAvatars(userStore, parentStore))
     const userName = computed(() => getShellUserName(userStore, parentStore))
@@ -123,16 +117,15 @@ export function useAppShell({ props }) {
     }
 
     const handleLogout = () => {
-        isOpenTwo.value = false
-        isOpen.value = true
         return parentStore.isAuthenticated ? parentStore.logout() : userStore.logout()
     }
 
     const selectChild = (child) => {
         parentStore.setSelectedChild(child)
+        if (isMobileHeadMenuOpen.value) toggleMobileHeadMenu()
         if (route.path === '/homework-parent') {
             const homeworkStore = useHomeworkStore()
-            homeworkStore.fetchHomeworks()
+            homeworkStore.fetchHomeworks(true)
         }
     }
 
@@ -155,6 +148,7 @@ export function useAppShell({ props }) {
     }
 
     const closeMenusBeforeNavigation = (event) => {
+        if (event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return
         modalStore.closeAllMenusBeforeNavigation()
         modalStore.saveStateToLocalStorage?.()
 
@@ -171,7 +165,7 @@ export function useAppShell({ props }) {
             return
         }
 
-        if (url.origin !== window.location.origin) return
+        if (url.origin !== window.location.origin || link.target === '_blank') return
 
         event.preventDefault?.()
         void router.push(`${url.pathname}${url.search}${url.hash}`)
@@ -188,26 +182,10 @@ export function useAppShell({ props }) {
     const isAuthenticated = computed(() => userStore.isAuthenticated || parentStore.isAuthenticated)
     const isGuestLayout = computed(() => !isAuthenticated.value || isOnLoginPage.value)
 
-    const isOpenTwo = ref(false)
-    const isOpen = ref(true)
-
-    const toggleDropdownTwo = () => {
-        if (isOpenTwo.value) return
-        isOpenTwo.value = true
-        isOpen.value = false
-    }
-
-    const toggleDropdown = () => {
-        if (isOpen.value) return
-        isOpen.value = true
-        isOpenTwo.value = false
-    }
-
     const mediaQuery = window.matchMedia('(max-width: 768px)')
     const handleScreenChange = (e) => {
-        if (e.matches) {
-            closeRightMenu()
-        }
+        if (e.matches) closeRightMenu()
+        else if (isMobileHeadMenuOpen.value) modalStore.closeSetting('isMobileHeadMenuOpen')
     }
 
     const isSearchOpen = ref(false)
@@ -227,6 +205,10 @@ export function useAppShell({ props }) {
                 closeErrorModal()
             } else if (isModalVisible.value) {
                 closeModal()
+            } else if (isMobileHeadMenuOpen.value) {
+                toggleMobileHeadMenu()
+            } else if (isMenuOpenRight.value) {
+                closeRightMenu()
             }
         }
     }
@@ -326,10 +308,8 @@ export function useAppShell({ props }) {
         isMenuOpenRight,
         isMenuOpenLeft,
         isMobileHeadMenuOpen,
-        areBothMenusOpen,
         isOnLoginPage,
         hasSettings,
-        isOnLkPage,
         avatars,
         userName,
         isStaffAdmin,
@@ -349,10 +329,6 @@ export function useAppShell({ props }) {
         closeMenusBeforeNavigation,
         isAuthenticated,
         isGuestLayout,
-        isOpenTwo,
-        isOpen,
-        toggleDropdownTwo,
-        toggleDropdown,
         isSearchOpen,
         toggleSearch,
         notificationsStore,

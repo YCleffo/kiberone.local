@@ -56,7 +56,8 @@ export function useAdministrationDirectory() {
     const staffTableColumns = staffColumns.map((column) => column.width).join(' ')
     const staffList = ref([])
     const studentList = ref([])
-    const isLoading = ref(false)
+    const isLoading = ref(true)
+    const loadError = ref(false)
     const searchQuery = ref('')
     const activeRoleFilter = ref('all')
     const staffSortKey = ref('')
@@ -144,6 +145,7 @@ export function useAdministrationDirectory() {
 
     const loadStaff = async () => {
         isLoading.value = true
+        loadError.value = false
         try {
             const [staffResult, adminGroupsResult] = await Promise.allSettled([
                 fetchStaffList(),
@@ -152,34 +154,33 @@ export function useAdministrationDirectory() {
             if (staffResult.status === 'rejected') throw staffResult.reason
 
             const staffResponse = staffResult.value
-            if (staffResponse.data && staffResponse.data.success) {
-                const staff = extractListPayload(staffResponse.data, ['staff', 'users'])
-                const links =
-                    adminGroupsResult.status === 'fulfilled'
-                        ? extractListPayload(adminGroupsResult.value.data, ['groups'])
-                        : []
-                const linksByAdminId = links.reduce((acc, link) => {
-                    const adminId = Number(link?.admin_id ?? link?.id)
-                    const group = normalizeUserGroups([link])[0]
-                    if (!adminId || !group) return acc
-                    if (!acc[adminId]) acc[adminId] = []
-                    acc[adminId].push(group)
-                    return acc
-                }, {})
-                staffList.value = staff.map((user) => {
-                    const directGroups = normalizeUserGroups(user.groups || user.admin_groups || [])
-                    return {
-                        ...user,
-                        groups:
-                            directGroups.length > 0
-                                ? directGroups
-                                : linksByAdminId[Number(user.id)] || []
-                    }
-                })
-            }
+            if (!staffResponse.data?.success) throw new Error('Не удалось загрузить сотрудников')
+            const staff = extractListPayload(staffResponse.data, ['staff', 'users'])
+            const links =
+                adminGroupsResult.status === 'fulfilled'
+                    ? extractListPayload(adminGroupsResult.value.data, ['groups'])
+                    : []
+            const linksByAdminId = links.reduce((acc, link) => {
+                const adminId = Number(link?.admin_id ?? link?.id)
+                const group = normalizeUserGroups([link])[0]
+                if (!adminId || !group) return acc
+                if (!acc[adminId]) acc[adminId] = []
+                acc[adminId].push(group)
+                return acc
+            }, {})
+            staffList.value = staff.map((user) => {
+                const directGroups = normalizeUserGroups(user.groups || user.admin_groups || [])
+                return {
+                    ...user,
+                    groups:
+                        directGroups.length > 0
+                            ? directGroups
+                            : linksByAdminId[Number(user.id)] || []
+                }
+            })
         } catch (error) {
             schoolConsole.error('Не удалось загрузить список сотрудников', error)
-            errorModalStore.openErrorModal('Не удалось загрузить список сотрудников.')
+            loadError.value = true
         } finally {
             isLoading.value = false
         }
@@ -491,8 +492,7 @@ export function useAdministrationDirectory() {
     }
 
     onMounted(async () => {
-        await groupsStore.loadGroups()
-        await Promise.all([loadStaff(), loadStudentsPresence()])
+        await Promise.allSettled([groupsStore.loadGroups(), loadStaff(), loadStudentsPresence()])
     })
 
     return {
@@ -501,7 +501,7 @@ export function useAdministrationDirectory() {
         activeAdminTab,
         staffColumns,
         staffTableColumns,
-        isLoading,
+        isLoading, loadError, loadStaff, staffList,
         searchQuery,
         activeRoleFilter,
         staffSortKey,

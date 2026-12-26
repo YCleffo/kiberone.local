@@ -1019,6 +1019,12 @@ $schemas = [
             'signal_key' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$', 'description' => 'Обязателен для signal.'],
             'kind' => ['type' => 'string', 'enum' => ['offer', 'answer', 'candidate'], 'description' => 'Обязателен для signal.'],
             'payload' => ['type' => 'object', 'additionalProperties' => true, 'description' => 'Обязательный для signal объект SDP или ICE candidate.'],
+            'candidates' => ['type' => 'array', 'maxItems' => 23, 'description' => 'Дополнительные ICE-кандидаты при kind=candidate.', 'items' => [
+                'type' => 'object', 'required' => ['signal_key', 'payload'], 'properties' => [
+                    'signal_key' => ['type' => 'string', 'pattern' => '^[a-f0-9]{32}$'],
+                    'payload' => ['type' => 'object', 'required' => ['candidate'], 'additionalProperties' => true],
+                ],
+            ]],
         ],
     ],
     'CallResponse' => [
@@ -1032,6 +1038,7 @@ $schemas = [
                         'id' => ['type' => 'integer'],
                         'chat_id' => ['type' => 'integer'],
                         'peer_id' => ['type' => 'integer'],
+                        'peer_name' => ['type' => 'string', 'description' => 'Имя собеседника при обнаружении звонка.'],
                         'direction' => ['type' => 'string', 'enum' => ['incoming', 'outgoing']],
                         'kind' => ['type' => 'string', 'enum' => ['audio', 'video']],
                         'state' => ['type' => 'string', 'enum' => ['ringing', 'accepted', 'declined', 'ended', 'missed']],
@@ -1043,6 +1050,7 @@ $schemas = [
                         'payload' => ['type' => 'object', 'additionalProperties' => true],
                     ]]],
                     'ice_servers' => ['type' => 'array', 'items' => ['type' => 'object', 'additionalProperties' => true]],
+                    'candidate_batch' => ['type' => 'boolean', 'description' => 'Сервер принимает до 24 ICE-кандидатов за запрос.'],
                 ],
             ]]],
         ],

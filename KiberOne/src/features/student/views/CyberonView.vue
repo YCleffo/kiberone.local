@@ -62,59 +62,63 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 </script>
 
 <template>
-    <div class="cyberons__grid__view">
-        <div class="cyberons__asside h-100 f fdc fjcsb">
-            <h2>Потрачено</h2>
-            <h1>{{ totalSpent }}</h1>
-        </div>
-        <div ref="gridRef" class="cyberons__grid" :class="{ 'has-scroll': hasScroll }">
-            <AppEmptyState
-                v-if="entries.length === 0"
-                icon="cyberon"
-                title="История начислений киберонов пока пуста"
-                class="cyberons-empty w-100 h-100 u__s"
-            />
-            <div v-else ref="scrollRef" class="cyberons__grid__scroll scrollbar">
-                <div
-                    v-for="entry in entries"
-                    :key="entry.id"
-                    class="cyberons__grid__item w-100"
-                    :class="{
-                        'is-empty': !entry.cyberon,
-                        'is-restorative': entry.absent && entry.restorative
-                    }"
-                >
-                    <div class="cyberons__grid__item__day f fdc faic fjcc f-sh">
-                        <div>
-                            {{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}
+    <div class="cyberons-page">
+        <div class="cyberons__grid__view">
+            <div class="cyberons__asside h-100 f fdc fjcsb">
+                <h2>Потрачено</h2>
+                <h1>{{ totalSpent }}</h1>
+            </div>
+            <div ref="gridRef" class="cyberons__grid" :class="{ 'has-scroll': hasScroll }">
+                <AppEmptyState
+                    v-if="entries.length === 0"
+                    icon="cyberon"
+                    title="История начислений киберонов пока пуста"
+                    class="cyberons-empty w-100 h-100 u__s"
+                />
+                <div v-else ref="scrollRef" class="cyberons__grid__scroll scrollbar">
+                    <div
+                        v-for="entry in entries"
+                        :key="entry.id"
+                        class="cyberons__grid__item w-100"
+                        :class="{
+                            'is-empty': !entry.cyberon,
+                            'is-restorative': entry.absent && entry.restorative
+                        }"
+                    >
+                        <div class="cyberons__grid__item__day f fdc faic fjcc f-sh">
+                            <div>
+                                {{ entry.date.toLocaleDateString('ru-RU', { weekday: 'short' }) }}
+                            </div>
+                            <h2>{{ getDay(entry.date) }}</h2>
+                            <div>{{ getMonth(entry.date) }}</div>
                         </div>
-                        <h2>{{ getDay(entry.date) }}</h2>
-                        <div>{{ getMonth(entry.date) }}</div>
-                    </div>
-                    <div class="cyberons__grid__item__data f faic fjcc w-100">
-                        <div :class="{ 'is-empty': !entry.cyberon }">
-                            {{
-                                entry.absent && !entry.cyberon
-                                    ? 'Пропуск'
-                                    : `${entry.cyberon ?? 0}к`
-                            }}
+                        <div class="cyberons__grid__item__data f faic fjcc w-100">
+                            <div :class="{ 'is-empty': !entry.cyberon }">
+                                {{
+                                    entry.absent && !entry.cyberon
+                                        ? 'Пропуск'
+                                        : `${entry.cyberon ?? 0}к`
+                                }}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="cyberons__asside h-100 f fdc fjcsb">
-            <h2>На руках</h2>
-            <h1>{{ remainingCyberons }}</h1>
+            <div class="cyberons__asside h-100 f fdc fjcsb">
+                <h2>На руках</h2>
+                <h1>{{ remainingCyberons }}</h1>
+            </div>
         </div>
     </div>
 </template>
 
 <style scoped>
 .cyberons__grid__view {
+    height: 100%;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 358px 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 358px minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: var(--gap-24);
     grid-template-areas: '. cyberons__grid' '. cyberons__grid';
     -webkit-user-select: none;
@@ -143,7 +147,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 .cyberons__grid .cyberons__grid__scroll {
     display: grid;
     gap: var(--gap-24);
-    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-rows: 120px;
     overflow: auto;
     height: 100%;
@@ -157,6 +161,8 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
 .cyberons__grid {
     grid-area: cyberons__grid;
+    min-width: 0;
+    min-height: 0;
     background-color: var(--surface-control);
     border-radius: var(--ui-radius);
     color: var(--text-primary);
@@ -201,23 +207,25 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 }
 
 .cyberons__grid__item__data .is-empty {
-    font-size: 33px;
+    font-size: clamp(16px, 3cqw, 33px);
     text-align: center;
     line-height: 1.1;
 }
 
 .cyberons__grid__item__data {
-    font-size: 44px;
+    min-width: 0;
+    font-size: clamp(20px, 5cqw, 44px);
+    overflow-wrap: anywhere;
 }
 
-@media (max-width: 1580px) {
+@container page (max-width: 1580px) {
     .cyberons__grid__view {
-        grid-template-columns: 308px 1fr;
+        grid-template-columns: 308px minmax(0, 1fr);
     }
 
     .cyberons__grid .cyberons__grid__scroll {
         gap: var(--gap-12);
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         height: 100%;
         min-height: 0;
     }
@@ -241,10 +249,10 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .cyberons__grid__view {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 100px 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 100px minmax(0, 1fr);
         grid-template-areas:
             '. .'
             'cyberons__grid cyberons__grid';
@@ -270,7 +278,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 
     .cyberons__grid .cyberons__grid__scroll {
         gap: var(--gap-6);
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         height: 100%;
         min-height: 0;
     }
@@ -290,21 +298,36 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .cyberons__grid .cyberons__grid__scroll {
         gap: var(--gap-6);
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         height: 100%;
         min-height: 0;
     }
 
     .cyberons__grid__view {
-        grid-template-columns: 1fr;
-        grid-template-rows: 100px 1fr 100px;
+        padding-bottom: var(--padding-floating-actions, var(--padding-6));
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 68px minmax(0, 1fr) 68px;
         grid-template-areas:
             '.'
             'cyberons__grid'
             '.';
+    }
+
+    .cyberons__asside {
+        padding: var(--padding-12);
+        min-width: 0;
+        gap: var(--gap-6);
+    }
+
+    .cyberons__asside h2 {
+        font-size: clamp(15px, 5cqw, 22px);
+    }
+
+    .cyberons__asside h1 {
+        font-size: clamp(20px, 8cqw, 40px);
     }
 
     .cyberons__asside:nth-child(3) {
@@ -312,9 +335,9 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 }
 
-@media (max-width: 420px) {
+@container page (max-width: 420px) {
     .cyberons__grid .cyberons__grid__scroll {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 </style>

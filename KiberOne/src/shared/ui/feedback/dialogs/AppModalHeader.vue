@@ -58,6 +58,7 @@ const emit = defineEmits(['close'])
                         :is="titleTag"
                         :id="titleId"
                         class="app-modal-header__title text-truncate m-0"
+                        :title="title"
                     >
                         {{ title }}
                     </component>
@@ -123,7 +124,7 @@ const emit = defineEmits(['close'])
 }
 
 .app-modal-header__title {
-    font-size: var(--font-size-18);
+    font-size: clamp(var(--font-size-14), 3.5cqw, var(--font-size-18));
     font-weight: 700;
     color: var(--interactive-color);
     line-height: 1.3;
@@ -136,7 +137,7 @@ const emit = defineEmits(['close'])
     line-height: 1.3;
 }
 
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .app-modal-header {
         padding: var(--padding-12);
     }

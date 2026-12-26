@@ -162,7 +162,7 @@ const formattedDate = (birthdate) => {
 }
 .schedule-subtitle {
     color: var(--blue__white-mutted-6);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     font-weight: 600;
     line-height: 1.2;
 }
@@ -206,7 +206,7 @@ const formattedDate = (birthdate) => {
     border-radius: var(--ui-pill-radius);
     background: var(--red);
     color: var(--white);
-    font-size: var(--font-size-9);
+    font-size: var(--font-size-12);
     font-weight: 700;
     letter-spacing: 0.3px;
     text-transform: uppercase;
@@ -218,13 +218,13 @@ const formattedDate = (birthdate) => {
     border-radius: var(--ui-pill-radius);
     background: var(--surface-control);
     color: var(--interactive-color);
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     font-weight: 700;
 }
 .schedule-task {
     --schedule-accent: var(--main-color);
     position: relative;
-    padding: var(--padding-8) var(--padding-12) var(--padding-12) var(--padding-12);
+    padding: max(var(--padding-12), min(var(--ui-radius), var(--padding-16)));
     border-radius: var(--ui-radius);
     background: var(--surface-primary);
     box-shadow:
@@ -244,18 +244,18 @@ const formattedDate = (birthdate) => {
     stroke: var(--schedule-accent) !important;
 }
 .schedule-task__time {
-    padding: var(--padding-2) var(--padding-8);
+    padding: var(--padding-4) var(--padding-12);
     border-radius: var(--ui-pill-radius);
     background: var(--surface-control);
     color: var(--interactive-color);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
 }
 .schedule-task__type {
     color: var(--blue__white-mutted-7);
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     font-weight: 700;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -284,21 +284,17 @@ const formattedDate = (birthdate) => {
 }
 .schedule-task__line {
     color: var(--blue__white-mutted-7);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     line-height: 24px;
     overflow-wrap: anywhere;
 }
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .schedule-view { padding: var(--padding-12); gap: var(--gap-8); }
     .schedule-header { top: -12px; margin: calc(-1 * var(--padding-12)) calc(-1 * var(--padding-12)) 0; padding: var(--padding-8) var(--padding-12); }
-    .schedule-task { padding: var(--padding-8) var(--padding-12) var(--padding-8) var(--padding-12); }
     .schedule-day__title { font-size: var(--font-size-12); }
     .schedule-range { font-size: var(--font-size-14); }
-    .schedule-subtitle { font-size: var(--font-size-10); }
+    .schedule-subtitle { font-size: var(--font-size-12); }
     .schedule-nav-btn { width: 32px; height: 32px; flex: 0 0 32px; }
-    .schedule-task__time { font-size: var(--font-size-11); }
-    .schedule-task__type { font-size: var(--font-size-10); }
     .schedule-task__title { font-size: var(--font-size-12); }
-    .schedule-task__line { font-size: var(--font-size-11); }
 }
 </style>

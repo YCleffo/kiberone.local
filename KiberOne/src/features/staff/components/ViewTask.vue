@@ -70,7 +70,7 @@ const formatTime = (time) => {
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .view__task__item {
         flex-wrap: wrap;
     }

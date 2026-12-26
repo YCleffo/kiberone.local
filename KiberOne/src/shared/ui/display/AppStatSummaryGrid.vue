@@ -46,7 +46,7 @@ const emit = defineEmits(['item-click'])
     gap: var(--gap-12);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .admin-summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--gap-6);

@@ -1,19 +1,8 @@
-/**
- * Оверлейные скроллбары.
- *
- * Нативные полосы прокрутки скрыты глобально (layout.css), поэтому не могут
- * отодвигать интерфейс. Для каждого контейнера со скроллом (.scrollbar)
- * навешивается тонкая полоска-оверлей: трек кладётся ВНУТРЬ контейнера и
- * прижат его видимому краю (layout не занимает), виден при наведении курсора
- * и во время перетаскивания бегунка, без кнопок-стрелок. Бегунок тянется мышью.
- */
-const ATTACH_FLAG = '__kiberOverlayScrollbar'
-// Vue навешивает оверлеи только по классу .scrollbar, поэтому формы-контролы
-// сюда не попадают и пропускать их не нужно; бекенд-порт сканирует весь DOM
-// и пропускает формы своим списком — расхождение списков намеренное.
+// Трек закреплён на границе области просмотра. Содержимое прокручивается независимо.
+const supportsAnchors = globalThis.CSS?.supports('top: anchor(top)')
+let nextAnchor = 0
+
 const SKIP_SELECTOR = '.app-data-table-frame, .scrollbar--hidden'
-const TRACK_SIZE = 6
-const EDGE_INSET = 0
 const MIN_THUMB = 40
 // Бегунок не должен становиться «мизерным» на длинных списках:
 // не меньше этой доли трека и не меньше MIN_THUMB пикселей.
@@ -21,114 +10,130 @@ const MIN_THUMB_RATIO = 0.12
 
 const entries = new Map()
 let observer = null
-let windowBound = false
-
-const isScrollable = (el, axis) => {
-    const style = getComputedStyle(el)
-    const overflow = axis === 'y' ? style.overflowY : style.overflowX
-    if (!/(auto|scroll)/.test(overflow)) return false
-    return axis === 'y'
-        ? el.scrollHeight > el.clientHeight + 1
-        : el.scrollWidth > el.clientWidth + 1
-}
 
 const setVisibility = (entry) => {
     // Полосу нельзя гасить, пока курсор на бегунке: во время перетаскивания
     // указатель захвачен бегунком, и el может получить mouseleave.
     // Видимость = контейнер || трек || drag.
-    const visible = entry.hovering || entry.hoveringTrack || entry.dragging
-    entry.tracks.forEach((track) => track.classList.toggle('overlay-scrollbar--visible', visible))
-}
-
-// Треки живут внутри скролл-контейнера, поэтому их координаты заданы в системе
-// координат контента (containing block = padding box контейнера): чтобы полоса
-// оставалась прижатой к видимому краю, к смещению прибавляется текущий скролл.
-const syncGeometry = (entry, axis) => {
-    const track = axis === 'y' ? entry.trackY : entry.trackX
-    const thumb = axis === 'y' ? entry.thumbY : entry.thumbX
-    const el = entry.el
-    if (!track || !thumb || !track.isConnected || !el.isConnected) return
-
-    if (axis === 'y') {
-        const trackHeight = Math.max(0, el.clientHeight - EDGE_INSET * 2)
-        track.style.top = `${el.scrollTop + EDGE_INSET}px`
-        track.style.left = `${el.scrollLeft + el.clientWidth - TRACK_SIZE - EDGE_INSET}px`
-        track.style.height = `${trackHeight}px`
-
-        const ratio = Math.max(el.clientHeight / Math.max(1, el.scrollHeight), MIN_THUMB_RATIO)
-        const thumbHeight = Math.max(MIN_THUMB, trackHeight * ratio)
-        thumb.style.height = `${thumbHeight}px`
-        entry.geomY = { trackHeight, thumbHeight }
-    } else {
-        const trackWidth = Math.max(0, el.clientWidth - EDGE_INSET * 2)
-        track.style.left = `${el.scrollLeft + EDGE_INSET}px`
-        track.style.top = `${el.scrollTop + el.clientHeight - TRACK_SIZE - EDGE_INSET}px`
-        track.style.width = `${trackWidth}px`
-
-        const ratio = Math.max(el.clientWidth / Math.max(1, el.scrollWidth), MIN_THUMB_RATIO)
-        const thumbWidth = Math.max(MIN_THUMB, trackWidth * ratio)
-        thumb.style.width = `${thumbWidth}px`
-        entry.geomX = { trackWidth, thumbWidth }
-    }
-}
-
-const placeThumb = (entry, axis) => {
-    const thumb = axis === 'y' ? entry.thumbY : entry.thumbX
-    const geom = axis === 'y' ? entry.geomY : entry.geomX
-    const el = entry.el
-    if (!thumb || !geom) return
-
-    if (axis === 'y') {
-        const progress = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)
-        thumb.style.top = `${Math.max(0, Math.min(1, progress)) * (geom.trackHeight - geom.thumbHeight)}px`
-    } else {
-        const progress = el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)
-        thumb.style.left = `${Math.max(0, Math.min(1, progress)) * (geom.trackWidth - geom.thumbWidth)}px`
-    }
-}
-
-const syncAll = (entry) => {
-    syncGeometry(entry, 'y')
-    placeThumb(entry, 'y')
-    syncGeometry(entry, 'x')
-    placeThumb(entry, 'x')
+    const visible = entry.hovering || entry.hoveringTrack || entry.dragging || entry.scrolling
+    entry.tracks.forEach(({ track }) => track.classList.toggle('overlay-scrollbar--visible', visible))
 }
 
 const syncScroll = (entry) => {
-    // При прокрутке трек должен следовать за видимым краем контейнера,
-    // поэтому синхронизируем геометрию, а не только положение бегунка.
-    syncGeometry(entry, 'y')
-    placeThumb(entry, 'y')
-    syncGeometry(entry, 'x')
-    placeThumb(entry, 'x')
+    for (const { thumb, horizontal, travel, maximum, animation } of entry.tracks) {
+        if (animation) continue
+        const value = horizontal ? entry.el.scrollLeft : entry.el.scrollTop
+        const offset = Math.max(0, Math.min(1, value / maximum)) * travel
+        thumb.style.transform = horizontal ? 'translateX(' + offset + 'px)' : 'translateY(' + offset + 'px)'
+    }
 }
 
-const recomputeAll = () => {
-    entries.forEach(syncAll)
+// В браузерах без CSS Anchor Positioning координаты обновляются при изменении
+// размеров и при прокрутке внешнего контейнера, а не при движении содержимого.
+const placeTrack = (entry, geometry) => {
+    if (supportsAnchors) return
+    const { el } = entry
+    const { track, horizontal } = geometry
+    const parent = track.offsetParent
+    const rect = el.getBoundingClientRect()
+    const origin = parent?.getBoundingClientRect()
+    const scale = el.offsetWidth && rect.width ? rect.width / el.offsetWidth : 1
+    const left = (rect.left - (origin?.left || 0)) / scale +
+        (parent?.scrollLeft || 0) - (parent?.clientLeft || 0)
+    const top = (rect.top - (origin?.top || 0)) / scale +
+        (parent?.scrollTop || 0) - (parent?.clientTop || 0)
+    track.style.left = left + el.clientLeft + (horizontal ? 0 : el.clientWidth - track.offsetWidth) + 'px'
+    track.style.top = top + el.clientTop + (horizontal ? el.clientHeight - track.offsetHeight : 0) + 'px'
+    track.style[horizontal ? 'width' : 'height'] = (horizontal ? el.clientWidth : el.clientHeight) + 'px'
 }
 
-const bindThumbDrag = (entry, thumb, axis) => {
+const removeTrack = (geometry) => {
+    geometry.animation?.cancel()
+    geometry.track.remove()
+}
+
+const makeTrack = (entry, axis) => {
+    const track = document.createElement('div')
+    track.className = `overlay-scrollbar overlay-scrollbar--${axis}`
+    track.addEventListener('mouseenter', () => {
+        entry.hoveringTrack = true
+        setVisibility(entry)
+    })
+    track.addEventListener('mouseleave', () => {
+        entry.hoveringTrack = false
+        setVisibility(entry)
+    })
+    const thumb = document.createElement('div')
+    thumb.className = 'overlay-scrollbar__thumb'
+    track.appendChild(thumb)
+    if (supportsAnchors) track.style.positionAnchor = entry.anchor
+    entry.el.after(track)
+    const geometry = { track, thumb, horizontal: axis === 'x' }
+    if (typeof ScrollTimeline !== 'undefined' && thumb.animate) {
+        const timeline = new ScrollTimeline({ source: entry.el, axis })
+        geometry.animation = thumb.animate(
+            { transform: ['translate(0)', 'translate(0)'] },
+            { timeline, fill: 'both' }
+        )
+    }
+    entry.tracks.push(geometry)
+    bindThumbDrag(entry, geometry)
+    setVisibility(entry)
+    return geometry
+}
+
+const syncGeometry = (entry) => {
+    const { el } = entry
+    if (!el.isConnected || typeof getComputedStyle !== 'function') return
+    const { overflowX, overflowY } = getComputedStyle(el)
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = el
+    for (const axis of ['y', 'x']) {
+        const horizontal = axis === 'x'
+        const size = horizontal ? clientWidth : clientHeight
+        const total = horizontal ? scrollWidth : scrollHeight
+        const overflow = horizontal ? overflowX : overflowY
+        const existing = entry.tracks.find(item => item.horizontal === horizontal)
+        if (!size || total <= size + 1 || !/auto|scroll/.test(overflow)) {
+            if (existing) {
+                removeTrack(existing)
+                entry.tracks = entry.tracks.filter(item => item !== existing)
+            }
+            continue
+        }
+        const geometry = existing || makeTrack(entry, axis)
+        const ratio = Math.max(size / total, MIN_THUMB_RATIO)
+        const thumbSize = Math.min(size, Math.max(MIN_THUMB, size * ratio))
+        geometry.maximum = total - size
+        geometry.thumb.style[horizontal ? 'width' : 'height'] = thumbSize + 'px'
+        placeTrack(entry, geometry)
+        const travel = Math.max(0, size - thumbSize)
+        if (geometry.travel !== travel && geometry.animation) {
+            const end = (horizontal ? 'translateX(' : 'translateY(') + travel + 'px)'
+            geometry.animation.effect.setKeyframes({ transform: ['translate(0)', end] })
+        }
+        geometry.travel = travel
+    }
+    syncScroll(entry)
+}
+
+const bindThumbDrag = (entry, geometry) => {
+    const { thumb, horizontal } = geometry
     thumb.addEventListener('pointerdown', (event) => {
         event.preventDefault()
         thumb.setPointerCapture?.(event.pointerId)
         entry.dragging = true
         setVisibility(entry)
 
-        const track = axis === 'y' ? entry.trackY : entry.trackX
-        const trackRect = track.getBoundingClientRect()
-        const thumbRect = thumb.getBoundingClientRect()
-        const thumbTravel = (axis === 'y' ? trackRect.height - thumbRect.height : trackRect.width - thumbRect.width)
-        const scrollTravel = axis === 'y'
-            ? entry.el.scrollHeight - entry.el.clientHeight
-            : entry.el.scrollWidth - entry.el.clientWidth
-        const start = axis === 'y' ? event.clientY : event.clientX
-        const startScroll = axis === 'y' ? entry.el.scrollTop : entry.el.scrollLeft
+        const scale = geometry.track.getBoundingClientRect().width / geometry.track.offsetWidth || 1
+        const start = horizontal ? event.clientX : event.clientY
+        const startScroll = horizontal ? entry.el.scrollLeft : entry.el.scrollTop
 
         const move = (moveEvent) => {
-            const delta = (axis === 'y' ? moveEvent.clientY : moveEvent.clientX) - start
-            const ratio = delta / Math.max(1, thumbTravel)
-            if (axis === 'y') entry.el.scrollTop = startScroll + ratio * scrollTravel
-            else entry.el.scrollLeft = startScroll + ratio * scrollTravel
+            const delta = (horizontal ? moveEvent.clientX : moveEvent.clientY) - start
+            const ratio = delta / Math.max(1, geometry.travel * scale)
+            const position = startScroll + ratio * geometry.maximum
+            if (horizontal) entry.el.scrollLeft = position
+            else entry.el.scrollTop = position
         }
 
         const up = () => {
@@ -149,12 +154,9 @@ const detach = (el) => {
     const entry = entries.get(el)
     if (!entry) return
     entries.delete(el)
-    // Флаг снимаем: если контейнер вернётся в DOM (keep-alive, v-if),
-    // attach() снова навесит оверлей, а не пропустит элемент навсегда.
-    delete el[ATTACH_FLAG]
-    entry.tracks.forEach((track) => track.remove())
-    // Возвращаем исходное позиционирование контейнера.
-    el.style.position = entry.restoredPosition
+    entry.tracks.forEach(removeTrack)
+    clearTimeout(entry.hideTimer)
+    if (supportsAnchors) el.style.anchorName = entry.originalAnchor
     el.removeEventListener('scroll', entry.onScroll)
     el.removeEventListener('mouseenter', entry.onEnter)
     el.removeEventListener('mouseleave', entry.onLeave)
@@ -163,55 +165,40 @@ const detach = (el) => {
 
 const attach = (el) => {
     if (!el || el.nodeType !== 1) return
-    if (el[ATTACH_FLAG]) return
+    if (entries.has(el)) return
     if (el.matches(SKIP_SELECTOR) || el.closest(SKIP_SELECTOR)) return
     if (!el.parentElement) return
 
-    const vertical = isScrollable(el, 'y')
-    const horizontal = isScrollable(el, 'x')
-    if (!vertical && !horizontal) return
-
-    el[ATTACH_FLAG] = true
-    const entry = { el, tracks: [], hovering: false, hoveringTrack: false, dragging: false }
+    const entry = { el, tracks: [], hovering: false, hoveringTrack: false, dragging: false, scrolling: false }
     entries.set(el, entry)
 
-    // Трек позиционируется абсолютно, поэтому контейнер обязан быть
-    // containing block для своих детей: статичный контейнер превращаем
-    // в relative и запоминаем исходное inline-значение для detach().
-    entry.restoredPosition = el.style.position
-    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
-
-    const makeTrack = (axis) => {
-        const track = document.createElement('div')
-        track.className = `overlay-scrollbar overlay-scrollbar--${axis}`
-        track.addEventListener('mouseenter', () => {
-            entry.hoveringTrack = true
-            setVisibility(entry)
-        })
-        track.addEventListener('mouseleave', () => {
-            entry.hoveringTrack = false
-            setVisibility(entry)
-        })
-        const thumb = document.createElement('div')
-        thumb.className = 'overlay-scrollbar__thumb'
-        track.appendChild(thumb)
-        el.appendChild(track)
-        entry.tracks.push(track)
-        bindThumbDrag(entry, thumb, axis)
-        if (axis === 'y') {
-            entry.trackY = track
-            entry.thumbY = thumb
-        } else {
-            entry.trackX = track
-            entry.thumbX = thumb
-        }
+    if (supportsAnchors) {
+        entry.originalAnchor = el.style.anchorName
+        entry.anchor = '--scroll-area-' + ++nextAnchor
+        el.style.anchorName = entry.anchor
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+        entry.resizeObserver = new ResizeObserver(() => syncGeometry(entry))
+        entry.resizeObserver.observe(el)
+        observeChildren(entry)
     }
 
-    if (vertical) makeTrack('y')
-    if (horizontal) makeTrack('x')
-
-    entry.onScroll = () => syncScroll(entry)
+    entry.onScroll = () => {
+        syncScroll(entry)
+        if (!entry.tracks.length || entry.hovering) return
+        if (!entry.scrolling) {
+            entry.scrolling = true
+            setVisibility(entry)
+        }
+        clearTimeout(entry.hideTimer)
+        entry.hideTimer = setTimeout(() => {
+            entry.scrolling = false
+            setVisibility(entry)
+        }, 600)
+    }
     entry.onEnter = () => {
+        clearTimeout(entry.hideTimer)
+        entry.scrolling = false
         entry.hovering = true
         setVisibility(entry)
     }
@@ -223,67 +210,83 @@ const attach = (el) => {
     el.addEventListener('mouseenter', entry.onEnter)
     el.addEventListener('mouseleave', entry.onLeave)
 
-    entry.resizeObserver = new ResizeObserver(() => {
-        if (!isScrollable(el, 'y') && entry.trackY) {
-            const stale = entry.trackY
-            stale.remove()
-            entry.trackY = entry.thumbY = null
-            entry.tracks = entry.tracks.filter((track) => track !== stale)
-        }
-        if (!isScrollable(el, 'x') && entry.trackX) {
-            const stale = entry.trackX
-            stale.remove()
-            entry.trackX = entry.thumbX = null
-            entry.tracks = entry.tracks.filter((track) => track !== stale)
-        }
-        syncAll(entry)
-    })
-    entry.resizeObserver.observe(el)
+    syncGeometry(entry)
+}
 
-    syncAll(entry)
+const observeChildren = (entry) => {
+    if (!entry.resizeObserver) return
+    const children = new Set([...entry.el.children].filter(child => !child.matches('.overlay-scrollbar')))
+    for (const child of entry.children || []) {
+        if (!children.has(child)) entry.resizeObserver.unobserve(child)
+    }
+    for (const child of children) {
+        if (!entry.children?.has(child)) entry.resizeObserver.observe(child)
+    }
+    entry.children = children
 }
 
 const sweep = (root) => {
-    const scope = root && root.nodeType === 1 ? root : document
-    if (!scope.querySelectorAll) return
-    scope.querySelectorAll('.scrollbar').forEach(attach)
-}
-
-const cleanupDetached = () => {
-    for (const el of [...entries.keys()]) {
-        if (!el.isConnected) detach(el)
-    }
+    if (root.matches?.('.scrollbar')) attach(root)
+    root.querySelectorAll('.scrollbar').forEach(attach)
 }
 
 export const initOverlayScrollbars = () => {
     if (observer) return
 
-    if (!windowBound) {
-        windowBound = true
-        // Геометрия треков зависит только от размера контейнера, а не от
-        // прокрутки страницы: пересчёт по resize, не по scroll.
-        window.addEventListener('resize', recomputeAll)
+    if (!supportsAnchors) {
+        document.addEventListener('scroll', (event) => {
+            for (const entry of entries.values()) {
+                if (event.target !== entry.el && event.target.contains?.(entry.el)) {
+                    entry.tracks.forEach(track => placeTrack(entry, track))
+                }
+            }
+        }, { capture: true, passive: true })
     }
 
     observer = new MutationObserver((mutations) => {
-        let touched = false
+        const changed = new Set()
+        let hasRemovedNodes = false
         for (const mutation of mutations) {
-            if (mutation.addedNodes.length) touched = true
-            // Контейнер мог стать скроллируемым уже после монтирования
-            // (асинхронные списки): перепроверяем контейнер с изменившимися
-            // детьми — как в бекенд-порте overlay-scrollbars.js.
-            if (mutation.target && mutation.target.nodeType === 1) attach(mutation.target)
+            if (mutation.type === 'attributes') {
+                const el = mutation.target
+                if (el.matches('.scrollbar') && !entries.has(el)) attach(el)
+                if (entries.has(el)) changed.add(el)
+                continue
+            }
+            const nodes = [...mutation.addedNodes, ...mutation.removedNodes]
+            if (nodes.every(node => node.matches?.('.overlay-scrollbar'))) continue
+            if (mutation.removedNodes.length) hasRemovedNodes = true
+            const container = mutation.target.closest?.('.scrollbar')
+            if (container) changed.add(container)
             for (const node of mutation.addedNodes) {
-                if (node.nodeType !== 1) continue
-                if (node.matches?.('.scrollbar')) attach(node)
-                sweep(node)
+                if (node.nodeType === 1) sweep(node)
             }
         }
-        cleanupDetached()
-        if (!touched) recomputeAll()
+        if (hasRemovedNodes) {
+            for (const el of entries.keys()) {
+                const entry = entries.get(el)
+                if (!el.isConnected || entry.tracks.some(({ track }) => track.parentElement !== el.parentElement)) {
+                    detach(el)
+                    if (el.isConnected) attach(el)
+                }
+            }
+        }
+        for (const el of changed) {
+            const entry = entries.get(el)
+            if (!entry) continue
+            if (!el.matches('.scrollbar') || el.closest(SKIP_SELECTOR)) {
+                detach(el)
+                continue
+            }
+            observeChildren(entry)
+            syncGeometry(entry)
+        }
     })
-    observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributeFilter: ['class']
+    })
 
     sweep(document)
-    cleanupDetached()
 }

@@ -158,13 +158,12 @@ test.describe('KiberOne UI regressions', () => {
         await expect(page).toHaveURL(/\/settings/)
         await page.setViewportSize({ width: 390, height: 650 })
         await page.goto('/student-home')
-        const mobile = page.locator('.phone-nav a')
-        await expect(mobile.first()).toBeVisible()
-        expect(await mobile.evaluateAll((links) => links.map((link) => link.getAttribute('href'))))
-            .toEqual(primaryLinks)
-        for (const link of await mobile.all()) {
-            await expect(link).not.toContainText(/Дневник|Тренажёр|Чат/)
+        await page.getByRole('button', { name: 'Открыть меню', exact: true }).click()
+        const mobile = page.locator('.right__menu.is-mobile.open')
+        for (const to of primaryLinks) {
+            await expect(mobile.locator('a[href="' + to + '"]')).toBeVisible()
         }
+        await expect(mobile.locator('a[href="/settings"]')).toBeVisible()
     })
 
     test('theme picker scrolls to the last option on desktop and phone', async ({ page }) => {
@@ -267,38 +266,25 @@ test.describe('KiberOne UI regressions', () => {
         const desktop = page.locator('.right__menu.open')
         const quizLink = desktop.locator('a[href="/quiz"]')
         await expect(quizLink).toBeVisible()
-        const desktopHeights = await desktop
-            .locator(':scope > div:first-child > a.btn')
-            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
-        expect(new Set(desktopHeights).size).toBe(1)
-        expect(await desktop.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
-
-        const scrollbar = (element) => ({
-            width: getComputedStyle(element, '::-webkit-scrollbar').width,
-            thumb: getComputedStyle(element, '::-webkit-scrollbar-thumb').backgroundColor,
-            track: getComputedStyle(element, '::-webkit-scrollbar-track').backgroundColor,
-            buttons: getComputedStyle(element, '::-webkit-scrollbar-button').display
-        })
-        const desktopScrollbar = await desktop.evaluate(scrollbar)
-        expect(desktopScrollbar.width).toBe('10px')
-        expect(desktopScrollbar.track).toBe('rgba(0, 0, 0, 0)')
-        expect(desktopScrollbar.buttons).toBe('none')
+        const heights = async (menu) => menu.locator('a.menu-item').evaluateAll(
+            links => links.map(link => link.getBoundingClientRect().height)
+        )
+        await expect(desktop.locator('.shell-menu-label').first()).toHaveCSS('opacity', '1')
+        expect(new Set(await heights(desktop)).size).toBe(1)
+        const scroll = desktop.locator('.right-menu-scroll')
+        expect(await scroll.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+        await expect(desktop.locator('.overlay-scrollbar--y')).toBeAttached()
+        const thumb = desktop.locator('.overlay-scrollbar__thumb')
+        const color = await thumb.evaluate(el => getComputedStyle(el).backgroundColor)
 
         await quizLink.click()
         await expect(page).toHaveURL(/\/quiz/)
         await page.setViewportSize({ width: 390, height: 600 })
         await page.getByRole('button', { name: 'Открыть меню', exact: true }).click()
-        const mobile = page.locator('.nav__mobile__head__links')
-        const mobileQuizLink = mobile.locator('a[href="/quiz"]')
-        if (!(await mobileQuizLink.isVisible())) {
-            await mobile.locator('.dropdown__button').first().click()
-        }
-        await expect(mobileQuizLink).toBeVisible()
-        const mobileHeights = await mobile
-            .locator('a.nav__link:visible')
-            .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().height))
-        expect(new Set(mobileHeights).size).toBe(1)
-        expect(await mobile.evaluate(scrollbar)).toEqual(desktopScrollbar)
+        const mobile = page.locator('.right__menu.is-mobile.open')
+        await expect(mobile.locator('a[href="/quiz"]')).toBeVisible()
+        expect(new Set(await heights(mobile)).size).toBe(1)
+        await expect(mobile.locator('.overlay-scrollbar__thumb')).toHaveCSS('background-color', color)
     })
 
     test('unsaved attendance changes show one dialog, confirm navigates to clicked target, cancel stays', async ({

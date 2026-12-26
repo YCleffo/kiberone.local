@@ -212,7 +212,7 @@ const restartEmail = () => {
     color: var(--text-secondary);
     margin: 0;
 }
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .profile-name-fields {
         grid-template-columns: minmax(0, 1fr);
     }

@@ -515,7 +515,7 @@ onBeforeUnmount(() => keyboardResizeObserver?.disconnect())
     color: var(--white);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .typing-keyboard-viewport {
         display: none;
     }

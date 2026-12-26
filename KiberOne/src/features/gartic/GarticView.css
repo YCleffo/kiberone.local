@@ -83,7 +83,7 @@
     border-radius: var(--ui-pill-radius);
     background: var(--surface-control);
     color: var(--interactive-color);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     font-weight: 600;
 }
 
@@ -158,14 +158,14 @@
     font-size: var(--font-size-13);
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .gartic-room-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-12);
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .gartic-room-header {
         align-items: flex-start;
         flex-wrap: wrap;

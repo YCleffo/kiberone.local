@@ -358,7 +358,7 @@ defineExpose({ reload: () => loadLessons(true) })
     min-width: 200px;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .module-lessons-panel {
         margin-top: var(--padding-4);
         padding-top: var(--padding-12);
@@ -373,7 +373,7 @@ defineExpose({ reload: () => loadLessons(true) })
     .lesson-number {
         width: 28px;
         height: 28px;
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 
     .lesson-bulk-bar .btn {

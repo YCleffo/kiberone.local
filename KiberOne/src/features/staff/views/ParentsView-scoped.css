@@ -35,7 +35,7 @@
 }
 
 .parents-table {
-    min-height: 240px;
+    min-height: 0;
     max-height: 100%;
 }
 
@@ -52,7 +52,7 @@
     flex-wrap: wrap;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .parents-table {
         display: none !important;
     }

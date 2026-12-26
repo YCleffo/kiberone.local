@@ -1,4 +1,5 @@
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed } from 'vue'
+import { useContainerWidth } from '@/shared/lib/composables/useContainerWidth.js'
 import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 
 export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
@@ -9,24 +10,8 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
         }
     }
 
-    const isMobile = ref(false)
-
-    const checkScreenSize = () => {
-        const isNowMobile = window.innerWidth <= 768
-
-        if (isNowMobile !== isMobile.value) {
-            isMobile.value = isNowMobile
-        }
-    }
-
-    onMounted(() => {
-        checkScreenSize()
-        window.addEventListener('resize', checkScreenSize)
-    })
-
-    onUnmounted(() => {
-        window.removeEventListener('resize', checkScreenSize)
-    })
+    const { container, width } = useContainerWidth()
+    const isMobile = computed(() => width.value <= 768)
 
     let isScrolling = false
 
@@ -36,6 +21,7 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
         isScrolling = true
 
         requestAnimationFrame(() => {
+            isScrolling = false
             const grid = document.querySelector('.table__grid .app-data-table')
             if (grid) {
                 event.preventDefault()
@@ -79,6 +65,7 @@ export function useAttendanceViewport({ hasVerticalScroll, mobileCont }) {
     }
 
     return {
+        container,
         checkVerticalScroll,
         isMobile,
         handleWheel

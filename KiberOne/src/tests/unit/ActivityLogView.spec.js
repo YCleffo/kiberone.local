@@ -33,8 +33,9 @@ describe('ActivityLogView.vue', () => {
         const wrapper = mount(ActivityLogView)
         await flushPromises()
 
-        expect(wrapper.find('#activity-log-search').exists()).toBe(true)
-        expect(wrapper.text()).toContain('События не найдены')
+        expect(wrapper.find('#activity-log-search').exists()).toBe(false)
+        expect(wrapper.find('.activity-filter-select').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Нет записей')
     })
 
     it('renders event rows with actor, summary, and action badge', async () => {

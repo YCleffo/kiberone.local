@@ -160,6 +160,7 @@ onBeforeUnmount(() => disconnect(props.target))
 
 .app-scroll-track__input {
     appearance: none;
+    transition: none;
     display: block;
     width: 100%;
     height: 100%;

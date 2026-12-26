@@ -139,7 +139,7 @@ const toggleMobileRow = (key) => {
             }"
         >
             <div
-                v-if="columns.length > 0"
+                v-if="!loading && !isEmpty && columns.length > 0"
                 class="app-data-table__row app-data-table__row--head"
                 :class="[headerRowClass, { 'is-mobile-open': mobileHeaderOpen, 'has-mobile-controls': hasMobileHeaderControls }]"
                 role="row"
@@ -254,7 +254,7 @@ const toggleMobileRow = (key) => {
 
             <slot name="footer" />
         </div>
-        <AppScrollTrack class="app-data-table-track-y" :target="scrollTarget" label="Вертикальная прокрутка таблицы" />
-        <AppScrollTrack class="app-data-table-track-x" :target="scrollTarget" axis="horizontal" label="Горизонтальная прокрутка таблицы" />
+        <AppScrollTrack v-if="!loading && !isEmpty" class="app-data-table-track-y" :target="scrollTarget" label="Вертикальная прокрутка таблицы" />
+        <AppScrollTrack v-if="!loading && !isEmpty" class="app-data-table-track-x" :target="scrollTarget" axis="horizontal" label="Горизонтальная прокрутка таблицы" />
     </div>
 </template>

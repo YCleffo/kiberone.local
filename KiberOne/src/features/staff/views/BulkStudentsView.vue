@@ -17,7 +17,7 @@ const {
     importError, onFileChange, resetImportFile, submitImport, previewColumns, previewSort,
     credentialSort, togglePreviewSort, toggleCredentialSort, sortedPreviewRows,
     sortedCredentials, previewTableColumns, credentialTableColumns, credentialRowKey,
-    passwordMode, passwordGroupId, studentGroupFilter, studentsLoading, selectedStudentIds,
+    passwordMode, passwordGroupId, studentGroupFilter, students, studentsLoading, studentsError, loadStudents, selectedStudentIds,
     isResettingPasswords, credentials, credentialsMessage, copyStatus, filteredStudents,
     getStudentName, isStudentSelected, toggleStudent, allFilteredSelected, toggleAllFiltered,
     resetPasswords, copyAllCredentials, clearCredentials, printCredentials
@@ -66,6 +66,7 @@ const bulkStudentColumns = [
                     </p>
                     <div class="bulk-export-grid g12 falie">
                         <AppSelect
+                            v-if="groupOptionsRequired.length"
                             id="bulk-export-group"
                             v-model="exportGroupId"
                             name="export_group_id"
@@ -142,7 +143,7 @@ const bulkStudentColumns = [
                         />
 
                         <AppSelect
-                            v-if="importType === 'students'"
+                            v-if="importType === 'students' && groupOptionsRequired.length"
                             id="bulk-import-group"
                             v-model="importGroupId"
                             name="import_group_id"
@@ -358,6 +359,7 @@ const bulkStudentColumns = [
 
                     <template v-if="passwordMode === 'group'">
                         <AppSelect
+                            v-if="groupOptionsRequired.length"
                             id="bulk-password-group"
                             v-model="passwordGroupId"
                             name="group_id"
@@ -367,10 +369,12 @@ const bulkStudentColumns = [
                             :searchable="true"
                             :disabled="isResettingPasswords"
                         />
+                        <p v-else class="bulk-muted">Нет групп</p>
                     </template>
 
                     <template v-else>
                         <AppSelect
+                            v-if="groupOptionsRequired.length && students.length"
                             id="bulk-password-student-filter"
                             v-model="studentGroupFilter"
                             name="student_group_filter"
@@ -381,7 +385,7 @@ const bulkStudentColumns = [
                         />
 
                         <div class="bulk-students-box f fdc g6">
-                            <div class="f faic fjcsb g12 fw-w">
+                            <div v-if="filteredStudents.length && !studentsLoading" class="f faic fjcsb g12 fw-w">
                                 <div class="f faic g6">
                                     <AppCheckbox
                                         id="bulk-select-all-students"
@@ -399,8 +403,14 @@ const bulkStudentColumns = [
                             </div>
 
                             <AppLoading v-if="studentsLoading" text="Загрузка учеников..." />
+                            <AppEmptyState
+                                v-else-if="studentsError"
+                                title="Не удалось загрузить учеников"
+                                action-text="Повторить"
+                                @action-click="loadStudents"
+                            />
                             <p v-else-if="filteredStudents.length === 0" class="bulk-muted">
-                                Ученики не найдены.
+                                {{ students.length ? 'Ничего не найдено' : 'Нет учеников' }}
                             </p>
                             <AppDataTable
                                 v-else
@@ -442,7 +452,7 @@ const bulkStudentColumns = [
                             size="md"
                             class="px-24"
                             :loading="isResettingPasswords"
-                            :disabled="isResettingPasswords"
+                            :disabled="isResettingPasswords || (passwordMode === 'group' ? !passwordGroupId : !selectedStudentIds.length)"
                             @click="resetPasswords"
                         >
                             Сбросить пароли

@@ -282,7 +282,7 @@ const handleFileContextMenu = ({ event, file }) => {
     margin-left: auto;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .homework-attachments-modal {
         min-width: 0;
         padding: var(--padding-12);

@@ -12,9 +12,7 @@ import AppIconSprite from '@/shared/ui/system/AppIconSprite.vue'
 import GlobalToast from '@/shared/ui/feedback/messaging/GlobalToast.vue'
 import AppPointerTooltip from '@/shared/ui/feedback/messaging/AppPointerTooltip.vue'
 import ContextMenu from '@/shared/ui/navigation/menus/ContextMenu.vue'
-import AppQuickActions from '@/app/app-shell/AppQuickActions.vue'
 import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
-import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import AppGlobalModalsHost from '@/app/app-shell/AppGlobalModalsHost.vue'
 import ThemeBackgroundLayer from '@/app/app-shell/ThemeBackgroundLayer.vue'
 import { useAppLoader } from '@/app/app-shell/useAppLoader.js'
@@ -34,22 +32,6 @@ const hiddenPages = [
     '/parent/pending'
 ]
 const isOnLoginPage = computed(() => hiddenPages.includes(route.path))
-
-const { width: windowWidth, height: windowHeight } = useWindowSize()
-
-// Сайт адаптирован для мобильных устройств (от 320px и выше).
-// Заглушка выводится ТОЛЬКО на экстремально малых экранах (< 300px),
-// чтобы не блокировать мобильные телефоны и планшеты.
-const isScreenTooSmall = computed(() => {
-    if (typeof window === 'undefined') return false
-    const w = windowWidth.value
-    const h = windowHeight.value
-    // Экстремально узкий экран (< 300px)
-    if (w > 0 && w < 300) return true
-    // Экстремально малая высота при узком экране (исключая мобильный альбомный режим)
-    if (h > 0 && h < 200 && w < 480) return true
-    return false
-})
 
 const { loading, fadeIn, isLoaded, progress } = useAppLoader()
 const { isCustomCursorAllowed } = useAppGlobalListeners()
@@ -75,22 +57,7 @@ const appRole = computed(() => {
     <SchoolConsoleBanner />
     <AppProgressLoader :loading="loading" :progress="progress" />
     <div
-        v-if="!loading && isScreenTooSmall"
-        id="except"
-        class="f faic fjcc w-100 h-100"
-        role="alert"
-    >
-        <div class="except-card f fdc faic g12">
-            <AppIcon name="monitor" size="44" color="var(--main-color)" />
-            <h3 class="except-title">Неподдерживаемое разрешение</h3>
-            <p class="except-text">
-                Сайт не поддерживает экраны с таким разрешением. Пожалуйста, откройте сервис на
-                более широком экране.
-            </p>
-        </div>
-    </div>
-    <div
-        v-if="!loading && !isScreenTooSmall"
+        v-if="!loading"
         id="app__cont"
         class="f"
         :inert="hasBlockingDialog ? '' : undefined"
@@ -103,7 +70,6 @@ const appRole = computed(() => {
     >
         <CustomCursor v-if="modalStore.isCustomCursorEnabled && isCustomCursorAllowed" />
         <GlobalChatAudioPlayer v-if="!isOnLoginPage" />
-        <AppQuickActions v-if="isAuthenticated && !isOnLoginPage && !route.path.startsWith('/chat')" :loading="loading" />
         <ThemeBackgroundLayer :mounted="isThemeBackgroundMounted" :visible="isBackgroundVisible" />
         <AppShellBase :role="appRole" />
     </div>
@@ -132,40 +98,6 @@ const appRole = computed(() => {
     opacity: 1 !important;
 }
 
-#except {
-    position: fixed;
-    inset: 0;
-    width: calc(100vw / var(--ui-scale, 1));
-    height: calc(100vh / var(--ui-scale, 1));
-    height: calc(100dvh / var(--ui-scale, 1));
-    z-index: var(--z-exception);
-    background-color: var(--surface-primary);
-    color: var(--interactive-color);
-    padding: var(--padding-24);
-    box-sizing: border-box;
-}
-
-.except-card {
-    max-width: 320px;
-    width: 100%;
-    margin: auto;
-    text-align: center;
-}
-
-.except-title {
-    font-size: var(--font-size-16);
-    font-weight: 700;
-    color: var(--interactive-color);
-    margin: 0;
-}
-
-.except-text {
-    font-size: var(--font-size-13);
-    line-height: 1.5;
-    color: var(--interactive-color);
-    opacity: 0.8;
-    margin: 0;
-}
 </style>
 
 <style>

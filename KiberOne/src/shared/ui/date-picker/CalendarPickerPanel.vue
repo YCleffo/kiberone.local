@@ -237,6 +237,11 @@ defineEmits([
     </div>
 </template>
 <style>
+.calendar-picker-panel {
+    container: calendar-panel / inline-size;
+    width: 100%;
+}
+
 .date-picker-dropdown .dropdown__button {
     padding: 0 var(--padding-24);
     background-color: var(--surface-control);
@@ -245,7 +250,11 @@ defineEmits([
     border-radius: var(--ui-radius);
     cursor: pointer;
     height: var(--control-height-standard);
-    transition: all var(--app-transition-speed);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        box-shadow var(--app-transition-speed),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
 .date-picker-dropdown.dropdown__open .dropdown__button,
@@ -340,7 +349,11 @@ defineEmits([
     justify-content: center;
     cursor: pointer;
     padding: 0;
-    transition: all var(--app-transition-speed);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        box-shadow var(--app-transition-speed),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
     will-change: transform;
 }
 
@@ -373,7 +386,11 @@ defineEmits([
     box-shadow: inset 0 0 0 1px var(--border-control);
     font-size: var(--font-size-16);
     cursor: pointer;
-    transition: all var(--app-transition-speed) var(--motion-ease-spring);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        box-shadow var(--app-transition-speed),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
     position: relative;
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -405,7 +422,11 @@ defineEmits([
     align-items: center;
     justify-content: center;
     width: 100%;
-    transition: all var(--app-transition-speed);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        box-shadow var(--app-transition-speed),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
 }
 
 .date-picker-dropdown .calendar-grid .day.prev,
@@ -454,7 +475,11 @@ defineEmits([
 }
 
 .date-picker-dropdown .calendar-grid .day.selected .day__cell {
-    transition: all var(--app-transition-speed);
+    transition:
+        background-color var(--app-transition-speed),
+        color var(--app-transition-speed),
+        box-shadow var(--app-transition-speed),
+        transform var(--app-transition-speed) var(--motion-ease-standard);
     gap: var(--gap-12);
     position: relative;
     background-color: var(--surface-selected);
@@ -467,7 +492,7 @@ defineEmits([
     cursor: default;
 }
 
-@media (max-width: 768px) {
+@container calendar-panel (max-width: 768px) {
     .date-picker-dropdown .dropdown__button {
         height: var(--control-height-medium);
     }
@@ -567,7 +592,7 @@ defineEmits([
     padding: 0 var(--padding-16) var(--padding-12);
 }
 
-@media (max-width: 1440px) {
+@container calendar-panel (max-width: 1440px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         text-transform: capitalize;
@@ -576,7 +601,7 @@ defineEmits([
     }
 }
 
-@media (max-width: 768px) {
+@container calendar-panel (max-width: 768px) {
     .calendar-picker-panel > .header,
     .date-picker-dropdown .header {
         font-size: var(--font-size-14);

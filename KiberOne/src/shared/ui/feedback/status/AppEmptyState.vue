@@ -78,4 +78,21 @@ const emit = defineEmits(['action-click'])
     </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.app-empty-state {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.app-empty-state__title {
+    font-size: clamp(var(--font-size-16), 3.5cqw, var(--font-size-20));
+    text-wrap: balance;
+}
+
+.app-empty-state__description {
+    font-size: var(--font-size-14);
+    text-wrap: pretty;
+}
+</style>

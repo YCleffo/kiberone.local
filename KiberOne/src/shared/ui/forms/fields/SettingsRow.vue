@@ -422,7 +422,7 @@ const getContrastColor = (hexColor) => {
     width: 100%;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .settings-row.slider-row-layout--compact {
         grid-template-columns: minmax(0, 1fr);
         padding-block: var(--padding-6) !important;

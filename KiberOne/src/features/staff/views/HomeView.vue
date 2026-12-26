@@ -7,7 +7,7 @@ import CalendarDatePicker from '@/shared/ui/date-picker/CalendarDatePicker.vue'
 import BigCalendar from '@/shared/ui/date-picker/BigCalendar.vue'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
-import { ref, computed, reactive, watch, watchEffect, onBeforeUnmount } from 'vue'
+import { ref, computed, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useSearchTarget } from '@/shared/lib/composables/useSearchTarget.js'
 
 const modalStore = useModalStore()
@@ -25,6 +25,7 @@ const filterCriteria = ref([])
 
 const now = new Date()
 const activeCalendarMonth = ref(new Date(now.getFullYear(), now.getMonth(), 1))
+const initialMonth = activeCalendarMonth.value.getTime()
 
 watch(activeCalendarMonth, (month) => {
     const months = []
@@ -81,12 +82,13 @@ const toggleCalendarFilter = (item) => {
 calendarFilterItems.forEach(item => { calendarFilterChecked[item] = true })
 applyCalendarFilter()
 
-watchEffect(() => {
+function registerCalendarActions() {
     quickActions.registerAction({
         id: 'home-reset-dates',
         label: 'Сбросить выбранные даты',
         icon: 'reset-icon',
         order: 10,
+        hidden: !getSelectedDates.value.length && activeCalendarMonth.value.getTime() === initialMonth,
         action: resetSelectedDates
     })
     quickActions.registerAction({
@@ -94,13 +96,20 @@ watchEffect(() => {
         label: 'Фильтры календаря',
         icon: 'filter',
         order: 20,
+        hidden: !taskStore.tasks.length || taskStore.isLoading || Boolean(taskStore.loadError),
         children: () => calendarFilterItems.map((item, index) => ({
             label: item,
             icon: calendarFilterChecked[item] ? 'check' : calendarFilterIcons[index],
             action: () => toggleCalendarFilter(item)
         }))
     })
-})
+}
+
+onMounted(registerCalendarActions)
+watch(
+    [getSelectedDates, activeCalendarMonth, () => taskStore.tasks.length, () => taskStore.isLoading, () => taskStore.loadError],
+    registerCalendarActions
+)
 
 function updateSelectedDates(dates, selection) {
     calendarSelection.value = { dates, ...selection }
@@ -150,7 +159,6 @@ onBeforeUnmount(() => {
             :task-source="taskStore"
             :actor-id="Number(authStore.account?.id) || null"
             :fullscreen="modalStore.isFullScreen"
-            :menu-open-right="modalStore.isMenuOpenRight"
             :datepicker-visible="isDatepickerOpen"
             :datepicker-enabled="preferences.isDatepickerToggle"
             :calendar-view-mode="preferences.calendarViewMode"
@@ -182,43 +190,5 @@ onBeforeUnmount(() => {
 .big-calendar {
     grid-area: Bg;
     grid-row: span 2;
-}
-
-@media (max-width: 1440px) {
-    .main {
-        gap: var(--gap-12);
-    }
-
-    .scrollbar {
-        height: 100%;
-        min-height: 0;
-    }
-}
-
-@media (max-width: 1040px) {
-    .main {
-        width: 100%;
-        min-width: 0;
-        padding: 0;
-        border-radius: 0 0 var(--ui-radius) var(--ui-radius);
-    }
-}
-
-@media (max-width: 768px) {
-    .main {
-        width: 100%;
-        min-width: 0;
-        padding: 0;
-        border-radius: var(--ui-radius);
-    }
-}
-
-@media (max-width: 420px) {
-    .main {
-        border-radius: 0 0 var(--ui-radius) var(--ui-radius);
-        width: 100%;
-        min-width: 0;
-        padding: 0;
-    }
 }
 </style>

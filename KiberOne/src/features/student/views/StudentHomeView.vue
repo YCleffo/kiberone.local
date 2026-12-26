@@ -299,7 +299,14 @@ onMounted(() => {
 
             <TypingSummaryCard v-if="typingSummary" :summary="typingSummary" />
 
-            <template v-if="entries.length > 0">
+            <AppLoading v-if="attendanceStore.studentLoading" text="Загрузка дневника" />
+            <AppEmptyState
+                v-else-if="attendanceStore.studentLoadError"
+                title="Не удалось загрузить дневник"
+                action-text="Повторить"
+                @action-click="attendanceStore.loadStudentAttendance()"
+            />
+            <template v-else-if="entries.length > 0">
                 <h2 class="student-diary__section-title">Календарь занятий</h2>
 
                 <section class="student-calendar" aria-label="Календарь занятий">
@@ -336,9 +343,8 @@ onMounted(() => {
                         <template v-for="(week, weekIndex) in calendarWeeks" :key="weekIndex">
                             <template v-for="cell in week" :key="cell ? cell.key : `empty-${weekIndex}`">
                                 <span v-if="!cell" class="student-calendar__cell student-calendar__cell--empty" />
-                                <button
+                                <AppButton
                                     v-else
-                                    type="button"
                                     class="student-calendar__cell u__s"
                                     :class="{
                                         'student-calendar__cell--today': cell.isToday,
@@ -357,7 +363,7 @@ onMounted(() => {
                                     <span v-else-if="cell.hasEntry && cell.cyberon > 0" class="student-calendar__cyberon">
                                         +{{ cell.cyberon }}
                                     </span>
-                                </button>
+                                </AppButton>
                             </template>
                         </template>
                     </div>
@@ -411,7 +417,7 @@ onMounted(() => {
             <AppEmptyState
                 v-else
                 icon="calendar"
-                title="Нет записей в дневнике!"
+                title="Нет записей в дневнике"
                 class="empty__message w-100 u__s"
             />
         </div>
@@ -677,7 +683,7 @@ onMounted(() => {
     overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .student-lesson__date {
         flex-basis: 58px;
     }

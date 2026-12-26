@@ -237,7 +237,7 @@ describe('ChatView media interactions', () => {
         expect(chatCssSource).toContain('width: fit-content;')
         expect(chatCssSource).toContain('max-width: min(100%, max(70%, 7em), 720px);')
         expect(chatCssSource).toContain('min-width: min(100%, 7em);')
-        expect(chatCssSource).toContain('max-width: min(100%, 520px, calc(72vw / var(--ui-scale, 1)));')
+        expect(chatCssSource).toContain('max-width: min(100%, 520px, 72cqw);')
         expect(chatCssSource).toContain('min-width: 0;')
         expect(chatCssSource).not.toContain('min-width: 30%;')
         expect(chatCssSource).toContain('padding: 0 !important;')

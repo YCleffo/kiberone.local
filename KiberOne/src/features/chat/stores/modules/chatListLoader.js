@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import { unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
 import apiConfig from '@/apiConfig'
@@ -11,6 +12,8 @@ import { useChatParticipantsStore } from './participantsStore.js'
 import { getChatIdentityUserId, setChatIdentityUserId } from './chatIdentityState.js'
 
 export function useChatListLoader({ currentChat, chats, lastMessages, chatListRequest }) {
+    const isLoadingChats = ref(false)
+    const chatsError = ref(false)
     const sortChats = () => {
         chats.value.sort((a, b) => {
             const dateA = new Date(a.last_message?.created_at || 0)
@@ -97,6 +100,8 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
         )
     }
     const loadChats = async (connectivityStore, userId, signal, isBackground, notifyCurrentChat) => {
+        isLoadingChats.value = true
+        chatsError.value = false
         const latestAtStart = { ...lastMessages.value }
         const previousChats = new Map(chats.value.map((chat) => [String(chat.id), chat]))
 
@@ -155,14 +160,18 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             participants.usersLastVisit = presence
             return true
         } catch (error) {
+            if (!signal.aborted) chatsError.value = true
             if (!isBackground() && !signal.aborted) {
                 handleApiError(error, 'Загрузка списка чатов')
             }
             return false
+        } finally {
+            if (!signal.aborted) isLoadingChats.value = false
         }
     }
 
     return {
+        isLoadingChats, chatsError,
         sortChats,
         fetchChats
     }

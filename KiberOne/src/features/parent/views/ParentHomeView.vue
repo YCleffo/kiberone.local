@@ -15,15 +15,19 @@ const modalStore = useModalStore()
 const parent = computed(() => authStore.account || {})
 const editProfile = () => modalStore.openModal('Редактирование профиля', ProfileAccountForm, { modalClass: 'profile-modal' })
 
-onMounted(async () => {
+const load = async () => {
+    isLoading.value = true
+    loadError.value = ''
     try {
-        children.value = await parentStore.fetchChildren()
+        children.value = await parentStore.fetchChildren({ suppressErrorModal: true })
     } catch {
         loadError.value = 'Ошибка загрузки данных родителя'
     } finally {
         isLoading.value = false
     }
-})
+}
+
+onMounted(load)
 </script>
 
 <template>
@@ -37,9 +41,9 @@ onMounted(async () => {
                             data-aos="fade-up"
                             data-aos-duration="1000"
                         >
-                            Кабинет Родителя
+                            Кабинет родителя
                         </h2>
-                        <p class="parent-page-subtitle">
+                        <p v-if="children.length && !loadError" class="parent-page-subtitle">
                             Выберите ребёнка, чтобы посмотреть успеваемость и домашние задания
                         </p>
                     </div>
@@ -62,9 +66,15 @@ onMounted(async () => {
                 />
 
                 <AppEmptyState
-                    v-else-if="loadError || children.length === 0"
+                    v-else-if="loadError"
+                    :title="loadError"
+                    action-text="Повторить"
+                    @action-click="load"
+                />
+                <AppEmptyState
+                    v-else-if="children.length === 0"
                     icon="user-add"
-                    :title="loadError || 'Дети не привязаны'"
+                    title="Дети не привязаны"
                     description="Обратитесь к администратору, чтобы привязать ребенка к родительскому аккаунту."
                     class="parent-empty-state"
                 />
@@ -328,7 +338,7 @@ onMounted(async () => {
     margin-top: auto;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .parent-home-page .parent-children-grid {
         grid-template-columns: 1fr;
     }

@@ -21,6 +21,7 @@ export const useHomeworkStore = defineStore('homework', () => {
 
     const homeworks = ref([])
     const isLoading = ref(false)
+    const loadError = ref(false)
 
     const normalizeAttachments = (attachments) =>
         Array.isArray(attachments)
@@ -50,6 +51,7 @@ export const useHomeworkStore = defineStore('homework', () => {
     const fetchHomeworks = async (force = false) => {
         if (!force && homeworks.value && homeworks.value.length > 0) return
         isLoading.value = true
+        loadError.value = false
         try {
             let url = apiConfig.homeworkIndex
             const requestConfig = {}
@@ -61,14 +63,16 @@ export const useHomeworkStore = defineStore('homework', () => {
             }
             const response = await api.get(url, requestConfig)
             const payload = unwrapApiData(response)
-            if (isSuccessfulResponse(response)) {
-                const list = Array.isArray(payload)
-                    ? payload
-                    : payload?.homeworks || response?.data?.homeworks || []
-                homeworks.value = list.map(normalizeHomework)
+            if (!isSuccessfulResponse(response)) {
+                loadError.value = true
+                return
             }
-        } catch (error) {
-            void error
+            const list = Array.isArray(payload)
+                ? payload
+                : payload?.homeworks || response?.data?.homeworks || []
+            homeworks.value = list.map(normalizeHomework)
+        } catch {
+            loadError.value = true
         } finally {
             isLoading.value = false
         }
@@ -220,11 +224,13 @@ export const useHomeworkStore = defineStore('homework', () => {
     const resetLocalState = () => {
         homeworks.value = []
         isLoading.value = false
+        loadError.value = false
     }
 
     return {
         homeworks,
         isLoading,
+        loadError,
         fetchHomeworks,
         createHomework,
         updateHomework,

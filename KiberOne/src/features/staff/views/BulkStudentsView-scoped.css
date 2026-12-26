@@ -90,7 +90,7 @@
 }
 
 .bulk-counts {
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
 }
 
 .bulk-errors {
@@ -125,7 +125,7 @@
 }
 
 .bulk-table :deep(.app-data-table__cell--head) {
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -176,13 +176,13 @@
     max-width: 140px;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .bulk-export-grid {
         grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .bulk-page {
         gap: var(--gap-12);
     }
@@ -211,20 +211,20 @@
 
     .bulk-text,
     .bulk-muted {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 
     .bulk-toolbar :deep(.app-tabs__item) {
         min-height: 34px;
         padding: 0 var(--padding-12);
-        font-size: var(--font-size-10);
+        font-size: var(--font-size-12);
         white-space: normal;
         text-align: center;
     }
 
     .bulk-card :deep(.app-select-label),
     .bulk-card :deep(.app-input-label) {
-        font-size: var(--font-size-10);
+        font-size: var(--font-size-12);
     }
 
     .bulk-card :deep(.app-select-trigger) {
@@ -266,7 +266,7 @@
     }
 
     .bulk-file-input {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
         max-width: 100%;
     }
 
@@ -278,7 +278,7 @@
         background-color: var(--interactive-color);
         color: var(--white);
         font-family: var(--kiberone-font-family);
-        font-size: var(--font-size-10);
+        font-size: var(--font-size-12);
         font-weight: 700;
         text-transform: uppercase;
         cursor: pointer;
@@ -293,7 +293,7 @@
     }
 
     .bulk-table {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 
     .bulk-table :deep(.app-data-table__cell) {

@@ -65,7 +65,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         handleChatDeleted: (...args) => handleChatDeleted(...args)
     })
     const {
-        sortChats, fetchChats
+        sortChats, fetchChats, isLoadingChats, chatsError
     } = useChatListLoader({
         currentChat, chats, lastMessages, chatListRequest
     })
@@ -211,6 +211,8 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
                 return { success: false, message: getApiErrorMessage(response) }
             }
             chatListRequest.cancel()
+        isLoadingChats.value = false
+        chatsError.value = false
             lastMessages.value[chatId] = null
             const chat = chats.value.find((item) => String(item.id) === String(chatId))
             if (chat) {
@@ -586,6 +588,7 @@ export const useChatMessagesStore = defineStore('chatMessagesStore', () => {
         unreadChatsCount,
         getSelectedMessages,
         fetchChats,
+        isLoadingChats, chatsError,
         pollCurrentChat,
         resetChatSession,
         sortChats,

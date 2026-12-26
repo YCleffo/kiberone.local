@@ -79,7 +79,7 @@ const emit = defineEmits(['mark-all'])
     color: var(--text-primary);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .notifications-toolbar {
         padding: var(--padding-8) var(--padding-12);
         gap: var(--gap-8);

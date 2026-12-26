@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import GameStep from '@/features/games/public/GameStep.vue'
 import GameParticipantPicker from '@/features/games/public/GameParticipantPicker.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
@@ -42,11 +43,7 @@ function start() {
 </script>
 
 <template>
-    <div class="mafia-host-setup f fdc g16">
-        <header class="f fdc g6">
-            <h2>Настройка игры</h2>
-            <p class="game-muted">Выбери игроков и роли: автоматически или вручную.</p>
-        </header>
+    <GameStep title="Настройка игры" description="Выберите игроков и распределите роли автоматически или вручную.">
         <GameParticipantPicker v-model="players" :limit="25" />
         <div class="mafia-section-head f faic fjcsb g12">
             <span>Роли · {{ players.length }} из 25 игроков</span>
@@ -66,10 +63,10 @@ function start() {
             <div class="f faic g6"><AppCheckbox v-model="sheriff" aria-label="Шериф" :disabled="automatic" /> Шериф</div>
             <span>Мирные жители: {{ Math.max(0, citizens) }}</span>
         </div>
-        <div class="game-actions f faic g12 fw">
+        <template #actions>
             <AppButton variant="primary" :disabled="!valid || busy" @click="start">Раздать роли и начать</AppButton>
             <span v-if="players.length < 4">Выберите минимум 4 игроков</span>
             <span v-else-if="!valid">Проверьте количество ролей</span>
-        </div>
-    </div>
+        </template>
+    </GameStep>
 </template>

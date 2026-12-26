@@ -3,7 +3,7 @@ import { useAttendanceView } from '../composables/useAttendanceView.js'
 import '@/features/staff/styles/attendance.css'
 import '@/features/staff/styles/staff-layout.css'
 
-import { onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { onBeforeUnmount, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
@@ -24,11 +24,11 @@ import AppForm from '@/shared/ui/forms/AppForm.vue'
 const {
     errorModalStore, groupsStore, studentDirectoryStore, attendanceSortKey,
     attendanceSortDirection, toggleAttendanceSort, isFullscreen,
-    isAttendanceLoading, isAttendanceTableReady,
+    isAttendanceLoading,
     canGenerateLoginLink, openViewStudent, openEditStudent, generateStudentLoginLink,
     handleDeleteAttendance, selectedDate, topDropdownStates, calendar, selectDate, isSelected,
-    isHeadersControls, isMenuOpenRight, isMenuOpenLeft, attendanceValues, selectedGroupId,
-    selectedModule, openAddHomeworkWithGroup, mobileCont, isMobile, selectGroup,
+    isHeadersControls, attendanceValues, selectedGroupId,
+    selectedModule, openAddHomeworkWithGroup, mobileCont, container, retryAttendance, isMobile, selectGroup,
     selectGroupFromTop, resetGroup, preventTopDateOpenWithoutGroup,
     selectedGroupTopLabel, showTopSelection, uiState, selectedDateTopLabel,
     filteredStudents, attendanceSelection, selectedAttendanceIds, selectedAttendanceCount,
@@ -87,13 +87,13 @@ const openDatePickerModal = () => {
     })
 }
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'attendance-module',
         label: moduleControlLabel.value || 'Модуль',
         icon: 'module',
         order: 10,
-        hidden: !isMounted.value || isAttendanceLoading.value || !selectedGroupId.value,
+        hidden: !isMounted.value || uiState.value !== 'ready',
         action: openModuleControlModal
     })
     quickActions.registerAction({
@@ -101,7 +101,7 @@ watchEffect(() => {
         label: 'Мафия в текущей группе',
         icon: 'group',
         order: 20,
-        hidden: !isMounted.value || !selectedGroupId.value,
+        hidden: !isMounted.value || !selectedGroupId.value || uiState.value !== 'ready',
         action: () => router.push({ name: 'mafia', query: { group: selectedGroupId.value } })
     })
     quickActions.registerAction({
@@ -113,7 +113,8 @@ watchEffect(() => {
             !isMounted.value ||
             isAttendanceLoading.value ||
             !selectedGroupId.value ||
-            !selectedDate.value,
+            !selectedDate.value ||
+            uiState.value !== 'ready',
         action: confirmSubmitAttendance
     })
     quickActions.registerAction({
@@ -126,6 +127,7 @@ watchEffect(() => {
             isAttendanceLoading.value ||
             !selectedGroupId.value ||
             !selectedDate.value ||
+            uiState.value !== 'ready' ||
             filteredStudents.value.length === 0,
         action: toggleAllAttendanceStudents
     })
@@ -136,7 +138,7 @@ watchEffect(() => {
         order: 50,
         hidden:
             !isMounted.value ||
-            isAttendanceLoading.value ||
+            uiState.value !== 'ready' ||
             selectedAttendanceCount.value === 0,
         action: () => setSelectedAttendancePresence(true)
     })
@@ -148,7 +150,7 @@ watchEffect(() => {
         danger: true,
         hidden:
             !isMounted.value ||
-            isAttendanceLoading.value ||
+            uiState.value !== 'ready' ||
             selectedAttendanceCount.value === 0,
         action: () => setSelectedAttendancePresence(false)
     })
@@ -159,7 +161,7 @@ watchEffect(() => {
         order: 70,
         hidden:
             !isMounted.value ||
-            isAttendanceLoading.value ||
+            uiState.value !== 'ready' ||
             selectedAttendanceCount.value === 0,
         action: clearAttendanceSelection
     })
@@ -168,17 +170,14 @@ watchEffect(() => {
         label: 'Группа',
         icon: 'group',
         order: 80,
-        hidden: !isMounted.value || isAttendanceLoading.value || !selectedGroupId.value,
-        children: () =>
-            groupsStore.groups.length > 0
-                ? groupsStore.groups.map((group) => ({
-                      label: `${group.name} · ${group.day} ${group.time} · ${
-                          studentDirectoryStore.groupStudentCounts[group.id] || 0
-                      }`,
-                      icon: 'group',
-                      action: () => selectGroup(group.id)
-                  }))
-                : [{ label: 'Групп пока нет', disabled: true }]
+        hidden: !isMounted.value || uiState.value !== 'ready',
+        children: () => groupsStore.groups.map((group) => ({
+            label: `${group.name} · ${group.day} ${group.time} · ${
+                studentDirectoryStore.groupStudentCounts[group.id] || 0
+            }`,
+            icon: 'group',
+            action: () => selectGroup(group.id)
+        }))
     })
     quickActions.registerAction({
         id: 'attendance-reset-group',
@@ -186,7 +185,8 @@ watchEffect(() => {
         icon: 'reset-icon',
         order: 90,
         danger: true,
-        hidden: !isMounted.value || isAttendanceLoading.value || !selectedGroupId.value,
+        hidden: !isMounted.value || !selectedGroupId.value ||
+            (!showTopSelection.value && uiState.value !== 'ready'),
         action: resetGroup
     })
     quickActions.registerAction({
@@ -194,7 +194,7 @@ watchEffect(() => {
         label: 'Дата',
         icon: 'calendar',
         order: 100,
-        hidden: !isMounted.value || isAttendanceLoading.value || !selectedGroupId.value,
+        hidden: !isMounted.value || uiState.value !== 'ready',
         action: openDatePickerModal
     })
     quickActions.registerAction({
@@ -202,10 +202,30 @@ watchEffect(() => {
         label: 'Новое задание',
         icon: 'homework',
         order: 110,
-        hidden: !isMounted.value || isAttendanceLoading.value || !selectedGroupId.value,
+        hidden: !isMounted.value || uiState.value !== 'ready',
         action: openAddHomeworkWithGroup
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// label/hidden читаются eagerly (метка модуля, загрузка, группа, дата, выделение) —
+// перезаписываем регистрацию при изменении этих источников; children-геттер со
+// списком групп остаётся ленивым.
+watch(
+    [
+        () => moduleControlLabel.value,
+        () => isMounted.value,
+        () => uiState.value,
+        () => isAttendanceLoading.value,
+        () => selectedGroupId.value,
+        () => selectedDate.value,
+        () => filteredStudents.value.length,
+        () => attendanceSelection.isAllSelected.value,
+        () => selectedAttendanceCount.value
+    ],
+    registerQuickActions
+)
 
 const QUICK_ACTIONS_IDS = [
     'attendance-module',
@@ -227,10 +247,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="group f fdc g24 attendance__page h-100">
+    <div ref="container" class="group f fdc g24 attendance__page h-100">
         <div
             class="attendance-layout h-100 f fdc"
-            :class="{ scrollbar: !isAttendanceTableReady, 'attendance-layout--table': isAttendanceTableReady }"
+            :class="{ scrollbar: uiState !== 'ready', 'attendance-layout--table': uiState === 'ready' }"
         >
             <div
                 class="max__height__scroll__container h-100 f fdc g24"
@@ -256,7 +276,7 @@ onBeforeUnmount(() => {
                         />
 
                         <div
-                            v-if="showTopSelection"
+                            v-else-if="showTopSelection"
                             key="selecting"
                             class="attendance-top-selection f fdc g12"
                         >
@@ -277,7 +297,7 @@ onBeforeUnmount(() => {
                                                     : ''
                                             "
                                         >
-                                            <span>{{ selectedGroupTopLabel }}</span>
+                                            <span :title="selectedGroupTopLabel">{{ selectedGroupTopLabel }}</span>
                                             <AppIcon
                                                 name="arrow-down"
                                                 color="currentColor"
@@ -295,6 +315,7 @@ onBeforeUnmount(() => {
                                 </AppDropdown>
 
                                 <AppDropdown
+                                    v-if="selectedGroupId"
                                     v-model="topDropdownStates.datePickerDropdown"
                                     class="attendance-top-dropdown date-picker-dropdown"
                                     menu-class="attendance-top-dropdown__menu attendance-top-dropdown__menu--calendar scrollbar--hidden"
@@ -339,19 +360,30 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                     <AppEmptyState
-                        v-if="uiState === 'selecting' && (!selectedGroupId || !selectedDate)"
+                        v-if="uiState === 'error'"
+                        title="Не удалось загрузить посещаемость"
+                        action-text="Повторить"
+                        @action-click="retryAttendance"
+                    />
+                    <AppEmptyState v-else-if="uiState === 'no-groups'" title="Нет групп" />
+                    <AppEmptyState v-else-if="uiState === 'no-students'" title="Нет учеников" />
+                    <AppEmptyState
+                        v-else-if="uiState === 'empty-group'"
+                        title="В группе нет учеников"
+                        description="Выберите другую группу"
+                    />
+                    <AppEmptyState
+                        v-else-if="uiState === 'selecting' && !selectedGroupId"
                         class="empty__message h-100 w-100 u__s"
-                        title="Пожалуйста, выберите группу и дату!"
-                        description="На текущий день, или время нет подходящих групп."
+                        title="Нет занятий на текущее время"
+                        description="Выберите группу и дату"
                     />
 
                     <div
-                        v-if="isAttendanceTableReady"
+                        v-if="uiState === 'ready'"
                         class="table__attendance f fdc g24 m__g__6 h-100"
                         id="tableAttendance"
                         :class="[
-                            { width__auto: isMenuOpenRight },
-                            { width__auto: isMenuOpenLeft },
                             { height__on__time: isHeadersControls },
                             { 'dropdowns-hidden': !showMobileDropdowns }
                         ]"

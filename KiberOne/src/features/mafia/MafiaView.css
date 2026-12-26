@@ -185,7 +185,7 @@
 .mafia-person-copy .mafia-role-doctor { color: var(--status-success-text); }
 .mafia-person-copy .mafia-role-sheriff { color: var(--status-warning-text); }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .mafia-round {
         gap: var(--gap-12);
     }

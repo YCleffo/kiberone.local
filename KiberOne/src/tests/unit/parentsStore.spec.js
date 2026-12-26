@@ -40,10 +40,12 @@ describe('parentsStore', () => {
         expect(invitesResult.success).toBe(true)
         expect(store.parentInvites).toHaveLength(1)
         expect(api.get).toHaveBeenNthCalledWith(1, apiConfig.parents, {
-            params: { status: 'active', limit: 200 }
+            params: { status: 'active', limit: 200 },
+            suppressErrorModal: true
         })
         expect(api.get).toHaveBeenNthCalledWith(2, apiConfig.parentInvites, {
-            params: { limit: 200 }
+            params: { limit: 200 },
+            suppressErrorModal: true
         })
     })
 

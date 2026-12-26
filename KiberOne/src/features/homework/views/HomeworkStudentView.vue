@@ -53,6 +53,12 @@ const submitHomework = async (homework) => {
                     class="f fjcc"
                 />
 
+                <AppEmptyState
+                    v-else-if="homeworkStore.loadError"
+                    title="Не удалось загрузить задания"
+                    action-text="Повторить"
+                    @action-click="homeworkStore.fetchHomeworks(true)"
+                />
                 <div v-else class="table-wrapper homework-page__content">
                     <HomeworkList
                         :homeworks="homeworks"
@@ -193,7 +199,7 @@ const submitHomework = async (homework) => {
     font-size: var(--font-size-11);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .homework-page__container {
         gap: var(--gap-12);
         padding-bottom: var(--padding-12);
@@ -204,7 +210,7 @@ const submitHomework = async (homework) => {
     }
 }
 
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .homework-submission-form {
         gap: var(--gap-12);
         padding-top: var(--padding-16);

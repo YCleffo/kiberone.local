@@ -23,7 +23,7 @@ describe('groupModulesStore deleteGroupModule', () => {
         const result = await store.deleteGroupModule(5, 2)
 
         expect(api.delete).toHaveBeenCalledWith(apiConfig.deleteGroupModule(5))
-        expect(api.get).toHaveBeenCalledWith(apiConfig.groupModules(2))
+        expect(api.get).toHaveBeenCalledWith(apiConfig.groupModules(2), { suppressErrorModal: true })
         expect(result).toMatchObject({ success: true, message: 'Удалён' })
         expect(store.currentGroupModule).toBeNull()
     })

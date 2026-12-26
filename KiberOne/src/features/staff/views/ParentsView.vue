@@ -1,7 +1,7 @@
 <script setup>
 import { MAX_PAGE_SIZE } from '@/shared/lib/pagination.js'
 import '@/features/staff/styles/staff-layout.css'
-import { computed, onMounted, onBeforeUnmount, ref, watchEffect } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
@@ -103,6 +103,8 @@ const inviteTableColumns = inviteColumns.map((column) => column.width).join(' ')
 const parents = computed(() => parentsStore.parents)
 const parentInvites = computed(() => parentsStore.parentInvites)
 const isLoading = computed(() => parentsStore.isLoading)
+const parentsError = ref(false)
+const invitesError = ref(false)
 
 const filteredParents = computed(() => {
     const query = searchQuery.value.trim().toLowerCase()
@@ -173,37 +175,14 @@ const formatDateTime = (value) => {
     }).format(date)
 }
 
-const reloadParents = async ({ silent = false } = {}) => {
+const reloadParents = async () => {
     const result = await parentsStore.loadParents({ limit: MAX_PAGE_SIZE })
-    if (!result?.success && !silent) {
-        errorModalStore.openErrorModal(result?.message || 'Не удалось загрузить родителей.')
-    }
+    parentsError.value = !result?.success
 }
 
-const reloadInvites = async ({ silent = false } = {}) => {
+const reloadInvites = async () => {
     const result = await parentsStore.loadParentInvites({ limit: MAX_PAGE_SIZE })
-    if (!result?.success && !silent) {
-        errorModalStore.openErrorModal(result?.message || 'Не удалось загрузить приглашения.')
-    }
-}
-
-const reloadAll = async ({ silent = false } = {}) => {
-    const [parentsResult, invitesResult] = await Promise.all([
-        parentsStore.loadParents({ limit: MAX_PAGE_SIZE }),
-        parentsStore.loadParentInvites({ limit: MAX_PAGE_SIZE })
-    ])
-    if (silent) return
-    if (!parentsResult?.success) {
-        errorModalStore.openErrorModal(
-            parentsResult?.message || 'Не удалось загрузить родителей.'
-        )
-        return
-    }
-    if (!invitesResult?.success) {
-        errorModalStore.openErrorModal(
-            invitesResult?.message || 'Не удалось загрузить приглашения.'
-        )
-    }
+    invitesError.value = !result?.success
 }
 
 const refreshActiveTab = async () => {
@@ -228,7 +207,7 @@ const openCreateModal = () => {
     modalStore.openModal('Добавить родителя', ParentForm, {
         mode: 'create',
         onSave: async () => {
-            await reloadParents({ silent: true })
+            await reloadParents()
         }
     })
 }
@@ -238,7 +217,7 @@ const openEditModal = (parent) => {
         mode: 'edit',
         parent,
         onSave: async () => {
-            await reloadParents({ silent: true })
+            await reloadParents()
         }
     })
 }
@@ -294,7 +273,7 @@ const confirmRevokeInvite = async (invite) => {
                 return false
             }
             toastStore.addToast({ message: 'Приглашение отозвано' })
-            await reloadInvites({ silent: true })
+            await reloadInvites()
             return true
         }
     })
@@ -315,7 +294,7 @@ const confirmDeleteInvite = async (invite) => {
                 return false
             }
             toastStore.addToast({ message: 'Приглашение удалено' })
-            await reloadInvites({ silent: true })
+            await reloadInvites()
             return true
         }
     })
@@ -410,21 +389,18 @@ const openInviteRowMenu = (invite, rowIndex, event) => {
 }
 
 onMounted(async () => {
-    await reloadAll()
+    registerQuickActions()
+    await Promise.all([reloadParents(), reloadInvites()])
 })
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'parents-status-filter',
         label: 'Фильтр по статусу',
         icon: 'filter',
         order: 10,
-        hidden: activeTab.value !== 'parents',
-        children: () => statusFilterOptions.map(option => ({
-            label: option.label,
-            icon: statusFilter.value === option.value ? 'check' : '',
-            action: () => { statusFilter.value = option.value }
-        }))
+        hidden: activeTab.value !== 'parents' || !parents.value.length || parentsError.value,
+        children: () => statusFilterOptions.map(option => ({ label: option.label, icon: statusFilter.value === option.value ? 'check' : '', action: () => { statusFilter.value = option.value } }))
     })
     quickActions.registerAction({
         id: 'parents-refresh',
@@ -441,7 +417,10 @@ watchEffect(() => {
         hidden: activeTab.value !== 'parents',
         action: openCreateModal
     })
-})
+}
+
+// label/hidden зависят от активной вкладки — перезаписываем регистрацию при смене.
+watch([activeTab, parents, parentsError], registerQuickActions)
 
 onBeforeUnmount(() => {
     quickActions.unregisterAction('parents-status-filter')
@@ -465,42 +444,47 @@ onBeforeUnmount(() => {
         </div>
 
         <template v-if="activeTab === 'parents'">
+            <AppEmptyState
+                v-if="!isLoading && parentsError"
+                title="Не удалось загрузить родителей"
+                action-text="Повторить"
+                @action-click="reloadParents"
+            />
             <StaffDirectoryToolbar
+                v-if="!isLoading && !parentsError && parents.length"
                 v-model="searchQuery"
                 input-id="parents-search"
                 placeholder="Поиск по ФИО, email или телефону"
                 aria-label="Поиск родителей"
-                class="parents-toolbar d__none__1040"
+                class="parents-toolbar"
             >
 
             </StaffDirectoryToolbar>
 
             <AppEmptyState
-                v-if="!isLoading && filteredParents.length === 0"
+                v-if="!isLoading && !parentsError && filteredParents.length === 0"
                 icon="search"
                 :title="
-                    searchQuery || statusFilter !== 'all'
-                        ? 'Родители не найдены'
-                        : 'Родителей пока нет'
+                    parents.length ? 'Ничего не найдено' : 'Нет родителей'
                 "
                 :description="
-                    searchQuery || statusFilter !== 'all'
+                    parents.length
                         ? 'Попробуйте изменить параметры поиска или сбросить фильтры'
                         : 'Добавьте первого родителя в систему'
                 "
                 class="table__no-data"
             >
                 <AppButton
-                    v-if="searchQuery || statusFilter !== 'all'"
+                    v-if="parents.length && (searchQuery || statusFilter !== 'all')"
                     variant="outline"
-                    class="h-40 px-16 f-s-11"
+                    class="h-40 px-16 f-s-12"
                     @click="resetFilters"
                 >
                     Сбросить фильтры
                 </AppButton>
             </AppEmptyState>
             <AppDataTable
-                v-else
+                v-else-if="!parentsError"
                 class="parents-table"
                 :columns="parentColumns"
                 :rows="filteredParents"
@@ -554,21 +538,8 @@ onBeforeUnmount(() => {
                 </template>
             </AppDataTable>
 
-            <StaffDirectoryMobileList>
-                <div class="filtered__mobile f fdc g6 w-100">
-                    <div class="f g12 fjcsb faic w-100">
-                        <AppSearchBar
-                            id="parents-mobile-search"
-                            v-model="searchQuery"
-                            placeholder="Поиск по ФИО, email или телефону"
-                            aria-label="Поиск родителей"
-                        />
-                    </div>
-                </div>
+            <StaffDirectoryMobileList v-if="!parentsError && (isLoading || filteredParents.length)">
                 <div v-if="isLoading" class="parents-mobile-state">Загрузка родителей...</div>
-                <div v-else-if="filteredParents.length === 0" class="parents-mobile-state">
-                    Родители не найдены
-                </div>
                 <template v-else>
                     <AppMobileListItem
                         v-for="parent in filteredParents"
@@ -669,7 +640,7 @@ onBeforeUnmount(() => {
         </template>
 
         <template v-else>
-            <div class="parents-invites-toolbar f faic fjcsb g12 fw-w w-100">
+            <div v-if="!isLoading && !invitesError && parentInvites.length" class="parents-invites-toolbar f faic fjcsb g12 fw-w w-100">
                 <div class="f fdc g4">
                     <strong class="parents-section-title">Приглашения родителей</strong>
                     <span class="parents-section-subtitle">Всего: {{ parentInvites.length }}</span>
@@ -677,14 +648,20 @@ onBeforeUnmount(() => {
             </div>
 
             <AppEmptyState
-                v-if="!isLoading && parentInvites.length === 0"
+                v-if="!isLoading && invitesError"
+                title="Не удалось загрузить приглашения"
+                action-text="Повторить"
+                @action-click="reloadInvites"
+            />
+            <AppEmptyState
+                v-else-if="!isLoading && parentInvites.length === 0"
                 icon="search"
                 title="Приглашений пока нет"
                 description="Приглашения родителей будут отображаться здесь"
                 class="table__no-data"
             />
             <AppDataTable
-                v-else
+                v-else-if="!invitesError"
                 class="parents-table"
                 :columns="inviteColumns"
                 :rows="parentInvites"
@@ -737,7 +714,7 @@ onBeforeUnmount(() => {
                 </template>
             </AppDataTable>
 
-            <StaffDirectoryMobileList>
+            <StaffDirectoryMobileList v-if="!invitesError && (isLoading || parentInvites.length)">
                 <div v-if="isLoading" class="parents-mobile-state">Загрузка приглашений...</div>
                 <div v-else-if="parentInvites.length === 0" class="parents-mobile-state">
                     Приглашений пока нет

@@ -399,7 +399,7 @@ const feedbackModifier = computed(() =>
     opacity: 0.8;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .homework-card,
     .grid__item {
         padding: var(--padding-12);

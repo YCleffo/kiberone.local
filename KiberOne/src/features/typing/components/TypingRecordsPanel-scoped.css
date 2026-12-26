@@ -50,7 +50,7 @@
     --icon-button-size: 32px;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .typing-records__cards {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

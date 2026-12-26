@@ -10,7 +10,7 @@
     --search-control-height: var(--control-height-xs);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .admin-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -22,13 +22,13 @@
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .admin-toolbar .app-search-bar__input {
         --search-control-height: var(--control-height-medium);
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .scroll__dropdown,
     .staff-directory-mobile-list,
     .students__view,
@@ -40,13 +40,13 @@
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .filtered__mobile {
         width: 100%;
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .staff-directory-toolbar .app-search-bar,
     .filtered__mobile .app-search-bar {
         flex: 1 1 100%;
@@ -74,14 +74,14 @@
     margin-top: 0;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .scroll__dropdown {
         display: flex;
         border-radius: var(--ui-radius);
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .scroll__dropdown.full__screen {
         padding: var(--padding-6);
     }

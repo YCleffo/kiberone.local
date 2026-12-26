@@ -58,6 +58,8 @@ export function useAttendanceView() {
     const wheelSetupTimeouts = new Set()
     const isAttendanceLoading = ref(true)
     const isInitialLoad = ref(true)
+    const referenceError = ref(false)
+    const recordsError = ref(false)
     const isAttendanceTableReady = ref(false)
     const selectionPanelMode = ref('group')
     let attendanceTableRevealTimeout = null
@@ -175,8 +177,6 @@ export function useAttendanceView() {
     }
 
     const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
-    const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
-    const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
 
     const attendanceValues = ref([])
 
@@ -228,6 +228,7 @@ export function useAttendanceView() {
     }
 
     const selectGroupByTime = async () => {
+        if (referenceError.value || isInitialLoad.value || !studentDirectoryStore.students.length) return
         const activeGroup = getActiveGroupBySchedule(groupsStore.groups)
         const currentGroupWasAutoSelected =
             autoSelectedGroupId.value &&
@@ -268,7 +269,7 @@ export function useAttendanceView() {
         await handleDateSelection()
     }
 
-    const { checkVerticalScroll, isMobile, handleWheel } = useAttendanceViewport({
+    const { container, checkVerticalScroll, isMobile, handleWheel } = useAttendanceViewport({
         hasVerticalScroll,
         mobileCont
     })
@@ -363,6 +364,8 @@ export function useAttendanceView() {
         attendanceSortDirection,
         isAttendanceLoading,
         isInitialLoad,
+        referenceError,
+        recordsError,
         isAttendanceTableReady,
         selectedDate,
         selectedGroupId
@@ -444,6 +447,7 @@ export function useAttendanceView() {
         lessonsStore,
         currentLesson,
         isAttendanceLoading,
+        recordsError,
         attendanceVersion,
         selectedDate,
         attendanceValues,
@@ -462,8 +466,9 @@ export function useAttendanceView() {
         createAttendanceRow
     })
 
-    onMounted(async () => {
-        window.addEventListener('keydown', handleKeyNavigation)
+    const loadReferences = async () => {
+        isInitialLoad.value = true
+        referenceError.value = false
         isAttendanceLoading.value = true
         preloadActiveGroupSelection()
 
@@ -484,27 +489,24 @@ export function useAttendanceView() {
         isInitialLoad.value = false
 
         const [groupsResult, studentsResult] = initialRequests
-        if (groupsResult.status === 'rejected') {
+        referenceError.value = groupsResult.status === 'rejected' || studentsResult.status === 'rejected'
+        if (referenceError.value || !groupsStore.groups.length || !studentDirectoryStore.students.length) {
             isAttendanceLoading.value = false
-            errorModalStore.openErrorModal(
-                'Не удалось загрузить группы для посещаемости. Проверьте подключение и повторите попытку.'
-            )
-        } else {
-            if (studentsResult.status === 'rejected') {
-                errorModalStore.openErrorModal(
-                    'Не удалось загрузить учеников. Выберите группу повторно после восстановления подключения.'
-                )
-            }
-            if (selectedGroupId.value && selectedDate.value) {
-                await handleDateSelection()
-            } else {
-                await selectGroupByTime()
-                if (!selectedGroupId.value || !selectedDate.value) {
-                    isAttendanceLoading.value = false
-                }
-            }
+            return
         }
+        if (selectedGroupId.value && selectedDate.value) {
+            await handleDateSelection()
+        } else {
+            await selectGroupByTime()
+            if (!selectedGroupId.value || !selectedDate.value) isAttendanceLoading.value = false
+        }
+    }
 
+    const retryAttendance = () => referenceError.value ? loadReferences() : handleDateSelection()
+
+    onMounted(async () => {
+        window.addEventListener('keydown', handleKeyNavigation)
+        await loadReferences()
         currentTime.value = getCurrentTime()
         intervalId.value = setInterval(() => {
             currentTime.value = getCurrentTime()
@@ -726,13 +728,13 @@ export function useAttendanceView() {
         selectDate,
         isSelected,
         isHeadersControls,
-        isMenuOpenRight,
-        isMenuOpenLeft,
         attendanceValues,
         selectedGroupId,
         selectedModule,
         openAddHomeworkWithGroup,
         mobileCont,
+        container,
+        retryAttendance,
         isMobile,
         selectGroup,
         selectGroupFromTop,

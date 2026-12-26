@@ -6,17 +6,17 @@ import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useContentFullscreen } from '@/shared/lib/composables/useContentFullscreen.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
-import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import AppInput from '@/shared/ui/forms/fields/AppInput.vue'
-import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import GameCard from '@/features/games/public/GameCard.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import GameParticipantPicker from '@/features/games/public/GameParticipantPicker.vue'
-import '@/features/games/public/GameUi.css'
-import { buildSummary, createEmptyQuestion, quizAges, shuffleOptions, validateQuiz } from './quizQuestions.js'
-import { buildQuizFromBankSet, pickBankSetIndex } from './quizBank.js'
+import GameScreen from '@/features/games/public/GameScreen.vue'
+import GameStep from '@/features/games/public/GameStep.vue'
+import QuizEditor from './QuizEditor.vue'
+import { buildSummary, quizAges, validateQuiz } from './quizQuestions.js'
+import { bankSets, buildQuizFromBankSet } from './quizBank.js'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -28,13 +28,15 @@ const canEdit = computed(() => auth.account?.actor_type === 'staff')
 const stage = ref('lobby')
 const wizardStep = ref('questions')
 const wizardSteps = ['questions', 'format', 'start']
-const wizardTitles = { questions: 'Вопросы', format: 'Формат', start: 'Старт' }
+const wizardTitles = { questions: 'Вопросы', format: 'Формат игры', start: 'Перед стартом' }
 const age = ref('6-8')
 const groups = ref([])
 // Индекс набора банка, из которого собран текущий квиз; null — квиз создан вручную.
 const bankSetIndex = ref(null)
 const draft = ref(null)
-const editGroup = ref(0)
+const savedQuiz = ref(null)
+const sets = computed(() => bankSets(age.value))
+const setTitle = set => set.map(([topic]) => topic).join(' · ')
 const activeCell = ref(null)
 const answers = ref({})
 const teams = ref([
@@ -57,6 +59,7 @@ const answeringTeam = ref(null)
 let nextTeamId = 3
 const wizardError = ref('')
 const importInput = ref(null)
+const screen = ref(null)
 const board = ref(null)
 const questionHeading = ref(null)
 const draftExists = ref(false)
@@ -93,33 +96,47 @@ const currentQuestion = computed(() => {
 const currentAnswer = computed(() => activeCell.value ? answers.value[activeCell.value.id] : null)
 const summary = computed(() => buildSummary(ageLabel.value, draft.value ?? [], teamMode.value, teams.value))
 
-// Собирает новый перемешанный набор банка для текущего возраста.
-function startBankRound() {
-    bankSetIndex.value = pickBankSetIndex(age.value)
-    groups.value = buildQuizFromBankSet(age.value, bankSetIndex.value)
+function startBankRound(index = bankSetIndex.value ?? 0) {
+    bankSetIndex.value = index
+    groups.value = buildQuizFromBankSet(age.value, index)
 }
 
 function loadQuiz() {
-    let saved = null
+    savedQuiz.value = null
     try {
-        saved = JSON.parse(localStorage.getItem(storageKey()) || 'null')
+        const saved = JSON.parse(localStorage.getItem(storageKey()) || 'null')
+        if (validateQuiz(saved)) savedQuiz.value = saved
     } catch {
         toast.addToast({ message: 'Не удалось прочитать сохранённый квиз. Загружен стандартный набор.' })
     }
-    if (validateQuiz(saved)) {
-        groups.value = saved
+    if (savedQuiz.value) {
+        groups.value = copy(savedQuiz.value)
         bankSetIndex.value = null
     } else {
-        startBankRound()
+        startBankRound(0)
     }
-    refreshDraftState()
+    draftExists.value = readDraftStorage() !== null
+}
+
+async function selectSet(index) {
+    if (index === bankSetIndex.value || !await confirmRestart()) return
+    resetGame()
+    if (index === null) {
+        groups.value = copy(savedQuiz.value)
+        bankSetIndex.value = null
+    } else {
+        startBankRound(index)
+    }
 }
 
 function readDraftStorage() {
     try {
         const saved = JSON.parse(localStorage.getItem(draftStorageKey()) || 'null')
         return Array.isArray(saved) && saved.length === 5 &&
-            saved.every(group => group && typeof group === 'object' && Array.isArray(group.questions))
+            saved.every(group => typeof group?.title === 'string' && Array.isArray(group.questions) &&
+                group.questions.every(item => typeof item?.text === 'string' && Array.isArray(item.options) &&
+                    item.options.length === 4 && item.options.every(value => typeof value === 'string') &&
+                    Number.isInteger(item.correct) && item.correct >= 0 && item.correct < 4))
             ? saved
             : null
     } catch {
@@ -127,15 +144,12 @@ function readDraftStorage() {
     }
 }
 
-function refreshDraftState() {
-    draftExists.value = readDraftStorage() !== null || localStorage.getItem(storageKey()) !== null
-}
-
 function writeDraftStorage() {
     if (!draft.value) return
     try {
-        lastWrittenDraft = JSON.stringify(draft.value)
-        localStorage.setItem(draftStorageKey(), lastWrittenDraft)
+        const data = JSON.stringify(draft.value)
+        localStorage.setItem(draftStorageKey(), data)
+        lastWrittenDraft = data
     } catch {
         wizardError.value = 'Не удалось сохранить черновик в браузере.'
     }
@@ -147,40 +161,56 @@ function scheduleDraftAutosave() {
 }
 
 watch(draft, () => {
-    if (stage.value === 'constructor') scheduleDraftAutosave()
+    if (stage.value === 'constructor' && draftDirty.value) scheduleDraftAutosave()
 }, { deep: true })
 
 const draftDirty = computed(() => stage.value === 'constructor' && draft.value !== null &&
     JSON.stringify(draft.value) !== lastWrittenDraft)
 useFormSafety(draftDirty, null, { guardModalClose: false })
 
-function openConstructor() {
-    draft.value = copy(readDraftStorage() ?? groups.value)
-    editGroup.value = 0
+async function openConstructor(resume = false) {
+    if (!resume && draftExists.value && !await confirm({
+        title: 'Заменить черновик?',
+        message: 'Вместо черновика откроется выбранный набор вопросов.',
+        confirmText: 'Заменить'
+    })) return
+    draft.value = copy((resume && readDraftStorage()) || groups.value)
     wizardStep.value = 'questions'
     wizardError.value = ''
-    lastWrittenDraft = ''
+    lastWrittenDraft = JSON.stringify(draft.value)
     stage.value = 'constructor'
 }
 
-function exitConstructor() {
+function saveQuiz() {
     clearTimeout(autosaveTimer)
-    writeDraftStorage()
-    if (draftValid.value) {
-        groups.value = copy(draft.value)
-        bankSetIndex.value = null
-        try {
-            localStorage.setItem(storageKey(), JSON.stringify(draft.value))
-            localStorage.removeItem(draftStorageKey())
-            toast.addToast({ message: 'Квиз сохранён' })
-        } catch {
-            toast.addToast({ message: 'Не удалось сохранить квиз в браузере. Попробуйте ещё раз или скачайте файл.' })
-        }
-    } else {
-        toast.addToast({ message: 'Черновик сохранён: игра пока использует последний полный квиз' })
+    try {
+        localStorage.setItem(storageKey(), JSON.stringify(draft.value))
+        localStorage.removeItem(draftStorageKey())
+    } catch {
+        wizardError.value = 'Не удалось сохранить квиз в браузере. Попробуйте ещё раз или скачайте файл.'
+        return false
     }
+    savedQuiz.value = copy(draft.value)
+    groups.value = copy(savedQuiz.value)
+    bankSetIndex.value = null
+    draftExists.value = false
     draft.value = null
-    refreshDraftState()
+    resetGame()
+    return true
+}
+
+async function exitConstructor() {
+    if (draftValid.value) {
+        if (!await confirmRestart() || !saveQuiz()) return
+        toast.addToast({ message: 'Квиз сохранён' })
+    } else {
+        clearTimeout(autosaveTimer)
+        writeDraftStorage()
+        if (lastWrittenDraft !== JSON.stringify(draft.value)) return
+        toast.addToast({ message: 'Черновик сохранён' })
+        draft.value = null
+        draftExists.value = true
+    }
     stage.value = 'lobby'
 }
 
@@ -206,30 +236,13 @@ function prevStep() {
     wizardStep.value = wizardSteps[Math.max(0, wizardSteps.indexOf(wizardStep.value) - 1)]
 }
 
-function addQuestion() {
-    draft.value[editGroup.value].questions.push(createEmptyQuestion())
-}
-
-function removeQuestion(gi, qi) {
-    draft.value[gi].questions.splice(qi, 1)
-}
-
-function duplicateQuestion(gi, qi) {
-    const questions = draft.value[gi].questions
-    questions.splice(qi + 1, 0, copy(questions[qi]))
-}
-
-function shuffleQuestionOptions(gi, qi) {
-    Object.assign(draft.value[gi].questions[qi], shuffleOptions(draft.value[gi].questions[qi]))
-}
-
 async function resetToBank() {
     if (!await confirm({
         title: 'Сбросить к банку?',
         message: `Все изменения вопросов будут заменены стандартным набором для возраста ${ageLabel.value}.`,
         confirmText: 'Сбросить'
     })) return
-    draft.value = buildQuizFromBankSet(age.value, bankSetIndex.value ?? pickBankSetIndex(age.value))
+    draft.value = buildQuizFromBankSet(age.value, bankSetIndex.value ?? 0)
     wizardError.value = ''
     toast.addToast({ message: 'Стандартные вопросы загружены в редактор' })
 }
@@ -307,6 +320,10 @@ function releaseFullscreen() {
 }
 
 function startPlay() {
+    if (teamPlay.value && !validTeams.value) {
+        toast.addToast({ message: 'Укажите уникальные названия команд в настройках квиза.' })
+        return
+    }
     if (!playable.value) {
         toast.addToast({ message: 'Квиз для этого возраста пока не подготовлен.' })
         return
@@ -327,18 +344,7 @@ async function startFromConstructor() {
         wizardError.value = 'Нужно минимум 2 команды с уникальными непустыми названиями.'
         return
     }
-    if (!await confirmRestart()) return
-    groups.value = copy(draft.value)
-    bankSetIndex.value = null
-    try {
-        localStorage.setItem(storageKey(), JSON.stringify(draft.value))
-        localStorage.removeItem(draftStorageKey())
-    } catch {
-        toast.addToast({ message: 'Не удалось сохранить квиз в браузере. Попробуйте ещё раз или скачайте файл.' })
-    }
-    refreshDraftState()
-    resetGame()
-    draft.value = null
+    if (!await confirmRestart() || !saveQuiz()) return
     enterPlay()
 }
 
@@ -362,6 +368,11 @@ function toLobbyFromResults() {
     releaseFullscreen()
     stage.value = 'lobby'
 }
+
+watch([stage, wizardStep], async () => {
+    await nextTick()
+    screen.value?.scrollToTop()
+})
 
 watch(completed, (value) => {
     if (value === 25 && stage.value === 'play') {
@@ -415,6 +426,7 @@ async function returnToBoard() {
 
 onBeforeUnmount(() => {
     clearTimeout(autosaveTimer)
+    if (draftDirty.value) writeDraftStorage()
     releaseFullscreen()
 })
 
@@ -422,80 +434,74 @@ loadQuiz()
 </script>
 
 <template>
-    <section class="scrollbar game-view quiz-view app-table-scroll-region f fdc">
-        <GamePanel v-if="stage === 'lobby'">
-            <AppTabs
-                :model-value="age"
-                :items="quizAges"
-                variant="pills"
-                aria-label="Возраст"
-                @change="event => changeAge(event.value)"
-            />
-            <template v-if="canEdit">
-                <GameCard
-                    icon="edit"
-                    :title="draftExists ? 'Продолжить конструктор' : 'Создать квиз'"
-                    description="5 тем по 5 вопросов: текст вопроса, варианты ответа и правильный ответ."
-                    @click="openConstructor"
+    <GameScreen ref="screen" title="Квиз" icon="quiz" class="quiz-view app-table-scroll-region">
+        <template #actions>
+            <div v-if="stage === 'lobby' && canEdit" class="f faic g6">
+                <AppButton v-if="draftExists" variant="secondary" size="sm" @click="openConstructor(true)">
+                    Черновик
+                </AppButton>
+                <AppButton variant="secondary" size="sm" icon="edit" :icon-size="16" @click="openConstructor()">
+                    Вопросы
+                </AppButton>
+            </div>
+            <AppButton v-else-if="stage === 'play'" variant="secondary" size="sm" @click="exitGame">Выйти из игры</AppButton>
+        </template>
+
+        <div v-if="stage === 'lobby'" class="game-lobby-grid">
+            <GamePanel>
+                <AppTabs
+                    :model-value="age"
+                    :items="quizAges"
+                    variant="pills"
+                    aria-label="Возраст"
+                    @change="event => changeAge(event.value)"
                 />
-                <AppButton variant="primary" block :disabled="!playable" @click="startPlay">Играть</AppButton>
-            </template>
-            <template v-else>
-                <AppButton variant="primary" block @click="startPlay">Играть</AppButton>
-            </template>
-        </GamePanel>
+                <h3>Набор вопросов</h3>
+                <div class="quiz-sets f fdc g6">
+                    <GameCard
+                        v-for="(set, index) in sets"
+                        :key="index"
+                        :title="'Набор ' + (index + 1)"
+                        :description="setTitle(set)"
+                        :active="index === bankSetIndex"
+                        :aria-pressed="index === bankSetIndex"
+                        @click="selectSet(index)"
+                    />
+                    <GameCard
+                        v-if="savedQuiz"
+                        title="Мой квиз"
+                        :description="savedQuiz.map(group => group.title).join(' · ')"
+                        :active="bankSetIndex === null"
+                        :aria-pressed="bankSetIndex === null"
+                        @click="selectSet(null)"
+                    />
+                </div>
+            </GamePanel>
+            <GamePanel as="aside" class="quiz-start-panel">
+                <h3>{{ ageLabel }}</h3>
+                <p class="game-muted">5 тем · 25 вопросов</p>
+                <AppTabs v-if="canEdit" v-model="teamModeTab" :items="teamModeTabs" variant="pills" aria-label="Формат игры" />
+                <p v-if="teamPlay" class="game-muted">{{ teams.map(team => team.name).join(' · ') }}</p>
+                <p v-if="completed || activeCell" class="game-muted">Сыграно {{ completed }} из 25 · {{ score }} баллов</p>
+                <AppButton variant="primary" block :disabled="!playable" @click="startPlay">
+                    {{ completed < 25 && (completed || activeCell) ? 'Продолжить игру' : 'Играть' }}
+                </AppButton>
+            </GamePanel>
+        </div>
 
-        <template v-else-if="stage === 'constructor'">
-            <header class="game-stage-head f fdc g6">
-                <h2>{{ wizardTitles[wizardStep] }}</h2>
-                <p class="game-muted">Конструктор квиза · шаг {{ wizardSteps.indexOf(wizardStep) + 1 }} из 3 · возраст {{ ageLabel }}</p>
-            </header>
-
+        <GameStep
+            v-else-if="stage === 'constructor'"
+            :title="wizardTitles[wizardStep]"
+            :description="ageLabel + ' · Шаг ' + (wizardSteps.indexOf(wizardStep) + 1) + ' из 3'"
+        >
             <template v-if="wizardStep === 'questions'">
-                <div class="f faic g12 fw">
-                    <AppButton variant="secondary" icon="attach-doc" aria-label="Загрузить квиз из JSON" @click="importInput?.click()">Загрузить</AppButton>
-                    <AppButton variant="secondary" icon="download" aria-label="Скачать квиз в JSON" @click="exportQuiz">Скачать</AppButton>
-                    <AppButton variant="secondary" icon="refresh" aria-label="Сбросить вопросы к банку" @click="resetToBank">Сбросить</AppButton>
+                <div class="quiz-file-actions f faic g6 fw">
+                    <AppButton size="sm" variant="secondary" icon="attach-doc" :icon-size="16" aria-label="Загрузить квиз из JSON" @click="importInput?.click()">Загрузить</AppButton>
+                    <AppButton size="sm" variant="secondary" icon="download" :icon-size="16" aria-label="Скачать квиз в JSON" @click="exportQuiz">Скачать</AppButton>
+                    <AppButton size="sm" variant="secondary" icon="refresh" :icon-size="16" aria-label="Сбросить вопросы к банку" @click="resetToBank">Сбросить</AppButton>
                     <input ref="importInput" id="quiz-import" name="quiz-import" type="file" accept=".json,application/json" hidden @change="importQuiz" />
                 </div>
-                <div class="quiz-editor g24">
-                    <nav class="quiz-editor-nav f fdc g12" aria-label="Темы квиза">
-                        <AppButton
-                            v-for="(group, gi) in draft" :key="gi"
-                            class="quiz-topic-button f fdc falis g2"
-                            :variant="editGroup === gi ? 'primary' : 'secondary'"
-                            @click="editGroup = gi"
-                        >
-                            <strong>{{ group.title || `Тема ${gi + 1}` }}</strong>
-                            <small>{{ group.questions.length }}/5</small>
-                        </AppButton>
-                    </nav>
-                    <GamePanel class="quiz-editor-main">
-                        <AppInput v-model="draft[editGroup].title" label="Название темы" placeholder="Название темы" />
-                        <GamePanel v-for="(question, qi) in draft[editGroup].questions" :key="qi" as="article" class="quiz-question-card">
-                            <header class="f faic fjcsb g12 fw">
-                                <strong>{{ isSuper(editGroup, qi) ? 'Суперигра · 1000 баллов' : `Вопрос ${qi + 1} · ${points(editGroup, qi)} баллов` }}</strong>
-                                <div class="f faic g6">
-                                    <AppButton variant="ghost" size="sm" icon="refresh" icon-only :aria-label="`Перемешать варианты вопроса ${qi + 1}`" @click="shuffleQuestionOptions(editGroup, qi)" />
-                                    <AppButton variant="ghost" size="sm" icon="files" icon-only :aria-label="`Дублировать вопрос ${qi + 1}`" @click="duplicateQuestion(editGroup, qi)" />
-                                    <AppButton variant="ghost" size="sm" icon="trash" icon-only :aria-label="`Удалить вопрос ${qi + 1}`" @click="removeQuestion(editGroup, qi)" />
-                                </div>
-                            </header>
-                            <AppTextarea v-model="question.text" :label="`Текст вопроса ${qi + 1}`" :placeholder="`Текст вопроса ${qi + 1}`" :rows="2" />
-                            <div class="f fdc g6">
-                                <div v-for="(_, oi) in question.options" :key="oi" class="f faic g6">
-                                    <AppCheckbox
-                                        :model-value="question.correct === oi"
-                                        :aria-label="`Вариант ${oi + 1} — правильный ответ`"
-                                        @update:model-value="(checked) => { if (checked) question.correct = oi }"
-                                    />
-                                    <AppInput v-model="question.options[oi]" class="min-w-0" placeholder="Текст ответа" />
-                                </div>
-                            </div>
-                        </GamePanel>
-                        <AppButton variant="outline" icon="plus" block @click="addQuestion">Добавить вопрос</AppButton>
-                    </GamePanel>
-                </div>
+                <QuizEditor v-model="draft" :age="age" />
             </template>
 
             <template v-else-if="wizardStep === 'format'">
@@ -553,30 +559,23 @@ loadQuiz()
                             </div>
                         </template>
                     </div>
-                    <div class="game-actions f faic g12 fw">
-                        <AppButton variant="primary" @click="startFromConstructor">Начать игру</AppButton>
-                        <AppButton variant="secondary" @click="prevStep">Назад</AppButton>
-                    </div>
                 </GamePanel>
             </template>
 
             <p v-if="wizardError" class="game-field-error" role="status">{{ wizardError }}</p>
-            <footer class="quiz-wizard-footer f faic fjcsb g12 fw">
-                <AppButton variant="outline" @click="exitConstructor">Сохранить и выйти</AppButton>
-                <div v-if="wizardStep !== 'start'" class="f faic g12">
-                    <AppButton v-if="wizardStep === 'format'" variant="secondary" @click="prevStep">Назад</AppButton>
-                    <AppButton variant="primary" @click="nextStep">Далее</AppButton>
-                </div>
-            </footer>
-        </template>
+            <template #actions>
+                <AppButton variant="outline" @click="exitConstructor">
+                    {{ draftValid ? 'Сохранить и выйти' : 'Сохранить черновик' }}
+                </AppButton>
+                <AppButton v-if="wizardStep !== 'questions'" variant="secondary" @click="prevStep">Назад</AppButton>
+                <AppButton v-if="wizardStep !== 'start'" variant="primary" @click="nextStep">Далее</AppButton>
+                <AppButton v-else variant="primary" @click="startFromConstructor">Начать игру</AppButton>
+            </template>
+        </GameStep>
 
         <template v-else-if="stage === 'play'">
-            <header class="game-stage-head f fdc g6">
-                <h2>{{ ageLabel }}</h2>
-                <p class="game-muted">Вопрос {{ Math.min(completed + 1, 25) }} из 25 · счёт: {{ score }} баллов</p>
-            </header>
             <div class="quiz-play-bar f faic g12 fw">
-                <div class="quiz-scorebar game-surface-subtle f faic fjcsb g12">
+                <div class="quiz-scorebar game-surface-subtle f faic fjcsb g12 fw">
                     <template v-if="teamPlay">
                         <div v-for="team in teamScores" :key="team.id" class="f fdc g6" :class="{ 'quiz-current-team': activeCell && questionTeam === team.id }">
                             <span>{{ team.name }}</span><strong>{{ team.score }}</strong>
@@ -586,10 +585,9 @@ loadQuiz()
                     <div class="f fdc g6"><span>Сыграно</span><strong>{{ completed }} / 25</strong></div>
                     <div class="f fdc g6"><span>Верные ответы</span><strong>{{ correctCount }}</strong></div>
                 </div>
-                <AppButton variant="secondary" @click="exitGame">Выйти из игры</AppButton>
             </div>
 
-            <div v-if="activeCell && currentQuestion" class="quiz-question g24">
+            <GamePanel v-if="activeCell && currentQuestion" class="quiz-question g24">
                 <template v-if="!questionRevealed">
                     <p ref="questionHeading" tabindex="-1" v-if="teamPlay">Кому показать вопрос?</p>
                     <div v-if="teamPlay" class="f faic g6 fw">
@@ -628,7 +626,7 @@ loadQuiz()
                     </div>
                     <AppButton v-else-if="canEdit" variant="outline" @click="answerQuestion(null)">Никто не ответил</AppButton>
                 </template>
-            </div>
+            </GamePanel>
 
             <div v-else ref="board" class="quiz-board g12">
                 <div v-for="(group, gi) in groups" :key="gi" class="quiz-column g6" :class="`quiz-column-${gi}`">
@@ -662,7 +660,7 @@ loadQuiz()
 
         <template v-else>
             <header class="game-stage-head f fdc g6">
-                <h2>Итоги квиза</h2>
+                <h3>Итоги квиза</h3>
                 <p class="game-muted">Возраст {{ ageLabel }} · сыграно {{ completed }} из 25 вопросов.</p>
             </header>
             <GamePanel class="quiz-results">
@@ -684,7 +682,7 @@ loadQuiz()
                 </div>
             </GamePanel>
         </template>
-    </section>
+    </GameScreen>
 </template>
 
 <style scoped src="./QuizView.css"></style>

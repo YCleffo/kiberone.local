@@ -264,7 +264,7 @@ const fieldErrorId = computed(() => (props.id ? `${props.id}-error` : undefined)
     line-height: 1.35;
 }
 
-@media (max-width: 420px) {
+@container page (max-width: 420px) {
     .email-code-input__box {
         height: 52px;
         border-radius: var(--ui-radius);

@@ -15,6 +15,7 @@ const quickActions = useQuickActionsStore()
 const { active: fullscreenActive, toggle: toggleFullscreen } = useContentFullscreen()
 
 const props = defineProps({
+    inShell: Boolean,
     loading: {
         type: Boolean,
         default: false
@@ -31,10 +32,7 @@ const hiddenPages = [
 const isOnLoginPage = computed(() => hiddenPages.includes(route.path))
 const isCalendarPage = computed(() => route.path === '/home')
 const shouldMount = computed(() => !isOnLoginPage.value && !props.loading)
-const isShellMenuOpen = computed(() =>
-    Boolean(modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft || modalStore.isMobileHeadMenuOpen)
-)
-const shouldShow = computed(() => shouldMount.value && !isShellMenuOpen.value)
+const shouldShow = computed(() => shouldMount.value && !modalStore.isMobileHeadMenuOpen)
 
 const isMobile = ref(false)
 let mobileQuery = null
@@ -54,7 +52,7 @@ let scrollFrame = null
 let pendingScrollTarget = null
 
 const IGNORED_SCROLL_CONTAINERS =
-    '.dropdown__menu, .app-dropdown, .app-select-dropdown, .nav__mobile__head, .left__menu, .right__menu'
+    '.dropdown__menu, .app-dropdown, .app-select-dropdown, .left__menu, .right__menu'
 
 const getScrolledContainer = (target) => {
     if (!(target instanceof Element)) return null
@@ -153,7 +151,6 @@ watch(
         lastScrolledContainer = null
         showScrollTop.value = false
         updateScrollState()
-        syncBottomAlign()
     }
 )
 
@@ -176,7 +173,7 @@ const buildMenuItems = () => {
             action: toggleFullscreen
         })
     }
-    if (isMobile.value) {
+    if (isMobile.value && (!props.inShell || modalStore.isFullScreen)) {
         items.push({
             label: modalStore.isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню',
             icon: modalStore.isMobileHeadMenuOpen ? 'menu-close' : 'menu-dots',
@@ -188,18 +185,9 @@ const buildMenuItems = () => {
 
 const trigger = ref(null)
 
-// Кнопка действий всегда на одной линии с закреплённой кнопкой «Выход» в правом меню.
-let bottomAlignTimer = null
-const syncBottomAlign = () => {
-    const logout = document.querySelector('.right-menu-footer [aria-label="Выход"]')
-    const rootStyle = document.documentElement.style
-    if (logout && logout.getClientRects().length) {
-        const gap = Math.round(window.innerHeight - logout.getBoundingClientRect().bottom)
-        rootStyle.setProperty('--quick-actions-bottom', `${gap}px`)
-    } else {
-        rootStyle.removeProperty('--quick-actions-bottom')
-    }
-}
+// Попап открывается с зазором от кнопки: у нижнего края store флипает меню вверх,
+// поэтому смещение по Y даёт видимый отступ между кнопкой и меню. Шапку не передаём.
+const POPUP_BUTTON_GAP = 8
 
 const openMenu = () => {
     const rect = trigger.value?.getBoundingClientRect()
@@ -207,21 +195,17 @@ const openMenu = () => {
     menuStore.showMenu(
         {
             clientX: rect.right,
-            clientY: rect.top,
+            clientY: rect.top - POPUP_BUTTON_GAP,
             preventDefault: () => {},
             stopPropagation: () => {}
         },
         buildMenuItems(),
-        null,
-        'Действия'
+        null
     )
 }
 
 onMounted(() => {
     window.addEventListener('scroll', checkScroll, true)
-    window.addEventListener('resize', syncBottomAlign)
-    syncBottomAlign()
-    bottomAlignTimer = setTimeout(syncBottomAlign, 300)
     updateScrollState()
     if (typeof window.matchMedia === 'function') {
         mobileQuery = window.matchMedia('(max-width: 768px)')
@@ -232,8 +216,6 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('scroll', checkScroll, true)
-    window.removeEventListener('resize', syncBottomAlign)
-    if (bottomAlignTimer !== null) clearTimeout(bottomAlignTimer)
     mobileQuery?.removeEventListener('change', syncMobile)
     if (scrollFrame !== null && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(scrollFrame)
@@ -243,15 +225,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Teleport to="body">
-        <transition name="k-rise" appear>
+    <Teleport to="body" :disabled="inShell">
+        <transition name="k-fade" appear>
             <div
                 id="app-quick-actions"
                 v-if="shouldMount"
                 v-show="shouldShow"
                 class="app-quick-actions"
                 :class="{
-                    'app-quick-actions--menu-open': modalStore.isMobileHeadMenuOpen
+                    'app-quick-actions--inline': inShell
                 }"
             >
                 <AppButton
@@ -273,29 +255,50 @@ onUnmounted(() => {
 
 <style>
 :root {
-    --quick-action-size: 48px;
-    --quick-actions-bottom: var(--padding-24);
+    /* Кнопка действий одного размера с кнопками рельса правого меню:
+       --control-height-medium зависит от --ui-radius, поэтому форма меняется
+       вместе с закруглением, а размер и позиция остаются стабильными. */
+    --quick-action-size: var(--control-height-medium);
     --floating-pagination-bottom: 32px;
     --floating-pagination-clearance: calc(
         var(--control-height-medium) + var(--padding-24) + var(--padding-24)
     );
 }
 
-body:has(.main .app-data-table-track-x[data-scrollable='true']) {
-    --floating-table-clearance: var(--scrollbar-size);
+body {
+    --quick-actions-bottom: calc(var(--shell-inset) * 2);
 }
 
 .app-quick-actions {
     position: fixed;
-    bottom: calc(var(--quick-actions-bottom) + var(--floating-table-clearance, 0px));
-    right: calc(32px + var(--compact-right-menu-offset));
+    bottom: var(--quick-actions-bottom);
+    right: calc(var(--shell-inset) + var(--padding-12));
     z-index: var(--z-quick-actions);
     pointer-events: none;
+}
+
+@media (min-width: 769px) {
+    .app-quick-actions--inline {
+        position: relative;
+        flex: 0 0 0;
+        align-self: stretch;
+        min-width: 0;
+        bottom: auto;
+        right: auto;
+    }
+
+    .app-quick-actions--inline .quick-actions-btn {
+        position: absolute;
+        bottom: var(--shell-inset);
+        right: var(--padding-12);
+    }
 }
 
 .app-quick-actions .quick-actions-btn {
     box-sizing: border-box;
     cursor: pointer;
+    display: grid;
+    place-items: center;
     width: var(--quick-action-size);
     height: var(--quick-action-size);
     padding: 0;
@@ -320,18 +323,22 @@ body:has(.main .app-data-table-track-x[data-scrollable='true']) {
     transform: scale(0.96);
 }
 
-body.app-content-fullscreen .app-quick-actions--menu-open {
-    display: none;
-}
-
 .app-floating-pagination {
     position: fixed;
-    left: calc((100% - var(--compact-right-menu-offset)) / 2);
+    left: 50%;
     bottom: var(--floating-pagination-bottom);
     transform: translateX(-50%);
     z-index: var(--z-floating-pagination);
-    max-width: calc(100vw / var(--ui-scale, 1) - 64px - var(--compact-right-menu-offset));
+    max-width: calc(100vw / var(--ui-scale, 1) - 64px);
     pointer-events: none;
+}
+
+@supports (left: anchor(center)) {
+    .app-quick-actions--inline .app-floating-pagination {
+        position-anchor: --shell-content;
+        left: anchor(center);
+        max-width: calc(anchor-size(width) - var(--quick-action-size) * 2 - var(--padding-24));
+    }
 }
 
 .app-floating-pagination:empty {
@@ -349,8 +356,7 @@ body.app-content-fullscreen .app-quick-actions--menu-open {
 
 body:has(#app-quick-actions) {
     --padding-floating-actions: calc(
-        var(--quick-action-size) + var(--quick-actions-bottom) +
-            var(--gap-6) + var(--floating-table-clearance, 0px)
+        var(--quick-action-size) + var(--quick-actions-bottom) + var(--gap-6)
     );
     --padding-floating-table: var(--padding-floating-actions);
 }
@@ -364,12 +370,7 @@ body.has-floating-pagination:has(#app-quick-actions) {
 
 @media (max-width: 1440px) {
     :root {
-        --quick-actions-bottom: var(--padding-12);
         --floating-pagination-bottom: 24px;
-    }
-
-    .app-quick-actions {
-        right: calc(24px + var(--compact-right-menu-offset));
     }
 }
 
@@ -382,20 +383,19 @@ body.has-floating-pagination:has(#app-quick-actions) {
         );
     }
 
-    .app-quick-actions {
-        right: calc(14px + var(--compact-right-menu-offset));
-    }
-
     .app-floating-pagination {
-        max-width: calc(100vw / var(--ui-scale, 1) - 28px - var(--compact-right-menu-offset));
+        max-width: calc(100vw / var(--ui-scale, 1) - 28px);
     }
 }
 
-/* На мобильных боковые кнопки (меню слева и действия справа) должны быть
-   одинаковыми: один размер, круглая форма и один отступ от края. */
+
 @media (max-width: 768px) {
+    body {
+        --quick-actions-bottom: var(--mobile-action-bottom);
+    }
+
     .app-quick-actions {
-        right: 12px;
+        right: var(--mobile-action-inset);
     }
 
     .app-quick-actions .quick-actions-btn {

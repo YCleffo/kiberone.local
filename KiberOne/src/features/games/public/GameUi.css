@@ -7,8 +7,65 @@
     width: 100%;
     min-width: 0;
     padding: var(--padding-16);
+    padding-bottom: calc(var(--control-height-medium) + var(--padding-16));
     color: var(--text-primary);
     overflow: auto;
+}
+
+.game-screen-head {
+    justify-content: space-between;
+    flex-shrink: 0;
+    color: var(--interactive-color);
+}
+
+.game-screen-title {
+    min-width: 0;
+}
+
+.game-view .game-screen-title h2 {
+    font-size: var(--font-size-20);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.game-screen-head > .app-tabs {
+    flex: 0 1 420px;
+}
+
+.game-view .app-tabs--pills {
+    flex-wrap: wrap;
+    row-gap: var(--gap-4);
+}
+
+.game-view .app-tabs--pills .app-tabs__item {
+    padding-inline: var(--padding-8);
+    flex: 1 1 auto;
+    font-size: var(--font-size-13);
+    white-space: normal;
+    min-height: 36px;
+    border-radius: var(--ui-message-radius);
+}
+
+.game-view .app-tabs--pills .app-tabs__label {
+    overflow-wrap: anywhere;
+}
+
+.game-view .game-screen-head .app-tabs__item {
+    flex: 1 1 120px;
+    line-height: 1.25;
+}
+
+.game-view .game-step {
+    gap: var(--gap-16);
+}
+
+.game-step .game-stage-head h3 {
+    font-size: var(--font-size-18);
+}
+
+.game-view .game-panel,
+.game-view .game-lobby-grid {
+    flex-shrink: 0;
 }
 
 .game-view h2,
@@ -19,7 +76,7 @@
 }
 
 .game-view h2 {
-    font-size: clamp(19px, 2.5vw, 28px);
+    font-size: clamp(19px, 2.5cqw, 28px);
 }
 
 .game-view h3 {
@@ -41,13 +98,12 @@
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
     align-items: start;
-    gap: var(--gap-24);
+    gap: var(--gap-16);
     width: 100%;
 }
 
-/* Ряды действий этапа (Назад/Далее/Создать) центрируются по панели. */
 .game-actions {
-    justify-content: center;
+    justify-content: flex-end;
 }
 
 /* Заголовок этапа (h2 + game-muted описание) — шапка этапа игры или конструктора. */
@@ -115,6 +171,9 @@
 }
 
 .game-card {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
     min-height: 72px;
     padding: var(--padding-12);
     text-align: center;
@@ -129,8 +188,8 @@
 }
 
 .game-card .game-card__copy {
-    align-items: center;
-    text-align: center;
+    align-items: flex-start;
+    text-align: left;
 }
 
 .game-card:hover:not(:disabled) {
@@ -159,6 +218,7 @@
 
 .game-card__copy {
     min-width: 0;
+    flex: 1 1 auto;
 }
 
 .game-card__copy strong {
@@ -172,11 +232,35 @@
     line-height: 1.4;
 }
 
+.game-card.game-card--tile .game-card__copy {
+    flex: 0 1 auto;
+}
+
 .game-card--tile {
     min-height: var(--control-height-medium);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
+    .game-screen-head {
+        gap: var(--gap-8);
+    }
+
+    .game-view .app-tabs--pills .app-tabs__item {
+        padding-inline: var(--padding-6);
+    }
+
+    .game-view .game-screen-head .app-tabs__item {
+        flex-basis: 0;
+    }
+
+    .game-screen-head > .app-tabs {
+        flex: 1 1 100%;
+    }
+
+    .game-actions {
+        justify-content: center;
+    }
+
     .game-lobby-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-12);

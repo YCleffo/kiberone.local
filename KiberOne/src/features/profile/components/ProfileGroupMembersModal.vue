@@ -234,7 +234,7 @@ onMounted(async () => {
     color: var(--blue__white-mutted-7);
 }
 
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .profile-group-student {
         align-items: stretch;
         flex-direction: column;

@@ -37,7 +37,6 @@ export function useBigCalendar({ props, emit }) {
         emit('toggle-datepicker')
     }
 
-    const isMenuOpenRight = computed(() => props.menuOpenRight)
     const isDatepickerOpen = computed(() => props.datepickerVisible)
     const isDatepickerToggle = computed(() => props.datepickerEnabled)
 
@@ -76,7 +75,7 @@ export function useBigCalendar({ props, emit }) {
         event.preventDefault()
     }
     const hideCalendarMenu = () => {
-        menuStore.hideMenu()
+        if (menuStore.isVisible) menuStore.hideMenu()
     }
 
     const localDates = ref([])
@@ -298,7 +297,8 @@ export function useBigCalendar({ props, emit }) {
         const zoom = getUiScale()
         const containerRect = container.getBoundingClientRect()
         const cellRect = cell.getBoundingClientRect()
-        const targetTop = container.scrollTop + (cellRect.top - containerRect.top) / zoom - 8
+        const header = container.querySelector('.day__header__container')
+        const targetTop = container.scrollTop + (cellRect.top - containerRect.top) / zoom - header.offsetHeight - 6
         container.scrollTo({ top: Math.max(0, targetTop), behavior: getMotionScrollBehavior() })
         clearTimeout(programmaticScrollTimer)
         programmaticScrollTimer = setTimeout(() => {
@@ -315,8 +315,7 @@ export function useBigCalendar({ props, emit }) {
         const zoom = getUiScale()
         const containerRect = container.getBoundingClientRect()
         const wrapperRect = wrapper.getBoundingClientRect()
-        const timeCol =
-            parseFloat(getComputedStyle(container).getPropertyValue('--cal-time-col-width')) || 0
+        const timeCol = container.querySelector('.time__bar__container')?.offsetWidth || 0
         const targetLeft =
             container.scrollLeft + (wrapperRect.left - containerRect.left) / zoom - timeCol - 6
         container.scrollTo({ left: Math.max(0, targetLeft), behavior: getMotionScrollBehavior() })
@@ -423,23 +422,21 @@ export function useBigCalendar({ props, emit }) {
 
         const currentHourElement = container.querySelector('.time__cell.current-hour')
 
-        const currentDayIndex = new Date().getDay() === 0 ? 7 : new Date().getDay()
-        const currentDateElement = document.querySelector(
-            `.day__header:nth-child(${currentDayIndex})`
-        )
+        const currentDateElement = container.querySelector('.day__header.current-day')
 
         if (!currentHourElement || !currentDateElement) return null
 
+        const timeWidth = container.querySelector('.time__bar__container').offsetWidth
+        const headerHeight = currentDateElement.offsetHeight
         return {
             container,
-            targetTop:
+            targetTop: Math.max(0, Math.min(container.scrollHeight - container.clientHeight,
                 currentHourElement.offsetTop -
                 container.clientHeight / 2 +
-                currentHourElement.clientHeight / 2,
-            targetLeft:
-                currentDateElement.offsetLeft -
-                container.clientWidth / 2.2 +
-                currentDateElement.clientWidth / 2
+                currentHourElement.clientHeight / 2 - headerHeight / 2)),
+            targetLeft: Math.max(0, Math.min(container.scrollWidth - container.clientWidth,
+                currentDateElement.offsetLeft - (container.clientWidth - timeWidth) / 2 +
+                currentDateElement.clientWidth / 2))
         }
     }
 
@@ -488,8 +485,10 @@ export function useBigCalendar({ props, emit }) {
     }
 
     const handleScrollIntent = () => {
-        if (isProgrammaticScroll) return
-
+        if (isProgrammaticScroll) {
+            isProgrammaticScroll = false
+            clearTimeout(programmaticScrollTimer)
+        }
         wakeFloatingActions()
     }
 
@@ -694,7 +693,6 @@ export function useBigCalendar({ props, emit }) {
         startDragTimer,
         dragPreviewRef,
         datepickerOpen,
-        isMenuOpenRight,
         isDatepickerOpen,
         isDatepickerToggle,
         handleWrapperContextMenu,

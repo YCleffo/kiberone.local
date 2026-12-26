@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
                 class="content__menu__body f fdc"
                 :class="{ 'context-submenu scrollbar': submenuStack.length }"
                 role="menu"
-                :aria-label="menuStore.menuTitle || undefined"
+                :aria-label="menuStore.menuTitle || 'Меню'"
             >
                 <div v-if="menuStore.menuTitle && !submenuStack.length" class="content__menu__title" :title="menuStore.menuTitle">
                     {{ menuStore.menuTitle }}

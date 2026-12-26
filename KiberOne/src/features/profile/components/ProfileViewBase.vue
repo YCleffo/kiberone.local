@@ -364,13 +364,13 @@ const editField = (field, value) => {
     color: var(--blue__white-mutted-7);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .profile-card {
         padding: var(--padding-16);
     }
 }
 
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .profile-groups-grid {
         grid-template-columns: minmax(0, 1fr);
     }

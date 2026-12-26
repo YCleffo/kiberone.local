@@ -64,6 +64,12 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
         <div class="homework-tutor-scroll scrollbar f fdc g12 f-g-1">
             <AppLoading v-if="homeworkStore.isLoading" text="Загрузка заданий..." class="f fjcc" />
 
+            <AppEmptyState
+                v-else-if="homeworkStore.loadError"
+                title="Не удалось загрузить задания"
+                action-text="Повторить"
+                @action-click="homeworkStore.fetchHomeworks(true)"
+            />
             <template v-else>
                 <HomeworkList :homeworks="homeworks" :card-props="homeworkCardProps">
                     <template #actions="{ homework: hw }">
@@ -156,7 +162,7 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     min-width: 200px;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .homework-tutor-page {
         gap: var(--gap-8);
     }

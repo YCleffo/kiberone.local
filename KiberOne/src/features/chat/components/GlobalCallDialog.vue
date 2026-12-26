@@ -28,7 +28,8 @@ const incoming = computed(
 const video = computed(() => calls.call?.kind === 'video')
 const accepted = computed(() => calls.call?.state === 'accepted')
 const peerName = computed(
-    () => chat.chats.find((item) => Number(item.id) === calls.call?.chat_id)?.name || 'Собеседник'
+    () => chat.chats.find(item => Number(item.id) === calls.call?.chat_id)?.name ||
+        calls.call?.peer_name || 'Собеседник'
 )
 const duration = computed(
     () =>
@@ -36,18 +37,21 @@ const duration = computed(
 )
 
 async function playRemote() {
-    if (!remote.value || !calls.remoteStream) return
+    const element = remote.value
+    const stream = calls.remoteStream
+    if (!element || !stream) return
     try {
-        await remote.value.play()
-        playbackBlocked.value = false
-    } catch {
-        playbackBlocked.value = true
+        await element.play()
+        if (element.srcObject === stream) playbackBlocked.value = false
+    } catch (error) {
+        if (element.srcObject === stream && error.name !== 'AbortError') playbackBlocked.value = true
     }
 }
 
 watch(
     [remote, () => calls.remoteStream],
     ([element, stream]) => {
+        playbackBlocked.value = false
         if (element && element.srcObject !== stream) {
             element.srcObject = stream
             if (stream) void playRemote()
@@ -162,7 +166,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .call-panel {
+    width: 100%;
+    min-width: 0;
     text-align: center;
+    overflow-wrap: anywhere;
 }
 .call-video-stage {
     position: relative;
@@ -178,13 +185,26 @@ onBeforeUnmount(() => {
 }
 .call-local-video {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
+    right: var(--padding-8);
+    bottom: var(--padding-8);
     width: 30%;
     border-radius: var(--ui-radius);
     background: var(--black);
 }
 .call-controls {
     flex-wrap: wrap;
+}
+
+.call-controls .btn {
+    white-space: normal;
+    line-height: 1.3;
+    text-transform: none;
+    font-size: var(--font-size-14);
+}
+
+@container page (max-width: 420px) {
+    .call-controls .btn {
+        flex: 1 1 100%;
+    }
 }
 </style>

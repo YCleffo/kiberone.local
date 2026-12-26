@@ -74,7 +74,7 @@ defineProps({
     width: 100%;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .homework-list__grid {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-12);

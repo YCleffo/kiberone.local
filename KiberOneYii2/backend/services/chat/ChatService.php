@@ -929,7 +929,7 @@ final class ChatService
 
 
 
-    private function chatDisplayName(Chat $chat, int $membershipUserId): string
+    public function chatDisplayName(Chat $chat, int $membershipUserId): string
     {
         $name = (string)$chat->title;
         if ((int)$chat->is_group === 1) {

@@ -35,8 +35,6 @@ export function useGroupDirectory() {
     const authStore = useAuthStore()
     const canManageGroups = computed(() => isAdminRole(authStore.account?.role))
 
-    const isMenuOpenRight = computed(() => modalStore.isMenuOpenRight)
-    const isMenuOpenLeft = computed(() => modalStore.isMenuOpenLeft)
     const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
     const { isFloatingActionsReady, floatingPaginationTarget } =
         useFloatingActionsTarget()
@@ -94,15 +92,22 @@ export function useGroupDirectory() {
     }
 
     const groupTableEmptyTitle = computed(() =>
-        groupSearchQuery.value ? 'Группы не найдены' : 'Список групп пока пуст'
+        sortedGroups.value.length ? 'Ничего не найдено' : 'Нет групп'
     )
     const groupTableEmptyDescription = computed(() =>
-        groupSearchQuery.value
+        sortedGroups.value.length
             ? 'Попробуйте изменить поисковый запрос'
             : canManageGroups.value
               ? 'Создайте первую группу для распределения учеников'
               : 'За вами пока не закреплено групп'
     )
+    // Флаг загрузки групп: чтобы пустое состояние не моргало до прихода ответа.
+    const groupsLoading = computed(() => groupsStore.isLoading)
+    const studentsLoading = computed(() => studentDirectoryStore.isLoading)
+    const groupsError = computed(() => groupsStore.loadError)
+    const studentsError = computed(() => studentDirectoryStore.loadError)
+    const retryGroups = () => groupsStore.loadGroups(true).catch(() => {})
+    const retryStudents = () => studentDirectoryStore.loadStudents(true).catch(() => {})
     const compareSortValues = (left, right, direction) => {
         if (typeof left === 'number' && typeof right === 'number') {
             const comparison = left - right
@@ -479,7 +484,7 @@ export function useGroupDirectory() {
     )
 
     onMounted(async () => {
-        await Promise.all([
+        await Promise.allSettled([
             groupsStore.loadGroups(true),
             studentDirectoryStore.loadStudents(true),
             attendanceStore.loadAttendance(true),
@@ -490,8 +495,6 @@ export function useGroupDirectory() {
     return {
         modalStore,
         canManageGroups,
-        isMenuOpenRight,
-        isMenuOpenLeft,
         isHeadersControls,
         isFloatingActionsReady,
         floatingPaginationTarget,
@@ -508,6 +511,7 @@ export function useGroupDirectory() {
         onGroupStudentHeaderClick,
         groupTableEmptyTitle,
         groupTableEmptyDescription,
+        groupsLoading, studentsLoading, groupsError, studentsError, retryGroups, retryStudents,
         selectedGroupId,
         currentPage,
         sortedGroups,
@@ -518,6 +522,7 @@ export function useGroupDirectory() {
         openAddGroupFromPicker,
         totalPages,
         paginatedStudents,
+        selectedGroupStudents,
         studentSelection,
         groupRowClass,
         groupStudentRowClass,

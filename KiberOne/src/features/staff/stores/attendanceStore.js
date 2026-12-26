@@ -13,10 +13,12 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
     const attendance = ref([])
     const currentLessonId = ref(null)
     const userGroup = ref(null)
+    const studentLoading = ref(false)
+    const studentLoadError = ref(false)
     const lastFetchTime = ref(0)
 
     const loadAttendance = createDeduplicatedLoader(attendance, async () => {
-        const response = await api.get(apiConfig.attendance)
+        const response = await api.get(apiConfig.attendance, { suppressErrorModal: true })
         const data = unwrapApiData(response, response?.data?.data || [])
         if (Array.isArray(data)) return data
         if (data && Array.isArray(data.data)) return data.data
@@ -32,7 +34,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         const requestedLessonId = Number(lessonId)
         currentLessonId.value = requestedLessonId
         try {
-            const response = await api.get(apiConfig.lessonAttendance(lessonId))
+            const response = await api.get(apiConfig.lessonAttendance(lessonId), { suppressErrorModal: true })
             const data = unwrapApiData(response)
             const records = data?.attendance ?? data?.data ?? data
             const loaded = Array.isArray(records) ? records : []
@@ -104,10 +106,12 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
     }
 
     const loadStudentAttendance = async () => {
+        studentLoading.value = true
+        studentLoadError.value = false
         attendance.value = []
         userGroup.value = null
         try {
-            const response = await api.post(apiConfig.getAttendanceLoginUser, {})
+            const response = await api.post(apiConfig.getAttendanceLoginUser, {}, { suppressErrorModal: true })
             const data = unwrapApiData(response, response?.data?.data || [])
             attendance.value = Array.isArray(data)
                 ? data
@@ -115,8 +119,10 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
                   ? data.data
                   : []
             userGroup.value = data?.group ?? response.data?.group ?? null
-        } catch (error) {
-            void error
+        } catch {
+            studentLoadError.value = true
+        } finally {
+            studentLoading.value = false
         }
     }
 
@@ -213,6 +219,8 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         userGroup.value = null
         lastFetchTime.value = 0
         loadAttendance.reset()
+        studentLoading.value = false
+        studentLoadError.value = false
     }
 
     return {
@@ -225,6 +233,8 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         saveAttendance,
         submitAttendance,
         loadStudentAttendance,
+        studentLoading,
+        studentLoadError,
         submitRestorative,
         deleteAttendanceRecord,
         refreshNavigationStats,

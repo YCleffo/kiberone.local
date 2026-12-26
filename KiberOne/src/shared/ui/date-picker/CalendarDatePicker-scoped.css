@@ -1,4 +1,5 @@
 .date__picker__wraper {
+    container: date-picker / inline-size;
     width: 426px;
     max-width: 100%;
     margin-inline: auto;
@@ -260,13 +261,13 @@
         0 -2px 0 0 var(--interactive-color) inset !important;
 }
 
-@media (max-width: 1440px) {
-    .date__picker__wraper {
+@container date-picker (max-width: 1440px) {
+    .datepicker {
         gap: var(--gap-12);
     }
 }
 
-@media (max-width: 1040px) {
+@container date-picker (max-width: 1040px) {
     :deep(.has-event)::after {
         width: 100%;
         border-radius: var(--ui-radius);
@@ -279,13 +280,9 @@
     }
 }
 
-@media (max-width: 768px) {
+@container date-picker (max-width: 768px) {
     .datepicker :deep(.days) {
         justify-items: center;
-    }
-
-    .date__picker__wraper {
-        gap: var(--gap-6);
     }
 
     .datepicker {
@@ -333,7 +330,7 @@
     }
 }
 
-@media (max-width: 420px) {
+@container date-picker (max-width: 420px) {
     .date__picker__wraper {
         gap: var(--gap-6);
     }
@@ -521,7 +518,7 @@
         transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-@media (max-width: 768px) {
+@container date-picker (max-width: 768px) {
     .datepicker :deep(.calendar-picker-panel > .header) {
         font-size: var(--font-size-14) !important;
     }

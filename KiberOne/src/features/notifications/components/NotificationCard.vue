@@ -251,7 +251,7 @@ const handleLinkClick = () => {
     white-space: nowrap;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .history-item {
         padding: var(--padding-12) var(--padding-12);
         gap: var(--gap-8);

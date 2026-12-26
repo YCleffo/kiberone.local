@@ -84,7 +84,7 @@ export const useParentsStore = defineStore('parentsStore', () => {
     const loadParents = async (params = { limit: PARENTS_PAGE_SIZE }) =>
         withLoading(async () => {
             try {
-                const response = await api.get(apiConfig.parents, { params })
+                const response = await api.get(apiConfig.parents, { params, suppressErrorModal: true })
                 const list = extractList(response, ['parents', 'items'])
                 parents.value = list
                 return {
@@ -100,7 +100,7 @@ export const useParentsStore = defineStore('parentsStore', () => {
     const loadParentInvites = async (params = { limit: PARENTS_PAGE_SIZE }) =>
         withLoading(async () => {
             try {
-                const response = await api.get(apiConfig.parentInvites, { params })
+                const response = await api.get(apiConfig.parentInvites, { params, suppressErrorModal: true })
                 const list = extractList(response, ['invites', 'items'])
                 parentInvites.value = list
                 return {

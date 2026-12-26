@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
             aria-label="Инструменты рисования"
         >
             <div class="gartic-palette f faic g6" role="group" aria-label="Палитра цветов">
-                <button
+                <AppButton
                     v-for="swatch in PALETTE"
                     :key="swatch"
                     type="button"
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
     cursor: crosshair;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .gartic-canvas-tools {
         gap: var(--gap-6);
     }

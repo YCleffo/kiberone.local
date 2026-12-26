@@ -314,6 +314,8 @@
     --syntax-keyword: #93c5fd;
     --syntax-attr: #f0abfc;
     --nav-height: 54px;
+    --mobile-action-inset: var(--padding-12);
+    --mobile-action-bottom: calc(var(--mobile-action-inset) + var(--safe-area-inset-bottom));
     --font-size-12: 12px;
     --font-size-16: 16px;
     --transition-duration: var(--app-transition-speed);
@@ -347,7 +349,6 @@
 
     --nav-box-width: 292px;
     --compact-right-menu-width: calc(var(--control-height-medium) + var(--padding-12) * 2);
-    --compact-right-menu-offset: 0px;
     --nav-shadow-width: 80px;
 
     --textarea-min-height-field: 140px;

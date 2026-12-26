@@ -92,7 +92,7 @@ const maskedEmail = computed(() => maskProfileEmail(props.email))
     flex-shrink: 0;
     gap: var(--gap-8);
 }
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .profile-identity-card {
         padding: var(--padding-16);
         flex-wrap: wrap;

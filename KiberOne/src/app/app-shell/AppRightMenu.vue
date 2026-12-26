@@ -1,17 +1,17 @@
 <script setup>
+import { computed, ref, watch } from 'vue'
+import AppMenuItem from '@/shared/ui/navigation/menus/AppMenuItem.vue'
 import AppGameMenuLinks from './AppGameMenuLinks.vue'
-import { studentMenuLinks } from './studentNavigation.js'
+import { primaryLinks, studentMenuLinks } from './studentNavigation.js'
 import LegalLinks from '@/features/legal/components/LegalLinks.vue'
 
-// В dev-сборке игры доступны всем ролям для тестирования.
-const isDevBuild = import.meta.env.DEV
-
-defineProps({
+const props = defineProps({
+    mobile: Boolean,
     isMenuOpenRight: Boolean,
     isCompactRightMenuVisible: Boolean,
-    isOnLkPage: Boolean,
-    isTutor: Boolean,
-    isParent: Boolean,
+    role: String,
+    userName: String,
+    absentCount: Number,
     isStaffAdmin: Boolean,
     groupAllStudentCounts: Number,
     backendUrl: String,
@@ -21,276 +21,143 @@ defineProps({
     getAvatarUrl: Function
 })
 
-defineEmits(['navigate', 'select-child', 'child-avatar-error', 'logout'])
+const emit = defineEmits(['navigate', 'select-child', 'child-avatar-error', 'logout', 'close'])
+const menu = ref(null)
+const scroll = ref(null)
+const isTutor = computed(() => props.role === 'tutor')
+const isParent = computed(() => props.role === 'parent')
+const isVisible = computed(() => props.isMenuOpenRight || props.isCompactRightMenuVisible)
+const accountPath = computed(() => isTutor.value ? '/lk' : isParent.value ? '/parent-home' : '/lk-student')
+
+const links = computed(() => {
+    const items = [{ to: accountPath.value, text: 'Личный кабинет', icon: 'lk' }]
+    if (props.mobile) {
+        items.push(...primaryLinks(props.role, props.absentCount).filter(item => item.to !== accountPath.value))
+    }
+    if (isTutor.value) {
+        items.push(
+            { to: '/students', text: 'Ученики', count: props.groupAllStudentCounts, icon: 'students' },
+            { to: '/group', text: 'Группы', icon: 'group' },
+            { to: '/module', text: 'Модули', icon: 'module' },
+            { to: '/homework-tutor', text: 'Домашние задания', icon: 'homework' },
+            { to: '/chat', text: 'Чаты', icon: 'chat' }
+        )
+    } else if (isParent.value) {
+        if (!props.mobile) items.push(...primaryLinks(props.role).slice(1))
+    } else {
+        items.push(...studentMenuLinks.filter(item => !['/settings', '/notifications'].includes(item.to)))
+    }
+    return items
+})
+
+const tools = computed(() => {
+    const items = [
+        { to: '/notifications', text: 'Уведомления', icon: 'notification', count: props.notificationsStore.unreadCount }
+    ]
+    if (!isParent.value) items.push({ to: '/settings', text: 'Настройки', icon: 'settings' })
+    if (isTutor.value && props.isStaffAdmin) {
+        items.push(
+            { to: '/administration', text: 'Администрирование', icon: 'admin-panel' },
+            { to: '/administration/reports', text: 'Отчёты', icon: 'list' },
+            { to: '/administration/bulk', text: 'Массовые операции', icon: 'students' },
+            { to: '/administration/parents', text: 'Родители', icon: 'parents' },
+            { href: props.backendUrl, text: 'Админ-панель', icon: 'external' }
+        )
+    }
+    return items
+})
+
+const label = item => item.count ? item.text + ' — ' + item.count : item.text
+
+watch(() => props.isMenuOpenRight, (open) => {
+    if (!open) return
+    if (props.mobile) menu.value?.focus({ preventScroll: true })
+    const active = scroll.value?.querySelector('.router-link-exact-active')
+    if (!active) return
+    const container = scroll.value.getBoundingClientRect()
+    const item = active.getBoundingClientRect()
+    if (item.top < container.top || item.bottom > container.bottom) {
+        scroll.value.scrollTop += item.top - container.top - (container.height - item.height) / 2
+    }
+}, { flush: 'post' })
 </script>
 
 <template>
     <div
-        :class="[
-            'right__menu f fdc g6',
-            { open: isMenuOpenRight },
-            { 'is-compact': isCompactRightMenuVisible },
-            { 'on-lk-page': isOnLkPage }
-        ]"
+        v-if="mobile"
+        class="menu-backdrop"
+        :class="{ 'is-visible': isMenuOpenRight }"
+        aria-hidden="true"
+        @click="emit('close')"
+    />
+    <nav
+        id="app-navigation"
+        ref="menu"
+        class="right__menu"
+        :class="{ open: isMenuOpenRight, 'is-compact': isCompactRightMenuVisible, 'is-mobile': mobile }"
+        :inert="!isVisible"
+        aria-label="Навигация"
+        tabindex="-1"
     >
-        <div class="right-menu-scroll f fdc g4 scrollbar--hidden">
-            <div class="right-menu-links f fdc g4">
-                <template v-if="isTutor">
-                    <AppButton size="lg"
-                        to="/lk"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Личный кабинет"
-                        :hint-u="isCompactRightMenuVisible ? 'Личный кабинет' : undefined"
-                    >
-                        <span class="shell-menu-label">Личный кабинет</span>
-                        <AppIcon name="lk" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        to="/students"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Ученики"
-                        :hint-u="isCompactRightMenuVisible ? 'Ученики' : undefined"
-                    >
-                        <span class="shell-menu-label">Ученики — {{ groupAllStudentCounts }}</span>
-                        <AppIcon name="students" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        to="/group"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Группы"
-                        :hint-u="isCompactRightMenuVisible ? 'Группы' : undefined"
-                    >
-                        <span class="shell-menu-label">Группы</span>
-                        <AppIcon name="group" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        to="/module"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Модули"
-                        :hint-u="isCompactRightMenuVisible ? 'Модули' : undefined"
-                    >
-                        <span class="shell-menu-label">Модули</span>
-                        <AppIcon name="module" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        to="/chat"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Чаты"
-                        :hint-u="isCompactRightMenuVisible ? 'Чаты' : undefined"
-                    >
-                        <span class="shell-menu-label">Чаты</span>
-                        <AppIcon name="chat" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        to="/homework-tutor"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Домашние задания"
-                        :hint-u="isCompactRightMenuVisible ? 'Домашние задания' : undefined"
-                    >
-                        <span class="shell-menu-label">Домашние задания</span>
-                        <AppIcon name="homework" />
-                    </AppButton>
-                    <AppGameMenuLinks :compact="isCompactRightMenuVisible" @navigate="$emit('navigate', $event)" />
+        <div v-if="mobile" class="menu-user">
+            <span class="menu-icon"><AppIcon name="lk" /></span>
+            <strong>{{ userName }}</strong>
+        </div>
 
-                    <AppButton size="lg"
-                        to="/settings"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Настройки"
-                        :hint-u="isCompactRightMenuVisible ? 'Настройки' : undefined"
-                    >
-                        <span class="shell-menu-label">Настройки</span>
-                        <AppIcon name="settings" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isStaffAdmin"
-                        to="/administration"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Администрирование"
-                        :hint-u="isCompactRightMenuVisible ? 'Администрирование' : undefined"
-                    >
-                        <span class="shell-menu-label">Администрирование</span>
-                        <AppIcon name="admin-panel" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isStaffAdmin"
-                        to="/administration/parents"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Родители"
-                        :hint-u="isCompactRightMenuVisible ? 'Родители' : undefined"
-                    >
-                        <span class="shell-menu-label">Родители</span>
-                        <AppIcon name="parents" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isStaffAdmin"
-                        :href="backendUrl"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Админ панель"
-                        :hint-u="isCompactRightMenuVisible ? 'Админ панель' : undefined"
-                    >
-                        <span class="shell-menu-label">Админ панель</span>
-                        <AppIcon name="external" />
-                    </AppButton>
-                </template>
-                <template v-else>
-                    <AppButton size="lg"
-                        :to="isParent ? '/parent-home' : '/lk-student'"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Личный кабинет"
-                        :hint-u="isCompactRightMenuVisible ? 'Личный кабинет' : undefined"
-                    >
-                        <span class="shell-menu-label">Личный кабинет</span>
-                        <AppIcon name="lk" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isParent"
-                        to="/progress"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Успеваемость"
-                        :hint-u="isCompactRightMenuVisible ? 'Успеваемость' : undefined"
-                    >
-                        <span class="shell-menu-label">Успеваемость</span>
-                        <AppIcon name="chart" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isParent"
-                        to="/notifications"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Уведомления"
-                        :hint-u="isCompactRightMenuVisible ? 'Уведомления' : undefined"
-                    >
-                        <span class="shell-menu-label">Уведомления</span>
-                        <AppIcon name="notification" />
-                    </AppButton>
-                    <AppButton size="lg"
-                        v-if="isParent"
-                        to="/settings"
-                        variant="outline"
-                        @click="$emit('navigate', $event)"
-                        class="w-100 f faic fjcsb g12"
-                        aria-label="Настройки"
-                        :hint-u="isCompactRightMenuVisible ? 'Настройки' : undefined"
-                    >
-                        <span class="shell-menu-label">Настройки</span>
-                        <AppIcon name="settings" />
-                    </AppButton>
-                    <template v-if="!isParent">
-                        <AppButton size="lg"
-                            v-for="item in studentMenuLinks"
-                            :key="item.to"
-                            :to="item.to"
-                            :aria-label="item.text"
-                            :hint-u="isCompactRightMenuVisible ? item.text : undefined"
-                            variant="outline"
-                            @click="$emit('navigate', $event)"
-                            class="w-100 f faic fjcsb g12"
-                        >
-                            <span class="shell-menu-label">
-                                {{ item.text }}
-                                <template v-if="item.to === '/notifications' && notificationsStore.unreadCount">
-                                    — {{ notificationsStore.unreadCount }}
-                                </template>
-                            </span>
-                            <AppIcon :name="item.icon" />
-                        </AppButton>
+        <div ref="scroll" class="right-menu-scroll scrollbar">
+            <div v-for="(section, index) in [links, tools]" :key="index" class="menu-section">
+                <AppMenuItem
+                    v-for="item in section"
+                    :key="item.to || item.href"
+                    :to="item.to"
+                    :href="item.href"
+                    :icon="item.icon"
+                    :label="label(item)"
+                    :compact="isCompactRightMenuVisible"
+                    @click="emit('navigate', $event)"
+                />
+            </div>
+
+            <div v-if="isTutor" class="menu-section" aria-label="Игры">
+                <AppGameMenuLinks :compact="isCompactRightMenuVisible" @navigate="emit('navigate', $event)" />
+            </div>
+
+            <div v-if="isParent && parentStore.children.length" class="menu-section" aria-label="Выбор ребёнка">
+                <AppMenuItem
+                    v-for="child in parentStore.children"
+                    :key="child.id"
+                    :label="child.first_name"
+                    :aria-pressed="parentStore.selectedChild?.id === child.id"
+                    :compact="isCompactRightMenuVisible"
+                    @click="emit('select-child', child)"
+                >
+                    <template #icon>
+                        <img
+                            v-if="child.avatar && !failedChildAvatars.has(child.id)"
+                            class="avatar-mini"
+                            alt=""
+                            :src="getAvatarUrl(child.avatar)"
+                            @error="emit('child-avatar-error', child.id)"
+                        />
+                        <AppIcon v-else name="lk" />
                     </template>
-
-                    <AppGameMenuLinks
-                        v-if="isDevBuild"
-                        :compact="isCompactRightMenuVisible"
-                        @navigate="$emit('navigate', $event)"
-                    />
-
-                    <div
-                        v-if="isParent && parentStore.children.length > 0"
-                        class="f fdc g6 child-selector-right mt-3"
-                    >
-                        <span class="child-selector-title">Выбор ребенка:</span>
-                        <AppButton
-                            v-for="child in parentStore.children"
-                            :key="child.id"
-                            :aria-label="child.first_name"
-                            :hint-u="isCompactRightMenuVisible ? child.first_name : undefined"
-                            variant="outline"
-                            @click="$emit('select-child', child)"
-                            class="w-100 f faic fjcsb g12 child-selector-btn"
-                            :class="{
-                                'child-selector-btn--active':
-                                    parentStore.selectedChild?.id === child.id
-                            }"
-                        >
-                            <div class="f faic g6">
-                                <template
-                                    v-if="child.avatar && !failedChildAvatars.has(child.id)"
-                                >
-                                    <img
-                                        :src="getAvatarUrl(child.avatar)"
-                                        @error="$emit('child-avatar-error', child.id)"
-                                        class="avatar-mini"
-                                    />
-                                </template>
-                                <template v-else>
-                                    <AppIcon
-                                        name="lk"
-                                        class="avatar-mini"
-                                        size="100%"
-                                        color="var(--interactive-color)"
-                                        stroke-width="1.5"
-                                    />
-                                </template>
-                                <span class="shell-menu-label">{{ child.first_name }}</span>
-                            </div>
-                            <span
-                                v-if="parentStore.selectedChild?.id === child.id"
-                                class="check-dot"
-                            />
-                        </AppButton>
-                    </div>
-                </template>
+                </AppMenuItem>
+            </div>
+            <div class="menu-section">
+                <LegalLinks :compact="isCompactRightMenuVisible" @click="emit('navigate', $event)" />
             </div>
         </div>
 
-        <div class="right-menu-footer f fdc g4 w-100">
-                <LegalLinks :compact="isCompactRightMenuVisible" @click="$emit('navigate', $event)" />
-                <AppButton size="lg"
-                    variant="primary"
-                    @click="$emit('logout')"
-                    class="w-100 f g12 faic fjcsb log__out log__out__area"
-                    aria-label="Выход"
-                    :hint-u="isCompactRightMenuVisible ? 'Выход' : undefined"
-                >
-                    <span class="shell-menu-label">Выход</span>
-                    <AppIcon name="logout" />
-                </AppButton>
+        <div class="right-menu-footer">
+            <AppMenuItem
+                class="menu-logout"
+                label="Выход"
+                icon="logout"
+                :compact="isCompactRightMenuVisible"
+                @click="emit('logout')"
+            />
         </div>
-    </div>
+    </nav>
 </template>
+
 <style scoped src="./AppRightMenu-scoped.css"></style>

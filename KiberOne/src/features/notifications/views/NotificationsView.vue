@@ -28,6 +28,7 @@ onMounted(() => {
 <template>
     <div class="notifications-page f fdc g24">
         <NotificationsToolbar
+            v-if="notifications.length"
             :total="notifications.length"
             :unread="unreadNotifications.length"
             @mark-all="markAllAsRead"
@@ -39,6 +40,12 @@ onMounted(() => {
             class="notifications-state fdc"
         />
 
+        <AppEmptyState
+            v-else-if="notificationsStore.loadError && !notifications.length"
+            title="Не удалось загрузить уведомления"
+            action-text="Повторить"
+            @action-click="notificationsStore.fetchNotifications()"
+        />
         <AppEmptyState
             v-else-if="notifications.length === 0"
             icon="notification"
@@ -90,7 +97,7 @@ onMounted(() => {
     padding: 0 var(--padding-4) var(--padding-84) 0;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .notifications-page {
         gap: var(--gap-12);
     }

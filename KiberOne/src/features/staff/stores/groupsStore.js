@@ -42,7 +42,7 @@ export const useGroupsStore = defineStore('groupsStore', () => {
     const userGroup = ref(null)
 
     const loadGroups = createDeduplicatedLoader(groups, async () => {
-        const response = await api.get(apiConfig.groups)
+        const response = await api.get(apiConfig.groups, { suppressErrorModal: true })
         const payload = unwrapApiData(response, [])
         const rawGroups = Array.isArray(payload)
             ? payload
@@ -121,6 +121,8 @@ export const useGroupsStore = defineStore('groupsStore', () => {
         groups,
         currentGroup,
         userGroup,
+        isLoading: loadGroups.loading,
+        loadError: loadGroups.error,
         loadGroups,
         getGroupById,
         setCurrentGroup,

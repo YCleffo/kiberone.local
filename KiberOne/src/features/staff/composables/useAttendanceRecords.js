@@ -14,6 +14,7 @@ export function useAttendanceRecords({
     lessonsStore,
     currentLesson,
     isAttendanceLoading,
+    recordsError,
     attendanceVersion,
     selectedDate,
     attendanceValues,
@@ -64,11 +65,14 @@ export function useAttendanceRecords({
         const formattedDate = formatDateForRequest(selectedDate.value)
         const loadId = ++attendanceVersion.load
         isAttendanceLoading.value = true
+        recordsError.value = false
 
         try {
             const groupModules = await groupModulesStore.loadGroupModules(selectedGroupId.value)
             if (loadId !== attendanceVersion.load) return
 
+            const modulesError = groupModulesStore.loadErrors?.[selectedGroupId.value]
+            if (modulesError) throw modulesError
             if (!groupModules || groupModules.length === 0) {
                 attendanceValues.value = []
                 isDirty.value = false
@@ -78,6 +82,8 @@ export function useAttendanceRecords({
 
             const allLessons = await lessonsStore.loadGroupLessons(selectedGroupId.value)
             if (loadId !== attendanceVersion.load) return
+            const lessonsError = lessonsStore.groupLoadErrors?.[selectedGroupId.value]
+            if (lessonsError) throw lessonsError
 
             const selectedGm = selectedModule.value
                 ? groupModules.find((m) => Number(m.id) === Number(selectedModule.value.id))
@@ -178,9 +184,7 @@ export function useAttendanceRecords({
 
             attendanceValues.value = []
             isDirty.value = false
-            errorModalStore.openErrorModal(
-                'Не удалось загрузить данные о посещаемости для выбранного урока. Пожалуйста, попробуйте снова.'
-            )
+            recordsError.value = true
         } finally {
             if (loadId === attendanceVersion.load) {
                 isAttendanceLoading.value = false

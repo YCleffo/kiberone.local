@@ -1,7 +1,3 @@
-.attendance__mobile {
-    display: none;
-}
-
 .full__screen .table__attendance__form {
     height: 100%;
 }
@@ -80,7 +76,7 @@
     font-weight: 600;
     box-shadow: 0 0 0 2px var(--interactive-color) inset;
     cursor: pointer;
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    transition: background-color var(--motion-duration-standard), box-shadow var(--motion-duration-standard);
     width: 100%;
 }
 
@@ -93,7 +89,7 @@
     color: var(--interactive-color) !important;
     font-size: var(--font-size-14);
     background-color: var(--surface-raised);
-    transition: all var(--motion-duration-standard) var(--motion-ease-standard);
+    transition: background-color var(--motion-duration-standard), box-shadow var(--motion-duration-standard);
     border-radius: var(--ui-radius);
     box-shadow: 0 0 0 1px var(--transparent) inset;
 }
@@ -587,7 +583,7 @@
     overflow: hidden;
     padding: 0 0 var(--padding-6);
     color: var(--attendance-main-color);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     text-overflow: ellipsis;
 }
 
@@ -663,19 +659,20 @@
     flex-grow: 1;
 }
 
-@media (max-width: 1440px) {
-    .scrollbar {
+@container page (max-width: 1440px) {
+    .attendance-layout.scrollbar {
         border-radius: var(--ui-radius);
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .attendance-top-selection__row {
         flex-direction: column;
         gap: var(--gap-6);
     }
 
     .attendance-top-dropdown {
+        min-width: 0;
         width: 100%;
     }
 }
@@ -697,7 +694,7 @@
     max-height: 100% !important;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .attendance__container.full__screen__attendance {
         gap: 0;
     }
@@ -708,7 +705,7 @@
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .full__screen .table__attendance__form {
         padding: var(--padding-6);
     }
@@ -734,10 +731,6 @@
         border-radius: var(--ui-radius);
         max-height: 100%;
         min-height: 0;
-    }
-
-    .table__grid {
-        display: none;
     }
 
     .attendance__mobile .dropdown__menu__iteam {
@@ -776,7 +769,7 @@
         box-shadow: 0 0 0 2px var(--main-color) inset;
         font-size: var(--font-size-15);
         padding: var(--padding-12);
-        transition: all var(--app-transition-speed);
+        transition: color var(--app-transition-speed), box-shadow var(--app-transition-speed);
     }
 
     .dropdown__menu__iteam .input:focus,
@@ -792,7 +785,7 @@
 
     .dropdown__menu__iteam .input::placeholder {
         color: var(--blue__white-mutted-7);
-        transition: all var(--app-transition-speed);
+        transition: color var(--app-transition-speed);
     }
 
     .absolute-module-control {

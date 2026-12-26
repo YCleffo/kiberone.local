@@ -1,7 +1,7 @@
 <script setup>
 import OverlayHeader from '@/shared/ui/navigation/controls/OverlayHeader.vue'
 import { isStudentAccount } from '@/shared/lib/roleLabels.js'
-import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
+import { onMounted, onBeforeUnmount, computed, ref, watch } from 'vue'
 import { getAppTransitionDuration } from '@/shared/lib/motion.js'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -23,7 +23,7 @@ import {
     PrivacySettingsPanel,
     usePrivacySettingsStore
 } from '@/features/privacy/public/settings.js'
-import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
+import { useContainerWidth } from '@/shared/lib/composables/useContainerWidth.js'
 import {
     getSettingsSliderProgress,
     normalizeSettingsColorHex
@@ -36,9 +36,8 @@ const modalStore = useModalStore()
 const preferences = useUiPreferencesStore()
 const userStore = useUserStore()
 const privacySettingsStore = usePrivacySettingsStore()
-const { width } = useWindowSize()
+const { container, width } = useContainerWidth()
 const isDesktop = computed(() => width.value > 768)
-
 const isStudent = computed(() => isStudentAccount(userStore.user))
 
 const isHeadersControls = computed(() => preferences.resolvedHeadersControls)
@@ -50,7 +49,12 @@ const isCustomCursorEnabled = computed(() => preferences.isCustomCursorEnabled)
 const isBackVideo = computed(() => preferences.isBackVideo)
 const notificationDuration = computed(() => preferences.notificationDuration)
 
-const activeCategoryPage = computed(() => route.query.tab || (isDesktop.value ? 'basic' : null))
+// Сохраняем открытые настройки при сужении области, пока пользователь сам не вернётся к списку.
+const defaultCategory = ref(null)
+watch(isDesktop, (wide) => {
+    if (wide) defaultCategory.value = 'basic'
+}, { immediate: true })
+const activeCategoryPage = computed(() => route.query.tab || defaultCategory.value)
 
 const activeCategoryTitle = computed(() => {
     const found = categories.value.find((c) => c.key === activeCategoryPage.value)
@@ -89,13 +93,14 @@ const navigateCategory = (page) => {
     if (page === activeCategoryPage.value && !activeMobileSubPage.value) return
     isTransitioning.value = true
     if (!page) {
+        if (!isDesktop.value) defaultCategory.value = null
         closeQueryKey('tab', true)
     } else if (page === activeCategoryPage.value) {
         const back = window.history.state?.back
         const previous = back && router.resolve(back)
         if (
             previous?.name === 'settings' &&
-            (previous.query.tab || (isDesktop.value ? 'basic' : null)) === page &&
+            (previous.query.tab || defaultCategory.value) === page &&
             !previous.query.sub
         ) {
             router.back()
@@ -535,13 +540,9 @@ onMounted(async () => {
 <template>
     <div
         class="main-settings-container h-100 f fdc g24"
-        :class="[
-            { height__on__time: isHeadersControls },
-            { full__screen: isFullscreen },
-            { 'shell-menu-open': modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft }
-        ]"
+        :class="{ height__on__time: isHeadersControls, full__screen: isFullscreen }"
     >
-        <div class="settings-content-wrapper relative f-g-1 scrollbar">
+        <div ref="container" class="settings-content-wrapper relative f-g-1 scrollbar">
             <div
                 class="settings-split-view f g12"
                 :class="{ 'has-active-category': Boolean(activeCategoryPage) }"
@@ -764,7 +765,6 @@ onMounted(async () => {
                             </div>
                         </Transition>
                     </div>
-
                     <Transition name="k-fade">
                         <ThemePickerOverlay
                             v-if="activeMobileSubPage === 'theme'"
@@ -773,7 +773,6 @@ onMounted(async () => {
                             @close="navigateSubPage(null)"
                         />
                     </Transition>
-
                     <Transition name="k-fade">
                         <TransitionSpeedPickerOverlay
                             v-if="activeMobileSubPage === 'animations'"
@@ -782,7 +781,6 @@ onMounted(async () => {
                             @close="navigateSubPage(null)"
                         />
                     </Transition>
-
                     <Transition name="k-fade">
                         <NotificationDurationPickerOverlay
                             v-if="activeMobileSubPage === 'notificationDuration'"

@@ -3,6 +3,7 @@
 
 export const quizAges = [
     { value: '6-8', label: '6–8 лет' },
+    { value: '9-10', label: '9–10 лет' },
     { value: '10-12', label: '10–12 лет' },
     { value: '12-14', label: '12–14 лет' }
 ]

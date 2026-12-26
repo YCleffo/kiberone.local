@@ -68,6 +68,12 @@ watch(
                     spinner-class="parent-spinner"
                 />
 
+                <AppEmptyState
+                    v-else-if="homeworkStore.loadError"
+                    title="Не удалось загрузить задания"
+                    action-text="Повторить"
+                    @action-click="homeworkStore.fetchHomeworks(true)"
+                />
                 <div v-else class="parent-homework-wrap">
                     <HomeworkList
                         :homeworks="homeworks"
@@ -159,7 +165,7 @@ watch(
     text-align: center;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .parent-page-head--homework {
         align-items: stretch;
         flex-direction: column;
@@ -170,7 +176,7 @@ watch(
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .parent-homework-page__container {
         gap: var(--gap-12);
         padding-bottom: var(--padding-12);

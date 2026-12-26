@@ -2,7 +2,7 @@
 import { useStudentsDirectory } from '../composables/useStudentsDirectory.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import '@/features/staff/styles/staff-layout.css'
-import { onBeforeUnmount, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
@@ -24,6 +24,7 @@ const {
     studentDirectoryStore, modalStore, studentSortOptions, canIssueTemporaryPassword,
     canGenerateLoginLink, isStudentOnline, mobileContainer, isFilterOpen, filterActionLabel,
     showMobileSelection, openStudentId, mobileSortOptions, mobileCont, floatingPaginationTarget,
+    isFloatingActionsReady,
     toggleDropdownStudent, toggleFilter,
     formattedDate, searchQuery, sortColumn, sortDirections, filters,
     currentPage, groupFilterOptions, birthYearFilterOptions, birthdateFilterOptions,
@@ -39,12 +40,19 @@ const {
 } = useStudentsDirectory()
 
 const quickActions = useQuickActionsStore()
+const { loadStudents } = studentDirectoryStore
+const loading = computed(() => studentDirectoryStore.isLoading)
+const loadError = computed(() => studentDirectoryStore.loadError)
+const hasStudents = computed(() =>
+    !loading.value && !loadError.value && studentDirectoryStore.students.length > 0
+)
+const retry = () => loadStudents(true).catch(() => {})
 
 useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStudent)
 
 const BULK_TARGET_ACTIONS = ['move', 'status', 'contract']
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'students-select-all',
         label: studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
@@ -108,10 +116,27 @@ watchEffect(() => {
         label: filterActionLabel.value,
         icon: isFilterOpen.value ? 'filter-open' : 'filter',
         order: 50,
-        hidden: filteredAndSortedData.value.length === 0,
+        hidden: !hasStudents.value,
         action: toggleFilter
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// label/icon/hidden читаются eagerly, поэтому перезаписываем регистрацию только
+// при изменении внешних reactive-источников; children-геттеры остаются ленивыми.
+watch(
+    [
+        () => studentSelection.isAllSelected.value,
+        hasStudents,
+        () => filteredAndSortedData.value.length,
+        () => selectedStudentCount.value,
+        () => canResetOutsideEmptyState.value,
+        () => isFilterOpen.value,
+        () => filterActionLabel.value
+    ],
+    registerQuickActions
+)
 
 onBeforeUnmount(() => {
     quickActions.unregisterAction('students-select-all')
@@ -126,15 +151,23 @@ onBeforeUnmount(() => {
         class="group students-page"
         :class="[{ full__screen: modalStore.isFullScreen === true }]"
     >
+        <AppLoading v-if="loading" text="Загрузка учеников" />
+        <AppEmptyState
+            v-else-if="loadError"
+            title="Не удалось загрузить учеников"
+            action-text="Повторить"
+            @action-click="retry"
+        />
         <StaffDirectoryToolbar
+            v-if="hasStudents"
             v-model="searchQuery"
             input-id="students-search"
             placeholder="Поиск по имени или фамилии"
             aria-label="Поиск учеников"
-            class="mobile__vertical__gap__540 d__none__1040"
+            class="mobile__vertical__gap__540"
         >
         </StaffDirectoryToolbar>
-        <div v-if="isFilterOpen" class="students-filter-panel f fdc g8">
+        <div v-if="hasStudents && isFilterOpen" class="students-filter-panel f fdc g8">
             <div class="f faic fjcsb g8 w-100">
                 <span class="students-filter-panel__title f faic g6">
                     <AppIcon name="filter" size="16" />
@@ -152,6 +185,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="students-filter-panel__filters f g6 fw-w">
                 <AppSelect
+                    v-if="groupFilterOptions.length > 2"
                     v-model="filters.groupId"
                     :options="groupFilterOptions"
                     placeholder="Все группы"
@@ -159,6 +193,7 @@ onBeforeUnmount(() => {
                     class="students-filter-select"
                 />
                 <AppSelect
+                    v-if="birthYearFilterOptions.length > 1"
                     v-model="filters.birthYear"
                     :options="birthYearFilterOptions"
                     placeholder="Год рождения"
@@ -180,6 +215,7 @@ onBeforeUnmount(() => {
                     class="students-filter-select"
                 />
                 <AppSelect
+                    v-if="statusFilterOptions.length > 1"
                     v-model="filters.status"
                     :options="statusFilterOptions"
                     placeholder="Статус"
@@ -216,40 +252,34 @@ onBeforeUnmount(() => {
             </div>
         </div>
         <AppEmptyState
-            v-if="!studentDirectoryStore.isLoading && filteredAndSortedData.length === 0"
+            v-if="!loading && !loadError && filteredAndSortedData.length === 0"
             icon="search"
-            :title="
-                canResetFilters
-                    ? 'Ученики не найдены'
-                    : 'Список учеников пока пуст'
-            "
+            :title="hasStudents ? 'Ничего не найдено' : 'Нет учеников'"
             :description="
-                canResetFilters
+                hasStudents
                     ? 'Попробуйте изменить параметры поиска или сбросить фильтры'
                     : 'Добавьте первого ученика в систему'
             "
             class="table__no-data"
         >
             <AppButton
-                v-if="canResetFilters"
+                v-if="hasStudents && canResetFilters"
                 variant="outline"
-                class="h-40 px-16 f-s-11"
+                class="h-40 px-16 f-s-12"
                 @click="resetFilters"
             >
                 Сбросить фильтры
             </AppButton>
         </AppEmptyState>
         <AppDataTable
-            v-else
+            v-else-if="hasStudents"
             class="students-table"
             :columns="studentColumns"
             :rows="paginatedData"
             :columns-template="gridColumns"
             row-key="id"
             :row-class="studentRowClass"
-            :loading="studentDirectoryStore.isLoading"
             :empty="paginatedData.length === 0"
-            empty-title="Ученики не найдены"
             @header-click="onStudentHeaderClick"
             clickable-rows
             @row-click="openStudentRowMenu"
@@ -386,81 +416,76 @@ onBeforeUnmount(() => {
                 </div>
             </template>
         </AppDataTable>
-        <StaffDirectoryMobileList ref="mobileContainer">
-            <div class="filtered__mobile f fdc g6">
-                <div class="f g12 fjcsb faic mobile__vertical__gap__540 w-100">
-                    <AppSearchBar
-                        id="students-mobile-search"
-                        v-model="searchQuery"
-                        placeholder="Поиск по имени или фамилии"
-                        aria-label="Поиск учеников"
+        <StaffDirectoryMobileList
+            v-if="hasStudents && (filteredAndSortedData.length || isFilterOpen)"
+            ref="mobileContainer"
+        >
+            <div v-if="isFilterOpen" class="filtered__mobile f fdc g6 students-mobile-filter-panel w-100">
+                <div class="students-mobile-filter-grid f g6 fw w-100">
+                    <AppSelect
+                        v-if="groupFilterOptions.length > 2"
+                        v-model="filters.groupId"
+                        :options="groupFilterOptions"
+                        placeholder="Все группы"
+                        :searchable="false"
+                        class="students-filter-select"
+                    />
+                    <AppSelect
+                        v-if="birthYearFilterOptions.length > 1"
+                        v-model="filters.birthYear"
+                        :options="birthYearFilterOptions"
+                        placeholder="Год рождения"
+                        :searchable="false"
+                        class="students-filter-select"
+                    />
+                    <AppSelect
+                        v-model="filters.birthdateMode"
+                        :options="birthdateFilterOptions"
+                        placeholder="День рождения"
+                        :searchable="false"
+                        class="students-filter-select"
+                    />
+                    <AppSelect
+                        v-model="filters.contractMode"
+                        :options="contractFilterOptions"
+                        placeholder="Договор"
+                        :searchable="false"
+                        class="students-filter-select"
+                    />
+                    <AppSelect
+                        v-if="statusFilterOptions.length > 1"
+                        v-model="filters.status"
+                        :options="statusFilterOptions"
+                        placeholder="Статус"
+                        :searchable="false"
+                        class="students-filter-select"
                     />
                 </div>
-                <div class="f fdc g12 mob__filter">
-                    <div v-if="isFilterOpen" class="f fdc g6 students-mobile-filter-panel w-100">
-                        <div class="students-mobile-filter-grid f g6 fw w-100">
-                            <AppSelect
-                                v-model="filters.groupId"
-                                :options="groupFilterOptions"
-                                placeholder="Все группы"
-                                :searchable="false"
-                                class="students-filter-select"
-                            />
-                            <AppSelect
-                                v-model="filters.birthYear"
-                                :options="birthYearFilterOptions"
-                                placeholder="Год рождения"
-                                :searchable="false"
-                                class="students-filter-select"
-                            />
-                            <AppSelect
-                                v-model="filters.birthdateMode"
-                                :options="birthdateFilterOptions"
-                                placeholder="День рождения"
-                                :searchable="false"
-                                class="students-filter-select"
-                            />
-                            <AppSelect
-                                v-model="filters.contractMode"
-                                :options="contractFilterOptions"
-                                placeholder="Договор"
-                                :searchable="false"
-                                class="students-filter-select"
-                            />
-                            <AppSelect
-                                v-model="filters.status"
-                                :options="statusFilterOptions"
-                                placeholder="Статус"
-                                :searchable="false"
-                                class="students-filter-select"
-                            />
-                        </div>
-                        <div class="f faic g6 w-100">
-                            <AppSelect
-                                :model-value="sortColumn || ''"
-                                :options="mobileSortOptions"
-                                placeholder="Сортировка"
-                                class="f-g-1 min-w-0"
-                                @update:model-value="sortBy"
-                                :searchable="false"
-                            />
-                            <AppButton
-                                v-if="canResetOutsideEmptyState"
-                                type="button"
-                                variant="secondary"
-                                icon-only
-                                title="Сбросить фильтры"
-                                aria-label="Сбросить фильтры"
-                                hint-u="Сбросить фильтры"
-                                @click="resetFilters"
-                            >
-                                <AppIcon name="reset-icon" size="18" />
-                            </AppButton>
-                        </div>
-                    </div>
+                <div class="f faic g6 w-100">
+                    <AppSelect
+                        :model-value="sortColumn || ''"
+                        :options="mobileSortOptions"
+                        placeholder="Сортировка"
+                        class="f-g-1 min-w-0"
+                        @update:model-value="sortBy"
+                        :searchable="false"
+                    />
+                    <AppButton
+                        v-if="canResetOutsideEmptyState"
+                        type="button"
+                        variant="secondary"
+                        icon-only
+                        title="Сбросить фильтры"
+                        aria-label="Сбросить фильтры"
+                        hint-u="Сбросить фильтры"
+                        @click="resetFilters"
+                    >
+                        <AppIcon name="reset-icon" size="18" />
+                    </AppButton>
                 </div>
             </div>
             <div
+                v-if="filteredAndSortedData.length"
                 class="scroll__dropdown w-100 f fdc g6 d__none__up__1040 students__view scrollbar"
                 ref="mobileCont"
             >
@@ -481,15 +506,15 @@ onBeforeUnmount(() => {
                             @update:model-value="toggleStudentSelection(student)"
                             @click.stop
                         />
-                        <div class="f fjcsb faic g6 fwrap">
+                        <div class="student-row-main f faic g6">
                             <AppAvatar :src="student.avatar || ''" :name="student.first_name + ' ' + student.last_name" :size="32" aria-hidden="true" />
-                            <span
-                                >{{
+                            <span class="student-row-name text-truncate">
+                                {{
                                     isPaginationEnabled
                                         ? (currentPage - 1) * itemsPerPage + index + 1
                                         : index + 1
-                                }}. {{ student.first_name + ' ' + student.last_name }}</span
-                            >
+                                }}. {{ student.first_name + ' ' + student.last_name }}
+                            </span>
                             <span
                                 v-if="isPlaceholderEmail(student.email)"
                                 class="student-placeholder-icon if faic"
@@ -499,7 +524,7 @@ onBeforeUnmount(() => {
                             >
                                 <AppIcon name="mail-placeholder" size="16" />
                             </span>
-                            <span>{{ getStudentGroupName(student) }}</span>
+                            <span class="student-row-group text-truncate">{{ getStudentGroupName(student) }}</span>
                         </div>
                     </template>
                     <div class="student-card-section">
@@ -602,32 +627,30 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <AppButton variant="secondary" block @click="openViewStudent(student)">
-                        Информация
-                    </AppButton>
-                    <div class="f g6 w-100">
-                        <AppButton variant="primary" class="f-g-1" @click="openChangeStudent(student)">
-                            Изменить
-                        </AppButton>
+                    <div class="student-card-actions f faic fw g6">
+                        <AppButton
+                            variant="secondary" icon-only icon="eye" title="Информация" hint-u="Информация"
+                            @click="openViewStudent(student)"
+                        />
+                        <AppButton
+                            variant="primary" icon-only icon="edit" title="Изменить" hint-u="Изменить"
+                            @click="openChangeStudent(student)"
+                        />
                         <AppButton
                             v-if="canGenerateLoginLink"
-                            variant="primary"
-                            class="f-g-1"
+                            variant="primary" icon-only icon="link" title="Ссылка входа" hint-u="Ссылка входа"
                             @click="generateStudentLoginLink(student)"
-                        >
-                            Ссылка входа
-                        </AppButton>
+                        />
                         <AppButton
                             v-if="canIssueTemporaryPassword"
-                            variant="primary"
-                            class="f-g-1"
+                            variant="secondary" icon-only icon="reset-icon"
+                            title="Выдать временный пароль" hint-u="Выдать временный пароль"
                             @click="confirmResetStudentPassword(student)"
-                        >
-                            Выдать временный пароль
-                        </AppButton>
-                        <AppButton variant="danger" class="f-g-1" @click="deleteStudent(student)">
-                            Удалить
-                        </AppButton>
+                        />
+                        <AppButton
+                            variant="danger" icon-only icon="trash" title="Удалить" hint-u="Удалить"
+                            @click="deleteStudent(student)"
+                        />
                     </div>
                 </AppMobileListItem>
             </div>

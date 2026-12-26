@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import GameCard from '@/features/games/public/GameCard.vue'
+import GameStep from '@/features/games/public/GameStep.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import GameParticipantPicker from '@/features/games/public/GameParticipantPicker.vue'
@@ -19,10 +20,12 @@ const props = defineProps({
 const emit = defineEmits(['act', 'resume'])
 
 const auth = useAuthStore()
-// Групповой формат доступен только персоналу (как в MafiaView/quiz): ученику
-// остаётся свободная игра.
+// Ученики могут присоединяться к комнатам и создавать игры на одного.
 const isStaff = computed(() => auth.account?.actor_type === 'staff')
 const step = ref('home')
+const availableModes = computed(() =>
+    isStaff.value ? GARTIC_MODES : GARTIC_MODES.filter(item => item.minPlayers === 1)
+)
 const gameKind = ref('free')
 const mode = ref('normal')
 const participants = ref([])
@@ -64,6 +67,7 @@ watch(
 
 function chooseKind(kind) {
     gameKind.value = kind
+    if (!availableModes.value.some(item => item.id === mode.value)) mode.value = availableModes.value[0].id
     step.value = 'mode'
 }
 
@@ -121,7 +125,7 @@ function createGame() {
                     <GameCard
                         icon="palette"
                         title="Свободная игра"
-                        description="Любые ученики и гости"
+                        :description="isStaff ? 'Выберите учеников для игры' : 'Рисуйте самостоятельно'"
                         :disabled="busy"
                         @click="chooseKind('free')"
                     />
@@ -180,14 +184,10 @@ function createGame() {
             </div>
         </GamePanel>
 
-        <GamePanel v-if="step === 'mode'">
-            <header class="f fdc g6">
-                <h2>Режим игры · {{ kindLabel }}</h2>
-                <p class="game-muted">Режим задаёт минимальное число игроков и лимиты времени на шаги.</p>
-            </header>
+        <GameStep v-if="step === 'mode'" :title="`Режим игры · ${kindLabel}`" description="Режим задаёт минимальное число игроков и лимиты времени на шаги.">
             <div class="gartic-mode-grid game-card-grid g12" role="radiogroup" aria-label="Режим игры">
                 <GameCard
-                    v-for="item in GARTIC_MODES"
+                    v-for="item in availableModes"
                     :key="item.id"
                     role="radio"
                     :aria-checked="mode === item.id"
@@ -201,23 +201,22 @@ function createGame() {
                     </small>
                 </GameCard>
             </div>
-            <div class="game-actions f faic g8 fw">
-                <AppButton variant="ghost" :disabled="busy" @click="goBack">Назад</AppButton>
-                <AppButton variant="primary" :disabled="busy" @click="step = 'players'">
+            <template #actions>
+                <AppButton variant="secondary" :disabled="busy" @click="goBack">Назад</AppButton>
+                <AppButton v-if="isStaff" variant="primary" :disabled="busy" @click="step = 'players'">
                     Далее
                 </AppButton>
-            </div>
-        </GamePanel>
+                <AppButton v-else variant="primary" :disabled="busy" @click="createGame">
+                    Создать комнату
+                </AppButton>
+            </template>
+        </GameStep>
 
-        <GamePanel v-else-if="step === 'players'">
-            <header class="f fdc g6">
-                <h2>Пригласить игроков · {{ kindLabel }}</h2>
-                <p class="game-muted">Отметь участников партии — ты уже участвуешь в игре.</p>
-            </header>
-
+        <GameStep v-else-if="step === 'players'" :title="`Пригласить игроков · ${kindLabel}`" description="Выберите участников партии. Вы уже в игре.">
             <GameParticipantPicker
                 v-model="participants"
                 :limit="MAX_PLAYERS - 1"
+                :allow-guests="false"
                 :group-select="gameKind === 'group'"
             />
 
@@ -236,12 +235,12 @@ function createGame() {
             </div>
 
             <p v-if="createError" class="game-field-error" role="alert">{{ createError }}</p>
-            <div class="game-actions f faic g8 fw">
-                <AppButton variant="ghost" :disabled="busy" @click="goBack">Назад</AppButton>
+            <template #actions>
+                <AppButton variant="secondary" :disabled="busy" @click="goBack">Назад</AppButton>
                 <AppButton variant="primary" :disabled="busy" @click="createGame">
                     Создать комнату
                 </AppButton>
-            </div>
-        </GamePanel>
+            </template>
+        </GameStep>
     </section>
 </template>

@@ -30,6 +30,7 @@
 
 .overlay-scrollbar {
     position: absolute;
+    overflow-anchor: none;
     z-index: 40;
     opacity: 0;
     pointer-events: none;
@@ -50,11 +51,33 @@
     border-radius: var(--ui-radius);
 }
 
+@supports (top: anchor(top)) {
+    .overlay-scrollbar--y {
+        top: anchor(top);
+        bottom: anchor(bottom);
+        right: anchor(right);
+    }
+
+    .overlay-scrollbar--x {
+        left: anchor(left);
+        right: anchor(right);
+        bottom: anchor(bottom);
+    }
+}
+
 .overlay-scrollbar__thumb {
     position: absolute;
+    top: 0;
+    left: 0;
+    transition: none;
+    touch-action: none;
     background: var(--interactive-color);
     border-radius: var(--ui-radius);
     cursor: pointer;
+    pointer-events: none;
+}
+
+.overlay-scrollbar--visible .overlay-scrollbar__thumb {
     pointer-events: auto;
 }
 
@@ -153,16 +176,12 @@ body.typing-pointer-guard .custom-cursor {
     height: calc(100dvh / var(--ui-scale, 1)) !important;
 }
 
-.group.open .table,
-.group.open .max__height__scroll__container {
-    width: 100%;
-}
-
 .login__page .main {
     height: 100% !important;
 }
 
 .main {
+    container: page / inline-size;
     overflow: hidden;
     padding: var(--padding-24);
     width: 100%;
@@ -193,12 +212,8 @@ body.app-content-fullscreen .app__container__menu > .main {
     width: 100% !important;
 }
 
-body.app-content-fullscreen :is(#header__app, .nav__mobile__head, .left__menu, .right__menu, .theme-canvas-background) {
+body.app-content-fullscreen :is(#header__app, .left__menu, .right__menu, .mobile-menu-toggle, .theme-canvas-background) {
     display: none !important;
-}
-
-body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
-    --compact-right-menu-offset: var(--compact-right-menu-width);
 }
 
 .nav {
@@ -338,31 +353,16 @@ body:has(.right__menu.is-compact):not(.app-content-fullscreen) {
     color: var(--interactive-color);
 }
 
-@media (min-width: 1241px) {
-    .nav__links {
-        display: flex;
-    }
-}
-
 @media (min-width: 769px) and (max-width: 1240px) {
-    .nav__links {
-        display: none !important;
+    .nav {
+        --nav-link-size: clamp(52px, 7vw, 80px);
+        --nav-icon-size: 30px;
     }
 
     #app #app__cont {
         gap: 0;
         padding-left: 0;
         box-sizing: border-box;
-    }
-
-    .nav__mobile__head {
-        display: none !important;
-    }
-}
-
-@media (max-width: 768px) {
-    .nav__links {
-        display: none !important;
     }
 }
 

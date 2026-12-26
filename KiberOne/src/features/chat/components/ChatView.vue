@@ -2,19 +2,18 @@
 import MessageInput from '@/features/chat/components/MessageInput.vue'
 import { ref, onMounted, watch, onBeforeUnmount, nextTick, computed } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
+import { hasBlockingDialog } from '@/shared/lib/composables/useDialogLayer.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useConfirm } from '@/shared/lib/composables/useConfirm.js'
 import ChatForm from '@/features/chat/forms/ChatForm.vue'
-import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
 import { getMediaFileName } from '@/shared/media/fileHelpers.js'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import ChatHeader from './ChatHeader.vue'
 import MessageList from './MessageList.vue'
 
-const { width } = useWindowSize()
-const isMobileTrue = computed(() => width.value <= 1040)
+defineProps({ isMobileTrue: Boolean })
 const errorModalStore = useErrorModalStore()
 const confirmApi = useConfirm()
 const modalStore = useModalStore()
@@ -250,6 +249,7 @@ function closeActiveChatRoute() {
 
 function handleKeydown(e) {
     if (
+        hasBlockingDialog.value ||
         modalStore.isPreviewVisible ||
         modalStore.isModalVisible ||
         confirmApi?.state?.isOpen ||

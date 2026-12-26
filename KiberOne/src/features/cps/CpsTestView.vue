@@ -7,7 +7,7 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
-import '@/features/games/public/GameUi.css'
+import GameScreen from '@/features/games/public/GameScreen.vue'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useCpsSession, calculateCps, CPS_TIME_TARGETS, CPS_CLICK_TARGETS } from './useCpsSession.js'
 import { useCpsResults } from './useCpsResults.js'
@@ -93,8 +93,8 @@ const removeSelectedRecords = async () => {
 </script>
 
 <template>
-    <div class="scrollbar game-view cps-page f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
-        <div class="cps-page-header f faic fjcsb g12 fw">
+    <GameScreen title="Тест скорости кликов" icon="cursor-on" class="cps-page" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+        <template #actions>
             <AppTabs
                 v-model="activeTab"
                 :items="tabs"
@@ -102,7 +102,7 @@ const removeSelectedRecords = async () => {
                 variant="pills"
                 aria-label="Разделы теста CPS"
             />
-        </div>
+        </template>
 
         <GameErrorBanner v-if="failure" role="status">
             <span>{{ failure }}</span>
@@ -126,6 +126,7 @@ const removeSelectedRecords = async () => {
                         <AppTabs
                             :model-value="target"
                             :items="targetOptions"
+                            class="cps-targets"
                             :disabled="running"
                             variant="pills"
                             :aria-label="mode === 'time' ? 'Длительность теста' : 'Количество кликов'"
@@ -288,13 +289,11 @@ const removeSelectedRecords = async () => {
                 </AppDataTable>
             </GamePanel>
         </template>
-    </div>
+    </GameScreen>
 </template>
 
 <style scoped>
-/* Контейнер страницы — общий .game-view (GameUi.css): отступы, прокрутка и
-   цвет текста едины со всеми играми и тренажёрами. */
-.cps-page h2 {
+.cps-page .game-panel h2 {
     font-size: var(--font-size-16);
     font-weight: 600;
 }
@@ -325,7 +324,7 @@ const removeSelectedRecords = async () => {
 }
 
 .cps-stat strong {
-    font-size: clamp(var(--font-size-20), 3vw, 36px);
+    font-size: clamp(var(--font-size-20), 3cqw, 36px);
     font-weight: 600;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
@@ -423,15 +422,16 @@ const removeSelectedRecords = async () => {
     font-size: var(--font-size-12);
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .cps-personal {
         align-self: auto;
     }
 }
 
-@media (max-width: 540px) {
-    .cps-stat span {
-        font-size: var(--font-size-11);
+@container page (max-width: 540px) {
+    .cps-targets.app-tabs--pills {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .cps-click-area {
@@ -439,7 +439,7 @@ const removeSelectedRecords = async () => {
     }
 
     .cps-record-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .cps-record-item {

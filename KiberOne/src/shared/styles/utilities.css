@@ -213,7 +213,7 @@
     }
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .d__none__1040 {
         display: none !important;
     }
@@ -225,7 +225,7 @@
     }
 }
 
-@media (min-width: 1041px) {
+@container page (width > 1040px) {
     .d__none__up__1040 {
         display: none !important;
     }
@@ -243,13 +243,15 @@
     .m__g__6 {
         gap: var(--gap-6);
     }
+}
 
+@container page (max-width: 768px) {
     .mobile__vertical__gap__768 {
         flex-wrap: wrap;
     }
 }
 
-@media (max-width: 540px) {
+@container page (max-width: 540px) {
     .mobile__vertical__gap__540 {
         flex-wrap: wrap;
     }

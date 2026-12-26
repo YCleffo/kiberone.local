@@ -656,6 +656,7 @@ export const useChatGlobalAudioStore = defineStore('chatGlobalAudioStore', () =>
         pauseRequestId,
         seekRequest,
         requestSeekFraction,
+        requestPause,
         completeSeekRequest,
         playTrack,
         toggleTrack,

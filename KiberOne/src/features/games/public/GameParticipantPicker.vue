@@ -11,7 +11,8 @@ const props = defineProps({
     excludedIds: { type: Array, default: () => [] },
     limit: { type: Number, default: 100 },
     initialGroup: { type: [Number, String], default: '' },
-    groupSelect: Boolean
+    groupSelect: Boolean,
+    allowGuests: { type: Boolean, default: true }
 })
 const participants = defineModel({ type: Array, required: true })
 const directory = useStudentDirectoryStore()
@@ -111,7 +112,7 @@ onMounted(load)
 
 <template>
     <div class="game-participant-picker f fdc g12">
-        <form class="f faic g12 fw" @submit.prevent="addGuest">
+        <form v-if="allowGuests" class="f faic g12 fw" @submit.prevent="addGuest">
             <AppInput v-model="guest" class="game-picker-input" placeholder="Имя гостя" aria-label="Имя гостя" maxlength="100" />
             <AppButton type="submit" variant="secondary" icon="plus" :disabled="!guest.trim() || participants.length >= limit">Добавить</AppButton>
         </form>

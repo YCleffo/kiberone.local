@@ -403,7 +403,10 @@ final class CrudScenariosParentsChatTest extends TestCase
         $id = $call['id'];
         self::assertSame('ringing', $call['state']);
         self::assertSame($id, $service->start($caller, $chatId, 'video', $callerClient)['call']['id']);
-        self::assertSame('incoming', $service->poll($callee, 0, $calleeClient, 0)['call']['direction']);
+        $incoming = $service->poll($callee, 0, $calleeClient, 0);
+        self::assertSame('incoming', $incoming['call']['direction']);
+        self::assertNotEmpty($incoming['call']['peer_name']);
+        self::assertTrue($incoming['candidate_batch']);
         try {
             $service->poll((int)$outsider->id, $id, $otherClient, 0);
             self::fail('Outsider received call information');
@@ -426,9 +429,27 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertSame($signal['payload'], $signals[0]['payload']);
         self::assertSame([], $service->poll($callee, $id, $calleeClient, $signals[0]['id'])['signals']);
         self::assertSame([], $service->poll($caller, $id, $callerClient, 0)['signals']);
+        $batch = [
+            'kind' => 'candidate', 'signal_key' => str_repeat('e', 32), 'payload' => ['candidate' => 'first'],
+            'candidates' => [['signal_key' => str_repeat('f', 32), 'payload' => ['candidate' => 'next']]],
+        ];
+        $service->act($caller, $id, $callerClient, 'signal', $batch);
+        $service->act($caller, $id, $callerClient, 'signal', $batch);
+        $candidates = $service->poll($callee, $id, $calleeClient, $signals[0]['id'])['signals'];
+        self::assertSame(['first', 'next'], array_column(array_column($candidates, 'payload'), 'candidate'));
+        self::assertSame([], $service->poll($callee, $id, $calleeClient, $candidates[1]['id'])['signals']);
+        try {
+            $service->act($callee, $id, $otherClient, 'accept', []);
+            self::fail('A second device accepted the same call');
+        } catch (\yii\web\ConflictHttpException) {
+            self::assertSame('accepted', $service->poll($callee, $id, $calleeClient, 0)['call']['state']);
+        }
         self::assertSame('ended', $service->act($callee, $id, $calleeClient, 'end', [])['call']['state']);
         self::assertSame('ended', $service->poll($caller, $id, $callerClient, 0)['call']['state']);
         self::assertNull($service->poll($caller, 0, $callerClient, 0)['call']);
+        $declined = $service->start($caller, $chatId, 'audio', $callerClient)['call']['id'];
+        self::assertSame('declined', $service->act($callee, $declined, $calleeClient, 'decline', [])['call']['state']);
+        self::assertSame('declined', $service->poll($caller, $declined, $callerClient, 0)['call']['state']);
         $secondId = $service->start($caller, $chatId, 'audio', $callerClient)['call']['id'];
         Yii::$app->db->createCommand()->update('{{%chat_call}}', ['created_at' => time() - 60], ['id' => $secondId])->execute();
         self::assertSame('missed', $service->poll($caller, $secondId, $callerClient, 0)['call']['state']);

@@ -2,7 +2,7 @@
 import { toSchoolCalendarDate, toValidDate } from '@/shared/lib/dateHelpers.js'
 import '@/features/staff/styles/staff-layout.css'
 import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
-import { ref, onMounted, computed, onBeforeUnmount, watch, watchEffect } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useToastStore } from '@/shared/stores/interface/toastStore.js'
@@ -30,6 +30,7 @@ const sortColumn = ref(null)
 const sortDirection = ref('asc')
 const searchQuery = ref('')
 const isRestorativeLoading = ref(true)
+const loadError = ref(false)
 const groupsStore = useGroupsStore()
 const attendanceStore = useAttendanceStore()
 const studentDirectoryStore = useStudentDirectoryStore()
@@ -289,8 +290,9 @@ onBeforeUnmount(() => {
     document.removeEventListener('click', closeDropdown)
 })
 
-onMounted(async () => {
+const load = async () => {
     isRestorativeLoading.value = true
+    loadError.value = false
     try {
         await groupsStore.loadGroups()
         await attendanceStore.loadAttendance()
@@ -306,12 +308,16 @@ onMounted(async () => {
             ])
         )
         resetRestorativeDirty(attendanceValues.value)
+    } catch {
+        loadError.value = true
     } finally {
         isRestorativeLoading.value = false
     }
-})
+}
 
-watchEffect(() => {
+onMounted(load)
+
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'restorative-reset-filters',
         label: 'Сбросить фильтры',
@@ -338,7 +344,21 @@ watchEffect(() => {
         hidden: isRestorativeLoading.value || !mergedAttendance.value.length,
         action: confirmSubmitRestorative
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// hidden зависит от загрузки, данных и фильтров — перезаписываем регистрацию
+// при изменении этих источников.
+watch(
+    [
+        () => isRestorativeLoading.value,
+        () => mergedAttendance.value.length,
+        () => sortColumn.value,
+        () => searchQuery.value
+    ],
+    registerQuickActions
+)
 
 onBeforeUnmount(() => {
     quickActions.unregisterAction('restorative-reset-filters')
@@ -353,6 +373,12 @@ onBeforeUnmount(() => {
             text="Загрузка восстановительных"
             class="restorative-loading fdc"
         />
+        <AppEmptyState
+            v-else-if="loadError"
+            title="Не удалось загрузить занятия"
+            action-text="Повторить"
+            @action-click="load"
+        />
         <StaffDirectoryToolbar
             v-else-if="mergedAttendance.length > 0"
             v-model="searchQuery"
@@ -362,7 +388,7 @@ onBeforeUnmount(() => {
             class="mobile__vertical__gap__540"
         />
         <AppForm
-            v-if="!isRestorativeLoading && mergedAttendance.length > 0"
+            v-if="!isRestorativeLoading && !loadError && filteredAndSortedData.length > 0"
             @submit="confirmSubmitRestorative"
             class="restorative-form f fdc"
         >
@@ -495,9 +521,9 @@ onBeforeUnmount(() => {
 
         </AppForm>
         <AppEmptyState
-            v-else-if="!isRestorativeLoading"
+            v-else-if="!isRestorativeLoading && !loadError"
             icon="calendar"
-            title="Восстановительных занятий нет!"
+            :title="mergedAttendance.length ? 'Ничего не найдено' : 'Нет восстановительных занятий'"
             class="empty__message h-100 w-100 u__s"
         />
 
@@ -551,7 +577,7 @@ onBeforeUnmount(() => {
     flex: 0 0 24px;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .restorative-table {
         display: none !important;
     }

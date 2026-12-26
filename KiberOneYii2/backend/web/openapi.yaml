@@ -10683,6 +10683,24 @@ components:
           type: object
           additionalProperties: true
           description: Обязательный для signal объект SDP или ICE candidate.
+        candidates:
+          type: array
+          maxItems: 23
+          description: Дополнительные ICE-кандидаты при kind=candidate.
+          items:
+            type: object
+            required:
+            - signal_key
+            - payload
+            properties:
+              signal_key:
+                type: string
+                pattern: ^[a-f0-9]{32}$
+              payload:
+                type: object
+                required:
+                - candidate
+                additionalProperties: true
     CallResponse:
       allOf:
       - $ref: '#/components/schemas/GenericSuccess'
@@ -10704,6 +10722,9 @@ components:
                     type: integer
                   peer_id:
                     type: integer
+                  peer_name:
+                    type: string
+                    description: Имя собеседника при обнаружении звонка.
                   direction:
                     type: string
                     enum:
@@ -10745,6 +10766,9 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+              candidate_batch:
+                type: boolean
+                description: Сервер принимает до 24 ICE-кандидатов за запрос.
     TaskUpsertRequest:
       type: object
       properties:

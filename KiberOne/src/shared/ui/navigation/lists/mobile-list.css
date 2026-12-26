@@ -144,7 +144,7 @@
     color: var(--text-on-accent) !important;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .mobile__group__dropdown {
         display: block !important;
     }

@@ -213,11 +213,8 @@ textarea:not(.has-floating-placeholder):focus::placeholder {
     transition:
         background-color var(--app-transition-speed),
         color var(--app-transition-speed),
-        padding var(--app-transition-speed),
         transform var(--app-transition-speed),
         border-radius var(--app-transition-speed),
-        height var(--app-transition-speed),
-        width var(--app-transition-speed),
         opacity var(--app-transition-speed);
 }
 

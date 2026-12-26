@@ -380,7 +380,7 @@ onMounted(loadSessions)
     line-height: 1.4;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .active-sessions-header,
     .active-sessions-actions,
     .session-row {

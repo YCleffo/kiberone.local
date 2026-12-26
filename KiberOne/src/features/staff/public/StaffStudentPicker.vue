@@ -26,6 +26,7 @@ const error = ref('')
 
 const selected = computed(() => new Set(selectedIds.value.map(Number)))
 const isGroupMode = computed(() => props.mode === 'group')
+const hasOptions = computed(() => isGroupMode.value ? groupStore.groups.length > 0 : directory.students.length > 0)
 
 const groupRows = computed(() => groupStore.groups
     .map(group => ({ id: String(group.id), name: group.name }))
@@ -87,14 +88,14 @@ onMounted(load)
 
 <template>
     <div class="staff-student-picker f fdc g12">
-        <div class="f faic g6 fw" aria-label="Учебные группы">
+        <div v-if="!loading && !error && !isGroupMode && hasOptions && groupStore.groups.length" class="f faic g6 fw" aria-label="Учебные группы">
             <AppButton :variant="filter === '' ? 'primary' : 'secondary'" size="sm" @click="filter = ''">Все</AppButton>
             <AppButton v-for="group in groupStore.groups" :key="group.id" size="sm"
                 :variant="filter === String(group.id) ? 'primary' : 'secondary'" @click="filter = String(group.id)">
                 {{ group.name }}
             </AppButton>
         </div>
-        <div class="f faic g12 fw">
+        <div v-if="!loading && !error && hasOptions" class="f faic g12 fw">
             <AppInput v-model="search" class="staff-student-picker__input" :placeholder="searchPlaceholder"
                 :aria-label="searchPlaceholder" />
             <span v-if="!isGroupMode">{{ selectedIds.length }} выбрано</span>
@@ -102,8 +103,8 @@ onMounted(load)
         <div v-if="error" class="f faic g12" role="alert">
             {{ error }} <AppButton variant="secondary" @click="load">Повторить</AppButton>
         </div>
-        <AppDataTable :columns="columns" :rows="isGroupMode ? groupRows : studentRows" :loading="loading"
-            empty-title="Ничего не найдено" class="staff-student-picker__table">
+        <AppDataTable v-else :columns="columns" :rows="isGroupMode ? groupRows : studentRows" :loading="loading"
+            :empty-title="hasOptions ? 'Ничего не найдено' : isGroupMode ? 'Нет групп' : 'Нет учеников'" class="staff-student-picker__table">
             <template #cell-selected="{ row }">
                 <AppCheckbox v-if="!isGroupMode" :model-value="isSelected(row)"
                     :aria-label="`Выбрать ${row.name}`" @update:model-value="toggleStudent(row)" />

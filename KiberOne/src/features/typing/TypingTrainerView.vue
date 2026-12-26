@@ -6,7 +6,7 @@ import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppTextarea from '@/shared/ui/forms/fields/AppTextarea.vue'
 import GamePanel from '@/features/games/public/GamePanel.vue'
 import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
-import '@/features/games/public/GameUi.css'
+import GameScreen from '@/features/games/public/GameScreen.vue'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import TypingStage from './TypingStage.vue'
@@ -313,7 +313,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="scrollbar game-view f fdc" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+    <GameScreen title="Тренажёр печати" icon="keyboard" :class="{ 'app-table-scroll-region': activeTab === 'records' }">
+        <template #actions>
+            <AppTabs
+                :model-value="activeTab"
+                :items="trainerTabs"
+                variant="pills"
+                aria-label="Разделы тренажёра печати"
+                class="typing-tabs"
+                @update:model-value="setTab"
+            />
+            <AppButton
+                v-if="activeTab === 'typing'"
+                variant="secondary"
+                icon-only
+                class="typing-trainer__settings-toggle"
+                :class="{ 'is-active': mobileSettingsOpen }"
+                :aria-expanded="mobileSettingsOpen"
+                aria-label="Настройки тренировки"
+                title="Настройки тренировки"
+                @click="mobileSettingsOpen = !mobileSettingsOpen"
+            >
+                <AppIcon name="settings" size="20" />
+            </AppButton>
+        </template>
+
         <GameErrorBanner v-if="saveError" role="alert">
             <span>{{ saveError }}</span>
             <AppButton
@@ -325,28 +349,6 @@ onBeforeUnmount(() => {
                 {{ pendingSaving ? 'Сохраняем…' : 'Повторить сохранение' }}
             </AppButton>
         </GameErrorBanner>
-
-        <div class="f faic fjcsb g12 fw">
-            <AppTabs
-                :model-value="activeTab"
-                :items="trainerTabs"
-                variant="pills"
-                aria-label="Разделы тренажёра печати"
-                class="typing-tabs"
-                @update:model-value="setTab"
-            />
-            <AppButton
-                type="button"
-                class="typing-trainer__settings-toggle"
-                :class="{ 'is-active': mobileSettingsOpen }"
-                :aria-expanded="mobileSettingsOpen"
-                aria-label="Настройки тренировки"
-                title="Настройки тренировки"
-                @click="mobileSettingsOpen = !mobileSettingsOpen"
-            >
-                <AppIcon name="settings" size="20" />
-            </AppButton>
-        </div>
 
         <template v-if="activeTab === 'typing'">
             <GamePanel
@@ -563,12 +565,12 @@ onBeforeUnmount(() => {
             </section>
 
             <GamePanel v-else-if="result" class="typing-result">
-                <div class="typing-result__head f faic fjcsb g12">
+                <div class="typing-result__head f faic fjcsb g12 fw">
                     <div>
                         <span class="typing-result__eyebrow">Результат</span>
                         <h2>{{ resultTitle }}</h2>
                     </div>
-                    <div class="typing-result__actions game-actions f faic g8">
+                    <div class="typing-result__actions game-actions f faic g8 fw">
                         <AppButton type="button" variant="secondary" @click="restartSame">
                             Ещё раз
                         </AppButton>
@@ -630,6 +632,6 @@ onBeforeUnmount(() => {
                 @remove-rows="handleRemoveHistoryItems"
             />
         </template>
-    </div>
+    </GameScreen>
 </template>
 <style scoped src="./TypingTrainerView-scoped.css"></style>

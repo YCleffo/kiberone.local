@@ -1,9 +1,9 @@
 .students-table {
-    min-height: 240px;
+    min-height: 0;
     max-height: 100%;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .students-table {
         display: none !important;
     }
@@ -59,6 +59,28 @@
     white-space: nowrap;
     max-width: 100%;
     min-width: 0;
+}
+
+.student-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.student-row-main > :first-child {
+    flex-shrink: 0;
+}
+
+.student-row-name {
+    min-width: 0;
+    text-align: left;
+}
+
+.student-row-group {
+    margin-left: auto;
+    flex-shrink: 0;
+    max-width: 36%;
+    text-align: right;
 }
 
 .student-placeholder-icon {
@@ -128,6 +150,8 @@
 }
 
 .students-filter-panel {
+    max-height: 45%;
+    overflow-y: auto;
     flex-shrink: 0;
     padding: var(--padding-12) var(--padding-12);
     border-radius: var(--ui-radius);
@@ -136,7 +160,7 @@
 }
 
 .students-filter-panel__title {
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -157,7 +181,7 @@
     opacity: 1;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .students-filter-panel {
         display: none !important;
     }
@@ -172,7 +196,7 @@
     margin: 0 auto;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .students-page :deep(.dropdown__button) {
         justify-content: flex-start;
     }
@@ -222,6 +246,14 @@
     background-color: var(--green);
     box-shadow: 0 0 8px var(--green);
     flex-shrink: 0;
+}
+
+.student-card-actions {
+    justify-content: flex-start;
+}
+
+.student-card-actions .btn:last-child {
+    margin-left: auto;
 }
 
 .student-card-section {

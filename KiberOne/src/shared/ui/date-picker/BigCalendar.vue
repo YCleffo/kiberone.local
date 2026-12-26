@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useBigCalendar } from './composables/useBigCalendar.js'
 import BigCalendarScheduleView from './BigCalendarScheduleView.vue'
 import { translateTaskType } from './bigCalendarUtils.js'
@@ -9,7 +9,6 @@ const props = defineProps({
     taskSource: { type: Object, required: true },
     actorId: { type: Number, default: null },
     fullscreen: Boolean,
-    menuOpenRight: Boolean,
     datepickerVisible: Boolean,
     datepickerEnabled: Boolean,
     calendarViewMode: { type: String, default: 'calendar' },
@@ -24,46 +23,21 @@ const props = defineProps({
 
 const emit = defineEmits(['month-change', 'delete-task', 'edit-task', 'add-task', 'view-task', 'notify', 'toggle-datepicker', 'update:calendarViewMode', 'update:gridSize'])
 
-const calendarRef = ref(null)
 const gridSizes = [
     { value: 'compact', label: 'Мелкая', width: 180, height: 128 },
     { value: 'normal', label: 'Средняя', width: 248, height: 208 },
     { value: 'large', label: 'Крупная', width: 292, height: 307 }
 ]
 const gridSize = computed(() => gridSizes.find(size => size.value === props.gridSize) || gridSizes[1])
-let calendarResizeObserver
-
-const fitDayColumns = () => {
-    const calendar = calendarRef.value
-    if (!calendar?.clientWidth) return
-    const style = getComputedStyle(calendar)
-    const gap = parseFloat(style.columnGap) || 0
-    const timeWidth = parseFloat(style.getPropertyValue('--cal-time-col-width'))
-    const available = calendar.clientWidth - timeWidth - gap
-    if (available <= 0) return
-    const visibleDays = Math.max(1, Math.floor((available + gap) / (gridSize.value.width + gap)))
-    const dayWidth = (available + gap) / visibleDays - gap
-    calendar.style.setProperty('--cal-day-width', `${dayWidth}px`)
-}
-
-onMounted(() => {
-    fitDayColumns()
-    if (typeof ResizeObserver !== 'undefined') {
-        calendarResizeObserver = new ResizeObserver(fitDayColumns)
-        calendarResizeObserver.observe(calendarRef.value)
-    }
-})
 
 onBeforeUnmount(() => {
-    calendarResizeObserver?.disconnect()
     quickActions.unregisterAction('calendar-grid-settings')
     quickActions.unregisterAction('calendar-view-toggle')
 })
-watch(gridSize, fitDayColumns, { flush: 'post' })
 
 const {
     openViewTaskModal, isFullscreen, isDragging,
-    draggedTask, dragDimensions, startDragTimer, dragPreviewRef, datepickerOpen, isMenuOpenRight,
+    draggedTask, dragDimensions, startDragTimer, dragPreviewRef, datepickerOpen,
     isDatepickerOpen, isDatepickerToggle, handleWrapperContextMenu, hours, isScheduleView,
     datesToShow, timeZoneOffset, formatTime, formatDayName, formatDayNumber, formatMonthName,
     formatFullDate, formatTimeHint, shiftScheduleMonth, scheduleDays, scheduleEventsCount,
@@ -75,7 +49,7 @@ const {
 
 const quickActions = useQuickActionsStore()
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'calendar-grid-settings',
         label: 'Настройки сетки',
@@ -93,23 +67,42 @@ watchEffect(() => {
         label: isScheduleView.value ? 'Показать календарь' : 'Показать расписание',
         icon: isScheduleView.value ? 'calendar' : 'list',
         order: 20,
-        hidden: isMenuOpenRight.value || isDatepickerOpen.value,
+        hidden: isDatepickerOpen.value,
         action: () => { isScheduleView.value = !isScheduleView.value }
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// label/hidden читаются eagerly (вид расписания, открытый выбор даты) —
+// перезаписываем регистрацию при изменении этих источников; children-геттер
+// с размерами сетки остаётся ленивым.
+watch(
+    [() => isScheduleView.value, () => isDatepickerOpen.value],
+    registerQuickActions
+)
 </script>
 <template>
     <div
         class="calendar-wrapper relative f fdc"
-        :style="{ '--cal-cell-height': `${gridSize.height}px` }"
+        :style="{ '--cal-cell-height': `${gridSize.height}px`, '--cal-grid-size': `${gridSize.width}px` }"
     >
+        <AppLoading
+            v-if="taskSource.isLoading && !taskSource.tasks?.length"
+            text="Загрузка календаря"
+        />
+        <AppEmptyState
+            v-else-if="taskSource.loadError"
+            title="Не удалось загрузить записи календаря"
+            action-text="Повторить"
+            @action-click="taskSource.loadTasks(true)"
+        />
         <div v-show="!isScheduleView" class="calendar-grid-frame">
         <div
-            ref="calendarRef"
             class="event-calendar relative scrollbar"
             :class="[
                 { full__screen: isFullscreen },
-                { open__datepicker: !isDatepickerToggle && !isMenuOpenRight && !isFullscreen },
+                { open__datepicker: !isDatepickerToggle && !isFullscreen },
                 { 'is-dragging': isDragging }
             ]"
         >
@@ -182,7 +175,7 @@ watchEffect(() => {
                                 @contextmenu="handleWrapperContextMenu($event, date, hour)"
                             >
                                 <div
-                                    class="card__container__scroll f fdc g6 scrollbar"
+                                    class="card__container__scroll f fdc g6"
                                 >
                                     <TransitionGroup
                                         v-if="

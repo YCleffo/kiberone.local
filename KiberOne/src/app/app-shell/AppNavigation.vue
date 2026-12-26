@@ -5,13 +5,9 @@ import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
 import { useNavigationShadow } from '@/shared/lib/composables/useNavigationShadow.js'
-import { studentPrimaryLinks } from './studentNavigation.js'
+import { primaryLinks } from './studentNavigation.js'
 
 const props = defineProps({
-    type: {
-        type: String,
-        default: 'pc' // 'pc' or 'mobile'
-    },
     role: {
         type: String,
         default: 'tutor' // 'tutor' | 'student' | 'parent'
@@ -46,50 +42,7 @@ const {
     clickShadowUp
 } = useNavigationShadow(navigationRef)
 
-const navItems = computed(() => {
-    if (props.role === 'student') return studentPrimaryLinks
-
-    if (props.role === 'tutor') {
-        const items = [
-            {
-                text: 'Календарь',
-                to: '/home',
-                icon: 'calendar'
-            },
-            {
-                text: 'Посещаемость',
-                to: '/attendance',
-                icon: 'attendance'
-            },
-            {
-                text: 'Восстановительные — ' + absentCount.value,
-                to: '/restorative',
-                icon: 'restorative'
-            }
-        ]
-
-        return items
-    } else {
-        return [
-            {
-                text: 'Кабинет',
-                to: '/parent-home',
-                icon: 'calendar'
-            },
-            {
-                text: 'Успеваемость',
-                to: '/progress',
-                icon: 'module'
-            },
-            {
-                text: 'ДЗ',
-                to: '/homework-parent',
-                icon: 'homework',
-                iconMobile: 'homework'
-            }
-        ]
-    }
-})
+const navItems = computed(() => primaryLinks(props.role, absentCount.value))
 
 const navigateTo = (to, event) => {
     event?.preventDefault?.()
@@ -101,7 +54,7 @@ defineEmits(['open-top-menu'])
 
 <template>
     <div
-        v-if="type === 'pc' && !isFullscreen"
+        v-if="!isFullscreen"
         ref="navigationRef"
         class="nav__links f relative u__s"
         @mouseleave="resetShadow"
@@ -116,8 +69,8 @@ defineEmits(['open-top-menu'])
         >
             <RouterLink
                 :to="item.to"
-                :aria-label="item.text"
-                :hint-u="item.text"
+                :aria-label="item.count ? `${item.text} — ${item.count}` : item.text"
+                :hint-u="item.count ? `${item.text} — ${item.count}` : item.text"
                 class="nav__link__a f faic fjcc h-100 w-100"
                 @click="navigateTo(item.to, $event)"
             >
@@ -160,7 +113,7 @@ defineEmits(['open-top-menu'])
     border-radius: var(--ui-radius);
     background: var(--red-bridge);
     color: var(--white);
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     font-weight: 700;
     line-height: 1;
     box-shadow: 0 0 8px var(--red-bridge-mutted-35);

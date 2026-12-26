@@ -6,6 +6,18 @@
     background: var(--surface-primary);
 }
 
+.typing-trainer__row .app-tabs {
+    flex: 1 1 220px;
+}
+
+.typing-trainer__row .app-tabs:first-child {
+    flex-basis: 420px;
+}
+
+.typing-trainer__row .app-tabs[aria-label="Язык текста"] {
+    flex: 0 1 112px;
+}
+
 .typing-trainer__toolbar-restart {
     margin-left: auto;
 }
@@ -186,7 +198,7 @@
     font-weight: 600;
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .typing-result__grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -199,13 +211,22 @@
     }
 }
 
-.typing-trainer__settings-toggle {
+.typing-trainer__settings-toggle.btn.btn--secondary {
     display: none;
 }
 
-@media (max-width: 768px) {
-    .typing-trainer__settings-toggle {
+@container page (max-width: 768px) {
+    .typing-trainer__settings-toggle.btn.btn--secondary {
         display: inline-flex;
+        margin-left: auto;
+    }
+
+    .typing-tabs {
+        order: 1;
+    }
+
+    .typing-trainer__row .app-tabs {
+        flex-basis: 100%;
     }
 
     .typing-trainer__toolbar {

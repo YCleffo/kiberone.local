@@ -8,6 +8,8 @@ export function useAttendanceFilters({
     attendanceSortDirection,
     isAttendanceLoading,
     isInitialLoad,
+    referenceError,
+    recordsError,
     isAttendanceTableReady,
     selectedDate,
     selectedGroupId
@@ -24,25 +26,21 @@ export function useAttendanceFilters({
 
         const studentsCount = studentDirectoryStore.groupStudentCounts[selectedGroup.value.id] || 0
         const modulesCount = moduleCount(selectedGroup.value)
-        return `Группа: ${selectedGroup.value.name} (Учеников: ${studentsCount}, Модулей: ${modulesCount})`
+        return `${selectedGroup.value.name} · ${studentsCount} уч. · ${modulesCount} мод.`
     })
 
-    const showTopSelection = computed(
-        () =>
-            isAttendanceLoading.value ||
-            isInitialLoad.value ||
-            !selectedGroupId.value ||
-            !selectedDate.value
-    )
-
-    // uiState — single source of truth for content area
-    // 'loading' → spinner; 'selecting' → group/date pickers; 'ready' → table
     const uiState = computed(() => {
         if (isAttendanceLoading.value || isInitialLoad.value) return 'loading'
-        if (!selectedGroupId.value || !selectedDate.value) return 'selecting'
-        if (isAttendanceTableReady.value) return 'ready'
-        return 'loading'
+        if (referenceError.value) return 'error'
+        if (!groupsStore.groups.length) return 'no-groups'
+        if (!studentDirectoryStore.students.length) return 'no-students'
+        if (!selectedGroup.value || !selectedDate.value) return 'selecting'
+        if (recordsError.value) return 'error'
+        if (!filteredStudents.value.length) return 'empty-group'
+        return isAttendanceTableReady.value ? 'ready' : 'loading'
     })
+
+    const showTopSelection = computed(() => uiState.value === 'selecting' || uiState.value === 'empty-group')
 
     const selectedDateLabel = computed(() => {
         if (!selectedDate.value) return 'Дата не выбрана'
@@ -55,7 +53,7 @@ export function useAttendanceFilters({
     })
 
     const selectedDateTopLabel = computed(() =>
-        selectedDate.value ? `Выбранная дата: ${selectedDateLabel.value}` : 'Выберите дату'
+        selectedDate.value ? selectedDateLabel.value : 'Выберите дату'
     )
 
     const filteredStudents = computed(() => {

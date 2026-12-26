@@ -1,7 +1,7 @@
 <script setup>
 import { useAdministrationDirectory } from '../composables/useAdministrationDirectory.js'
 import '@/features/staff/styles/staff-layout.css'
-import { onBeforeUnmount, watchEffect } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
@@ -22,7 +22,7 @@ import { getRoleLabel, roleMapToDb } from '@/shared/lib/roleLabels.js'
 
 const {
     modalStore, getAvatarUrl, activeAdminTab,
-    staffColumns, staffTableColumns, isLoading, searchQuery, activeRoleFilter, staffSortKey,
+    staffColumns, staffTableColumns, isLoading, loadError, loadStaff, staffList, searchQuery, activeRoleFilter, staffSortKey,
     staffSortDirection, adminSectionTabs, onAdminTabChange, getUserFullName, getInitials,
     hasAvatar, markAvatarFailed, getUserGroups, isStaffOnline, formatStaffLastVisit,
     roleFilterTabs, staffStats, filteredStaff, sortedFilteredStaff, onStaffHeaderClick,
@@ -34,7 +34,7 @@ const {
 const router = useRouter()
 const quickActions = useQuickActionsStore()
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'admin-reports',
         label: 'Отчёты',
@@ -57,7 +57,12 @@ watchEffect(() => {
         hidden: !canCreateStaff.value || activeAdminTab.value !== 'staff',
         action: openCreateStaffModal
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// hidden у «Добавить сотрудника» зависит от роли и активной вкладки.
+watch([() => canCreateStaff.value, () => activeAdminTab.value], registerQuickActions)
 
 onBeforeUnmount(() => {
     quickActions.unregisterAction('admin-reports')
@@ -70,8 +75,6 @@ onBeforeUnmount(() => {
     <div
         class="admin-page f fdc g12"
         :class="[
-            { width__auto: modalStore.isMenuOpenRight },
-            { width__auto: modalStore.isMenuOpenLeft },
             { height__on__time: modalStore.resolvedHeadersControls },
             { full__screen: modalStore.isFullScreen }
         ]"
@@ -89,7 +92,15 @@ onBeforeUnmount(() => {
         </header>
 
         <template v-if="activeAdminTab === 'staff'">
-            <section class="admin-toolbar f faic g12 fw w-100">
+            <AppLoading v-if="isLoading" text="Загрузка сотрудников" />
+            <AppEmptyState
+                v-else-if="loadError"
+                title="Не удалось загрузить сотрудников"
+                action-text="Повторить"
+                @action-click="loadStaff"
+            />
+            <AppEmptyState v-else-if="!staffList.length" title="Нет пользователей" />
+            <section v-else class="admin-toolbar f faic g12 fw w-100">
                 <div class="admin-search min-w-0">
                     <AppSearchBar
                         id="administration-users-search"
@@ -109,7 +120,7 @@ onBeforeUnmount(() => {
             </section>
 
             <div
-                v-if="activeAdminTab === 'staff'"
+                v-if="!isLoading && !loadError && staffList.length"
                 class="admin-stats-line f faic g12 fw-w"
                 aria-label="Сводка по администрации"
             >
@@ -122,18 +133,19 @@ onBeforeUnmount(() => {
                 </span>
             </div>
 
-            <div class="admin-table-wrap f fdc">
+            <AppEmptyState
+                v-if="!isLoading && !loadError && staffList.length && !filteredStaff.length"
+                title="Ничего не найдено"
+                action-text="Сбросить фильтры"
+                @action-click="resetFilters"
+            />
+            <div v-else-if="!isLoading && !loadError && filteredStaff.length" class="admin-table-wrap f fdc">
                 <AppDataTable
                     class="admin-table"
                     :columns="staffColumns"
                     :rows="sortedFilteredStaff"
                     :columns-template="staffTableColumns"
                     row-key="id"
-                    :loading="isLoading"
-                    loading-text="Загрузка сотрудников..."
-                    :empty="!isLoading && filteredStaff.length === 0"
-                    empty-title="Сотрудники не найдены"
-                    empty-description="Попробуйте изменить параметры поиска или сбросить фильтры"
                     @header-click="onStaffHeaderClick"
                     clickable-rows
                     @row-click="openStaffRowMenu"
@@ -218,17 +230,10 @@ onBeforeUnmount(() => {
                             </span>
                         </div>
                     </template>
-                    <template v-if="searchQuery || activeRoleFilter !== 'all'" #empty>
-                        <strong>Сотрудники не найдены</strong>
-                        <span>Попробуйте изменить параметры поиска</span>
-                        <AppButton variant="primary" size="md" class="px-24" @click="resetFilters">
-                            Сбросить фильтры
-                        </AppButton>
-                    </template>
                 </AppDataTable>
             </div>
 
-            <div class="admin-mobile-list scrollbar--hidden f fdc">
+            <div v-if="!isLoading && !loadError && filteredStaff.length" class="admin-mobile-list scrollbar--hidden f fdc">
                 <AppMobileListItem
                     v-for="user in sortedFilteredStaff"
                     :key="'mob-' + user.id"

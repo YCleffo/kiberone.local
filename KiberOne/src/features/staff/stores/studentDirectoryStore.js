@@ -44,7 +44,7 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
     const currentStudent = ref(null)
 
     const loadStudents = createDeduplicatedLoader(students, async () => {
-        const response = await api.get(apiConfig.users)
+        const response = await api.get(apiConfig.users, { suppressErrorModal: true })
         return extractStudentsArray(response)
     })
 
@@ -213,6 +213,8 @@ export const useStudentDirectoryStore = defineStore('studentDirectoryStore', () 
         currentStudent,
         groupAllStudentCounts,
         groupStudentCounts,
+        isLoading: loadStudents.loading,
+        loadError: loadStudents.error,
         loadStudents,
         setCurrentStudent,
         addStudent,

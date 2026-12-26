@@ -2,21 +2,18 @@
 import ChatList from '@/features/chat/components/ChatList.vue'
 import ChatView from '@/features/chat/components/ChatView.vue'
 import { useChatPolling } from '@/features/chat/composables/useChatPolling.js'
-import { useWindowSize } from '@/shared/lib/composables/useWindowSize.js'
+import { useContainerWidth } from '@/shared/lib/composables/useContainerWidth.js'
 import { computed, onMounted, watch } from 'vue'
 import { useChatStore } from '@/features/chat/stores/chatStore.js'
-import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchChatUserProfile } from '@/features/chat/services/chatApi.js'
 import { openDirectChat } from '@/features/chat/lib/openDirectChat.js'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 
-const { width } = useWindowSize()
+const { container, width } = useContainerWidth()
 const isMobileTrue = computed(() => width.value <= 1040)
 const chatStore = useChatStore()
 const currentChat = computed(() => chatStore.currentChat)
-const modalStore = useModalStore()
-const isShellMenuOpen = computed(() => modalStore.isMenuOpenRight || modalStore.isMenuOpenLeft)
 const route = useRoute()
 const router = useRouter()
 const errorModalStore = useErrorModalStore()
@@ -97,18 +94,18 @@ onMounted(() => {
 watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFromRoute)
 </script>
 <template>
-    <div class="messenger-layout f fdc">
+    <div ref="container" class="messenger-layout f fdc">
         <p v-if="connectionInterrupted" class="chat-connection-notice" role="status">
             Чат временно не обновляется. Повторим попытку автоматически.
         </p>
-        <div class="chat__view" :class="{ open: isShellMenuOpen, 'has-current-chat': currentChat }">
+        <div class="chat__view">
             <template v-if="isMobileTrue">
                 <ChatList v-if="!currentChat" />
-                <ChatView v-else />
+                <ChatView v-else :is-mobile-true="isMobileTrue" />
             </template>
             <template v-else>
                 <ChatList />
-                <ChatView />
+                <ChatView :is-mobile-true="isMobileTrue" />
             </template>
         </div>
     </div>
@@ -130,38 +127,5 @@ watch(() => [route.params.chatId, route.query.to, chatStore.chats], syncChatFrom
     background: var(--surface-primary);
 }
 
-@media (max-width: 768px) {
-    .messenger-layout {
-        height: auto;
-        max-height: 100%;
-        flex: 1 1 auto;
-        min-height: 0;
-    }
-}
-
-@container messenger-content (max-width: 860px) {
-    .chat__view.open {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .chat__view.open .chat__list {
-        padding-inline-end: 0;
-    }
-
-    .chat__view.open .chat__window {
-        width: 100%;
-        height: 100%;
-        border-inline-start: 0;
-        padding-inline-start: 0;
-    }
-
-    .chat__view.open.has-current-chat .chat__list {
-        display: none;
-    }
-
-    .chat__view.open:not(.has-current-chat) .chat__window {
-        display: none;
-    }
-}
 </style>
 <style src="../styles/chat.css"></style>

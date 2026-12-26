@@ -54,6 +54,7 @@ export const authGuard = async (to) => {
             'cps',
             'quiz',
             'mafia',
+            'gartic',
             'progress',
             'notifications',
             'settings',

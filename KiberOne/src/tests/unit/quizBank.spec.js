@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bankSetCount, bankSets, buildQuizFromBankSet, pickBankSetIndex, QUIZ_BANK } from '@/features/quiz/quizBank.js'
+import { bankQuestions, toShuffledQuestion, bankSetCount, bankSets, buildQuizFromBankSet, pickBankSetIndex, QUIZ_BANK } from '@/features/quiz/quizBank.js'
 import { quizAges, shuffleOptions, validateQuiz } from '@/features/quiz/quizQuestions.js'
 
 const AGES = quizAges.map(item => item.value)
@@ -30,6 +30,18 @@ describe('quizBank.js', () => {
                             expect(new Set(options.map(option => option.trim().toLowerCase())).size).toBe(4)
                         }
                     }
+                }
+            }
+        })
+
+        it('offers every question once per age and keeps the right answer on individual selection', () => {
+            for (const age of AGES) {
+                const catalog = bankQuestions(age)
+                expect(catalog).toHaveLength(75)
+                expect(new Set(catalog.map(({ question }) => question[0])).size).toBe(75)
+                for (const { question } of catalog) {
+                    const picked = toShuffledQuestion(question)
+                    expect(picked.options[picked.correct]).toBe(question[1])
                 }
             }
         })

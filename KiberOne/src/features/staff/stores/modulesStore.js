@@ -18,7 +18,7 @@ export const useModulesStore = defineStore('modulesStore', () => {
     }
 
     const loadModules = createDeduplicatedLoader(modules, async () => {
-        const response = await api.get(apiConfig.modules)
+        const response = await api.get(apiConfig.modules, { suppressErrorModal: true })
         const data = unwrapApiData(response, response?.data?.data || [])
         if (Array.isArray(data)) return data
         if (data && Array.isArray(data.data)) return data.data
@@ -90,6 +90,8 @@ export const useModulesStore = defineStore('modulesStore', () => {
         currentModule,
         setCurrentModule,
         loadCurrentModule,
+        isLoading: loadModules.loading,
+        loadError: loadModules.error,
         loadModules,
         addModule,
         addModules: addModule,

@@ -243,7 +243,7 @@ const formatDate = (dateString) => {
 }
 
 .module-badge {
-    font-size: var(--font-size-10);
+    font-size: var(--font-size-12);
     min-height: 20px;
     padding: 0 var(--padding-8);
     flex: 0 0 auto;
@@ -287,7 +287,7 @@ const formatDate = (dateString) => {
     border-radius: var(--ui-pill-radius);
     background-color: var(--surface-control);
     color: var(--blue__white-mutted-7);
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -307,7 +307,7 @@ const formatDate = (dateString) => {
 }
 
 .module-date {
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     color: var(--blue__white-mutted-6);
 }
 
@@ -326,7 +326,7 @@ const formatDate = (dateString) => {
     padding-top: var(--padding-4);
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .module-card {
         border-radius: var(--ui-radius);
     }
@@ -340,7 +340,7 @@ const formatDate = (dateString) => {
         width: 28px;
         height: 28px;
         flex-basis: 28px;
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 
     .module-title {
@@ -348,7 +348,7 @@ const formatDate = (dateString) => {
     }
 
     .module-desc {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 
     .module-progress-value {
@@ -360,7 +360,7 @@ const formatDate = (dateString) => {
     }
 
     .module-stat {
-        font-size: var(--font-size-10);
+        font-size: var(--font-size-12);
         padding: var(--padding-3) var(--padding-7);
     }
 

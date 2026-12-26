@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import GameEmpty from '@/features/games/public/GameEmpty.vue'
 import GameErrorBanner from '@/features/games/public/GameErrorBanner.vue'
-import '@/features/games/public/GameUi.css'
+import GameScreen from '@/features/games/public/GameScreen.vue'
 import { useGarticSession } from './composables/useGarticSession.js'
 import GarticLobby from './GarticLobby.vue'
 import GarticRoom from './GarticRoom.vue'
@@ -45,7 +45,7 @@ async function handleAct(action, fields = {}) {
 </script>
 
 <template>
-    <section class="scrollbar game-view app-table-scroll-region f fdc">
+    <GameScreen title="Gartic Phone" icon="palette" class="app-table-scroll-region">
         <GameErrorBanner v-if="pollError">
             <span>{{ pollError }} Действия станут доступны после обновления.</span>
             <AppButton variant="outline" :disabled="pending" @click="refresh">
@@ -83,7 +83,7 @@ async function handleAct(action, fields = {}) {
             @act="handleAct"
             @resume="browsingLobby = false"
         />
-    </section>
+    </GameScreen>
 </template>
 
 <style src="./GarticView.css"></style>

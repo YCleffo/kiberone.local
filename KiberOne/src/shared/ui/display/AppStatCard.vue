@@ -96,7 +96,7 @@ const handleClick = (event) => {
     line-height: 1;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .admin-summary-card {
         min-height: 72px;
         padding: var(--padding-12);
@@ -106,7 +106,7 @@ const handleClick = (event) => {
 
     .admin-summary-card span,
     .admin-summary-card small {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
         line-height: 1.2;
         opacity: 0.88;
     }

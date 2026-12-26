@@ -1,7 +1,0 @@
-.nav__mobile__head :deep(.dropdown__menu) {
-    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-}
-
-.nav__mobile__head :deep(.dropdown.dropdown__open .dropdown__button) {
-    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
-}

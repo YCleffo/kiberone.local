@@ -177,7 +177,7 @@ export const useTaskStore = defineStore('taskStore', () => {
                 {
                     admin_id: adminId
                 },
-                { signal }
+                { signal, suppressErrorModal: true }
             )
 
             const rawData = response.data?.data
@@ -213,9 +213,8 @@ export const useTaskStore = defineStore('taskStore', () => {
         } catch (error) {
             if (error?.name === 'CanceledError' || signal.aborted) return
             loadError.value = error
-            errorModalStore.openErrorModal('Ошибка загрузки задач')
         } finally {
-            isLoading.value = false
+            if (!signal.aborted) isLoading.value = false
         }
     }
 

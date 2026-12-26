@@ -5,7 +5,7 @@ import AppBadge from '@/shared/ui/display/AppBadge.vue'
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import StaffStudentPicker from '@/features/staff/public/StaffStudentPicker.vue'
-import { ref, onMounted, onBeforeUnmount, computed, watch, watchEffect } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
@@ -301,10 +301,12 @@ const handleAssignModuleToGroup = async () => {
     }
 }
 
-onMounted(async () => {
-    await groupsStore.loadGroups()
-    await modulesStore.loadModules()
-    await studentDirectoryStore.loadStudents()
+const loadDirectories = async () => {
+    await Promise.allSettled([
+        groupsStore.loadGroups(true),
+        modulesStore.loadModules(true),
+        studentDirectoryStore.loadStudents()
+    ])
     if (!selectedGroupId.value) {
         const activeGroup = selectGroupByTime()
         if (!activeGroup && groupsStore.groups.length > 0) {
@@ -314,7 +316,9 @@ onMounted(async () => {
     if (selectedGroupId.value) {
         await groupModulesStore.loadGroupModules(selectedGroupId.value)
     }
-})
+}
+
+onMounted(loadDirectories)
 
 watch(
     () => [route.query.tab, route.query.group, route.query.module],
@@ -349,7 +353,7 @@ watch(
     }
 )
 
-watchEffect(() => {
+function registerQuickActions() {
     quickActions.registerAction({
         id: 'module-add',
         label: 'Добавить модуль',
@@ -363,10 +367,18 @@ watchEffect(() => {
         label: 'Назначить модуль',
         icon: 'check',
         order: 20,
-        hidden: !(activeTab.value === 'groups' && selectedGroupId.value && !isAssigningModule.value),
+        hidden: !selectedGroup.value || activeTab.value !== 'groups' || !modulesStore.modules.length || isAssigningModule.value,
         action: () => { isAssigningModule.value = true }
     })
-})
+}
+
+onMounted(registerQuickActions)
+
+// hidden зависит от вкладки, выбранной группы и состояния назначения модуля.
+watch(
+    [activeTab, selectedGroup, () => modulesStore.modules.length, isAssigningModule],
+    registerQuickActions
+)
 
 onBeforeUnmount(() => {
     quickActions.unregisterAction('module-add')
@@ -390,7 +402,7 @@ onBeforeUnmount(() => {
 
             </div>
 
-            <template v-if="activeTab === 'groups'">
+            <template v-if="activeTab === 'groups' && groupsStore.groups.length && !groupsStore.loadError && !groupsStore.isLoading">
                 <div class="modules-group-picker f fdc g6">
                     <AppButton
                         id="module-group-select"
@@ -427,7 +439,7 @@ onBeforeUnmount(() => {
                     </span>
                 </div>
 
-                <div v-if="isAssigningModule" class="modules-assign-panel f faic g12 fw-w">
+                <div v-if="isAssigningModule && modulesStore.modules.length" class="modules-assign-panel f faic g12 fw-w">
                     <AppSelect
                         id="assign-catalog-module"
                         v-model="selectedAssignModuleId"
@@ -467,8 +479,25 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="modules-content scrollbar f fdc g12">
-            <template v-if="activeTab === 'groups'">
-                <div v-if="!selectedGroupId" class="no-modules-card f fdc faic fjcc g12">
+            <AppLoading
+                v-if="groupsStore.isLoading || modulesStore.isLoading || (activeTab === 'groups' && groupModulesStore.isLoading)"
+                text="Загрузка модулей"
+            />
+            <AppEmptyState
+                v-else-if="groupsStore.loadError || modulesStore.loadError"
+                title="Не удалось загрузить данные"
+                action-text="Повторить"
+                @action-click="loadDirectories"
+            />
+            <template v-else-if="activeTab === 'groups'">
+                <AppEmptyState v-if="!groupsStore.groups.length" title="Нет групп" />
+                <AppEmptyState
+                    v-else-if="groupModulesStore.loadErrors[selectedGroupId]"
+                    title="Не удалось загрузить модули группы"
+                    action-text="Повторить"
+                    @action-click="groupModulesStore.loadGroupModules(selectedGroupId, true)"
+                />
+                <div v-else-if="!selectedGroup" class="no-modules-card f fdc faic fjcc g12">
                     <AppIcon name="menu-dots" size="44" color="var(--main-color-mutted-4)" />
                     <div class="f fdc faic g4">
                         <span class="empty-title">Выберите группу</span>

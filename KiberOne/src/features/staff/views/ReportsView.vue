@@ -40,7 +40,6 @@ const isLoading = ref(false)
 const error = ref('')
 const report = ref(normalizeReportPayload({}))
 
-const hasLoaded = ref(false)
 
 const groupOptions = computed(() => [
     { value: '', label: 'Все группы' },
@@ -118,7 +117,6 @@ const fetchReport = async () => {
             suppressErrorModal: true
         })
         report.value = normalizeReportPayload(response)
-        hasLoaded.value = true
     } catch (err) {
         error.value = getApiErrorMessage(err, 'Не удалось загрузить отчёт.')
         report.value = normalizeReportPayload({})
@@ -307,6 +305,7 @@ onMounted(async () => {
                         />
                     </div>
                     <AppSelect
+                        v-if="groupOptions.length > 1"
                         id="report-group"
                         v-model="groupId"
                         name="group_id"
@@ -316,6 +315,7 @@ onMounted(async () => {
                         :disabled="isLoading"
                     />
                     <AppSelect
+                        v-if="moduleOptions.length > 1"
                         id="report-module"
                         v-model="moduleId"
                         name="module_id"
@@ -325,6 +325,7 @@ onMounted(async () => {
                         :disabled="isLoading"
                     />
                     <AppSelect
+                        v-if="tutorOptions.length > 1"
                         id="report-tutor"
                         v-model="tutorId"
                         name="tutor_id"
@@ -368,12 +369,10 @@ onMounted(async () => {
                 </div>
             </AppForm>
 
-            <div v-if="error" class="reports-alert" role="alert">{{ error }}</div>
-
-            <AppLoading v-if="isLoading && !hasLoaded" text="Формируем отчёт..." />
+            <AppLoading v-if="isLoading" text="Формируем отчёт..." />
 
             <AppEmptyState
-                v-else-if="error && !hasLoaded"
+                v-else-if="error"
                 icon="security"
                 title="Не удалось загрузить отчёт"
                 :description="error"
@@ -385,10 +384,10 @@ onMounted(async () => {
             </AppEmptyState>
 
             <template v-else>
-                <AppStatSummaryGrid :items="statItems" />
+                <AppStatSummaryGrid v-if="report.hasContent" :items="statItems" />
 
                 <AppEmptyState
-                    v-if="hasLoaded && !report.hasContent"
+                    v-if="!report.hasContent"
                     icon="module"
                     title="Нет данных за выбранный период"
                     description="Попробуйте изменить даты или сбросить фильтры."
@@ -517,7 +516,7 @@ onMounted(async () => {
 
 .reports-filters-grid :deep(.app-input-label),
 .reports-filters-grid :deep(.app-select-label) {
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
     font-weight: 600;
     color: var(--interactive-color);
 }
@@ -606,13 +605,13 @@ onMounted(async () => {
     color: var(--interactive-color);
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .reports-filters-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .reports-page {
         gap: var(--gap-12);
     }
@@ -645,7 +644,7 @@ onMounted(async () => {
 
     .reports-filters-grid :deep(.app-input-label),
     .reports-filters-grid :deep(.app-select-label) {
-        font-size: var(--font-size-10);
+        font-size: var(--font-size-12);
         margin-bottom: var(--padding-2);
     }
 
@@ -702,7 +701,7 @@ onMounted(async () => {
     }
 
     .report-muted {
-        font-size: var(--font-size-11);
+        font-size: var(--font-size-12);
     }
 }
 

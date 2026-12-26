@@ -72,12 +72,19 @@ final class ProtectionInvariantsTest extends TestCase
 
         foreach ([$vue, $backend] as $port) {
             $this->assertStringContainsString('hoveringTrack', $port);
-            $this->assertStringContainsString('delete el[ATTACH_FLAG]', $port);
+            $this->assertStringContainsString('entries.delete(el)', $port);
+            $this->assertStringContainsString('el.removeEventListener', $port);
             $this->assertStringContainsString('.scrollbar--hidden', $port);
         }
 
-        // Vue-порт перепроверяет контейнеры, ставшие скроллируемыми после монтирования.
-        $this->assertStringContainsString('attach(mutation.target)', $vue);
+        // В админке есть дополнительный флаг, Vue использует сам реестр.
+        $this->assertStringContainsString('delete el[ATTACH_FLAG]', $backend);
+        $this->assertStringContainsString('if (entries.has(el)) return', $vue);
+
+        // После изменения содержимого Vue повторно проверяет размеры контейнера.
+        $this->assertStringContainsString("mutation.target.closest?.('.scrollbar')", $vue);
+        $this->assertStringContainsString('changed.add(container)', $vue);
+        $this->assertStringContainsString('syncGeometry(entry)', $vue);
     }
 
     public function testDatabaseExplorerWhitelistsTables(): void

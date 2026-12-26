@@ -216,7 +216,7 @@ onMounted(async () => {
                 v-else-if="isParent && !parentStore.selectedChild"
                 icon="user-add"
                 title="Ребёнок не выбран"
-                description="Выберите ребёнка в кабинете родителя или в списке выше."
+                description="Выберите ребёнка в кабинете родителя."
                 class="progress-state"
             />
 
@@ -241,7 +241,8 @@ onMounted(async () => {
                         </h3>
                         <p class="progress-section-subtitle">Общая посещаемость занятий</p>
                     </div>
-                    <div class="attendance-summary f faic g24 fw-w">
+                    <p v-if="!attendance.total" class="progress-muted">Нет данных о посещаемости</p>
+                    <div v-else class="attendance-summary f faic g24 fw-w">
                         <div class="attendance-rate-box f fdc g6">
                             <strong class="attendance-rate-value">{{ attendance.rate }}%</strong>
                             <span class="attendance-rate-label">посещено занятий</span>

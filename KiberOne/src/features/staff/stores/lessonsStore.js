@@ -9,6 +9,7 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
     const lessonsByGroup = ref({})
     const currentLesson = ref(null)
     const isLoading = ref(false)
+    const groupLoadErrors = ref({})
     const pendingModuleLoads = new Map()
     const pendingGroupLoads = new Map()
 
@@ -71,12 +72,13 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
 
         const request = (async () => {
             try {
-                const response = await api.get(apiConfig.groupLessons(gid))
+                delete groupLoadErrors.value[gid]
+                const response = await api.get(apiConfig.groupLessons(gid), { suppressErrorModal: true })
                 const list = normalizeList(response)
                 lessonsByGroup.value[gid] = list
                 return list
             } catch (error) {
-                void error
+                groupLoadErrors.value[gid] = error
                 return []
             } finally {
                 pendingGroupLoads.delete(gid)
@@ -258,6 +260,7 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
         currentLesson.value = null
         pendingModuleLoads.clear()
         pendingGroupLoads.clear()
+        groupLoadErrors.value = {}
     }
 
     return {
@@ -265,6 +268,7 @@ export const useLessonsStore = defineStore('lessonsStore', () => {
         lessonsByGroup,
         currentLesson,
         isLoading,
+        groupLoadErrors,
         setCurrentLesson,
         loadLessons,
         loadGroupLessons,

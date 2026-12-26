@@ -42,4 +42,15 @@ describe('GarticLobby карточки создания игры', () => {
         expect(findCard(wrapper, 'Свободная игра')).toBeTruthy()
         wrapper.unmount()
     })
+
+    it('позволяет ученику создать одиночную комнату без списка персонала', async () => {
+        mockAccount = { id: 2, actor_type: 'student' }
+        const wrapper = mountLobby()
+        await findCard(wrapper, 'Свободная игра').trigger('click')
+        expect(wrapper.findAllComponents(GameCard).map(card => card.props('title'))).toEqual(['Шедевр', 'Соло'])
+        await findCard(wrapper, 'Соло').trigger('click')
+        await wrapper.get('.game-actions button:last-child').trigger('click')
+        expect(wrapper.emitted('act')).toEqual([['create', { mode: 'solo', players: [], is_open: false }]])
+        wrapper.unmount()
+    })
 })

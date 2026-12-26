@@ -343,7 +343,7 @@ onMounted(loadRoster)
     align-items: center;
 }
 
-@media (max-width: 768px) {
+@container page (max-width: 768px) {
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: calc(38dvh / var(--ui-scale, 1));
@@ -362,7 +362,7 @@ onMounted(loadRoster)
     }
 }
 
-@media (max-width: 420px) {
+@container page (max-width: 420px) {
     .group-students-grid {
         grid-template-columns: 1fr;
     }

@@ -139,6 +139,7 @@ const { handleBackdropPointerDown, handleBackdropPointerCancel, handleBackdropCl
     margin: 0;
 }
 .app-dialog-surface__card {
+    container: page / inline-size;
     width: 100%;
     max-height: 100%;
     min-height: 0;

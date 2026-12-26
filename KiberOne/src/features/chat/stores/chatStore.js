@@ -200,6 +200,8 @@ export const useChatStore = defineStore('chatStore', () => {
         removeFailedMessage: messagesStore.removeFailedMessage,
         findPendingMessage: messagesStore.findPendingMessage,
         fetchChats: messagesStore.fetchChats,
+        isLoadingChats: computed(() => messagesStore.isLoadingChats),
+        chatsError: computed(() => messagesStore.chatsError),
         pollCurrentChat: messagesStore.pollCurrentChat,
         setCurrentChat: messagesStore.setCurrentChat,
         sendMessageToApiAndEmit: messagesStore.sendMessageToApiAndEmit,

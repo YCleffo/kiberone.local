@@ -150,6 +150,13 @@ const handleChatContextMenu = async (event, chat) => {
             </div>
         </div>
 
+        <AppLoading v-else-if="chatStore.isLoadingChats" text="Загрузка чатов" />
+        <AppEmptyState
+            v-else-if="chatStore.chatsError"
+            title="Не удалось загрузить чаты"
+            action-text="Повторить"
+            @action-click="chatStore.fetchChats({ force: true })"
+        />
         <AppEmptyState
             v-else
             icon="chat"

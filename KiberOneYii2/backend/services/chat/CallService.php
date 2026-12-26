@@ -18,6 +18,9 @@ final class CallService
 {
     private const RING_SECONDS = 45;
     private const HEARTBEAT_SECONDS = 90;
+    private const HEARTBEAT_INTERVAL = 8;
+    private const MAX_CANDIDATES_PER_REQUEST = 24;
+    private const MAX_SIGNALS = 512;
     private Connection $db;
 
     public function __construct()
@@ -85,9 +88,10 @@ final class CallService
     public function poll(int $actor, int $id, string $client, int $after): array
     {
         $this->validateClient($client);
+        $discover = $id === 0;
         $id = $id ?: $this->activeId($actor);
         if (!$id) return ['call' => null, 'signals' => []];
-        return $this->db->transaction(function () use ($actor, $id, $client, $after): array {
+        return $this->db->transaction(function () use ($actor, $id, $client, $after, $discover): array {
             $call = $this->locked($id);
             if (!$call) return ['call' => null, 'signals' => []];
             $this->assertParty($call, $actor);
@@ -95,9 +99,16 @@ final class CallService
             if (!$this->canSee($call, $actor, $client)) return ['call' => null, 'signals' => []];
             if (!$call['ended_at'] && $this->owns($call, $actor, $client)) {
                 $column = (int)$call['caller_id'] === $actor ? 'caller_seen' : 'callee_seen';
-                $this->db->createCommand()->update('{{%chat_call}}', [$column => time()], ['id' => $id])->execute();
+                $now = time();
+                if ($now - (int)$call[$column] >= self::HEARTBEAT_INTERVAL) {
+                    $this->db->createCommand()->update('{{%chat_call}}', [$column => $now], ['id' => $id])->execute();
+                }
             }
             $result = $this->response($call, $actor, $client);
+            if ($discover && $call['state'] === 'ringing') {
+                $chat = Chat::findOne((int)$call['chat_id']);
+                if ($chat) $result['call']['peer_name'] = (new ChatService())->chatDisplayName($chat, $actor);
+            }
             if ($call['state'] === 'accepted' && $this->owns($call, $actor, $client)) {
                 $rows = (new Query())->from('{{%chat_call_signal}}')->where(['call_id' => $id])
                     ->andWhere(['<>', 'sender_id', $actor])->andWhere(['>', 'id', max(0, $after)])
@@ -113,12 +124,12 @@ final class CallService
     public function act(int $actor, int $id, string $client, string $operation, array $data): array
     {
         $this->validateClient($client);
-        return $this->db->transaction(function () use ($actor, $id, $client, $operation, $data): array {
+        $result = $this->db->transaction(function () use ($actor, $id, $client, $operation, $data): ?array {
             $call = $this->locked($id);
             if (!$call) throw new BadRequestHttpException('Звонок не найден.');
             $this->assertParty($call, $actor);
             $call = $this->expire($call);
-            if (!$this->canSee($call, $actor, $client)) throw new ConflictHttpException('Звонок открыт на другом устройстве.');
+            if (!$this->canSee($call, $actor, $client)) return null;
             if ($call['ended_at']) return $this->response($call, $actor, $client);
             $incoming = (int)$call['callee_id'] === $actor && $call['state'] === 'ringing';
             if ($operation === 'accept' && $incoming) {
@@ -137,28 +148,56 @@ final class CallService
             }
             return $this->response($call, $actor, $client);
         });
+        if ($result === null) {
+            throw new ConflictHttpException('Звонок открыт на другом устройстве.');
+        }
+        return $result;
     }
 
     private function signal(int $id, int $actor, array $data): void
     {
-        $key = (string)($data['signal_key'] ?? '');
-        $this->validateClient($key);
         $kind = $data['kind'] ?? '';
-        $payload = $data['payload'] ?? null;
-        if (!is_array($payload) || !in_array($kind, ['offer', 'answer', 'candidate'], true)) {
+        $extra = $data['candidates'] ?? [];
+        if (!in_array($kind, ['offer', 'answer', 'candidate'], true) || !is_array($extra)
+            || !array_is_list($extra) || count($extra) >= self::MAX_CANDIDATES_PER_REQUEST
+            || ($kind !== 'candidate' && $extra)) {
             throw new BadRequestHttpException('Некорректный сигнал WebRTC.');
         }
-        if ($kind === 'candidate' ? !is_string($payload['candidate'] ?? null) :
-            ($payload['type'] ?? null) !== $kind || !is_string($payload['sdp'] ?? null)) {
-            throw new BadRequestHttpException('Некорректное содержимое сигнала.');
+
+        // Для старых клиентов каждый ICE-кандидат остаётся отдельным сигналом с собственным курсором.
+        $rows = [];
+        $size = 0;
+        foreach ([$data, ...$extra] as $signal) {
+            if (!is_array($signal)) throw new BadRequestHttpException('Некорректный сигнал WebRTC.');
+            $key = $signal['signal_key'] ?? null;
+            $payload = $signal['payload'] ?? null;
+            if (!is_string($key) || !is_array($payload)) {
+                throw new BadRequestHttpException('Некорректный сигнал WebRTC.');
+            }
+            $this->validateClient($key);
+            if ($kind === 'candidate' ? !is_string($payload['candidate'] ?? null) :
+                ($payload['type'] ?? null) !== $kind || !is_string($payload['sdp'] ?? null)) {
+                throw new BadRequestHttpException('Некорректное содержимое сигнала.');
+            }
+            $json = json_encode($payload, JSON_THROW_ON_ERROR);
+            $size += strlen($json);
+            $rows[$key] = [$id, $actor, $key, $kind, $json];
         }
-        $json = json_encode($payload, JSON_THROW_ON_ERROR);
-        if (strlen($json) > 48000 || (int)(new Query())->from('{{%chat_call_signal}}')->where(['call_id' => $id, 'sender_id' => $actor])->count('*', $this->db) >= 512) {
+        if ($size > 48000) {
             throw new BadRequestHttpException('Превышен размер сигналов звонка.');
         }
-        $this->db->createCommand()->upsert('{{%chat_call_signal}}', [
-            'call_id' => $id, 'sender_id' => $actor, 'signal_key' => $key, 'kind' => $kind, 'payload' => $json,
-        ], false)->execute();
+
+        // Строка звонка уже заблокирована. Повтор после потери HTTP-ответа безопасен.
+        $existing = (new Query())->select('signal_key')->from('{{%chat_call_signal}}')
+            ->where(['call_id' => $id, 'sender_id' => $actor])->column($this->db);
+        $pending = array_diff_key($rows, array_flip($existing));
+        if (count($existing) + count($pending) > self::MAX_SIGNALS) {
+            throw new BadRequestHttpException('Превышено количество сигналов звонка.');
+        }
+        if ($pending) {
+            $this->db->createCommand()->batchInsert('{{%chat_call_signal}}',
+                ['call_id', 'sender_id', 'signal_key', 'kind', 'payload'], array_values($pending))->execute();
+        }
     }
 
     private function activeId(int $actor): int
@@ -193,8 +232,9 @@ final class CallService
         if ($call['ended_at']) return $call;
         $now = time();
         $members = new ChatParticipantService();
-        if (!$members->hasActiveParticipant((int)$call['chat_id'], (int)$call['caller_id']) ||
-            !$members->hasActiveParticipant((int)$call['chat_id'], (int)$call['callee_id'])) {
+        $ids = $members->activeChatUserIds((int)$call['chat_id']);
+        if (count($ids) !== 2 || !in_array((int)$call['caller_id'], $ids, true)
+            || !in_array((int)$call['callee_id'], $ids, true)) {
             return $this->finish($call, 'ended');
         }
         if ($call['state'] === 'ringing' && $now - (int)$call['created_at'] >= self::RING_SECONDS) {
@@ -224,7 +264,7 @@ final class CallService
             'peer_id' => (int)($caller ? $call['callee_id'] : $call['caller_id']),
             'direction' => $caller ? 'outgoing' : 'incoming', 'kind' => $call['kind'], 'state' => $call['state'],
             'owned' => $this->owns($call, $actor, $client),
-        ], 'signals' => [], 'ice_servers' => $this->iceServers($actor)];
+        ], 'signals' => [], 'ice_servers' => $this->iceServers($actor), 'candidate_batch' => true];
     }
 
     private function iceServers(int $actor): array

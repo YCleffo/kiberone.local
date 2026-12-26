@@ -42,10 +42,10 @@ describe('overlayScrollbars', () => {
         const el = makeContainer()
         await tick()
 
-        const track = el.querySelector('.overlay-scrollbar--y')
+        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
         expect(track).not.toBeNull()
-        // Трек обязан жить внутри скролл-контейнера, а не на уровне body.
-        expect(track.parentElement).toBe(el)
+        expect(track.parentElement).toBe(el.parentElement)
+        expect(el.contains(track)).toBe(false)
         expect(track.querySelector('.overlay-scrollbar__thumb')).not.toBeNull()
     })
 
@@ -53,7 +53,7 @@ describe('overlayScrollbars', () => {
         const el = makeContainer()
         await tick()
 
-        const track = el.querySelector('.overlay-scrollbar--y')
+        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
         expect(track.classList.contains('overlay-scrollbar--visible')).toBe(false)
 
         el.dispatchEvent(new Event('mouseenter'))
@@ -61,6 +61,40 @@ describe('overlayScrollbars', () => {
 
         el.dispatchEvent(new Event('mouseleave'))
         expect(track.classList.contains('overlay-scrollbar--visible')).toBe(false)
+    })
+
+    it('moves the thumb without measuring the content again on scroll', async () => {
+        const el = makeContainer()
+        await tick()
+        const thumb = el.parentElement.querySelector('.overlay-scrollbar__thumb')
+        const before = thumb.style.transform
+        let measurements = 0
+        Object.defineProperty(el, 'scrollHeight', {
+            get() {
+                measurements++
+                return 800
+            }
+        })
+        el.scrollTop = 350
+        el.dispatchEvent(new Event('scroll'))
+        expect(thumb.style.transform).not.toBe(before)
+        expect(measurements).toBe(0)
+    })
+
+    it('keeps the horizontal track and thumb stationary on a vertical scroll', async () => {
+        const el = makeContainer()
+        el.style.overflowX = 'auto'
+        Object.defineProperty(el, 'scrollWidth', { value: 500 })
+        await tick()
+
+        const track = el.parentElement.querySelector('.overlay-scrollbar--x')
+        const before = track.style.cssText
+        const thumb = track.querySelector('.overlay-scrollbar__thumb')
+        const offset = thumb.style.transform
+        el.scrollTop = 500
+        el.dispatchEvent(new Event('scroll'))
+        expect(track.style.cssText).toBe(before)
+        expect(thumb.style.transform).toBe(offset)
     })
 
     it('skips containers that already have data-table tracks', async () => {
@@ -99,7 +133,7 @@ describe('overlayScrollbars', () => {
         el.appendChild(document.createElement('div'))
         await tick()
 
-        const track = el.querySelector('.overlay-scrollbar--y')
+        const track = el.parentElement.querySelector('.overlay-scrollbar--y')
         expect(track).not.toBeNull()
     })
 

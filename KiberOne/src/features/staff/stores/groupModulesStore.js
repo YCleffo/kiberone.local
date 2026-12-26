@@ -8,6 +8,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
     const groupModulesByGroup = ref({})
     const currentGroupModule = ref(null)
     const isLoading = ref(false)
+    const loadErrors = ref({})
     const pendingLoads = new Map()
 
     const setCurrentGroupModule = (groupModule) => {
@@ -31,9 +32,10 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         }
 
         isLoading.value = true
+        delete loadErrors.value[gid]
         const request = (async () => {
             try {
-                const response = await api.get(apiConfig.groupModules(gid))
+                const response = await api.get(apiConfig.groupModules(gid), { suppressErrorModal: true })
                 const data = unwrapApiData(response, response?.data?.data || [])
                 const list = Array.isArray(data)
                     ? data
@@ -50,7 +52,7 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
 
                 return list
             } catch (error) {
-                void error
+                loadErrors.value[gid] = error
                 return []
             } finally {
                 isLoading.value = false
@@ -150,12 +152,14 @@ export const useGroupModulesStore = defineStore('groupModulesStore', () => {
         groupModulesByGroup.value = {}
         currentGroupModule.value = null
         pendingLoads.clear()
+        loadErrors.value = {}
     }
 
     return {
         groupModulesByGroup,
         currentGroupModule,
         isLoading,
+        loadErrors,
         completedModulesByGroup,
         pickDefaultModule,
         setCurrentGroupModule,

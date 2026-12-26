@@ -170,7 +170,7 @@ onMounted(() => {
 
 <template>
     <div class="activity-log-view f fdc g12 h-100">
-        <div class="activity-toolbar f fdc g8">
+        <div v-if="auditStore.logs.length || auditStore.hasActiveFilters" class="activity-toolbar f fdc g8">
             <div class="activity-toolbar__row f fw-w faic fjcsb g8">
                 <div class="activity-search f-g-1">
                     <AppSearchBar
@@ -241,17 +241,24 @@ onMounted(() => {
                     <span>Загрузка журнала активности...</span>
                 </div>
 
+                <AppEmptyState
+                    v-else-if="auditStore.error"
+                    title="Не удалось загрузить журнал"
+                    :description="auditStore.error"
+                    action-text="Повторить"
+                    @action-click="auditStore.fetchLogs()"
+                />
                 <div
                     v-else-if="auditStore.logs.length === 0"
                     class="activity-state f fdc faic fjcc g8"
                 >
                     <AppIcon name="search" size="36" color="var(--blue__white-mutted-4)" />
-                    <strong>События не найдены</strong>
-                    <p>Попробуйте изменить параметры поиска или сбросить фильтры</p>
+                    <strong>{{ auditStore.hasActiveFilters ? 'Ничего не найдено' : 'Нет записей' }}</strong>
+                    <p v-if="auditStore.hasActiveFilters">Попробуйте изменить параметры поиска или сбросить фильтры</p>
                     <AppButton
                         v-if="auditStore.hasActiveFilters"
                         variant="outline"
-                        class="h-40 px-16 f-s-10"
+                        class="h-40 px-16 f-s-12"
                         @click="resetAllFilters"
                     >
                         Сбросить фильтры

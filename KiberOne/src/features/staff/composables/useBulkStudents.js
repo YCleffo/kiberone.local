@@ -292,6 +292,7 @@ export function useBulkStudents() {
     const studentGroupFilter = ref('')
     const students = ref([])
     const studentsLoading = ref(false)
+    const studentsError = ref(false)
     const selectedStudentIds = ref([])
     const isResettingPasswords = ref(false)
     const credentials = ref([])
@@ -312,6 +313,7 @@ export function useBulkStudents() {
 
     const loadStudents = async () => {
         studentsLoading.value = true
+        studentsError.value = false
         try {
             const response = await fetchUsers({
                 params: { limit: 10000 },
@@ -319,6 +321,7 @@ export function useBulkStudents() {
             })
             students.value = extractStudents(response)
         } catch {
+            studentsError.value = true
             students.value = []
         } finally {
             studentsLoading.value = false
@@ -504,7 +507,7 @@ export function useBulkStudents() {
         passwordMode,
         passwordGroupId,
         studentGroupFilter,
-        studentsLoading,
+        students, studentsLoading, studentsError, loadStudents,
         selectedStudentIds,
         isResettingPasswords,
         credentials,

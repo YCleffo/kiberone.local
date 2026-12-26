@@ -516,7 +516,7 @@ onMounted(async () => {
     padding: var(--padding-12);
 }
 
-@media (max-width: 1040px) {
+@container page (max-width: 1040px) {
     .group-students-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         max-height: calc(38dvh / var(--ui-scale, 1));
@@ -535,7 +535,7 @@ onMounted(async () => {
     }
 }
 
-@media (max-width: 420px) {
+@container page (max-width: 420px) {
     .group-students-grid {
         grid-template-columns: 1fr;
     }
