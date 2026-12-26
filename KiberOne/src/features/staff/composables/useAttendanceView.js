@@ -61,7 +61,6 @@ export function useAttendanceView() {
     const referenceError = ref(false)
     const recordsError = ref(false)
     const isAttendanceTableReady = ref(false)
-    const selectionPanelMode = ref('group')
     let attendanceTableRevealTimeout = null
     const attendanceVersion = { load: 0, edit: 0 }
     const INITIAL_REFERENCE_LOAD_TIMEOUT_MS = 15000
@@ -160,7 +159,7 @@ export function useAttendanceView() {
             selectedDate.value = dateObj.date
             taskDay.value = dateObj.date
             closeTopDropdowns()
-            showMobileDropdowns.value = false
+
             handleDateSelection()
             groupAndDateSelected.value = selectedGroupId.value && selectedDate.value
         })
@@ -289,7 +288,7 @@ export function useAttendanceView() {
             selectedGroupId.value = group_id
             closeTopDropdowns()
             groupAndDateSelected.value = selectedGroupId.value && selectedDate.value
-            showMobileDropdowns.value = false
+
             handleDateSelection()
 
             scheduleVideoWheelSetup()
@@ -316,7 +315,7 @@ export function useAttendanceView() {
             setTimeout(() => {
                 topDropdownStates.value.datePickerDropdown = true
             }, 10)
-            showMobileDropdowns.value = false
+
             groupAndDateSelected.value = null
 
             scheduleVideoWheelSetup()
@@ -334,7 +333,7 @@ export function useAttendanceView() {
             taskDay.value = ''
             closeTopDropdowns()
             groupAndDateSelected.value = null
-            showMobileDropdowns.value = false
+
             attendanceValues.value = []
             isAttendanceTableReady.value = false
         })
@@ -578,39 +577,10 @@ export function useAttendanceView() {
     )
     const tableMinWidth = computed(() => baseColumns.reduce((sum, [width]) => sum + width, 0))
 
-    const showMobileDropdowns = ref(false)
-    const showModuleControl = ref(false)
-    const FLOATING_ACTIONS_VISIBILITY_EVENT = 'app-floating-actions:visibility'
-    const moduleControlLabel = computed(() => {
-        if (showModuleControl.value) return 'Закрыть управление модулем'
-        return selectedModule.value
-            ? `Открыть модуль: ${selectedModule.value.name}`
-            : 'Открыть управление модулем'
-    })
-    const groupSelectionActionLabel = computed(() =>
-        showMobileDropdowns.value && selectionPanelMode.value === 'group'
-            ? 'Скрыть выбор группы'
-            : 'Поменять группу'
+    const moduleControlLabel = computed(() => selectedModule.value
+        ? 'Открыть модуль: ' + selectedModule.value.name
+        : 'Открыть управление модулем'
     )
-
-    const dateSelectionActionLabel = computed(() =>
-        showMobileDropdowns.value && selectionPanelMode.value === 'date'
-            ? 'Скрыть выбор даты'
-            : 'Поменять дату'
-    )
-
-    const toggleSelectionPanel = (mode = 'group') => {
-        const isSameOpenPanel = showMobileDropdowns.value && selectionPanelMode.value === mode
-        selectionPanelMode.value = mode
-        showModuleControl.value = false
-        closeTopDropdowns()
-        showMobileDropdowns.value = !isSameOpenPanel
-    }
-
-    const closeFloatingDropdowns = () => {
-        showMobileDropdowns.value = false
-        showModuleControl.value = false
-    }
 
     watch(
         [isAttendanceLoading, selectedGroupId, selectedDate],
@@ -632,12 +602,7 @@ export function useAttendanceView() {
     watch(
         [selectedGroupId, selectedDate],
         ([newGroup, newDate]) => {
-            if (newGroup && newDate) {
-                showMobileDropdowns.value = false
-                closeTopDropdowns()
-            } else {
-                showMobileDropdowns.value = false
-            }
+            if (newGroup && newDate) closeTopDropdowns()
         },
         { immediate: true }
     )
@@ -652,24 +617,7 @@ export function useAttendanceView() {
         { immediate: true }
     )
 
-    watch([showMobileDropdowns, showModuleControl], ([isDropdownsOpen, isModuleOpen]) => {
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-                new CustomEvent('app-floating-actions:pin', {
-                    detail: { pinned: isDropdownsOpen || isModuleOpen }
-                })
-            )
-        }
-    })
-
-    const handleFloatingActionsVisibility = (event) => {
-        if (event?.detail?.visible === false) {
-            closeFloatingDropdowns()
-        }
-    }
-
     watch(selectedGroupId, () => {
-        showModuleControl.value = false
         selectedModule.value = null
         attendanceSelection.clearSelection({ notify: false })
     })
@@ -677,15 +625,10 @@ export function useAttendanceView() {
     onMounted(() => {
         handleResize()
         window.addEventListener('resize', handleResize)
-        window.addEventListener(FLOATING_ACTIONS_VISIBILITY_EVENT, handleFloatingActionsVisibility)
     })
 
     onBeforeUnmount(() => {
         window.removeEventListener('resize', handleResize)
-        window.removeEventListener(
-            FLOATING_ACTIONS_VISIBILITY_EVENT,
-            handleFloatingActionsVisibility
-        )
     })
 
     onBeforeUnmount(() => {
@@ -716,7 +659,6 @@ export function useAttendanceView() {
         isFullscreen,
         isAttendanceLoading,
         isAttendanceTableReady,
-        selectionPanelMode,
         canGenerateLoginLink,
         openViewStudent,
         openEditStudent,
@@ -761,12 +703,7 @@ export function useAttendanceView() {
         confirmSubmitAttendance,
         gridColumns,
         tableMinWidth,
-        showMobileDropdowns,
-        showModuleControl,
         moduleControlLabel,
-        groupSelectionActionLabel,
-        dateSelectionActionLabel,
-        toggleSelectionPanel,
         isMounted
     }
 }

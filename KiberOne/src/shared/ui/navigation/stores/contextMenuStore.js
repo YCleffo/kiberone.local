@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { getUiScale } from '@/shared/lib/uiScale.js'
 
 export const isInteractiveRowClick = (event) => {
@@ -21,6 +21,8 @@ export const normalizeContextMenuEvent = (event) => {
     const rawX = Number(event?.clientX) || 0
     const rawY = Number(event?.clientY) || 0
     return {
+        currentTarget: target,
+        type: event?.type,
         clientX: rawX || (rect ? rect.right : 0),
         clientY: rawY || (rect ? rect.bottom + 4 : 0),
         preventDefault: () => event?.preventDefault?.(),
@@ -31,6 +33,8 @@ export const normalizeContextMenuEvent = (event) => {
 export const useContextMenuStore = defineStore('contextMenu', () => {
     const isVisible = ref(false)
     const position = ref({ x: 0, y: 0 })
+    const trigger = shallowRef(null)
+    const anchorBottom = ref(null)
     const menuItems = ref([])
     const selectedItem = ref(null)
     const menuTitle = ref('')
@@ -44,6 +48,11 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
     const showMenu = (event, items, item, title = '') => {
         if (!event || !Array.isArray(items)) return
         event.preventDefault?.()
+        const button = event.currentTarget?.closest?.('button, [role="button"]') ?? null
+        if (event.type === 'click' && button && isVisible.value && trigger.value === button) {
+            hideMenu()
+            return
+        }
         const visibleItems = items.filter((menuItem) => menuItem && !menuItem.hidden)
         if (visibleItems.length === 0) return
         menuTitle.value = String(title || '').trim()
@@ -68,12 +77,16 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
         let x = rawX
         let y = rawY
 
-        if (x + width > windowWidth - margin) x -= width
-        if (y + menuHeight > windowHeight - margin) y -= menuHeight
+        const above = event.above || y + menuHeight > windowHeight - margin
+        if (event.above || x + width > windowWidth - margin) x -= width
+        if (above) y -= menuHeight
 
         x = Math.max(margin, Math.min(x, Math.max(margin, windowWidth - width - margin)))
         y = Math.max(margin, Math.min(y, Math.max(margin, windowHeight - menuHeight - margin)))
 
+        // Нижняя граница остаётся у точки открытия при смене уровня и высоты меню.
+        anchorBottom.value = above ? Math.max(margin, windowHeight - rawY) : null
+        trigger.value = button
         position.value = { x, y }
         menuItems.value = visibleItems
         selectedItem.value = item
@@ -82,11 +95,15 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
 
     const hideMenu = () => {
         isVisible.value = false
+        trigger.value = null
+        selectedItem.value = null
     }
 
     return {
         isVisible,
         position,
+        anchorBottom,
+        trigger,
         menuItems,
         selectedItem,
         menuTitle,

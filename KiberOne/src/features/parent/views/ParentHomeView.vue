@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
@@ -28,6 +29,13 @@ const load = async () => {
 }
 
 onMounted(load)
+
+usePageActions({
+    id: 'profile-edit',
+    label: 'Редактировать профиль',
+    icon: 'edit',
+    action: editProfile
+})
 </script>
 
 <template>

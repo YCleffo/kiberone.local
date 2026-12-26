@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { fetchStaffReports, fetchStaffList } from '@/features/staff/services/staffApi.js'
 import { computed, onMounted, ref } from 'vue'
 import { getApiErrorMessage, unwrapApiData } from '@/shared/lib/http/apiHelpers.js'
@@ -271,6 +272,11 @@ onMounted(async () => {
     await loadFilterData()
     await fetchReport()
 })
+
+usePageActions(
+    { id: 'reports-refresh', label: 'Обновить отчёт', icon: 'refresh', action: fetchReport },
+    { id: 'reports-reset', label: 'Сбросить фильтры', icon: 'reset-icon', action: resetFilters }
+)
 </script>
 
 <template>

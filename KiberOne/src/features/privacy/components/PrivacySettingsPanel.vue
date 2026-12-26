@@ -13,12 +13,17 @@ const rows = computed(() => [
     {
         key: 'allow_messages',
         label: 'Личные сообщения',
-        description: 'Разрешить личные сообщения от участников школы'
+        description: 'Принимать личные сообщения от участников школы. Групповые чаты работают всегда.'
+    },
+    {
+        key: 'allow_calls',
+        label: 'Входящие звонки',
+        description: 'Принимать аудио- и видеозвонки в личных чатах. При отключении текущий входящий звонок завершится.'
     },
     {
         key: 'show_online_status',
         label: 'Статус в сети',
-        description: 'Показывать, когда вы в сети'
+        description: 'Показывать статус в сети и время последнего посещения'
     }
 ])
 </script>
@@ -34,6 +39,7 @@ const rows = computed(() => [
             :label="row.label"
             :description="row.description"
             :checked="settings[row.key]"
+            :disabled="Boolean(savingKey)"
             :class="{ 'is-saving': savingKey === row.key }"
             @update:checked="privacyStore.update(row.key, $event)"
         />

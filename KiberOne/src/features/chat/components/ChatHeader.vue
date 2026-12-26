@@ -94,6 +94,7 @@ const chatProfileTargetId = computed(() => {
 })
 
 const companionLastVisit = computed(() => {
+    if (chatStore.currentChat?.permissions?.show_online_status === false) return null
     const userId = chatStore.companionId
     if (!userId || !chatStore.usersLastVisit) return null
     return chatStore.usersLastVisit[userId] || null
@@ -340,13 +341,13 @@ onBeforeUnmount(() => {
                     </AppButton>
                 </transition>
                 <div class="f g6 faic">
-                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
+                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_calls !== false && !isSearchVisible && !isSelected.length"
                         type="button" variant="ghost" size="sm" icon-only aria-label="Аудиозвонок"
                         hint-u="Аудиозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
                         @click="startCall('audio')">
                         <AppIcon name="call-audio" />
                     </AppButton>
-                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_messages !== false && !isSearchVisible && !isSelected.length"
+                    <AppButton v-if="chatStore.currentChat.type === 'dialog' && chatStore.currentChat.permissions?.allow_calls !== false && !isSearchVisible && !isSelected.length"
                         type="button" variant="ghost" size="sm" icon-only aria-label="Видеозвонок"
                         hint-u="Видеозвонок" :disabled="preparingCall || calls.busy || !!calls.call || chatStore.isRecordingVoice || chatStore.isRequestingVoice"
                         @click="startCall('video')">

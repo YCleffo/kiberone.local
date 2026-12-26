@@ -74,15 +74,12 @@ describe('AppPagination.vue', () => {
         })
 
         const buttons = wrapper.findAll('button.pagination-btn')
-        // Prev button + 7 page buttons (1, 2, 3, 4, 5, '...', 10) + Next button = 9 buttons
-        expect(buttons.length).toBe(9)
-
-        // Prev button should be enabled since currentPage is 3
+        expect(buttons.map(button => button.text())).toEqual(['', '1', '2', '4', '5', '10', ''])
         expect(buttons[0].attributes('disabled')).toBeUndefined()
-
-        // Page '3' should be active
-        const page3Btn = buttons.find((b) => b.text() === '3')
-        expect(page3Btn.classes()).toContain('active')
+        const input = wrapper.get('input')
+        expect(input.element.value).toBe('3')
+        expect(input.attributes('aria-current')).toBe('page')
+        expect(input.attributes('inputmode')).toBe('numeric')
 
         // Click next button
         const nextBtn = buttons[buttons.length - 1]
@@ -97,10 +94,39 @@ describe('AppPagination.vue', () => {
         await page5Btn.trigger('click')
         expect(wrapper.emitted('update:currentPage')[1]).toEqual([5])
 
-        // Click on ellipsis '...' should do nothing
-        const ellipsisBtn = buttons.find((b) => b.text() === '...')
-        await ellipsisBtn.trigger('click')
-        expect(wrapper.emitted('update:currentPage').length).toBe(2)
+        expect(wrapper.get('.pagination-ellipsis').text()).toBe('…')
+    })
+
+    it('commits valid page numbers on Enter or blur and restores the current page on cancellation', async () => {
+        const wrapper = mount(AppPagination, {
+            props: { currentPage: 3, totalPages: 12 },
+            global: { stubs: ['AppIcon'] }
+        })
+        const input = wrapper.get('input')
+        await input.setValue('10')
+        expect(wrapper.emitted('change')).toBeUndefined()
+        await input.trigger('keydown.enter')
+        expect(wrapper.emitted('update:currentPage')).toEqual([[10]])
+        await wrapper.setProps({ currentPage: 10 })
+        await input.trigger('blur')
+        expect(wrapper.emitted('change')).toEqual([[10]])
+
+        await input.setValue('99')
+        await input.trigger('blur')
+        expect(wrapper.emitted('change')).toEqual([[10], [12]])
+        await wrapper.setProps({ currentPage: 12 })
+        await input.setValue('')
+        await input.trigger('blur')
+        expect(input.element.value).toBe('12')
+        await input.setValue('2')
+        await input.trigger('keydown.esc')
+        expect(input.element.value).toBe('12')
+        await input.setValue('2.5')
+        await input.trigger('keydown.enter')
+        expect(input.element.value).toBe('12')
+        expect(wrapper.emitted('change')).toHaveLength(2)
+        await wrapper.setProps({ currentPage: 1, totalPages: 4 })
+        expect(input.element.value).toBe('1')
     })
 
     it('disables prev button on page 1 and next button on last page', async () => {

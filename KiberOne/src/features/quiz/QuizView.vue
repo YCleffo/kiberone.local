@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useAuthStore } from '@/app/stores/authStore.js'
 import { useToastStore } from '@/shared/stores/interface/toastStore.js'
@@ -431,6 +432,27 @@ onBeforeUnmount(() => {
 })
 
 loadQuiz()
+
+usePageActions(
+    {
+        id: 'quiz-edit',
+        icon: 'edit',
+        label: 'Редактировать вопросы',
+        get hidden() {
+            return stage.value !== 'lobby' || !canEdit.value
+        },
+        action: () => openConstructor()
+    },
+    {
+        id: 'quiz-draft',
+        icon: 'files',
+        label: 'Открыть черновик',
+        get hidden() {
+            return stage.value !== 'lobby' || !canEdit.value || !draftExists.value
+        },
+        action: () => openConstructor(true)
+    }
+)
 </script>
 
 <template>

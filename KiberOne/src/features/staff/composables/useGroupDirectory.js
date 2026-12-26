@@ -1,7 +1,6 @@
 import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import GroupForm from '@/features/staff/forms/GroupForm.vue'
 import { StudentForm } from '@/features/student/public/studentEditor.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import {
     useStudentBulkActions,
@@ -36,8 +35,6 @@ export function useGroupDirectory() {
     const canManageGroups = computed(() => isAdminRole(authStore.account?.role))
 
     const isHeadersControls = computed(() => modalStore.resolvedHeadersControls)
-    const { isFloatingActionsReady, floatingPaginationTarget } =
-        useFloatingActionsTarget()
 
     const initialQueryGroupId = Number(route.query.group)
     const isGroupPickerOpen = ref(false)
@@ -496,8 +493,6 @@ export function useGroupDirectory() {
         modalStore,
         canManageGroups,
         isHeadersControls,
-        isFloatingActionsReady,
-        floatingPaginationTarget,
         isGroupPickerOpen,
         groupSearchQuery,
         groupSortKey,

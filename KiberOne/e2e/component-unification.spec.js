@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { login } from './helpers/auth.js'
 
-test('shared floating menu, mobile student row and birthdate calendar work through their real routes', async ({
+test('shared actions menu, mobile student row and birthdate calendar work through their real routes', async ({
     page
 }) => {
     test.setTimeout(180000)
@@ -9,20 +9,18 @@ test('shared floating menu, mobile student row and birthdate calendar work throu
     page.on('pageerror', (error) => errors.push(error.message))
     await login(page, 'staff', process.env.E2E_STAFF_EMAIL, process.env.E2E_STAFF_PASSWORD)
     await page.goto('/group')
-    const groupPicker = page.locator('.group-picker-btn')
-    await expect(groupPicker).toBeVisible()
-    await groupPicker.click()
-    const groupMenu = page.locator('.group-picker-dropdown')
-    await expect(groupMenu).toBeVisible()
-    await expect(groupMenu).toContainText(process.env.E2E_GROUP_NAME)
-    await page.keyboard.press('Escape')
+    const actions = page.getByRole('button', { name: 'Действия', exact: true })
+    const groupMenu = page.getByRole('menu')
+    const openGroups = async () => {
+        await actions.click()
+        await page.getByRole('menuitem', { name: 'Группа', exact: true }).click()
+        await expect(groupMenu).toContainText(process.env.E2E_GROUP_NAME)
+    }
+    await openGroups()
+    await actions.click()
     await expect(groupMenu).toBeHidden()
-    await groupPicker.click()
-    await groupMenu
-        .locator('.group-picker-item')
-        .filter({ hasText: process.env.E2E_GROUP_NAME })
-        .first()
-        .click()
+    await openGroups()
+    await groupMenu.getByRole('menuitem', { name: process.env.E2E_GROUP_NAME, exact: true }).click()
     await expect(groupMenu).toBeHidden()
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -40,7 +38,9 @@ test('shared floating menu, mobile student row and birthdate calendar work throu
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect(row.getByRole('button', { name: 'Информация' })).toBeHidden()
 
-    await page.getByRole('button', { name: 'Добавить ученика' }).first().click()
+    await page.getByRole('button', { name: 'Действия', exact: true }).click()
+
+    await page.getByRole('menuitem', { name: 'Добавить ученика' }).click()
     const modal = page.locator('.modal')
     await expect(modal).toBeVisible()
     await modal.locator('.student-birthday-trigger').click()
@@ -93,7 +93,8 @@ test('attachment crop and preview use one visible dialog and preserve the homewo
     test.setTimeout(120000)
     await login(page, 'staff', process.env.E2E_STAFF_EMAIL, process.env.E2E_STAFF_PASSWORD)
     await page.goto('/homework-tutor')
-    await page.getByRole('button', { name: /Добавить задание/ }).first().click()
+    await page.getByRole('button', { name: 'Действия', exact: true }).click()
+    await page.getByRole('menuitem', { name: /Добавить задание/ }).click()
     const form = page.locator('.modal')
     await form.locator('#hwGroup').click()
     await page.getByRole('option', { name: process.env.E2E_GROUP_NAME, exact: true }).click()

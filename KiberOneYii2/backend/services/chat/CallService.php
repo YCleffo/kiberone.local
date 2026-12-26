@@ -39,7 +39,6 @@ final class CallService
         if (!in_array($kind, ['audio', 'video'], true)) {
             throw new BadRequestHttpException('Неизвестный вид звонка.');
         }
-        (new PrivacySettingsService())->assertCanSendMessage($chatId, $actor);
         if (!(new RateLimitService())->hit('chat_call_start', (string)$actor, 10, 60)) {
             throw new TooManyRequestsHttpException('Слишком много попыток звонка. Повторите через минуту.');
         }
@@ -63,6 +62,9 @@ final class CallService
         }
         try {
             return $this->db->transaction(function () use ($actor, $callee, $chatId, $kind, $client): array {
+                if (!(new PrivacySettingsService())->canReceiveCall($callee)) {
+                    throw new ForbiddenHttpException('Собеседник отключил входящие звонки.');
+                }
                 $now = time();
                 $this->db->createCommand()->insert('{{%chat_call}}', [
                     'chat_id' => $chatId, 'caller_id' => $actor, 'callee_id' => $callee,
@@ -237,6 +239,9 @@ final class CallService
             || !in_array((int)$call['callee_id'], $ids, true)) {
             return $this->finish($call, 'ended');
         }
+        if (!(new PrivacySettingsService())->canReceiveCall((int)$call['callee_id'])) {
+            return $this->finish($call, 'ended');
+        }
         if ($call['state'] === 'ringing' && $now - (int)$call['created_at'] >= self::RING_SECONDS) {
             return $this->finish($call, 'missed');
         }
@@ -264,7 +269,8 @@ final class CallService
             'peer_id' => (int)($caller ? $call['callee_id'] : $call['caller_id']),
             'direction' => $caller ? 'outgoing' : 'incoming', 'kind' => $call['kind'], 'state' => $call['state'],
             'owned' => $this->owns($call, $actor, $client),
-        ], 'signals' => [], 'ice_servers' => $this->iceServers($actor), 'candidate_batch' => true];
+        ], 'signals' => [], 'ice_servers' => $call['state'] === 'accepted' && $this->owns($call, $actor, $client)
+            ? $this->iceServers($actor) : [], 'candidate_batch' => true];
     }
 
     private function iceServers(int $actor): array

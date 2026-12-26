@@ -18,8 +18,7 @@ async function ensureAttendanceTable(page) {
         () => {
             const top = document.querySelector('.attendance-top-dropdown__button')
             const table = document.querySelector('.table__grid')
-            const floating = document.querySelector('.attendance-floating-select')
-            return Boolean(top || table || floating)
+            return Boolean(top || table)
         },
         null,
         { timeout: 25000 }
@@ -30,10 +29,10 @@ async function ensureAttendanceTable(page) {
 
     if (topVisible) {
         await topGroupButton.click()
-        const groupItems = page.locator('.attendance-top-dropdown__item')
+        const groupItems = page.getByRole('button', { name: /Выбрать группу / })
         await expect(groupItems.first()).toBeVisible()
         const targetGroup = config.groupName
-            ? groupItems.filter({ hasText: config.groupName }).first()
+            ? page.getByRole('button', { name: 'Выбрать группу ' + config.groupName, exact: true })
             : groupItems.first()
         await expect(targetGroup).toBeVisible()
         await targetGroup.click()
@@ -54,18 +53,6 @@ async function ensureAttendanceTable(page) {
         } else {
             await calendar.locator('.calendar-grid .day:not(.prev):not(.next)').first().click()
         }
-    } else if (config.groupName) {
-        const changeGroupButton = page
-            .getByRole('button', { name: /Поменять группу|Скрыть выбор группы/ })
-            .first()
-        await expect(changeGroupButton).toBeVisible()
-        await changeGroupButton.click()
-        const option = page
-            .locator('.attendance-floating-group-option')
-            .filter({ hasText: config.groupName })
-            .first()
-        await expect(option).toBeVisible()
-        await option.click()
     }
 
     const rows = page.locator('.table__grid .table__grid__row:not(.attendance-table-header)')
@@ -345,7 +332,7 @@ test.describe('KiberOne UI regressions', () => {
         expect(new URL(page.url()).pathname).toBe('/attendance')
     })
 
-    test('attendance selection floating actions update all selected rows', async ({
+    test('attendance selection menu actions update all selected rows', async ({
         page
     }) => {
         test.skip(
@@ -368,17 +355,21 @@ test.describe('KiberOne UI regressions', () => {
         await expect(selectAllCheckbox).toHaveCount(1)
         await expect(selectAllCheckbox).not.toBeChecked()
 
-        const btnPresent = page.getByRole('button', { name: 'Отметить выбранных: Были' })
-        const btnAbsent = page.getByRole('button', { name: 'Отметить выбранных: Не были' })
-        const btnClear = page.locator('.floating-action-btn[aria-label="Снять выделение"]').last()
+        const openActions = () => page.getByRole('button', { name: 'Действия', exact: true }).click()
+        const btnPresent = page.getByRole('menuitem', { name: 'Отметить выбранных: Были' })
+        const btnAbsent = page.getByRole('menuitem', { name: 'Отметить выбранных: Не были' })
+        const btnClear = page.getByRole('menuitem', { name: 'Снять выделение' })
+        await openActions()
         await expect(btnPresent).toHaveCount(0)
         await expect(btnAbsent).toHaveCount(0)
 
+        await openActions()
         await page.locator('label[for="attendance-select-all"]').click()
         await expect(selectAllCheckbox).toBeChecked()
         await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(
             rowCount
         )
+        await openActions()
         await expect(btnPresent).toBeVisible()
         await expect(btnAbsent).toBeVisible()
         await expect(btnClear).toBeVisible()
@@ -413,6 +404,7 @@ test.describe('KiberOne UI regressions', () => {
             )
         ).toHaveCount(rowCount)
 
+        await openActions()
         await btnAbsent.click()
         await expect(confirmDialog).toBeVisible()
         await expect(confirmDialog.locator('.app-confirm-dialog__btn-confirm')).toHaveText(
@@ -427,11 +419,14 @@ test.describe('KiberOne UI regressions', () => {
             .poll(() => presentRadios.evaluateAll((els) => els.every((el) => !el.checked)))
             .toBe(true)
 
+        await openActions()
         await btnClear.click()
         await expect(selectAllCheckbox).not.toBeChecked()
         await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(0)
+        await openActions()
         await expect(btnPresent).toHaveCount(0)
         await expect(btnAbsent).toHaveCount(0)
+        await openActions()
 
         const tableMetrics = await grid.evaluate((el) => {
             const style = getComputedStyle(el)

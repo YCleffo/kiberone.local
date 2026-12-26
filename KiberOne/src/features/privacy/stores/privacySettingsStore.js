@@ -8,6 +8,7 @@ import { unwrapApiData, getApiErrorMessage } from '@/shared/lib/http/apiHelpers.
 
 const defaults = Object.freeze({
     allow_messages: true,
+    allow_calls: true,
     show_online_status: true
 })
 

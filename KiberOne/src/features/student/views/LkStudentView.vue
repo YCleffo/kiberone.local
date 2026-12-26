@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { onMounted, onBeforeUnmount, computed } from 'vue'
 import { useUserStore } from '@/features/student/stores/userStore.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
@@ -36,6 +37,13 @@ onBeforeUnmount(() => {
 })
 
 const handleLogout = () => userStore.logout()
+
+usePageActions({
+    id: 'profile-edit',
+    label: 'Редактировать профиль',
+    icon: 'edit',
+    action: selectFieldToEdit
+})
 </script>
 
 <template>

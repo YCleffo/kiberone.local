@@ -173,6 +173,7 @@
     .main {
         gap: var(--gap-6);
         padding: var(--padding-6);
+        padding-bottom: calc(var(--mobile-action-bottom) - var(--padding-6));
         border-radius: var(--ui-radius);
         /* Контейнер сайта отодвинут от края экрана: по краям виден живой фон. */
         margin: var(--padding-6);

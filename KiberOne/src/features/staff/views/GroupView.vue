@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppPageFooter from '@/shared/ui/actions/AppPageFooter.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppStatSummaryGrid from '@/shared/ui/display/AppStatSummaryGrid.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
@@ -16,7 +17,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const {
     modalStore, canManageGroups, isHeadersControls,
-    floatingPaginationTarget, isFloatingActionsReady, groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
+    groupSearchQuery, groupSortKey, groupSortDirection, studentSearchQuery, studentSortKey,
     studentSortDirection, groupColumns, groupStudentColumns, onGroupHeaderClick,
     onGroupStudentHeaderClick, groupTableEmptyTitle, groupTableEmptyDescription, groupsLoading, studentsLoading, groupsError, studentsError, retryGroups, retryStudents, selectedGroupId,
     currentPage, sortedGroups, filteredGroups, selectedGroup, selectedGroupMeta,
@@ -33,22 +34,24 @@ const quickActions = useQuickActionsStore()
 
 function registerQuickActions() {
     quickActions.registerAction({
+        id: 'group-add',
+        label: 'Добавить группу',
+        icon: 'user-add',
+        order: 0,
+        hidden: !canManageGroups.value || groupsLoading.value || Boolean(groupsError.value),
+        action: openAddGroupFromPicker
+    })
+    quickActions.registerAction({
         id: 'group-picker',
-        label: sortedGroups.value.length ? 'Группа' : 'Добавить группу',
+        label: 'Группа',
         icon: 'group',
         order: 10,
-        hidden: groupsLoading.value || Boolean(groupsError.value) || (!sortedGroups.value.length && !canManageGroups.value),
-        action: sortedGroups.value.length ? undefined : openAddGroupFromPicker,
-        children: sortedGroups.value.length ? () => [
-            ...(canManageGroups.value
-                ? [{ label: 'Добавить группу', icon: 'user-add', action: openAddGroupFromPicker }]
-                : []),
-            ...sortedGroups.value.map(group => ({
-                label: group.name,
-                icon: 'group',
-                action: () => selectGroupFromPicker(group)
-            }))
-        ] : undefined
+        hidden: groupsLoading.value || Boolean(groupsError.value) || !sortedGroups.value.length,
+        children: () => sortedGroups.value.map(group => ({
+            label: group.name,
+            icon: selectedGroupId.value === group.id ? 'check' : 'group',
+            action: () => selectGroupFromPicker(group)
+        }))
     })
     quickActions.registerAction({
         id: 'group-mafia',
@@ -134,7 +137,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
-    ;['group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-select-all', 'group-bulk']
+    ;['group-add', 'group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-select-all', 'group-bulk']
         .forEach(id => quickActions.unregisterAction(id))
 })
 </script>
@@ -387,9 +390,9 @@ onBeforeUnmount(() => {
                 </section>
             </div>
         </div>
-        <teleport v-if="isFloatingActionsReady && totalPages > 1" :to="floatingPaginationTarget">
-            <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" floating />
-        </teleport>
+        <AppPageFooter v-if="totalPages > 1">
+            <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
+        </AppPageFooter>
     </StaffDirectoryShell>
 </template>
 <style scoped src="./GroupView-scoped.css"></style>

@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { useBulkStudents } from '../composables/useBulkStudents.js'
 import { buildCredentialQrValue } from '@/features/staff/lib/bulkHelpers.js'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
@@ -37,6 +38,21 @@ const bulkStudentColumns = [
     { key: 'selection', label: '', width: 48, align: 'center' },
     { key: 'student', label: 'Ученик', width: '1fr' }
 ]
+
+usePageActions({
+    id: 'bulk-export',
+    icon: 'download',
+    label: 'Экспорт',
+    get hidden() {
+        return activeTab.value !== 'export' || isExporting.value
+    },
+    children: () => [
+        { label: 'Ученики · CSV', action: () => downloadExport('students', 'csv') },
+        { label: 'Ученики · XLSX', action: () => downloadExport('students', 'xlsx') },
+        { label: 'Группы · CSV', action: () => downloadExport('groups', 'csv') },
+        { label: 'Группы · XLSX', action: () => downloadExport('groups', 'xlsx') }
+    ]
+})
 </script>
 
 <template>

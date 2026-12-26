@@ -12,7 +12,6 @@ import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { StudentForm, ViewStudent } from '@/features/student/public/studentEditor.js'
 import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
 import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
 import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
 import {
@@ -72,8 +71,6 @@ export function useStudentsDirectory() {
         label: option.label
     }))
     const mobileCont = ref(null)
-    const { isFloatingActionsReady, floatingPaginationTarget } =
-        useFloatingActionsTarget()
 
     const toggleDropdownStudent = (studentId, event) => {
         openStudentId.value = openStudentId.value === studentId ? null : studentId
@@ -502,8 +499,6 @@ export function useStudentsDirectory() {
         openStudentId,
         mobileSortOptions,
         mobileCont,
-        isFloatingActionsReady,
-        floatingPaginationTarget,
         toggleDropdownStudent,
         toggleFilter,
         handleMobileSelectToggle,

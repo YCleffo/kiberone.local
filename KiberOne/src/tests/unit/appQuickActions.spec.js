@@ -77,8 +77,16 @@ describe('AppQuickActions.vue', () => {
         const store = useContextMenuStore()
         expect(store.isVisible).toBe(true)
         expect(store.menuTitle).toBe('')
-        expect(store.menuItems).toHaveLength(5)
+        expect(store.menuItems.map(item => item.label)).toEqual([
+            'Действие a1', 'Действие a2', 'Действие a3', 'Действие a4', 'Действие a5', 'Открыть меню'
+        ])
+        expect(store.anchorBottom).toBe(900 - 800 + 8)
+        expect(button.getAttribute('aria-expanded')).toBe('true')
         expect(store.position.y + store.menuItems.length * 40).toBe(800 - 8)
+        button.click()
+        await flush()
+        expect(store.isVisible).toBe(false)
+        expect(button.getAttribute('aria-expanded')).toBe('false')
     })
 
     it('сохраняет кнопку при открытии и закрытии правого меню', async () => {

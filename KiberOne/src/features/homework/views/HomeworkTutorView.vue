@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { onMounted, computed } from 'vue'
 import { useHomeworkStore } from '@/features/homework/stores/homeworkStore.js'
 import { useGroupsStore } from '@/features/staff/public/groups.js'
@@ -35,6 +36,15 @@ onMounted(async () => {
     }
 })
 
+const openAddHomework = () => modalStore.openModal('Новое задание', HomeworkForm)
+
+usePageActions({
+    id: 'homework-add',
+    label: 'Добавить задание',
+    icon: 'plus',
+    action: openAddHomework
+})
+
 const openSubmissions = (hw) => {
     modalStore.openModal(`Ответы: ${hw.title}`, CheckHomeworkSubmissions, { homework: hw })
 }
@@ -56,6 +66,21 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     title: 'Удалить задание?',
     message: (hw) => `Удалить задание «${hw?.title || ''}»? Ответы учеников тоже будут удалены.`,
     closeModalOnSuccess: false
+})
+
+const hwEditOptions = computed(() => homeworks.value)
+usePageActions({
+    id: 'homework-edit',
+    icon: 'edit',
+    label: 'Редактировать задание',
+    order: 35,
+    get hidden() {
+        return homeworkStore.isLoading || Boolean(homeworkStore.loadError) || !hwEditOptions.value.length
+    },
+    children: () => hwEditOptions.value.map(hw => ({
+        label: hw.title,
+        action: () => openEditHomework(hw)
+    }))
 })
 </script>
 
@@ -117,19 +142,10 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
                             description="Добавьте первое задание, выбрав группу и занятие."
                             action-text="Добавить задание"
                             class="homework-empty w-100"
-                            @action-click="modalStore.openModal('Новое задание', HomeworkForm)"
+                            @action-click="openAddHomework"
                         />
                     </template>
                 </HomeworkList>
-                <AppButton
-                    v-if="homeworks.length > 0"
-                    variant="primary"
-                    size="md"
-                    class="homework-add-btn f-s-12"
-                    @click="modalStore.openModal('Новое задание', HomeworkForm)"
-                >
-                    + Добавить задание
-                </AppButton>
             </template>
         </div>
     </div>
@@ -156,12 +172,6 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     box-shadow: var(--shadow-outline-surface);
 }
 
-
-.homework-add-btn {
-    align-self: flex-end;
-    min-width: 200px;
-}
-
 @container page (max-width: 768px) {
     .homework-tutor-page {
         gap: var(--gap-8);
@@ -178,10 +188,5 @@ const { confirmAndDelete: confirmDeleteHomework } = useEntityDelete({
     }
 
 
-    .homework-add-btn {
-        align-self: stretch;
-        width: 100%;
-        min-width: 0;
     }
-}
 </style>

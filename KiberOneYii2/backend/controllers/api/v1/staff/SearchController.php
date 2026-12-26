@@ -18,8 +18,8 @@ class SearchController extends BaseStaffApiController
      * @param int|string $full
      * @return array
      */
-    public function actionIndex($q = '', $full = 0)
+    public function actionIndex($q = '', $full = 0, $type = '', $page = 1)
     {
-        return $this->serviceResult((new SearchService())->search($this->getActor(), (string)$q, $full));
+        return $this->serviceResult((new SearchService())->search($this->getActor(), (string)$q, $full, (string)$type, $page));
     }
 }

@@ -1,166 +1,83 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import api from '@/shared/lib/http/axios.js'
 import apiConfig from '@/apiConfig'
+import { searchFilters, searchType } from '@/shared/lib/searchResultMeta.js'
 
-const unwrapPayload = (response) => {
-    const body = response?.data
-    if (!body?.success) return null
-    const payload = body.data
-    if (Array.isArray(payload)) {
-        return {
-            results: payload,
-            hasMore: false
-        }
-    }
-    const results = Array.isArray(payload?.results) ? payload.results : []
-    return {
-        results,
-        hasMore: Boolean(payload?.hasMore) || Number(payload?.totalCount || 0) > results.length
-    }
-}
-
-export function useStaffSearch(options = {}) {
-    const full = options.full === true
-    const debounceMs = options.debounceMs ?? 250
-
-    const query = ref(options.initialQuery || '')
+export function useStaffSearch({ full = false, initialQuery = '', initialType = '' } = {}) {
+    const query = ref(initialQuery)
+    const type = ref(searchType(initialType))
+    const text = computed(() => query.value.trim().replace(/\s+/g, ' '))
+    const canSearch = computed(() => text.value.length >= 2)
     const results = ref([])
-    const hasMore = ref(false)
+    const moreTypes = ref([])
     const isLoading = ref(false)
     const errorMessage = ref('')
-
-    let debounceTimer = null
-    let requestId = 0
-    let controller = null
-    let disposed = false
+    let page = 0
+    let timer
+    let controller
 
     const groupedResults = computed(() => {
         const groups = {}
         for (const item of results.value) {
-            const type = item?.type || 'other'
-            if (!groups[type]) groups[type] = []
-            groups[type].push(item)
+            (groups[item.type] ??= []).push(item)
         }
-        return groups
+        return Object.fromEntries(
+            searchFilters.filter(item => groups[item.value]).map(item => [item.value, groups[item.value]])
+        )
     })
 
-    const clearResults = () => {
-        results.value = []
-        hasMore.value = false
+    const cancel = () => {
+        clearTimeout(timer)
+        controller?.abort()
     }
 
-    const abortRequest = () => {
-        if (controller) {
-            controller.abort()
-            controller = null
-        }
-    }
-
-    const performSearch = async (rawQuery = query.value) => {
-        const searchText = String(rawQuery || '').trim()
-        if (searchText.length < 2) {
-            abortRequest()
-            requestId += 1
-            clearResults()
-            errorMessage.value = ''
-            isLoading.value = false
-            return
-        }
-
-        abortRequest()
-        const currentRequestId = ++requestId
+    const searchNow = async () => {
+        cancel()
+        if (!canSearch.value) return
         controller = new AbortController()
+        const { signal } = controller
         isLoading.value = true
         errorMessage.value = ''
-
         try {
             const response = await api.get(apiConfig.staffSearch, {
                 params: {
-                    q: searchText,
-                    ...(full ? { full: 1 } : {})
+                    q: text.value,
+                    ...(full && { full: 1 }),
+                    ...(type.value && { type: type.value }),
+                    ...(page && { page: page + 1 })
                 },
-                signal: controller.signal
+                signal,
+                suppressErrorModal: true
             })
-            if (disposed || currentRequestId !== requestId) return
-            const data = unwrapPayload(response)
-            if (!data) {
-                clearResults()
-                errorMessage.value = 'Поиск временно недоступен'
-                return
-            }
-            results.value = data.results
-            hasMore.value = data.hasMore
-        } catch (error) {
-            if (
-                disposed ||
-                currentRequestId !== requestId ||
-                error?.code === 'ERR_CANCELED' ||
-                error?.name === 'CanceledError'
-            ) {
-                return
-            }
-            clearResults()
-            errorMessage.value = full
-                ? 'Не удалось выполнить поиск. Попробуйте еще раз.'
-                : 'Не удалось выполнить поиск'
+            if (signal.aborted) return
+            const payload = response.data?.data
+            const items = Array.isArray(payload) ? payload : payload?.results
+            if (!response.data?.success || !Array.isArray(items)) throw new Error()
+            results.value = page ? [...results.value, ...items] : items
+            moreTypes.value = payload.moreTypes ?? (payload.hasMore ? Object.keys(groupedResults.value) : [])
+            page++
+        } catch {
+            if (!signal.aborted) errorMessage.value = 'Не удалось выполнить поиск'
         } finally {
-            if (!disposed && currentRequestId === requestId) {
-                isLoading.value = false
-            }
+            if (!signal.aborted) isLoading.value = false
         }
     }
 
-    const scheduleSearch = (value) => {
-        clearTimeout(debounceTimer)
-        abortRequest()
-        requestId += 1
-        clearResults()
+    watch([text, type], () => {
+        cancel()
+        page = 0
+        results.value = []
+        moreTypes.value = []
         errorMessage.value = ''
-        const searchText = String(value || '').trim()
-        if (searchText.length < 2) {
-            performSearch(searchText)
-            return
-        }
-        isLoading.value = true
-        debounceTimer = setTimeout(() => {
-            performSearch(searchText)
-        }, debounceMs)
-    }
-
-    const searchNow = (value = query.value) => {
-        clearTimeout(debounceTimer)
-        if (value !== undefined && value !== query.value) {
-            query.value = value
-        }
-        return performSearch(value)
-    }
+        isLoading.value = canSearch.value
+        if (canSearch.value) timer = setTimeout(searchNow, 220)
+    }, { immediate: true })
 
     const reset = () => {
-        clearTimeout(debounceTimer)
-        abortRequest()
-        requestId += 1
         query.value = ''
-        clearResults()
-        errorMessage.value = ''
-        isLoading.value = false
+        type.value = ''
     }
 
-    watch(query, scheduleSearch)
-
-    onBeforeUnmount(() => {
-        disposed = true
-        clearTimeout(debounceTimer)
-        abortRequest()
-    })
-
-    return {
-        query,
-        results,
-        groupedResults,
-        hasMore,
-        isLoading,
-        errorMessage,
-        searchNow,
-        reset
-    }
+    onBeforeUnmount(cancel)
+    return { query, text, type, canSearch, results, groupedResults, moreTypes, isLoading, errorMessage, searchNow, reset }
 }

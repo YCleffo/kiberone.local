@@ -1,12 +1,13 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { getRoleLabel } from '@/shared/lib/roleLabels.js'
 import { computed, ref, onMounted } from 'vue'
 import { useAuditLogStore } from '@/features/staff/stores/auditLogStore.js'
+import AppPageFooter from '@/shared/ui/actions/AppPageFooter.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import {
     getActivityCategoryBadgeVariant,
     getActivityResultBadgeVariant,
@@ -16,7 +17,6 @@ import {
 } from '@/features/staff/lib/activityLogUtils.js'
 
 const auditStore = useAuditLogStore()
-const { isFloatingActionsReady, floatingPaginationTarget } = useFloatingActionsTarget()
 
 const expandedEventId = ref(null)
 const sortKey = computed(() => auditStore.sortBy)
@@ -166,6 +166,11 @@ const hasMetadata = (event) => {
 onMounted(() => {
     auditStore.fetchLogs()
 })
+
+usePageActions(
+    { id: 'activity-refresh', label: 'Обновить журнал', icon: 'refresh', action: () => auditStore.fetchLogs() },
+    { id: 'activity-reset', label: 'Сбросить фильтры', icon: 'reset-icon', action: resetAllFilters }
+)
 </script>
 
 <template>
@@ -515,17 +520,13 @@ onMounted(() => {
             </div>
 
         </section>
-        <teleport
-            v-if="isFloatingActionsReady && auditStore.totalPages > 1"
-            :to="floatingPaginationTarget"
-        >
+        <AppPageFooter v-if="auditStore.totalPages > 1">
             <AppPagination
                 :current-page="auditStore.page"
                 :total-pages="auditStore.totalPages"
-                floating
                 @update:current-page="auditStore.setPage"
             />
-        </teleport>
+        </AppPageFooter>
     </div>
 </template>
 

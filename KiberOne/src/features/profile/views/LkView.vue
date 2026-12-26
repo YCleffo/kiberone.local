@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { onMounted, onBeforeUnmount, computed } from 'vue'
 import { useUserStore } from '@/features/student/public/user.js'
 import { useChatConnectivityStore } from '@/features/chat/public/connectivity.js'
@@ -66,6 +67,13 @@ onBeforeUnmount(() => {
 })
 
 const handleLogout = () => userStore.logout()
+
+usePageActions({
+    id: 'profile-edit',
+    label: 'Редактировать профиль',
+    icon: 'edit',
+    action: handleEditField
+})
 </script>
 
 <template>

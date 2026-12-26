@@ -37,20 +37,22 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
         @toggle="emit('toggle-dropdown', student.id, $event)"
     >
         <template #header-actions>
-            <AppCheckbox
-                :model-value="isSelected"
-                :id="`attendance-mobile-student-${student.id}`"
-                class="attendance-selection-check attendance-selection-check--mobile if-center"
-                :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
-                @update:model-value="emit('toggle-student-selection', student)"
-                @click.stop
-            />
-            <AttendanceStatusControls
-                variant="mobile"
-                :student-id="student.id"
-                :attendance="attendanceValue"
-                @change="(val) => emit('attendance-change', { index, isPresent: val })"
-            />
+            <div class="f faic g8">
+                <AppCheckbox
+                    :model-value="isSelected"
+                    :id="`attendance-mobile-student-${student.id}`"
+                    class="attendance-selection-check attendance-selection-check--mobile if-center"
+                    :aria-label="`Выбрать ученика ${student.first_name} ${student.last_name}`"
+                    @update:model-value="emit('toggle-student-selection', student)"
+                    @click.stop
+                />
+                <AttendanceStatusControls
+                    variant="mobile"
+                    :student-id="student.id"
+                    :attendance="attendanceValue"
+                    @change="(val) => emit('attendance-change', { index, isPresent: val })"
+                />
+            </div>
         </template>
         <div class="f fdc g24 dropdown__menu__scroll max-h-550 h-100 w-100 scrollbar">
             <div class="f g6 w-100 dropdown__menu__iteam">

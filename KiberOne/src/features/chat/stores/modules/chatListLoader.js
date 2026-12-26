@@ -144,7 +144,12 @@ export function useChatListLoader({ currentChat, chats, lastMessages, chatListRe
             const participants = useChatParticipantsStore()
             const presence = { ...participants.usersLastVisit }
             chats.value = rawChats.map((chat) => {
-                if (chat.companion_id && chat.companion_presence) {
+                if (String(chat.id) === String(currentChat.value?.id) && chat.permissions) {
+                    currentChat.value.permissions = chat.permissions
+                }
+                if (chat.companion_id && chat.permissions?.show_online_status === false) {
+                    delete presence[chat.companion_id]
+                } else if (chat.companion_id && chat.companion_presence) {
                     presence[chat.companion_id] = chat.companion_presence
                 }
                 if (

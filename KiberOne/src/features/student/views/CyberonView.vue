@@ -307,7 +307,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 
     .cyberons__grid__view {
-        padding-bottom: var(--padding-floating-actions, var(--padding-6));
+        padding-bottom: var(--page-actions-clearance, var(--padding-6));
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: 68px minmax(0, 1fr) 68px;
         grid-template-areas:

@@ -407,6 +407,7 @@ final class CrudScenariosParentsChatTest extends TestCase
         self::assertSame('incoming', $incoming['call']['direction']);
         self::assertNotEmpty($incoming['call']['peer_name']);
         self::assertTrue($incoming['candidate_batch']);
+        self::assertSame([], $incoming['ice_servers']);
         try {
             $service->poll((int)$outsider->id, $id, $otherClient, 0);
             self::fail('Outsider received call information');
@@ -454,7 +455,32 @@ final class CrudScenariosParentsChatTest extends TestCase
         Yii::$app->db->createCommand()->update('{{%chat_call}}', ['created_at' => time() - 60], ['id' => $secondId])->execute();
         self::assertSame('missed', $service->poll($caller, $secondId, $callerClient, 0)['call']['state']);
         self::assertNull($service->poll($callee, 0, $calleeClient, 0)['call']);
-        (new SettingsService())->save('student', $callee, SettingsService::SCOPE_PRIVACY, ['allow_messages' => false]);
+        $settings = new SettingsService();
+        $settings->save('student', $callee, SettingsService::SCOPE_PRIVACY, [
+            'allow_messages' => false, 'allow_calls' => true,
+        ]);
+        $message = ['chat_id' => $chatId, 'encrypted_text' => 'Private'];
+        self::assertSame(403, (new MessageService())->sendMessage($message, $caller)['_status']);
+        $ringing = $service->start($caller, $chatId, 'audio', $callerClient)['call']['id'];
+        $settings->save('student', $callee, SettingsService::SCOPE_PRIVACY, [
+            'allow_messages' => true, 'allow_calls' => false,
+        ]);
+        self::assertSame('ended', $service->act($callee, $ringing, $calleeClient, 'accept', [])['call']['state']);
+        self::assertTrue((new MessageService())->sendMessage($message, $caller)['success']);
+
+        $reverse = $service->start($callee, $chatId, 'audio', $calleeClient)['call']['id'];
+        self::assertSame('ended', $service->act($callee, $reverse, $calleeClient, 'end', [])['call']['state']);
+        $settings->save('student', $callee, SettingsService::SCOPE_PRIVACY, ['allow_calls' => true]);
+        $active = $service->start($caller, $chatId, 'video', $callerClient)['call']['id'];
+        $service->act($callee, $active, $calleeClient, 'accept', []);
+        $service->act($caller, $active, $callerClient, 'signal', $signal);
+        $settings->save('student', $callee, SettingsService::SCOPE_PRIVACY, ['allow_calls' => false]);
+        $ended = $service->poll($callee, $active, $calleeClient, 0);
+        self::assertSame('ended', $ended['call']['state']);
+        self::assertSame([], $ended['signals']);
+        self::assertSame([], $ended['ice_servers']);
+        self::assertNull($service->poll($caller, 0, $callerClient, 0)['call']);
+        $settings->save('student', $callee, SettingsService::SCOPE_PRIVACY, ['allow_messages' => false]);
         $this->expectException(\yii\web\ForbiddenHttpException::class);
         $service->start($caller, $chatId, 'audio', $callerClient);
     }

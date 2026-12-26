@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { fetchStaffProfile } from '@/features/staff/public/staffProfile.js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -78,6 +79,16 @@ onMounted(async () => {
 })
 
 watch(staffId, loadProfile)
+
+usePageActions({
+    id: 'staff-profile-edit',
+    label: 'Редактировать профиль',
+    icon: 'edit',
+    get hidden() {
+        return !profile.value || !permissions.value.can_edit
+    },
+    action: openEdit
+})
 </script>
 
 <template>

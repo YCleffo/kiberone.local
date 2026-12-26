@@ -35,6 +35,7 @@ const links = computed(() => {
         items.push(...primaryLinks(props.role, props.absentCount).filter(item => item.to !== accountPath.value))
     }
     if (isTutor.value) {
+        if (props.mobile) items.push({ to: '/search', text: 'Поиск', icon: 'search' })
         items.push(
             { to: '/students', text: 'Ученики', count: props.groupAllStudentCounts, icon: 'students' },
             { to: '/group', text: 'Группы', icon: 'group' },

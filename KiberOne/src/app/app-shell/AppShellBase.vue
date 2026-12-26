@@ -292,6 +292,7 @@ const rightMenuAction = computed(() => {
             <AppQuickActions
                 v-if="isAuthenticated && !isOnLoginPage && !route.path.startsWith('/chat')"
                 in-shell
+                :staff="isTutor"
             />
             <AppRightMenu
                 v-if="isAuthenticated && !isOnLoginPage && !isFullscreen"

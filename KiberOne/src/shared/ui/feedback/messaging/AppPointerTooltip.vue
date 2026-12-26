@@ -53,7 +53,7 @@ function findTarget(target) {
     const candidate = target.closest('[hint-u]') ||
         (nativeTitleTarget?.contains(target) ? nativeTitleTarget : target.closest('[title]')) ||
         target.closest('#app-quick-actions [aria-label]')
-    if (!candidate || candidate.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled, #app-floating-pagination')) return null
+    if (!candidate || candidate.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled, .page-footer .pagination-container')) return null
     return candidate
 }
 

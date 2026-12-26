@@ -12,6 +12,7 @@ export async function openDirectChat(chatStore, router, companion, { replace = f
         icon: companion.avatar || null,
         unread_count: 0,
         companion_id: companion.id,
+        permissions: companion.permissions,
         companion: {
             id: companion.id,
             first_name: companion.first_name || '',

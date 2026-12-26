@@ -464,61 +464,6 @@ button[aria-disabled='true'],
     min-height: 0 !important;
 }
 
-.pagination-container {
-    margin-top: auto !important;
-    width: 100%;
-}
-
-.pagination-btn {
-    min-width: var(--control-height-medium);
-    height: var(--control-height-medium);
-    padding: 0;
-    border-radius: var(--ui-radius);
-    background: var(--surface-control);
-    box-shadow: 0 0 8px 0 var(--black-mutted-4) !important;
-    color: var(--main-color);
-    cursor: pointer;
-    font-size: var(--font-size-16);
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition:
-        background-color var(--app-transition-speed),
-        color var(--app-transition-speed),
-        box-shadow var(--app-transition-speed);
-    outline: none;
-}
-
-.pagination-container .btn.pagination-btn {
-    flex: 0 0 var(--control-height-medium);
-    width: var(--control-height-medium);
-    min-width: var(--control-height-medium);
-    padding: 0;
-}
-
-.pagination-btn.active {
-    background: var(--main-color) !important;
-    color: var(--text-on-accent) !important;
-    font-weight: 600;
-}
-
-.pagination-btn:disabled {
-    opacity: 1;
-    background: var(--surface-primary);
-    color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
-    cursor: not-allowed;
-}
-
-.pagination-btn.disabled {
-    cursor: default;
-    background: var(--surface-primary);
-    color: color-mix(in srgb, var(--main-color) 45%, var(--surface-primary));
-    opacity: 1;
-}
-
-
-
 .app-card {
     display: flex;
     flex-direction: column;
@@ -905,22 +850,6 @@ label {
     background: var(--surface-control);
     overflow: hidden;
 }
-
-@media (max-width: 768px) {
-    .pagination-page-btn {
-        display: none !important;
-    }
-}
-
-@media (max-width: 1040px) {
-
-    .pagination-container {
-        justify-content: flex-end !important;
-        gap: 0 !important;
-        padding: 0 var(--padding-12);
-    }
-}
-
 
 .app-chip {
     display: inline-flex;

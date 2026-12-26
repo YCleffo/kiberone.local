@@ -10,6 +10,7 @@ final class PrivacySettingsService
 {
     public const DEFAULTS = [
         'allow_messages' => true,
+        'allow_calls' => true,
         'show_online_status' => true,
     ];
 
@@ -32,6 +33,10 @@ final class PrivacySettingsService
             }
         }
 
+        // В старых настройках запрет личных сообщений распространялся и на звонки.
+        if (!array_key_exists('allow_calls', $payload)) {
+            $normalized['allow_calls'] = $normalized['allow_messages'];
+        }
         return $normalized;
     }
 
@@ -135,6 +140,12 @@ final class PrivacySettingsService
             $result[$id] = $this->normalize(isset($rows[$id]) ? $rows[$id]->getPayload() : []);
         }
         return $result;
+    }
+
+    public function canReceiveCall(int $targetChatUserId): bool
+    {
+        $principal = $this->participants->principalFromLegacyChatUserId($targetChatUserId);
+        return $this->load($principal['type'], $principal['id'])['allow_calls'];
     }
 
     public function canShowPresence(int $targetChatUserId): bool

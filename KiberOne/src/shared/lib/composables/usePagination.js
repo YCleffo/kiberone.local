@@ -1,4 +1,4 @@
-import { computed, ref, unref } from 'vue'
+import { computed, ref, unref, watch } from 'vue'
 
 /**
  * Calculates pagination page numbers with a sliding window and ellipsis ('...').
@@ -105,6 +105,10 @@ export function usePagedData(sourceData, options = {}) {
         const list = unref(sourceData) || []
         const perPage = unref(itemsPerPage) || 100
         return Math.ceil(list.length / perPage)
+    })
+
+    watch(totalPages, count => {
+        if (currentPage.value > count) currentPage.value = Math.max(1, count)
     })
 
     const paginatedData = computed(() => {

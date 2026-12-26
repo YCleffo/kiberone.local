@@ -15,16 +15,19 @@ test('real student and group CRUD with only the required student names', async (
     await login(page, 'staff', process.env.E2E_STAFF_EMAIL, process.env.E2E_STAFF_PASSWORD)
     await page.goto('/students')
 
-    const addStudent = page.getByRole('button', { name: 'Добавить ученика' }).first()
+    const addStudent = async () => {
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'Добавить ученика', exact: true }).click()
+    }
     const confirm = page.locator('.app-confirm-dialog__backdrop')
-    await addStudent.click()
+    await addStudent()
     await expect(modal).toBeVisible()
     expect(await modal.evaluate(element => getComputedStyle(element).scale)).toBe('none')
     await modal.getByRole('button', { name: 'Закрыть окно' }).click()
     await expect(modal).toBeHidden()
     await expect(confirm).toBeHidden()
 
-    await addStudent.click()
+    await addStudent()
     await modal.locator('#first_name').fill('Изменение')
     await modal.getByRole('button', { name: 'Закрыть окно' }).click()
     await expect(confirm).toBeVisible()
@@ -39,7 +42,7 @@ test('real student and group CRUD with only the required student names', async (
     await expect(confirm).toBeHidden()
 
     for (const lastName of [first, second]) {
-        await page.getByRole('button', { name: 'Добавить ученика' }).first().click()
+        await addStudent()
         await expect(modal.locator('[name="student_contract"]:checked')).toHaveValue('Нет')
         await expect(modal.locator('[name="student_status"]:checked')).toHaveValue('Неактивный')
         await expect(modal.locator('#email')).not.toHaveAttribute('required', '')
@@ -61,7 +64,7 @@ test('real student and group CRUD with only the required student names', async (
         await expect(toast).toContainText('Ученик добавлен')
         await expect(studentRows.filter({ hasText: lastName })).toHaveCount(1)
         if (lastName === first) {
-            await addStudent.click()
+            await addStudent()
             await expect(modal).toBeVisible()
             await expect(toast).toBeHidden()
             await modal.locator('#first_name').fill('Отложенное уведомление')
@@ -87,8 +90,8 @@ test('real student and group CRUD with only the required student names', async (
     }
 
     await page.goto('/group')
-    await page.getByRole('button', { name: 'Выбрать группу' }).click()
-    await page.getByRole('button', { name: 'Добавить группу' }).click()
+    await page.getByRole('button', { name: 'Действия', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Добавить группу', exact: true }).click()
     await modal.getByRole('button', { name: 'Сб', exact: true }).click()
     await modal.getByRole('button', { name: new RegExp(first) }).click()
     const groupCreated = page.waitForResponse(response =>

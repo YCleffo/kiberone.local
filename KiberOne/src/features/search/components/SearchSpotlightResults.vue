@@ -1,18 +1,15 @@
 <script setup>
 import { useRouter } from 'vue-router'
-import AppIcon from '@/shared/ui/system/AppIcon.vue'
+import { computed, ref } from 'vue'
 import SearchResultItem from '@/shared/ui/navigation/lists/SearchResultItem.vue'
 import { useSearchNavigation } from '@/shared/lib/composables/useSearchNavigation.js'
 
-defineProps({
+const props = defineProps({
     results: {
         type: Array,
         default: () => []
     },
-    selectedIndex: {
-        type: Number,
-        default: -1
-    },
+    query: { type: String, required: true },
     isLoading: {
         type: Boolean,
         default: false
@@ -20,14 +17,23 @@ defineProps({
     errorMessage: {
         type: String,
         default: ''
-    },
-    hasMore: {
-        type: Boolean,
-        default: false
     }
 })
 
-const emit = defineEmits(['close', 'hover', 'show-all'])
+const orderedResults = computed(() => {
+    const term = props.query.toLowerCase()
+    const rank = item => {
+        const name = item.title?.toLowerCase() || ''
+        if (name === term) return 0
+        if (name.startsWith(term)) return 1
+        return name.includes(term) ? 2 : 3
+    }
+    return [...props.results].sort((a, b) => rank(a) - rank(b))
+})
+
+const emit = defineEmits(['close', 'retry'])
+const list = ref(null)
+defineExpose({ rows: () => Array.from(list.value?.querySelectorAll('[data-search-result]') || []) })
 
 const router = useRouter()
 const { selectResult, openChat } = useSearchNavigation({
@@ -37,48 +43,44 @@ const { selectResult, openChat } = useSearchNavigation({
 </script>
 
 <template>
-    <div class="search-spotlight-results scrollbar--hidden">
-        <AppLoading v-if="isLoading" text="Поиск..." class="search-spotlight-loading p-24" />
+    <div ref="list" class="search-spotlight-results scrollbar" aria-live="polite">
+        <AppLoading v-if="isLoading" text="Ищем…" class="p-24" />
+        <div v-else-if="errorMessage" class="f fdc faic g12 p-24">
+            <span>{{ errorMessage }}</span>
+            <AppButton variant="ghost" @click="emit('retry')">Повторить</AppButton>
+        </div>
         <AppEmptyState
-            v-else-if="errorMessage"
-            :title="errorMessage"
-            class="search-spotlight-empty p-24"
+            v-else-if="query.length < 2"
+            title="Введите хотя бы два символа"
+            class="p-24"
         />
-        <template v-else>
-            <div class="app-list-group">
-                <SearchResultItem
-                v-for="(item, index) in results"
+        <AppEmptyState
+            v-else-if="!results.length"
+            title="Ничего не найдено"
+            description="Измените запрос или выберите другую категорию"
+            class="p-24"
+        />
+        <div v-else class="app-list-group">
+            <SearchResultItem
+                v-for="item in orderedResults"
                 :key="`${item.type}-${item.id}`"
                 :item="item"
+                :query="query"
                 variant="spotlight"
-                :is-selected="index === selectedIndex"
-                @mouseenter="emit('hover', index)"
                 @select="selectResult"
                 @chat="openChat"
-                />
-            </div>
-
-            <AppButton
-                v-if="hasMore"
-                variant="ghost"
-                block
-                class="search-spotlight-show-all mt-12"
-                @click="emit('show-all')"
-            >
-                <template #icon-left>
-                    <AppIcon name="search" size="18" />
-                </template>
-                <span>Показать все результаты</span>
-            </AppButton>
-        </template>
+            />
+        </div>
     </div>
 </template>
 
 <style scoped>
 .search-spotlight-results {
     max-height: 450px;
+    min-height: 0;
+    overscroll-behavior: contain;
     overflow-y: auto;
-    padding: 0 var(--padding-12) var(--padding-12);
+    padding: var(--padding-6) var(--padding-12) var(--padding-12);
 }
 
 .p-24 {

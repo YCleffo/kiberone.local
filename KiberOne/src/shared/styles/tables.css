@@ -15,16 +15,19 @@
     box-shadow: none;
 }
 
-/* Keep the viewport full height and reserve space after the last scrollable row. */
+/* Страницы с нижней панелью уже выделяют место для кнопок вне списка. */
+.main:has(.page-footer) {
+    --page-actions-clearance: 0px;
+}
 .main .app-data-table:not(.app-data-table .app-data-table, .app-table-scroll-region .app-data-table) {
-    padding-block-end: var(--padding-floating-table, 0);
-    scroll-padding-block-end: var(--padding-floating-table, 0);
+    padding-block-end: var(--page-actions-clearance, 0);
+    scroll-padding-block-end: var(--page-actions-clearance, 0);
 }
 
 /* Pages that scroll several tables reserve space once, at the end of the page. */
 .main .app-table-scroll-region {
-    padding-block-end: max(var(--padding-floating-table, 0), var(--padding-24));
-    scroll-padding-block-end: var(--padding-floating-table, 0);
+    padding-block-end: max(var(--page-actions-clearance, 0), var(--padding-24));
+    scroll-padding-block-end: var(--page-actions-clearance, 0);
 }
 
 .main .app-table-scroll-region > :is(.app-data-table-frame, :has(.app-data-table-frame)) {
@@ -32,8 +35,8 @@
 }
 
 .main :is(.staff-directory-mobile-list:not(:has(.students__view)), .scroll__dropdown.students__view, .attendance__mobile, .admin-mobile-list) {
-    padding-block-end: var(--padding-floating-table, 0);
-    scroll-padding-block-end: var(--padding-floating-table, 0);
+    padding-block-end: var(--page-actions-clearance, 0);
+    scroll-padding-block-end: var(--page-actions-clearance, 0);
 }
 
 /* Полосы таблиц — оверлеи поверх контента: геометрию задаёт сам компонент

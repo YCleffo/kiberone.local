@@ -84,6 +84,24 @@ applyCalendarFilter()
 
 function registerCalendarActions() {
     quickActions.registerAction({
+        id: 'home-add-task',
+        label: 'Добавить мероприятие',
+        icon: 'plus',
+        order: 0,
+        action: () => {
+            const today = new Date()
+            const date = getSelectedDates.value[0] || today
+            openAddTaskModal(date, today.getHours())
+        }
+    })
+    quickActions.registerAction({
+        id: 'home-date-picker',
+        label: 'Выбрать дату',
+        icon: 'calendar',
+        order: 5,
+        action: toggleDatePicker
+    })
+    quickActions.registerAction({
         id: 'home-reset-dates',
         label: 'Сбросить выбранные даты',
         icon: 'reset-icon',
@@ -96,7 +114,7 @@ function registerCalendarActions() {
         label: 'Фильтры календаря',
         icon: 'filter',
         order: 20,
-        hidden: !taskStore.tasks.length || taskStore.isLoading || Boolean(taskStore.loadError),
+        hidden: taskStore.isLoading || Boolean(taskStore.loadError),
         children: () => calendarFilterItems.map((item, index) => ({
             label: item,
             icon: calendarFilterChecked[item] ? 'check' : calendarFilterIcons[index],
@@ -107,7 +125,7 @@ function registerCalendarActions() {
 
 onMounted(registerCalendarActions)
 watch(
-    [getSelectedDates, activeCalendarMonth, () => taskStore.tasks.length, () => taskStore.isLoading, () => taskStore.loadError],
+    [getSelectedDates, activeCalendarMonth, () => taskStore.isLoading, () => taskStore.loadError],
     registerCalendarActions
 )
 
@@ -148,6 +166,8 @@ function resetSelectedDates() {
 
 onBeforeUnmount(() => {
     if (isDatepickerOpen.value) modalStore.closeModal({ skipHistory: true })
+    quickActions.unregisterAction('home-add-task')
+    quickActions.unregisterAction('home-date-picker')
     quickActions.unregisterAction('home-reset-dates')
     quickActions.unregisterAction('home-calendar-filter')
 })

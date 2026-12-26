@@ -48,8 +48,7 @@ async function ensureAttendanceTable(page) {
         () => {
             const top = document.querySelector('.attendance-top-dropdown__button')
             const table = document.querySelector('.table__grid')
-            const floating = document.querySelector('.attendance-floating-select')
-            return Boolean(top || table || floating)
+            return Boolean(top || table)
         },
         null,
         { timeout: 25000 }
@@ -60,10 +59,10 @@ async function ensureAttendanceTable(page) {
 
     if (topVisible) {
         await topGroupButton.click()
-        const groupItems = page.locator('.attendance-top-dropdown__item')
+        const groupItems = page.getByRole('button', { name: /Выбрать группу / })
         await expect(groupItems.first()).toBeVisible()
         const targetGroup = config.groupName
-            ? groupItems.filter({ hasText: config.groupName }).first()
+            ? page.getByRole('button', { name: 'Выбрать группу ' + config.groupName, exact: true })
             : groupItems.first()
         await expect(targetGroup).toBeVisible()
         await targetGroup.click()
@@ -84,18 +83,6 @@ async function ensureAttendanceTable(page) {
         } else {
             await calendar.locator('.calendar-grid .day:not(.prev):not(.next)').first().click()
         }
-    } else if (config.groupName) {
-        const changeGroupButton = page
-            .getByRole('button', { name: /Поменять группу|Скрыть выбор группы/ })
-            .first()
-        await expect(changeGroupButton).toBeVisible()
-        await changeGroupButton.click()
-        const option = page
-            .locator('.attendance-floating-group-option')
-            .filter({ hasText: config.groupName })
-            .first()
-        await expect(option).toBeVisible()
-        await option.click()
     }
 
     const rows = page.locator('.table__grid .table__grid__row:not(.attendance-table-header)')
@@ -121,7 +108,9 @@ test.describe('KiberOne CRUD scenarios', () => {
         await page.goto('/administration')
         await expect(page.locator('.admin-table')).toBeVisible({ timeout: 20000 })
 
-        await page.getByRole('button', { name: 'Добавить сотрудника' }).first().click()
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+
+        await page.getByRole('menuitem', { name: 'Добавить сотрудника' }).click()
         const modal = page.locator('.modal')
         await expect(modal).toBeVisible()
         await modal.locator('#csf-first_name').fill(firstName)
@@ -168,7 +157,9 @@ test.describe('KiberOne CRUD scenarios', () => {
         await page.goto('/administration/parents')
         await expect(page.getByRole('tab', { name: 'Родители', exact: true })).toBeVisible({ timeout: 20000 })
 
-        await page.getByRole('button', { name: 'Добавить родителя' }).first().click()
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+
+        await page.getByRole('menuitem', { name: 'Добавить родителя' }).click()
         const modal = page.locator('.modal')
         await expect(modal).toBeVisible()
         await modal.locator('#parent-first-name').fill(firstName)
@@ -230,7 +221,9 @@ test.describe('KiberOne CRUD scenarios', () => {
         await page.goto('/students')
         await expect(page.locator('.students-page')).toBeVisible({ timeout: 20000 })
 
-        await page.getByRole('button', { name: 'Добавить ученика' }).first().click()
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+
+        await page.getByRole('menuitem', { name: 'Добавить ученика' }).click()
         const modal = page.locator('.modal')
         await expect(modal).toBeVisible()
         await modal.locator('#first_name').fill('E2E')

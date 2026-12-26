@@ -3,7 +3,7 @@ import { useStudentsDirectory } from '../composables/useStudentsDirectory.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import '@/features/staff/styles/staff-layout.css'
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
+import { useQuickActionsStore, usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import StaffDirectoryShell from '@/features/staff/components/directory/StaffDirectoryShell.vue'
 import StaffDirectoryToolbar from '@/features/staff/components/directory/StaffDirectoryToolbar.vue'
@@ -12,6 +12,7 @@ import StaffDirectoryMobileList from '@/features/staff/components/directory/Staf
 
 import AppSelect from '@/shared/ui/forms/choices/AppSelect.vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
+import AppPageFooter from '@/shared/ui/actions/AppPageFooter.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 
 import { formatLastVisit } from '@/shared/lib/dateHelpers.js'
@@ -23,9 +24,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 const {
     studentDirectoryStore, modalStore, studentSortOptions, canIssueTemporaryPassword,
     canGenerateLoginLink, isStudentOnline, mobileContainer, isFilterOpen, filterActionLabel,
-    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, floatingPaginationTarget,
-    isFloatingActionsReady,
-    toggleDropdownStudent, toggleFilter,
+    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, toggleDropdownStudent, toggleFilter,
     formattedDate, searchQuery, sortColumn, sortDirections, filters,
     currentPage, groupFilterOptions, birthYearFilterOptions, birthdateFilterOptions,
     contractFilterOptions, statusFilterOptions, filteredAndSortedData, paginatedData,
@@ -144,6 +143,21 @@ onBeforeUnmount(() => {
     quickActions.unregisterAction('students-add')
     quickActions.unregisterAction('students-reset-filters')
     quickActions.unregisterAction('students-filter')
+})
+
+const studentEditOptions = computed(() => filteredAndSortedData.value)
+usePageActions({
+    id: 'students-edit',
+    icon: 'edit',
+    label: 'Редактировать ученика',
+    order: 35,
+    get hidden() {
+        return !hasStudents.value || !studentEditOptions.value.length
+    },
+    children: () => studentEditOptions.value.map(student => ({
+        label: [student.first_name, student.last_name].filter(Boolean).join(' '),
+        action: () => openChangeStudent(student)
+    }))
 })
 </script>
 <template>
@@ -407,7 +421,7 @@ onBeforeUnmount(() => {
                         icon-only
                         class="row-actions-btn"
                         title="Действия"
-                        aria-label="Действия"
+                        aria-label="Действия ученика"
                         @click.stop="openStudentActionsMenu(row, $event)"
                         @contextmenu.stop.prevent="openStudentActionsMenu(row, $event)"
                     >
@@ -656,9 +670,9 @@ onBeforeUnmount(() => {
             </div>
         </StaffDirectoryMobileList>
 
-        <teleport v-if="isFloatingActionsReady && totalPages > 1" :to="floatingPaginationTarget">
-            <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" floating />
-        </teleport>
+        <AppPageFooter v-if="totalPages > 1">
+            <AppPagination v-model:current-page="currentPage" :total-pages="totalPages" />
+        </AppPageFooter>
     </StaffDirectoryShell>
 </template>
 <style src="./StudentsView-global.css"></style>

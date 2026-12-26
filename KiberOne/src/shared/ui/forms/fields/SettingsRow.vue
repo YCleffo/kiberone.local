@@ -12,6 +12,7 @@ const props = defineProps({
     description: { type: String, default: '' },
     type: { type: String, default: 'switch' }, // switch, slider, picker, number, button, tabs, custom
     checked: { type: Boolean, default: false },
+    disabled: Boolean,
     value: { type: [String, Number], default: '' },
     min: { type: Number, default: 0 },
     max: { type: Number, default: 100 },
@@ -49,6 +50,7 @@ const fieldBaseId = computed(() => {
 const fieldName = computed(() => fieldBaseId.value.replace(/-/g, '_'))
 
 const onRootClick = (e) => {
+    if (props.disabled) return
     if (props.type === 'switch') {
         if (
             e.target.closest('.switch') ||
@@ -200,6 +202,7 @@ const getContrastColor = (hexColor) => {
                     <template v-if="type === 'switch'">
                         <AppSwitch
                             :model-value="checked"
+                            :disabled="disabled"
                             :id="checkboxId"
                             :name="fieldName"
                             :aria-label="label"

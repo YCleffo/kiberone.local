@@ -46,7 +46,8 @@ test('form controls and teleported selections use the same theme tokens', async 
 
         await page.goto('/students')
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-        await page.getByRole('button', { name: 'Добавить ученика' }).first().click()
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'Добавить ученика' }).click()
         const modal = page.locator('.modal')
         await expect(modal).toBeVisible()
 

@@ -19,6 +19,7 @@ import StaffStudentPicker from '@/features/staff/public/StaffStudentPicker.vue'
 
 import CalendarPickerPanel from '@/shared/ui/date-picker/CalendarPickerPanel.vue'
 
+import AppPageFooter from '@/shared/ui/actions/AppPageFooter.vue'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
 
 const {
@@ -34,7 +35,7 @@ const {
     filteredStudents, attendanceSelection, selectedAttendanceIds, selectedAttendanceCount,
     toggleAttendanceStudentSelection, toggleAllAttendanceStudents, clearAttendanceSelection,
     setSelectedAttendancePresence, handleModuleChange, setFocus, handleAttendanceChange,
-    handleUpdateItem, confirmSubmitAttendance, gridColumns, tableMinWidth, showMobileDropdowns,
+    handleUpdateItem, confirmSubmitAttendance, gridColumns, tableMinWidth,
     moduleControlLabel, isMounted
 } = useAttendanceView()
 
@@ -105,22 +106,9 @@ function registerQuickActions() {
         action: () => router.push({ name: 'mafia', query: { group: selectedGroupId.value } })
     })
     quickActions.registerAction({
-        id: 'attendance-save',
-        label: 'Сохранить посещаемость',
-        icon: 'check',
-        order: 30,
-        hidden:
-            !isMounted.value ||
-            isAttendanceLoading.value ||
-            !selectedGroupId.value ||
-            !selectedDate.value ||
-            uiState.value !== 'ready',
-        action: confirmSubmitAttendance
-    })
-    quickActions.registerAction({
         id: 'attendance-select-all',
-        label: attendanceSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
-        icon: attendanceSelection.isAllSelected.value ? 'reset-icon' : 'check-double',
+        label: 'Выбрать всех',
+        icon: 'check-double',
         order: 40,
         hidden:
             !isMounted.value ||
@@ -128,7 +116,8 @@ function registerQuickActions() {
             !selectedGroupId.value ||
             !selectedDate.value ||
             uiState.value !== 'ready' ||
-            filteredStudents.value.length === 0,
+            filteredStudents.value.length === 0 ||
+            attendanceSelection.isAllSelected.value,
         action: toggleAllAttendanceStudents
     })
     quickActions.registerAction({
@@ -170,13 +159,13 @@ function registerQuickActions() {
         label: 'Группа',
         icon: 'group',
         order: 80,
-        hidden: !isMounted.value || uiState.value !== 'ready',
+        hidden: !isMounted.value || !groupsStore.groups.length || (!showTopSelection.value && uiState.value !== 'ready'),
         children: () => groupsStore.groups.map((group) => ({
             label: `${group.name} · ${group.day} ${group.time} · ${
                 studentDirectoryStore.groupStudentCounts[group.id] || 0
             }`,
             icon: 'group',
-            action: () => selectGroup(group.id)
+            action: () => showTopSelection.value ? selectGroupFromTop(group.id) : selectGroup(group.id)
         }))
     })
     quickActions.registerAction({
@@ -194,7 +183,7 @@ function registerQuickActions() {
         label: 'Дата',
         icon: 'calendar',
         order: 100,
-        hidden: !isMounted.value || uiState.value !== 'ready',
+        hidden: !isMounted.value || !selectedGroupId.value || (!showTopSelection.value && uiState.value !== 'ready'),
         action: openDatePickerModal
     })
     quickActions.registerAction({
@@ -221,6 +210,7 @@ watch(
         () => selectedGroupId.value,
         () => selectedDate.value,
         () => filteredStudents.value.length,
+        () => groupsStore.groups.length,
         () => attendanceSelection.isAllSelected.value,
         () => selectedAttendanceCount.value
     ],
@@ -230,7 +220,6 @@ watch(
 const QUICK_ACTIONS_IDS = [
     'attendance-module',
     'attendance-mafia',
-    'attendance-save',
     'attendance-select-all',
     'attendance-mark-present',
     'attendance-mark-absent',
@@ -254,10 +243,7 @@ onBeforeUnmount(() => {
         >
             <div
                 class="max__height__scroll__container h-100 f fdc g24"
-                :class="[
-                    { height__on__time: isHeadersControls },
-                    { 'dropdowns-hidden': !showMobileDropdowns }
-                ]"
+                :class="{ height__on__time: isHeadersControls }"
                 ref="mobileCont"
             >
                 <div
@@ -346,7 +332,7 @@ onBeforeUnmount(() => {
 
                                     <div
                                         v-if="selectedGroupId"
-                                        class="attendance-floating-calendar-body scrollbar--hidden"
+                                        class="attendance-calendar-body scrollbar--hidden"
                                     >
                                         <CalendarPickerPanel
                                             :calendar="calendar"
@@ -383,10 +369,7 @@ onBeforeUnmount(() => {
                         v-if="uiState === 'ready'"
                         class="table__attendance f fdc g24 m__g__6 h-100"
                         id="tableAttendance"
-                        :class="[
-                            { height__on__time: isHeadersControls },
-                            { 'dropdowns-hidden': !showMobileDropdowns }
-                        ]"
+                        :class="{ height__on__time: isHeadersControls }"
                     >
                         <AppForm
                             @submit="confirmSubmitAttendance"
@@ -399,7 +382,7 @@ onBeforeUnmount(() => {
                                         e.preventDefault()
                                 }
                             "
-                            class="f fdc g24 table__attendance__form h-100 relative"
+                            class="f fdc g12 table__attendance__form h-100 relative"
                             :class="{ fjcc: isFullscreen }"
                         >
                             <AttendanceDesktopTable
@@ -445,6 +428,10 @@ onBeforeUnmount(() => {
                                         handleAttendanceChange(index, isPresent)
                                 "
                                 @update:item="handleUpdateItem"
+                            />
+                            <AppPageFooter
+                                submit-text="Сохранить посещаемость"
+                                :disabled="isAttendanceLoading || !attendanceValues.length"
                             />
                         </AppForm>
                     </div>

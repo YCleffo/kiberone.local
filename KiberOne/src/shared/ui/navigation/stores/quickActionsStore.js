@@ -1,9 +1,15 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
+
+export function usePageActions(...actions) {
+    const store = useQuickActionsStore()
+    onMounted(() => actions.forEach(store.registerAction))
+    onBeforeUnmount(() => actions.forEach(action => store.unregisterAction(action.id)))
+}
 
 /**
  * Реестр действий страницы для единой кнопки быстрых действий (AppQuickActions).
- * Страницы регистрируют свои действия (иконка + подпись), а сложное контроло
+ * Страницы регистрируют свои действия (иконка + подпись), а сложное действие
  * может открыть подменю через `children` — функцию, возвращающую пункты.
  * Пункт: { id, icon, label, danger, order, action(item), children?, hidden? }
  */

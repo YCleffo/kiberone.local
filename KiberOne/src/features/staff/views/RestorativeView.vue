@@ -17,10 +17,10 @@ import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useDirtySnapshot } from '@/shared/lib/composables/useDirtySnapshot.js'
 import StaffDirectoryMobileList from '@/features/staff/components/directory/StaffDirectoryMobileList.vue'
+import AppPageFooter from '@/shared/ui/actions/AppPageFooter.vue'
 import AppPagination from '@/shared/ui/navigation/controls/AppPagination.vue'
 import { usePagedData } from '@/shared/lib/composables/usePagination.js'
 import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
-import { useFloatingActionsTarget } from '@/shared/lib/composables/useFloatingActionsTarget.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import AppMobileListItem from '@/shared/ui/navigation/lists/AppMobileListItem.vue'
 import AppForm from '@/shared/ui/forms/AppForm.vue'
@@ -37,7 +37,6 @@ const studentDirectoryStore = useStudentDirectoryStore()
 const modalStore = useModalStore()
 const errorModalStore = useErrorModalStore()
 const toastStore = useToastStore()
-const { isFloatingActionsReady, floatingPaginationTarget } = useFloatingActionsTarget()
 const quickActions = useQuickActionsStore()
 
 const mergedAttendance = computed(() => {
@@ -218,10 +217,12 @@ const submitRestorative = async () => {
     })
 }
 
+const markedCount = computed(() =>
+    Object.values(attendanceValues.value).filter(att => att.restorative === '1').length
+)
+
 const confirmSubmitRestorative = async () => {
-    const count = Object.values(attendanceValues.value).filter(
-        (att) => att.restorative === '1'
-    ).length
+    const count = markedCount.value
     if (count === 0) {
         return
     }
@@ -330,19 +331,11 @@ function registerQuickActions() {
     })
     quickActions.registerAction({
         id: 'restorative-all-yes',
-        label: 'Проставить всем «Да»',
+        label: markedCount.value ? 'Снять все отметки' : 'Проставить всем «Да»',
         icon: 'check-double',
         order: 20,
         hidden: isRestorativeLoading.value || !mergedAttendance.value.length,
         action: setAllRestorativeYes
-    })
-    quickActions.registerAction({
-        id: 'restorative-save',
-        label: 'Сохранить',
-        icon: 'check',
-        order: 30,
-        hidden: isRestorativeLoading.value || !mergedAttendance.value.length,
-        action: confirmSubmitRestorative
     })
 }
 
@@ -354,6 +347,7 @@ watch(
     [
         () => isRestorativeLoading.value,
         () => mergedAttendance.value.length,
+        markedCount,
         () => sortColumn.value,
         () => searchQuery.value
     ],
@@ -363,7 +357,6 @@ watch(
 onBeforeUnmount(() => {
     quickActions.unregisterAction('restorative-reset-filters')
     quickActions.unregisterAction('restorative-all-yes')
-    quickActions.unregisterAction('restorative-save')
 })
 </script>
 <template>
@@ -390,7 +383,7 @@ onBeforeUnmount(() => {
         <AppForm
             v-if="!isRestorativeLoading && !loadError && filteredAndSortedData.length > 0"
             @submit="confirmSubmitRestorative"
-            class="restorative-form f fdc"
+            class="restorative-form f fdc g12"
         >
             <AppDataTable
                 class="restorative-table"
@@ -519,6 +512,9 @@ onBeforeUnmount(() => {
                 </AppMobileListItem>
             </StaffDirectoryMobileList>
 
+            <AppPageFooter submit-text="Сохранить" :disabled="!markedCount">
+                <AppPagination v-if="totalPages > 1" v-model:current-page="currentPage" :total-pages="totalPages" />
+            </AppPageFooter>
         </AppForm>
         <AppEmptyState
             v-else-if="!isRestorativeLoading && !loadError"
@@ -527,16 +523,6 @@ onBeforeUnmount(() => {
             class="empty__message h-100 w-100 u__s"
         />
 
-        <teleport
-            v-if="isFloatingActionsReady && totalPages > 1"
-            :to="floatingPaginationTarget"
-        >
-            <AppPagination
-                v-model:current-page="currentPage"
-                :total-pages="totalPages"
-                floating
-            />
-        </teleport>
     </StaffDirectoryShell>
 </template>
 <style scoped>

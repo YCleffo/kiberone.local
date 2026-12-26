@@ -15,7 +15,7 @@ import StaffDirectoryMobileList from '@/features/staff/components/directory/Staf
 import ParentForm from '@/features/staff/forms/ParentForm.vue'
 import { useParentsStore } from '@/features/staff/stores/parentsStore.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
-import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
+import { useQuickActionsStore, usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { useToastStore } from '@/shared/stores/interface/toastStore.js'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
@@ -427,6 +427,21 @@ onBeforeUnmount(() => {
     quickActions.unregisterAction('parents-refresh')
     quickActions.unregisterAction('parents-add')
 })
+
+const parentEditOptions = computed(() => filteredParents.value)
+usePageActions({
+    id: 'parents-edit',
+    icon: 'edit',
+    label: 'Редактировать родителя',
+    order: 35,
+    get hidden() {
+        return activeTab.value !== 'parents' || parentsError.value || !parentEditOptions.value.length
+    },
+    children: () => parentEditOptions.value.map(parent => ({
+        label: getParentName(parent),
+        action: () => openEditModal(parent)
+    }))
+})
 </script>
 
 <template>
@@ -527,7 +542,7 @@ onBeforeUnmount(() => {
                             icon-only
                             class="row-actions-btn"
                             title="Действия"
-                            aria-label="Действия"
+                            aria-label="Действия родителя"
                             hint-u="Действия"
                             @click.stop="openParentActionsMenu(row, $event)"
                             @contextmenu.stop.prevent="openParentActionsMenu(row, $event)"
@@ -703,7 +718,7 @@ onBeforeUnmount(() => {
                             icon-only
                             class="row-actions-btn"
                             title="Действия"
-                            aria-label="Действия"
+                            aria-label="Действия приглашения"
                             hint-u="Действия"
                             @click.stop="openInviteActionsMenu(row, $event)"
                             @contextmenu.stop.prevent="openInviteActionsMenu(row, $event)"

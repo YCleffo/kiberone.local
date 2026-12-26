@@ -50,7 +50,7 @@ final class ChatDirectoryService
             $profiles = array_slice($profiles, 0, $limit);
         }
 
-        $profiles = $this->applyPresencePrivacy($profiles, $currentUserId);
+        $profiles = $this->applyPrivacy($profiles, $currentUserId);
         return [
             'success' => true,
             'data' => $profiles,
@@ -103,7 +103,7 @@ final class ChatDirectoryService
 
         return [
             'success' => true,
-            'profile' => $this->applyPresencePrivacy([$profile], $currentUserId)[0],
+            'profile' => $this->applyPrivacy([$profile], $currentUserId)[0],
             'me_id' => $currentUserId,
         ];
     }
@@ -184,7 +184,7 @@ final class ChatDirectoryService
     }
 
     /** @param array<int,array<string,mixed>> $profiles @return array<int,array<string,mixed>> */
-    private function applyPresencePrivacy(array $profiles, int $viewerId): array
+    private function applyPrivacy(array $profiles, int $viewerId): array
     {
         $privacy = new \backend\services\settings\PrivacySettingsService();
         $idsByType = [];
@@ -201,7 +201,8 @@ final class ChatDirectoryService
             $id = (int)$profile['id'];
             $type = $id >= self::ADMIN_CHAT_ID_OFFSET ? 'staff' : 'student';
             $principalId = $type === 'staff' ? $id - self::ADMIN_CHAT_ID_OFFSET : $id;
-            if ($id !== $viewerId && !($settings[$type][$principalId]['show_online_status'] ?? true)) {
+            $profile['permissions'] = $settings[$type][$principalId];
+            if ($id !== $viewerId && !$profile['permissions']['show_online_status']) {
                 $profile['last_visit'] = null;
                 $profile['is_online'] = false;
             }

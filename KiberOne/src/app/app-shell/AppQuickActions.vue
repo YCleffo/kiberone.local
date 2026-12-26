@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useContextMenuStore } from '@/shared/ui/navigation/stores/contextMenuStore.js'
 import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
@@ -9,6 +9,7 @@ import { getMotionScrollBehavior } from '@/shared/lib/motion.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const route = useRoute()
+const router = useRouter()
 const modalStore = useModalStore()
 const menuStore = useContextMenuStore()
 const quickActions = useQuickActionsStore()
@@ -16,6 +17,7 @@ const { active: fullscreenActive, toggle: toggleFullscreen } = useContentFullscr
 
 const props = defineProps({
     inShell: Boolean,
+    staff: Boolean,
     loading: {
         type: Boolean,
         default: false
@@ -38,10 +40,10 @@ const isMobile = ref(false)
 let mobileQuery = null
 const syncMobile = () => { isMobile.value = Boolean(mobileQuery?.matches) }
 
-const toggleMobileMenu = () => {
-    modalStore.toggleSetting('isMobileHeadMenuOpen')
-    modalStore.closeSetting('isMenuOpenRight')
+const toggleNavigation = () => {
+    if (modalStore.isFullScreen) modalStore.closeFullscreen()
     modalStore.closeSetting('isMenuOpenLeft')
+    modalStore.toggleSetting(isMobile.value ? 'isMobileHeadMenuOpen' : 'isMenuOpenRight')
 }
 
 const showScrollTop = ref(false)
@@ -148,6 +150,7 @@ const scrollToTop = () => {
 watch(
     () => route.fullPath,
     () => {
+        if (menuOpen.value) menuStore.hideMenu()
         lastScrolledContainer = null
         showScrollTop.value = false
         updateScrollState()
@@ -173,36 +176,34 @@ const buildMenuItems = () => {
             action: toggleFullscreen
         })
     }
-    if (isMobile.value && (!props.inShell || modalStore.isFullScreen)) {
-        items.push({
-            label: modalStore.isMobileHeadMenuOpen ? 'Закрыть меню' : 'Открыть меню',
-            icon: modalStore.isMobileHeadMenuOpen ? 'menu-close' : 'menu-dots',
-            action: toggleMobileMenu
-        })
+    if (props.staff && route.name !== 'search') {
+        items.push({ label: 'Поиск', icon: 'search', action: () => router.push({ name: 'search' }) })
     }
+    const navigationOpen = isMobile.value ? modalStore.isMobileHeadMenuOpen : modalStore.isMenuOpenRight
+    items.push({
+        label: navigationOpen ? 'Закрыть меню' : 'Открыть меню',
+        icon: navigationOpen ? 'menu-close' : 'menu-dots',
+        action: toggleNavigation
+    })
     return items.filter(item => !item.hidden)
 }
 
-const trigger = ref(null)
+const menuOpen = computed(() => menuStore.isVisible && menuStore.trigger?.id === 'page-actions-toggle')
 
-// Попап открывается с зазором от кнопки: у нижнего края store флипает меню вверх,
-// поэтому смещение по Y даёт видимый отступ между кнопкой и меню. Шапку не передаём.
-const POPUP_BUTTON_GAP = 8
-
-const openMenu = () => {
-    const rect = trigger.value?.getBoundingClientRect()
-    if (!rect) return
-    menuStore.showMenu(
-        {
-            clientX: rect.right,
-            clientY: rect.top - POPUP_BUTTON_GAP,
-            preventDefault: () => {},
-            stopPropagation: () => {}
-        },
-        buildMenuItems(),
-        null
-    )
+const toggleMenu = event => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    menuStore.showMenu({
+        type: event.type,
+        currentTarget: event.currentTarget,
+        clientX: rect.right,
+        clientY: rect.top - 8,
+        above: true
+    }, buildMenuItems(), null)
 }
+
+watch(shouldShow, visible => {
+    if (!visible && menuOpen.value) menuStore.hideMenu()
+})
 
 onMounted(() => {
     window.addEventListener('scroll', checkScroll, true)
@@ -215,6 +216,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+    if (menuOpen.value) menuStore.hideMenu()
     window.removeEventListener('scroll', checkScroll, true)
     mobileQuery?.removeEventListener('change', syncMobile)
     if (scrollFrame !== null && typeof cancelAnimationFrame === 'function') {
@@ -237,17 +239,18 @@ onUnmounted(() => {
                 }"
             >
                 <AppButton
-                    ref="trigger"
+                    id="page-actions-toggle"
+                    aria-haspopup="menu"
+                    :aria-expanded="menuOpen"
                     variant="unstyled"
                     icon-only
                     class="quick-actions-btn f faic fjcc pointer u__s"
                     aria-label="Действия"
                     hint-u="Действия"
-                    icon="menu-dots"
+                    :icon="menuOpen ? 'menu-close' : 'menu-dots'"
                     :icon-size="24"
-                    @click.stop="openMenu"
+                    @click.stop="toggleMenu"
                 />
-                <div id="app-floating-pagination" class="app-floating-pagination f faic fjcc"></div>
             </div>
         </transition>
     </Teleport>
@@ -259,10 +262,6 @@ onUnmounted(() => {
        --control-height-medium зависит от --ui-radius, поэтому форма меняется
        вместе с закруглением, а размер и позиция остаются стабильными. */
     --quick-action-size: var(--control-height-medium);
-    --floating-pagination-bottom: 32px;
-    --floating-pagination-clearance: calc(
-        var(--control-height-medium) + var(--padding-24) + var(--padding-24)
-    );
 }
 
 body {
@@ -319,75 +318,19 @@ body {
     flex: 0 0 24px;
 }
 
+.app-quick-actions .quick-actions-btn[aria-expanded='true'] {
+    background: var(--interactive-color);
+}
+
 .app-quick-actions .quick-actions-btn:active {
     transform: scale(0.96);
 }
 
-.app-floating-pagination {
-    position: fixed;
-    left: 50%;
-    bottom: var(--floating-pagination-bottom);
-    transform: translateX(-50%);
-    z-index: var(--z-floating-pagination);
-    max-width: calc(100vw / var(--ui-scale, 1) - 64px);
-    pointer-events: none;
-}
-
-@supports (left: anchor(center)) {
-    .app-quick-actions--inline .app-floating-pagination {
-        position-anchor: --shell-content;
-        left: anchor(center);
-        max-width: calc(anchor-size(width) - var(--quick-action-size) * 2 - var(--padding-24));
-    }
-}
-
-.app-floating-pagination:empty {
-    display: none;
-}
-
-#app-floating-pagination .pagination-container {
-    width: auto;
-    max-width: 100%;
-    margin-top: 0 !important;
-    padding: 0;
-    gap: var(--gap-6);
-    pointer-events: auto;
-}
-
 body:has(#app-quick-actions) {
-    --padding-floating-actions: calc(
+    --page-actions-clearance: calc(
         var(--quick-action-size) + var(--quick-actions-bottom) + var(--gap-6)
     );
-    --padding-floating-table: var(--padding-floating-actions);
 }
-
-body.has-floating-pagination:has(#app-quick-actions) {
-    --padding-floating-table: max(
-        var(--padding-floating-actions),
-        var(--floating-pagination-clearance)
-    );
-}
-
-@media (max-width: 1440px) {
-    :root {
-        --floating-pagination-bottom: 24px;
-    }
-}
-
-@media (max-width: 1040px) {
-    :root {
-        --floating-pagination-bottom: calc(64px + var(--safe-area-inset-bottom));
-        --floating-pagination-clearance: calc(
-            64px + var(--control-height-medium) + var(--padding-24) +
-                var(--safe-area-inset-bottom)
-        );
-    }
-
-    .app-floating-pagination {
-        max-width: calc(100vw / var(--ui-scale, 1) - 28px);
-    }
-}
-
 
 @media (max-width: 768px) {
     body {

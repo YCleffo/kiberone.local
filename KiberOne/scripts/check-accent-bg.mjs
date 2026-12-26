@@ -10,8 +10,8 @@ const results = []
 // Reviewed accent use on controls, progress indicators and status marks.
 // Match the exact declaration so a changed fill is reported for review.
 const reviewed = new Map([
-    ["app/app-shell/AppFloatingActions.vue | .app-floating-actions .floating-action-btn | background: var(--main-color)", 'control'],
-    ["app/app-shell/AppFloatingActions.vue | .app-floating-actions.app-floating-actions--menu-open .menu-toggle-btn | background-color: var(--interactive-color)", 'control'],
+    ["app/app-shell/AppQuickActions.vue | .app-quick-actions .quick-actions-btn | background: var(--main-color)", 'control'],
+    ["app/app-shell/AppQuickActions.vue | .app-quick-actions .quick-actions-btn[aria-expanded='true'] | background: var(--interactive-color)", 'control'],
     ["app/app-shell/AppShellBase-scoped.css | .mobile-menu-toggle | background-color: var(--interactive-color)", 'control'],
     ["features/chat/forms/ChatForm.vue | .chat-wizard .checkBoxActive.active | background-color: var(--interactive-color)", 'control'],
     ["features/legal/views/LegalDocumentsView.vue | .legal-page__nav a.active | background: var(--main-color)", 'control'],
@@ -19,7 +19,6 @@ const reviewed = new Map([
     ["features/profile/components/ProfileEditorCore-scoped.css | .checkBoxActive.active | background-color: var(--interactive-color)", 'control'],
     ["features/profile/components/ProfileEditorCore-scoped.css | .avatar-file-action | background-color: var(--interactive-color)", 'control'],
     ["features/staff/views/ActivityLogView-scoped.css | .activity-date-pill.active | background-color: var(--interactive-color)", 'control'],
-    ["features/staff/views/AttendanceView-global.css | .module-opener-btn | background: var(--main-color)", 'control'],
     ["features/staff/views/BulkStudentsView-scoped.css | .bulk-file-input::file-selector-button | background-color: var(--interactive-color)", 'control'],
     ["features/typing/TypingTrainerView-scoped.css | .typing-trainer__primary-btn | background: var(--accent-color)", 'control'],
     ["shared/styles/base.css | .pagination-btn.active | background: var(--main-color)", 'control'],

@@ -2,6 +2,7 @@
     <div
         class="search-result-item f faic u__s"
         :class="[`search-result-item--${variant}`, { 'is-selected': isSelected }]"
+        data-search-result
         role="button"
         tabindex="0"
         :title="item.type === 'parent' && item.student_id ? 'Открыть карточку ученика' : undefined"
@@ -13,7 +14,7 @@
             v-if="shouldShowAvatar"
             :src="item.avatar"
             :alt="item.title || 'Avatar'"
-            :online="item.is_online"
+            :online="item.is_online || null"
             :size="36"
             wrap-class="search-result-avatar-box f faic fjcc"
             avatar-class="search-result-avatar-img"
@@ -30,13 +31,19 @@
 
         <div class="search-result-content f fdc w-100">
             <span class="search-result-title">
-                {{ item.title }}
+                <template v-for="(part, index) in titleParts" :key="index">
+                    <mark v-if="index % 2">{{ part }}</mark>
+                    <template v-else>{{ part }}</template>
+                </template>
                 <span v-if="variant === 'view' && item.roleLabel" class="search-result-role-label">
                     ({{ item.roleLabel }})
                 </span>
             </span>
-            <span class="search-result-subtitle" :class="{ 'mt-4': variant === 'view' }">
-                {{ item.subtitle }}
+            <span v-if="item.subtitle || item.student_id" class="search-result-subtitle" :class="{ 'mt-4': variant === 'view' }">
+                <template v-for="(part, index) in subtitleParts" :key="index">
+                    <mark v-if="index % 2">{{ part }}</mark>
+                    <template v-else>{{ part }}</template>
+                </template>
                 <template v-if="item.type === 'parent' && item.student_id">
                     {{ item.subtitle ? ' · ' : '' }}Карточка ученика
                 </template>
@@ -82,6 +89,7 @@ import AppIcon from '@/shared/ui/system/AppIcon.vue'
 import { getSearchResultIcon, getSearchResultLabel } from '@/shared/lib/searchResultMeta.js'
 
 const props = defineProps({
+    query: { type: String, default: '' },
     item: {
         type: Object,
         required: true
@@ -102,6 +110,15 @@ const emit = defineEmits(['select', 'chat'])
 const iconName = computed(() => getSearchResultIcon(props.item?.type))
 const typeLabel = computed(() => getSearchResultLabel(props.item?.type))
 
+const matchPattern = computed(() => {
+    if (!props.query) return null
+    const escaped = props.query.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&')
+    return new RegExp('(' + escaped + ')', 'iu')
+})
+const splitMatch = text => matchPattern.value ? text.split(matchPattern.value) : [text]
+const titleParts = computed(() => splitMatch(props.item.title || typeLabel.value))
+const subtitleParts = computed(() => splitMatch(props.item.subtitle || ''))
+
 const shouldShowAvatar = computed(() => {
     if (props.variant === 'spotlight') {
         return true
@@ -114,7 +131,7 @@ const shouldShowAvatar = computed(() => {
 .search-result-item {
     min-height: var(--control-height-medium);
     gap: var(--gap-8);
-    padding: var(--padding-4) var(--padding-12);
+    padding: var(--padding-8) var(--padding-12);
     border-radius: 0;
     cursor: pointer;
     transition: background-color var(--motion-duration-standard) var(--motion-ease-standard);
@@ -124,7 +141,8 @@ const shouldShowAvatar = computed(() => {
     box-shadow: inset 0 -1px 0 var(--divider-color);
 }
 
-.search-result-item.is-selected {
+.search-result-item.is-selected,
+.search-result-item:focus-visible {
     background-color: var(--surface-selected);
 }
 
@@ -146,15 +164,17 @@ const shouldShowAvatar = computed(() => {
 
 .search-result-subtitle {
     font-size: var(--font-size-12);
-    color: var(--text__gray);
+    color: var(--text-secondary);
 }
 
-.search-result-quick-actions {
-    opacity: 1;
-    visibility: visible;
+.search-result-content mark {
+    font-weight: 700;
+    color: inherit;
+    background: var(--surface-selected);
 }
 
 .search-result-avatar-box {
+    flex-shrink: 0;
     border-radius: 100%;
     overflow: visible;
     background: var(--surface-primary);
@@ -169,15 +189,44 @@ const shouldShowAvatar = computed(() => {
 
 .search-result-type-badge, .search-result-quick-actions { flex-shrink: 0; }
 
+@container page (width < 490px) {
+    .search-result-item--spotlight {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: var(--gap-4) var(--gap-8);
+    }
+
+    .search-result-item--spotlight .search-result-avatar-box,
+    .search-result-item--spotlight .search-result-quick-actions {
+        grid-row: 1 / 3;
+    }
+
+    .search-result-item--spotlight .search-result-quick-actions {
+        grid-column: 3;
+    }
+
+    .search-result-item--spotlight .search-result-content {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .search-result-type-badge {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
+        max-width: 100%;
+    }
+}
+
 .search-result-role-label {
     font-size: var(--font-size-12);
-    color: var(--text__gray);
+    color: var(--text-secondary);
     font-weight: normal;
     margin-left: var(--padding-8);
 }
 
 .search-result-item .text-gray {
-    color: var(--text__gray);
+    color: var(--text-secondary);
 }
 
 .search-result-item .icon-main-color {

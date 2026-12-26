@@ -82,6 +82,29 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         self::assertTrue(\backend\services\chat\PresenceService::isOnline($session->last_used_at));
     }
 
+    public function testSearchRanksExactNamesBeforePartialMatchesAndPaginatesByCategory(): void
+    {
+        $actor = $this->createAdmin('admin');
+        $token = 'rank' . bin2hex(random_bytes(4));
+        for ($i = 0; $i < 6; $i++) {
+            $student = $this->createStudent($token . $i);
+            $student->last_name = 'A' . $token;
+            self::assertTrue($student->save(false));
+        }
+        $student->last_name = $token;
+        self::assertTrue($student->save(false));
+        $search = new \backend\services\staff\SearchService();
+        $first = $search->search($actor, $token, 0, 'student');
+        self::assertSame((int)$student->id, $first['results'][0]['id']);
+        self::assertSame(['student'], $first['moreTypes']);
+        $second = $search->search($actor, $token, 0, 'student', 2);
+        self::assertCount(1, $second['results']);
+        self::assertFalse($second['hasMore']);
+        self::assertNotContains($second['results'][0]['id'], array_column($first['results'], 'id'));
+        $this->expectException(\yii\web\BadRequestHttpException::class);
+        $search->search($actor, $token, 1, 'unknown');
+    }
+
     public function testSearchControllerScopesStudentsParentsGroupsAndHomeworkByTutorGroups(): void
     {
         $token = 'srch' . bin2hex(random_bytes(4));
@@ -194,6 +217,9 @@ final class FunctionalSearchAndNotificationsTest extends TestCase
         $tutorController = $this->makeStaffController(StaffSearchController::class, $tutor);
         $tutorResponse = $tutorController->actionIndex($token, 1);
         self::assertTrue($tutorResponse['success']);
+        $filtered = $tutorController->actionIndex($token, 1, 'student')['data'];
+        self::assertSame(['student:' . $studentA->id], $this->resultKeySet($filtered['results']));
+        self::assertFalse($filtered['hasMore']);
         $tutorResults = $tutorResponse['data']['results'] ?? [];
         $tutorKeys = $this->resultKeySet($tutorResults);
 

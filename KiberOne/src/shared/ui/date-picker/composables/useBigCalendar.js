@@ -411,8 +411,6 @@ export function useBigCalendar({ props, emit }) {
     const isAwayFromCurrentTime = ref(false)
 
     const CURRENT_TIME_SAFE_ZONE = 120
-    const FLOATING_ACTIONS_HIDE_DELAY = 2500
-    const FLOATING_ACTIONS_ACTIVITY_EVENT = 'app-floating-actions:activity'
 
     const getCalendarContainer = () => document.querySelector('.event-calendar')
 
@@ -455,16 +453,6 @@ export function useBigCalendar({ props, emit }) {
         return away
     }
 
-    const wakeFloatingActions = () => {
-        window.dispatchEvent(
-            new CustomEvent(FLOATING_ACTIONS_ACTIVITY_EVENT, {
-                detail: {
-                    hideDelay: FLOATING_ACTIONS_HIDE_DELAY
-                }
-            })
-        )
-    }
-
     let userScrollRaf = null
 
     const handleUserScroll = () => {
@@ -474,13 +462,7 @@ export function useBigCalendar({ props, emit }) {
 
             if (isProgrammaticScroll) return
 
-            const away = updateAwayFromCurrentTime()
-
-            if (away) {
-                setFloatingActionsPinned(true)
-            } else {
-                setFloatingActionsPinned(false)
-            }
+            updateAwayFromCurrentTime()
         })
     }
 
@@ -489,7 +471,6 @@ export function useBigCalendar({ props, emit }) {
             isProgrammaticScroll = false
             clearTimeout(programmaticScrollTimer)
         }
-        wakeFloatingActions()
     }
 
     const handleCalendarKeydown = (event) => {
@@ -524,8 +505,6 @@ export function useBigCalendar({ props, emit }) {
         const target = getCurrentTimeTarget()
 
         if (!target) return
-
-        setFloatingActionsPinned(false)
 
         isProgrammaticScroll = true
 
@@ -564,17 +543,6 @@ export function useBigCalendar({ props, emit }) {
         })
 
         programmaticScrollTimer = setTimeout(finishProgrammaticScroll, 1200)
-    }
-
-    let lastPinnedState = null
-    const setFloatingActionsPinned = (pinned) => {
-        if (lastPinnedState === pinned) return
-        lastPinnedState = pinned
-        window.dispatchEvent(
-            new CustomEvent('app-floating-actions:pin', {
-                detail: { pinned }
-            })
-        )
     }
 
     const formattedDate = (birthdate) => {

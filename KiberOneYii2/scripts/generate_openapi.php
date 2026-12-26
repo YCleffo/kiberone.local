@@ -558,6 +558,8 @@ $queryParams = [
         ['name' => 'group_module_id', 'in' => 'query', 'schema' => ['type' => 'integer']],
     ],
     'GET /staff/search' => [
+        ['name' => 'type', 'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['student', 'parent', 'admin', 'group', 'homework', 'task', 'module']]],
+        ['name' => 'page', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10000]],
         ['name' => 'q', 'in' => 'query', 'schema' => ['type' => 'string']],
         ['name' => 'full', 'in' => 'query', 'schema' => ['type' => 'integer', 'enum' => [0, 1]]],
     ],

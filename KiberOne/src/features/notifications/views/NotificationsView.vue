@@ -1,4 +1,5 @@
 <script setup>
+import { usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 import { computed, onMounted } from 'vue'
 import { useNotificationsStore } from '@/features/notifications/stores/notificationsStore.js'
 import { isNotificationUnread } from '@/features/notifications/lib/notificationsFormatter.js'
@@ -23,6 +24,17 @@ const markOneAsRead = async (item) => {
 onMounted(() => {
     notificationsStore.fetchNotifications()
 })
+
+usePageActions(
+    { id: 'notifications-refresh', label: 'Обновить уведомления', icon: 'refresh', action: () => notificationsStore.fetchNotifications() },
+    {
+        id: 'notifications-read',
+        label: 'Прочитать все',
+        icon: 'check-double',
+        action: markAllAsRead,
+        get hidden() { return !unreadNotifications.value.length }
+    }
+)
 </script>
 
 <template>

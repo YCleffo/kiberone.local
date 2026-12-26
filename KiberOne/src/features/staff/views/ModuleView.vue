@@ -355,6 +355,29 @@ watch(
 
 function registerQuickActions() {
     quickActions.registerAction({
+        id: 'module-group',
+        label: 'Выбрать группу',
+        icon: 'group',
+        order: 5,
+        hidden: activeTab.value !== 'groups' || !groupsStore.groups.length,
+        children: () => groupsStore.groups.map(group => ({
+            label: group.name,
+            icon: selectedGroupId.value === group.id ? 'check' : 'group',
+            action: () => selectGroup(group.id)
+        }))
+    })
+    quickActions.registerAction({
+        id: 'module-edit',
+        label: 'Редактировать модуль',
+        icon: 'edit',
+        order: 15,
+        hidden: activeTab.value !== 'catalog' || !modulesStore.modules.length,
+        children: () => modulesStore.modules.map(module => ({
+            label: module.name,
+            action: () => openEditCatalogModuleModal(module)
+        }))
+    })
+    quickActions.registerAction({
         id: 'module-add',
         label: 'Добавить модуль',
         icon: 'plus',
@@ -376,11 +399,13 @@ onMounted(registerQuickActions)
 
 // hidden зависит от вкладки, выбранной группы и состояния назначения модуля.
 watch(
-    [activeTab, selectedGroup, () => modulesStore.modules.length, isAssigningModule],
+    [activeTab, selectedGroup, () => groupsStore.groups.length, () => modulesStore.modules.length, isAssigningModule],
     registerQuickActions
 )
 
 onBeforeUnmount(() => {
+    quickActions.unregisterAction('module-group')
+    quickActions.unregisterAction('module-edit')
     quickActions.unregisterAction('module-add')
     quickActions.unregisterAction('module-assign')
 })

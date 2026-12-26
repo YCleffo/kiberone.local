@@ -1,9 +1,9 @@
 <script setup>
 import { useAdministrationDirectory } from '../composables/useAdministrationDirectory.js'
 import '@/features/staff/styles/staff-layout.css'
-import { onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useQuickActionsStore } from '@/shared/ui/navigation/stores/quickActionsStore.js'
+import { useQuickActionsStore, usePageActions } from '@/shared/ui/navigation/stores/quickActionsStore.js'
 
 import AppAvatar from '@/shared/ui/display/AppAvatar.vue'
 import AppBadge from '@/shared/ui/display/AppBadge.vue'
@@ -68,6 +68,21 @@ onBeforeUnmount(() => {
     quickActions.unregisterAction('admin-reports')
     quickActions.unregisterAction('admin-bulk')
     quickActions.unregisterAction('admin-add-staff')
+})
+
+const userEditOptions = computed(() => sortedFilteredStaff.value.filter(canManageStaff))
+usePageActions({
+    id: 'admin-edit',
+    icon: 'edit',
+    label: 'Редактировать сотрудника',
+    order: 35,
+    get hidden() {
+        return activeAdminTab.value !== 'staff' || Boolean(loadError.value) || !userEditOptions.value.length
+    },
+    children: () => userEditOptions.value.map(user => ({
+        label: getUserFullName(user),
+        action: () => openEditModal(user)
+    }))
 })
 </script>
 
@@ -214,7 +229,7 @@ onBeforeUnmount(() => {
                                 icon-only
                                 class="row-actions-btn"
                                 title="Действия"
-                                aria-label="Действия"
+                                aria-label="Действия сотрудника"
                                 hint-u="Действия"
                                 @click.stop="openStaffActionsMenu(row, $event)"
                                 @contextmenu.stop.prevent="openStaffActionsMenu(row, $event)"
