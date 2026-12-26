@@ -54,6 +54,12 @@ const handleCopyInviteCode = async () => {
 
 const currentStudent = computed(() => props.student || studentDirectoryStore.currentStudent)
 
+const cyberonHint = computed(() => {
+    const balance = currentStudent.value?.cyberons
+    const current = balance == null ? '' : 'Сейчас на руках ' + balance + '. '
+    return current + 'Введите новый остаток. История сохранится, следующие начисления прибавятся к этой сумме.'
+})
+
 const isEditMode = computed(() => {
     if (props.mode === 'edit') return true
     if (props.mode === 'create') return false
@@ -73,7 +79,7 @@ const isEmailPlaceholder = computed(() => isPlaceholderEmail(formState.email.val
 
 const { isLoading: isSubmitting, execute: executeSubmitStudent } = useAsyncAction(
     async () => {
-        const users = buildStudentPayload(formState)
+        const users = buildStudentPayload(formState, currentStudent.value)
         if (isEditMode.value) {
             const result = await studentDirectoryStore.updateStudent(withProfileAvatar(users, avatarFile.value), currentStudent.value.id)
             if (result && result.success) {
@@ -328,7 +334,7 @@ onMounted(async () => {
                 placeholder="Сколько киберонов у ученика сейчас"
                 autocomplete="off"
                 aria-label="Перепись киберонов"
-                hint="Заполняйте только при переписи: прежние записи останутся в истории, но перестанут влиять на баланс, отсчёт за занятия начнётся с нового значения."
+                :hint="cyberonHint"
             />
         </div>
         <div class="f g12 mobile__vertical__gap__768">

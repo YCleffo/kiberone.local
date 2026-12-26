@@ -36,6 +36,22 @@ describe('useStudentFormPayload', () => {
         expect(options[1]).toEqual({ label: 'Первая группа', value: 1 })
     })
 
+    it('sends a balance snapshot only for an explicit recalibration, including zero', () => {
+        const state = { cyberon_recalibration: ref('') }
+        const student = { cyberons: 820, cyberon_recalibration_id: 7 }
+        const ordinary = buildStudentPayload(state, student)
+        expect(ordinary).not.toHaveProperty('cyberon_recalibration')
+        expect(ordinary).not.toHaveProperty('expected_cyberons')
+        expect(ordinary).not.toHaveProperty('expected_recalibration_id')
+
+        state.cyberon_recalibration.value = '0'
+        expect(buildStudentPayload(state, student)).toMatchObject({
+            cyberon_recalibration: 0,
+            expected_cyberons: 820,
+            expected_recalibration_id: 7
+        })
+    })
+
     it('buildStudentPayload maps formState refs into backend format', () => {
         const formState = {
             first_name: ref('Алексей'),

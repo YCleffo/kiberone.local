@@ -588,7 +588,8 @@ final class StaffApiService
             && $data['cyberon_recalibration'] !== null
             && $data['cyberon_recalibration'] !== '') {
             $recalibration = filter_var($data['cyberon_recalibration'], FILTER_VALIDATE_INT);
-            if ($recalibration === false || $recalibration < 0) {
+            if (is_bool($data['cyberon_recalibration']) || is_float($data['cyberon_recalibration'])
+                || $recalibration === false || $recalibration < 0 || $recalibration > 2147483647) {
                 return $this->fail('Перепись киберонов: укажите целое число больше или равное нулю.');
             }
         }
@@ -617,6 +618,24 @@ final class StaffApiService
         // выполняются в одной транзакции: при сбое любого шага изменения ученика откатываются.
         $transaction = Yii::$app->db->beginTransaction();
         try {
+            if ($recalibration !== null) {
+                $expected = array_key_exists('expected_cyberons', $data) ? [
+                    'cyberons' => $data['expected_cyberons'],
+                    'id' => $data['expected_recalibration_id'] ?? 0,
+                ] : null;
+                $service = new CyberonRecalibrationService();
+                if (!$service->recalibrate((int)$student->id, $recalibration, (int)$actor->id, $expected)) {
+                    $transaction->rollBack();
+                    return $this->fail('Не удалось выполнить перепись киберонов.', 500, 'error');
+                }
+                (new AuditService())->record('student.cyberon_recalibration', 'success', [
+                    'actor_type' => PrincipalResolver::ACTOR_STAFF,
+                    'actor_id' => $actor->id,
+                    'subject_type' => 'student',
+                    'subject_id' => $student->id,
+                ]);
+            }
+
             $saved = (new AvatarService())->handleUpload($student, $avatar, 'avatar', function () use ($student, $data, $currentGroupId, $activeM): void {
                 if (!array_key_exists('group_id', $data)) {
                     return;
@@ -646,20 +665,10 @@ final class StaffApiService
                 return ['success' => false, 'errors' => $student->getErrors()];
             }
 
-            if ($recalibration !== null) {
-                if (!(new CyberonRecalibrationService())->recalibrate((int)$student->id, $recalibration, (int)$actor->id)) {
-                    $transaction->rollBack();
-                    return $this->fail('Не удалось выполнить перепись киберонов.', 500, 'error');
-                }
-                (new AuditService())->record('student.cyberon_recalibration', 'success', [
-                    'actor_type' => PrincipalResolver::ACTOR_STAFF,
-                    'actor_id' => $actor->id,
-                    'subject_type' => 'student',
-                    'subject_id' => $student->id,
-                ]);
-            }
-
             $transaction->commit();
+        } catch (ConflictHttpException $error) {
+            $transaction->rollBack();
+            return $this->fail($error->getMessage(), 409, 'conflict');
         } catch (\Throwable $exception) {
             if ($transaction->isActive) {
                 $transaction->rollBack();
@@ -675,7 +684,7 @@ final class StaffApiService
             'subject_type' => 'student',
             'subject_id' => $student->id,
         ]);
-        return ['success' => true, 'student' => StaffDomainSerializer::student($student)];
+        return ['success' => true, 'student' => StaffDomainSerializer::students([$student])[0]];
     }
 
     /**
@@ -1688,6 +1697,10 @@ final class StaffApiService
         try {
             $saved = [];
             $touchedLessons = [];
+            $studentIds = array_unique(array_map('intval', array_column($records, 'student_id')));
+            CyberonRecalibrationService::lockStudents($studentIds);
+            $recalibrations = CyberonRecalibrationService::latestForUsers($studentIds)
+                ->indexBy('student_id')->all();
 
             foreach ($records as $index => $recordData) {
                 $form = new \backend\forms\AttendanceRecordForm();
@@ -1728,6 +1741,14 @@ final class StaffApiService
                     'student_id' => $studentId,
                 ]) ?: new Attendance();
 
+                // При повторном сохранении сохраняется исходный вес записи.
+                // Занятие за прошлый день, внесённое задним числом, попадает только в историю.
+                $recalibratedAt = $recalibrations[$studentId]['created_at'] ?? null;
+                if ($attendance->isNewRecord && $recalibratedAt !== null
+                    && substr($lesson->starts_at, 0, 10) < substr($recalibratedAt, 0, 10)) {
+                    $attendance->counts_in_balance = 0;
+                }
+
                 $attendance->lesson_id = (int)$lesson->id;
                 $attendance->student_id = $studentId;
                 $attendance->status = $form->status;
@@ -1738,7 +1759,9 @@ final class StaffApiService
                 $attendance->penalty_count = (int)$form->penalty_count;
                 $attendance->cyberon = (int)$form->cyberon;
                 $attendance->restorative = (int)$form->restorative;
-                $attendance->comment = $form->comment !== null && $form->comment !== '' ? (string)$form->comment : null;
+                if (array_key_exists('comment', $recordData)) {
+                    $attendance->comment = $form->comment !== null && $form->comment !== '' ? (string)$form->comment : null;
+                }
 
                 // Членство ученика в группе на момент занятия проверяет правило модели
                 // (StudentGroupMembership::wasMemberAt) — единый источник для всех трёх мест.

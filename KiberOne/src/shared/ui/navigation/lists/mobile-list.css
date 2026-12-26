@@ -75,6 +75,7 @@
 }
 
 .mobile__group__dropdown .dropdown__button .checkbox-container {
+    flex-basis: 18px;
     width: 18px;
     height: 18px;
 }

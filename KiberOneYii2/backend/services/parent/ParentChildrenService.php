@@ -9,6 +9,7 @@ use app\models\Users;
 use backend\components\auth\AuthContext;
 use backend\policies\ParentChildAccessPolicy;
 use backend\serializers\StaffDomainSerializer;
+use backend\services\attendance\AttendanceRecordsService;
 
 final class ParentChildrenService
 {
@@ -26,13 +27,16 @@ final class ParentChildrenService
             ->with('student.activeMembership.group')
             ->all();
 
+        $metrics = AttendanceRecordsService::metricsForUsers(array_column($links, 'student_id'));
         $children = [];
         foreach ($links as $link) {
             if (!$link->student) {
                 continue;
             }
 
-            $children[] = $this->serializeChild($link->student, $link->relation);
+            $child = $this->serializeChild($link->student, $link->relation);
+            $child['balance'] = $metrics[$link->student_id]['cyberons'] ?? 0;
+            $children[] = $child;
         }
 
         return $children;

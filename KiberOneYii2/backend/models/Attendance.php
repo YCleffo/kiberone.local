@@ -16,6 +16,7 @@ use yii\db\ActiveRecord;
  * @property int $penalty
  * @property int $penalty_count
  * @property int $cyberon
+ * @property int $counts_in_balance
  * @property int $restorative
  * @property string|null $comment
  * @property int|null $created_by_staff_id
@@ -47,6 +48,7 @@ class Attendance extends ActiveRecord
             [['lesson_id', 'student_id'], 'required'],
             [['lesson_id', 'student_id', 'additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'counts_in_balance', 'restorative', 'created_by_staff_id', 'updated_by_staff_id'], 'integer'],
             [['additional_cyberon', 'penalty', 'penalty_count', 'cyberon', 'restorative'], 'default', 'value' => 0],
+            [['counts_in_balance'], 'default', 'value' => 1],
             [['status'], 'string'],
             [['status'], 'in', 'range' => [self::STATUS_PRESENT, self::STATUS_ABSENT, self::STATUS_LATE, self::STATUS_EXCUSED]],
             [['status'], 'default', 'value' => self::STATUS_PRESENT],

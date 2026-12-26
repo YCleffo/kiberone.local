@@ -128,6 +128,10 @@ export function useStudentsDirectoryModel({ combinedData, groupsStore, modalStor
                         valA = getStudentGroupName(a)
                         valB = getStudentGroupName(b)
                         break
+                    case 'cyberons':
+                        valA = Number(a.cyberons ?? 0)
+                        valB = Number(b.cyberons ?? 0)
+                        break
                     case 'birthdate':
                         valA = a.birthdate ? new Date(a.birthdate).getTime() : 0
                         valB = b.birthdate ? new Date(b.birthdate).getTime() : 0

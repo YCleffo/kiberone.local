@@ -13,6 +13,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
     const attendance = ref([])
     const currentLessonId = ref(null)
     const userGroup = ref(null)
+    const studentCyberons = ref(null)
     const studentLoading = ref(false)
     const studentLoadError = ref(false)
     const lastFetchTime = ref(0)
@@ -110,6 +111,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         studentLoadError.value = false
         attendance.value = []
         userGroup.value = null
+        studentCyberons.value = null
         try {
             const response = await api.post(apiConfig.getAttendanceLoginUser, {}, { suppressErrorModal: true })
             const data = unwrapApiData(response, response?.data?.data || [])
@@ -119,6 +121,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
                   ? data.data
                   : []
             userGroup.value = data?.group ?? response.data?.group ?? null
+            studentCyberons.value = data?.cyberons ?? response.data?.cyberons ?? null
         } catch {
             studentLoadError.value = true
         } finally {
@@ -217,6 +220,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         attendance.value = []
         currentLessonId.value = null
         userGroup.value = null
+        studentCyberons.value = null
         lastFetchTime.value = 0
         loadAttendance.reset()
         studentLoading.value = false
@@ -233,6 +237,7 @@ export const useAttendanceStore = defineStore('attendanceStore', () => {
         saveAttendance,
         submitAttendance,
         loadStudentAttendance,
+        studentCyberons,
         studentLoading,
         studentLoadError,
         submitRestorative,

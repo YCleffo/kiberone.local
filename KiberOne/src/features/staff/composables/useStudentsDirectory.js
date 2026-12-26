@@ -1,9 +1,7 @@
 import { createStudentLoginLink, resetAccountPassword } from '@/app/services/accountApi.js'
-import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useGroupsStore } from '@/features/staff/stores/groupsStore.js'
 import { useStudentDirectoryStore } from '@/features/staff/stores/studentDirectoryStore.js'
-import { useAttendanceStore } from '@/features/staff/stores/attendanceStore.js'
 import { useModalStore } from '@/shared/stores/interface/modalStore.js'
 import { useErrorModalStore } from '@/shared/stores/interface/errorModalStore.js'
 import { useAuthStore } from '@/app/stores/authStore.js'
@@ -12,7 +10,7 @@ import { useEntityDelete } from '@/shared/lib/composables/useEntityDelete.js'
 import { StudentForm, ViewStudent } from '@/features/student/public/studentEditor.js'
 import TempPasswordModal from '@/features/staff/components/TempPasswordModal.vue'
 import LoginLinkModal from '@/features/staff/components/LoginLinkModal.vue'
-import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
+import { useStudentRowSelection } from './useStudentRowSelection.js'
 import { useStudentBulkActions } from '@/features/staff/composables/useStudentBulkActions.js'
 import {
     scrollDropdownIntoView,
@@ -33,7 +31,6 @@ import { isEntityOnline } from '@/features/staff/lib/presenceUtils.js'
 export function useStudentsDirectory() {
     const groupsStore = useGroupsStore()
     const studentDirectoryStore = useStudentDirectoryStore()
-    const attendanceStore = useAttendanceStore()
     const chatStore = useChatStore()
     const errorModalStore = useErrorModalStore()
     const modalStore = useModalStore()
@@ -42,6 +39,7 @@ export function useStudentsDirectory() {
     const studentSortOptions = [
         { key: 'name', label: 'Имя', icon: 'students' },
         { key: 'group', label: 'Группа', icon: 'group' },
+        { key: 'cyberons', label: 'Кибероны', icon: 'cyberon' },
         { key: 'birthdate', label: 'День рождения', icon: 'birthday' },
         { key: 'status', label: 'Статус', icon: 'check-circle' },
         { key: 'last_visit', label: 'Визит', icon: 'clock' },
@@ -64,7 +62,6 @@ export function useStudentsDirectory() {
     const filterActionLabel = computed(() =>
         isFilterOpen.value ? 'Закрыть фильтр' : 'Открыть фильтр'
     )
-    const showMobileSelection = ref(false)
     const openStudentId = ref(null)
     const mobileSortOptions = studentSortOptions.map((option) => ({
         value: option.key,
@@ -91,13 +88,6 @@ export function useStudentsDirectory() {
         modalStore.toggleSetting('isFilterOpen')
     }
 
-    const handleMobileSelectToggle = () => {
-        if (!showMobileSelection.value) {
-            showMobileSelection.value = true
-        }
-        toggleAllVisibleStudents()
-    }
-
     const formattedDate = (birthdate) => {
         if (birthdate) {
             const date = new Date(birthdate)
@@ -110,50 +100,7 @@ export function useStudentsDirectory() {
         return null
     }
 
-    const combinedData = computed(() => {
-        const attendanceSummary = attendanceStore.attendance.reduce((acc, record) => {
-            const studentId = record.student_id || record.user_id
-            if (!acc[studentId]) {
-                acc[studentId] = {
-                    present: 0,
-                    absent: 0,
-                    cyberon: 0,
-                    additional_cyberon: 0,
-                    penalty: 0,
-                    penalty_count: 0,
-                    restorative: 0
-                }
-            }
-            const isPresent = isPresentStatus(record.status) || record.present === 1
-            const isAbsent = isAbsentStatus(record.status) || record.absent === 1
-            acc[studentId].present += isPresent ? 1 : 0
-            acc[studentId].absent += isAbsent ? 1 : 0
-            acc[studentId].cyberon += record.cyberon || 0
-            acc[studentId].additional_cyberon += record.additional_cyberon || 0
-            acc[studentId].penalty += record.penalty || 0
-            acc[studentId].penalty_count += record.penalty_count || 0
-            acc[studentId].restorative += record.restorative || 0
-
-            return acc
-        }, {})
-
-        return studentDirectoryStore.students.map((student) => {
-            const attendanceRecord = attendanceSummary[student.id] || {
-                present: 0,
-                absent: 0,
-                cyberon: 0,
-                additional_cyberon: 0,
-                penalty: 0,
-                penalty_count: 0,
-                restorative: 0
-            }
-
-            return {
-                ...student,
-                ...attendanceRecord
-            }
-        })
-    })
+    const combinedData = computed(() => studentDirectoryStore.students)
 
     const {
         searchQuery,
@@ -389,25 +336,12 @@ export function useStudentsDirectory() {
         modalStore.openModal('Добавление ученика', StudentForm, { mode: 'create' })
     }
 
-    const columnWidths = ref([
-        '52px',
-        '48px',
-        '220px',
-        '150px',
-        '170px',
-        '140px',
-        '170px',
-        '110px',
-        '320px',
-        '220px',
-        '64px'
-    ])
-
-    const studentColumns = [
+    const allStudentColumns = [
         { key: 'selection', label: '', width: '52px', align: 'center' },
         { key: 'index', label: '№', width: '48px', align: 'center' },
         { key: 'name', label: 'Фамилия Имя', width: '220px', sortable: true },
         { key: 'group', label: 'Группа', width: '150px', sortable: true },
+        { key: 'cyberons', label: 'Кибероны', width: '124px', align: 'center', sortable: true },
         { key: 'birthdate', label: 'День Рождения', width: '170px', sortable: true },
         { key: 'status', label: 'Статус', width: '140px', sortable: true },
         { key: 'last_visit', label: 'Последний визит', width: '170px', sortable: true },
@@ -437,12 +371,15 @@ export function useStudentsDirectory() {
         ],
         () => {
             currentPage.value = 1
-            studentSelection.clearSelection({ notify: false })
+            clearSelection()
             resetBulkControls()
         }
     )
 
-    const studentSelection = useSelectionSet(paginatedData)
+    const { selection: studentSelection, selectionMode, clearSelection } = useStudentRowSelection(paginatedData, {
+        id: 'students',
+        order: 10
+    })
     const {
         selectedStudentCount,
         isBulkTargetSelection,
@@ -460,13 +397,14 @@ export function useStudentsDirectory() {
         studentSelection.toggleSelect(student)
     }
 
+    watch(currentPage, () => {
+        clearSelection()
+        resetBulkControls()
+    })
+
     const toggleAllVisibleStudents = () => {
         studentSelection.toggleSelectAll(paginatedData.value)
     }
-
-    const gridColumns = computed(() => {
-        return columnWidths.value.join(' ')
-    })
 
     const parsePhoneNumbers = (phoneString) => {
         if (!phoneString) return []
@@ -479,8 +417,7 @@ export function useStudentsDirectory() {
     onMounted(async () => {
         await Promise.allSettled([
             groupsStore.loadGroups(),
-            attendanceStore.loadAttendance(),
-            studentDirectoryStore.loadStudents()
+            studentDirectoryStore.loadStudents(true)
         ])
     })
 
@@ -495,13 +432,11 @@ export function useStudentsDirectory() {
         mobileContainer,
         isFilterOpen,
         filterActionLabel,
-        showMobileSelection,
         openStudentId,
         mobileSortOptions,
         mobileCont,
         toggleDropdownStudent,
         toggleFilter,
-        handleMobileSelectToggle,
         formattedDate,
         searchQuery,
         sortColumn,
@@ -533,10 +468,11 @@ export function useStudentsDirectory() {
         openStudentRowMenu,
         generateStudentLoginLink,
         openAddStutentForm,
-        studentColumns,
+        studentColumns: computed(() => selectionMode.value ? allStudentColumns : allStudentColumns.slice(1)),
         onStudentHeaderClick,
         studentRowClass,
         studentSelection,
+        selectionMode,
         selectedStudentCount,
         isBulkTargetSelection,
         bulkMenuOptions,
@@ -547,7 +483,6 @@ export function useStudentsDirectory() {
         applyBulkAction,
         toggleStudentSelection,
         toggleAllVisibleStudents,
-        gridColumns,
         parsePhoneNumbers
     }
 }

@@ -106,6 +106,31 @@ describe('AppTabs.vue', () => {
         expect(tab.classes()).toContain('custom-tab-btn')
     })
 
+    it('selects each crossed tab before release and ignores the trailing click', async () => {
+        const wrapper = mount(AppTabs, {
+            props: { modelValue: 0, items: [0, 1, 2, 3, 4, 5, 6, 7], variant: 'pills' }
+        })
+        const tabs = wrapper.findAll('[role=tab]')
+        tabs.forEach((tab, index) => {
+            tab.element.getBoundingClientRect = () => ({
+                left: index * 40, right: index * 40 + 40, top: 0, bottom: 40, width: 40, height: 40
+            })
+        })
+        const pointer = (target, type, clientX) => {
+            target.element.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY: 20 }))
+        }
+        pointer(tabs[0], 'pointerdown', 20)
+        pointer(wrapper, 'pointermove', 300)
+        expect(wrapper.emitted('update:modelValue')).toEqual([[1], [2], [3], [4], [5], [6], [7]])
+        pointer(wrapper, 'pointermove', 300)
+        pointer(wrapper, 'pointerup', 300)
+        await tabs[0].trigger('click', { detail: 1 })
+        expect(wrapper.emitted('change')).toHaveLength(7)
+        await tabs[0].trigger('click')
+        expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([0])
+        wrapper.unmount()
+    })
+
     it('supports custom slots', () => {
         const wrapper = mount(AppTabs, {
             props: {

@@ -79,14 +79,6 @@ function registerQuickActions() {
         action: () => removeGroup(selectedGroup.value)
     })
     quickActions.registerAction({
-        id: 'group-select-all',
-        label: studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
-        icon: studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double',
-        order: 50,
-        hidden: !selectedGroupId.value || paginatedStudents.value.length === 0,
-        action: toggleAllVisibleStudents
-    })
-    quickActions.registerAction({
         id: 'group-bulk',
         label: 'Массовые действия',
         icon: 'check-double',
@@ -128,7 +120,6 @@ watch(
         groupsLoading, groupsError, () => sortedGroups.value.length,
         () => canManageGroups.value,
         () => selectedGroup.value,
-        () => studentSelection.isAllSelected.value,
         () => selectedGroupId.value,
         () => paginatedStudents.value.length,
         () => selectedStudentCount.value
@@ -137,7 +128,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
-    ;['group-add', 'group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-select-all', 'group-bulk']
+    ;['group-add', 'group-picker', 'group-mafia', 'group-edit', 'group-delete', 'group-bulk']
         .forEach(id => quickActions.unregisterAction(id))
 })
 </script>
@@ -370,7 +361,7 @@ onBeforeUnmount(() => {
                             ><span>{{ row.absent }}</span></template
                         >
                         <template #cell-cyberon="{ row }"
-                            ><span>{{ row.cyberon }}</span></template
+                            ><span>{{ row.cyberons ?? 0 }}</span></template
                         >
                         <template #cell-status="{ row }"
                             ><span>{{ row.status || 'Не указан' }}</span></template

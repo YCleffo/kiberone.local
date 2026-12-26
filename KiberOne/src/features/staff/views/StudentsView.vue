@@ -24,7 +24,7 @@ import AppButton from '@/shared/ui/actions/AppButton.vue'
 const {
     studentDirectoryStore, modalStore, studentSortOptions, canIssueTemporaryPassword,
     canGenerateLoginLink, isStudentOnline, mobileContainer, isFilterOpen, filterActionLabel,
-    showMobileSelection, openStudentId, mobileSortOptions, mobileCont, toggleDropdownStudent, toggleFilter,
+    selectionMode, openStudentId, mobileSortOptions, mobileCont, toggleDropdownStudent, toggleFilter,
     formattedDate, searchQuery, sortColumn, sortDirections, filters,
     currentPage, groupFilterOptions, birthYearFilterOptions, birthdateFilterOptions,
     contractFilterOptions, statusFilterOptions, filteredAndSortedData, paginatedData,
@@ -35,7 +35,7 @@ const {
     studentColumns, onStudentHeaderClick, studentRowClass, studentSelection,
     selectedStudentCount, bulkMenuOptions, bulkMenuValue,
     resetBulkControls, applyBulkAction, toggleStudentSelection,
-    toggleAllVisibleStudents, gridColumns, parsePhoneNumbers
+    toggleAllVisibleStudents, parsePhoneNumbers
 } = useStudentsDirectory()
 
 const quickActions = useQuickActionsStore()
@@ -52,14 +52,6 @@ useSearchTarget('studentId', () => studentDirectoryStore.students, openViewStude
 const BULK_TARGET_ACTIONS = ['move', 'status', 'contract']
 
 function registerQuickActions() {
-    quickActions.registerAction({
-        id: 'students-select-all',
-        label: studentSelection.isAllSelected.value ? 'Снять выделение' : 'Выбрать всех',
-        icon: studentSelection.isAllSelected.value ? 'reset-icon' : 'check-double',
-        order: 10,
-        hidden: filteredAndSortedData.value.length === 0,
-        action: toggleAllVisibleStudents
-    })
     quickActions.registerAction({
         id: 'students-bulk',
         label: 'Массовые действия',
@@ -126,7 +118,6 @@ onMounted(registerQuickActions)
 // при изменении внешних reactive-источников; children-геттеры остаются ленивыми.
 watch(
     [
-        () => studentSelection.isAllSelected.value,
         hasStudents,
         () => filteredAndSortedData.value.length,
         () => selectedStudentCount.value,
@@ -138,7 +129,6 @@ watch(
 )
 
 onBeforeUnmount(() => {
-    quickActions.unregisterAction('students-select-all')
     quickActions.unregisterAction('students-bulk')
     quickActions.unregisterAction('students-add')
     quickActions.unregisterAction('students-reset-filters')
@@ -288,9 +278,9 @@ usePageActions({
         <AppDataTable
             v-else-if="hasStudents"
             class="students-table"
+            :class="{ 'has-selection': selectionMode }"
             :columns="studentColumns"
             :rows="paginatedData"
-            :columns-template="gridColumns"
             row-key="id"
             :row-class="studentRowClass"
             :empty="paginatedData.length === 0"
@@ -369,6 +359,10 @@ usePageActions({
                 <span :class="{ 'is-muted': !getStudentGroupId(row) }">{{
                     getStudentGroupName(row)
                 }}</span>
+            </template>
+
+            <template #cell-cyberons="{ row }">
+                <span class="student-balance">{{ row.cyberons ?? 0 }}</span>
             </template>
 
             <template #cell-birthdate="{ row }">
@@ -512,7 +506,7 @@ usePageActions({
                 >
                     <template #header>
                         <AppCheckbox
-                            v-if="showMobileSelection"
+                            v-if="selectionMode"
                             :model-value="studentSelection.isSelected(student)"
                             :id="`student-mobile-${student.id}`"
                             class="student-selection-check if-center"
@@ -538,7 +532,13 @@ usePageActions({
                             >
                                 <AppIcon name="mail-placeholder" size="16" />
                             </span>
-                            <span class="student-row-group text-truncate">{{ getStudentGroupName(student) }}</span>
+                            <div class="student-row-group f fdc">
+                                <span class="text-truncate">{{ getStudentGroupName(student) }}</span>
+                                <span class="student-balance f faic g6" :aria-label="'Кибероны на руках ' + (student.cyberons ?? 0)">
+                                    <AppIcon name="cyberon" size="16" aria-hidden="true" />
+                                    {{ student.cyberons ?? 0 }}
+                                </span>
+                            </div>
                         </div>
                     </template>
                     <div class="student-card-section">

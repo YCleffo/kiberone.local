@@ -18,6 +18,9 @@ export function normalizeAttendancePresence(record = null) {
     const rawAbsent = record?.absent
     let present
     let absent
+    if (Number(rawPresent) === 0 && Number(rawAbsent) === 0 && hasFieldValue(rawAbsent)) {
+        return { present: 1, absent: 0 }
+    }
     if (hasFieldValue(rawPresent)) {
         present = Number(rawPresent) === 1 ? 1 : 0
     } else if (hasFieldValue(rawAbsent)) {

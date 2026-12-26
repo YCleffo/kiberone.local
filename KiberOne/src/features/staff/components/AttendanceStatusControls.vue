@@ -1,15 +1,11 @@
 <script setup>
 import { computed } from 'vue'
-import AppRadioGroup from '@/shared/ui/forms/choices/AppRadioGroup.vue'
-import AppButton from '@/shared/ui/actions/AppButton.vue'
+import AppTabs from '@/shared/ui/navigation/controls/AppTabs.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
-import { ATTENDANCE_STATUS, isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
+import { ATTENDANCE_STATUS } from '@/shared/lib/attendanceStatus.js'
+import { normalizeAttendancePresence } from '@/features/staff/lib/attendanceUtils.js'
 
 const props = defineProps({
-    studentId: {
-        type: [String, Number],
-        required: true
-    },
     attendance: {
         type: Object,
         default: null
@@ -23,111 +19,69 @@ const props = defineProps({
 
 const emit = defineEmits(['change'])
 
-const isPresent = () => {
-    if (!props.attendance) return false
-    if (props.attendance.status !== undefined && props.attendance.status !== null) {
-        return isPresentStatus(props.attendance.status)
-    }
-    return Number(props.attendance.present) === 1
-}
+const statusValue = computed(() =>
+    normalizeAttendancePresence(props.attendance).present ? ATTENDANCE_STATUS.PRESENT : ATTENDANCE_STATUS.ABSENT
+)
 
-const isAbsent = () => {
-    if (!props.attendance) return false
-    if (props.attendance.status !== undefined && props.attendance.status !== null) {
-        return isAbsentStatus(props.attendance.status)
-    }
-    return Number(props.attendance.absent) === 1
-}
-
-const statusValue = computed(() => (isPresent() ? ATTENDANCE_STATUS.PRESENT : isAbsent() ? ATTENDANCE_STATUS.ABSENT : ''))
-
-const statusOptions = computed(() => [
+const statusOptions = [
     {
         value: ATTENDANCE_STATUS.PRESENT,
-        label: 'Да',
-        id: `attendance-present-${props.studentId}`,
-        ariaLabel: 'Ученик присутствует'
+        label: 'Был',
+        icon: 'check',
+        class: 'quick-btn-present',
+        ariaLabel: 'Был'
     },
     {
         value: ATTENDANCE_STATUS.ABSENT,
-        label: 'Нет',
-        id: `attendance-absent-${props.studentId}`,
-        ariaLabel: 'Ученик отсутствует'
+        label: 'Не был',
+        icon: 'close',
+        class: 'quick-btn-absent',
+        ariaLabel: 'Не был'
     }
-])
+]
 
-const handleChange = (val) => {
-    emit('change', val === ATTENDANCE_STATUS.PRESENT)
+const handleChange = (value) => {
+    if (value !== statusValue.value) emit('change', value === ATTENDANCE_STATUS.PRESENT)
 }
 </script>
 
 <template>
-    <div v-if="variant === 'mobile'" class="f faic g6 fjce attendance-quick-actions">
-        <AppButton
-            type="button"
-            variant="secondary"
-            size="sm"
-            icon-only
-            class="quick-btn-present"
-            :class="{ active: isPresent() }"
-            aria-label="Ученик присутствует"
-            @click.stop="handleChange(ATTENDANCE_STATUS.PRESENT)"
-        >
-            <AppIcon name="check" size="18" color="var(--status-success)" />
-        </AppButton>
-        <AppButton
-            type="button"
-            variant="secondary"
-            size="sm"
-            icon-only
-            class="quick-btn-absent"
-            :class="{ active: isAbsent() }"
-            aria-label="Ученик отсутствует"
-            @click.stop="handleChange(ATTENDANCE_STATUS.ABSENT)"
-        >
-            <AppIcon name="cross" size="16" color="var(--status-danger)" />
-        </AppButton>
-    </div>
-    <div v-else class="f g6 w-100">
-        <AppRadioGroup
-            :model-value="statusValue"
-            :options="statusOptions"
-            :name="`attendance_${studentId}`"
-            gap-class="g6"
-            input-class="attendance-status-radio"
-            class="w-100 attendance-status-radio-group"
-            @update:model-value="handleChange"
-        >
-            <template #option="{ option, selected }">
-                <span class="f faic fjcc g6">
-                    {{ option.label }}
-                    <AppIcon v-if="selected" name="check" size="14" />
-                </span>
-            </template>
-        </AppRadioGroup>
-    </div>
+    <AppTabs
+        :model-value="statusValue"
+        :items="statusOptions"
+        :class="['attendance-status-tabs', { 'attendance-status-tabs--mobile': variant === 'mobile' }]"
+        variant="pills"
+        size="sm"
+        aria-label="Посещаемость"
+        @update:model-value="handleChange"
+    >
+        <template #item="{ item }">
+            <AppIcon :name="item.icon" size="22" stroke-width="2" aria-hidden="true" />
+        </template>
+    </AppTabs>
 </template>
 
 <style scoped>
-.attendance-status-radio-group {
-    flex-wrap: nowrap;
+.attendance-status-tabs {
+    --attendance-tab-height: var(--control-height-medium);
+    width: calc(2 * var(--attendance-tab-height) + 2 * var(--padding-3));
+    flex: none;
+    margin-inline: auto;
 }
 
-.attendance-status-radio-group :deep(.btn-radio) {
-    width: auto;
-    min-width: 0;
-    flex: 1 1 0;
+.attendance-status-tabs--mobile {
+    --attendance-tab-height: calc(var(--control-height-small) - 2 * var(--padding-3));
 }
 
-.attendance-status-radio-group :deep(.option-content) {
-    width: 100%;
-    justify-content: center;
+.attendance-status-tabs.app-tabs--pills :deep(.app-tabs__item) {
+    padding: 0;
+    min-height: var(--attendance-tab-height);
+    height: var(--attendance-tab-height);
 }
 
-.attendance-status-radio {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
+@container page (max-width: 380px) {
+    .attendance-status-tabs--mobile {
+        --attendance-tab-height: calc(36px - 2 * var(--padding-3));
+    }
 }
 </style>

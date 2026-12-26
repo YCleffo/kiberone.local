@@ -63,10 +63,10 @@ async function ensureAttendanceTable(page) {
 async function makeAttendanceDirty(page) {
     const rows = page.locator('.table__grid .table__grid__row:not(.attendance-table-header)')
     await expect(rows.first()).toBeVisible({ timeout: 20000 })
-    await rows.first().locator('label.btn-radio[for^="attendance-absent-"]').click()
+    await rows.first().locator('.quick-btn-absent').click()
     await expect(
-        rows.first().locator('input.attendance-status-radio[id^="attendance-absent-"]')
-    ).toBeChecked()
+        rows.first().locator('.quick-btn-absent')
+    ).toHaveAttribute('aria-selected', 'true')
 }
 
 async function expectUnsavedDialog(page) {
@@ -322,8 +322,8 @@ test.describe('KiberOne UI regressions', () => {
             .locator('.table__grid .table__grid__row:not(.attendance-table-header)')
             .first()
         await expect(
-            firstRow.locator('input.attendance-status-radio[id^="attendance-absent-"]')
-        ).toBeChecked()
+            firstRow.locator('.quick-btn-absent')
+        ).toHaveAttribute('aria-selected', 'true')
 
         await homeLink.click()
         await expectUnsavedDialog(page)
@@ -352,8 +352,7 @@ test.describe('KiberOne UI regressions', () => {
         const grid = page.locator('.table__grid')
         await expect(grid).toBeVisible()
         const selectAllCheckbox = page.locator('#attendance-select-all')
-        await expect(selectAllCheckbox).toHaveCount(1)
-        await expect(selectAllCheckbox).not.toBeChecked()
+        await expect(selectAllCheckbox).toHaveCount(0)
 
         const openActions = () => page.getByRole('button', { name: 'Действия', exact: true }).click()
         const btnPresent = page.getByRole('menuitem', { name: 'Отметить выбранных: Были' })
@@ -363,7 +362,9 @@ test.describe('KiberOne UI regressions', () => {
         await expect(btnPresent).toHaveCount(0)
         await expect(btnAbsent).toHaveCount(0)
 
-        await openActions()
+        await page.getByRole('menuitem', { name: 'Выделить', exact: true }).click()
+        await expect(selectAllCheckbox).toHaveCount(1)
+        await expect(selectAllCheckbox).not.toBeChecked()
         await page.locator('label[for="attendance-select-all"]').click()
         await expect(selectAllCheckbox).toBeChecked()
         await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(
@@ -375,14 +376,14 @@ test.describe('KiberOne UI regressions', () => {
         await expect(btnClear).toBeVisible()
 
         const confirmDialog = page.locator('.app-confirm-dialog__backdrop')
-        const presentRadios = page.locator(
-            '.table__grid .table__grid__row:not(.attendance-table-header) input.attendance-status-radio[id^="attendance-present-"]'
+        const presentTabs = page.locator(
+            '.table__grid .table__grid__row:not(.attendance-table-header) .quick-btn-present'
         )
-        const absentRadios = page.locator(
-            '.table__grid .table__grid__row:not(.attendance-table-header) input.attendance-status-radio[id^="attendance-absent-"]'
+        const absentTabs = page.locator(
+            '.table__grid .table__grid__row:not(.attendance-table-header) .quick-btn-absent'
         )
-        await expect(presentRadios).toHaveCount(rowCount)
-        await expect(absentRadios).toHaveCount(rowCount)
+        await expect(presentTabs).toHaveCount(rowCount)
+        await expect(absentTabs).toHaveCount(rowCount)
 
         await btnPresent.click()
         await expect(confirmDialog).toBeVisible()
@@ -393,14 +394,14 @@ test.describe('KiberOne UI regressions', () => {
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
         await expect(confirmDialog).toHaveCount(0)
         await expect
-            .poll(() => presentRadios.evaluateAll((els) => els.every((el) => el.checked)))
+            .poll(() => presentTabs.evaluateAll((els) => els.every((el) => el.getAttribute('aria-selected') === 'true')))
             .toBe(true)
         await expect
-            .poll(() => absentRadios.evaluateAll((els) => els.every((el) => !el.checked)))
+            .poll(() => absentTabs.evaluateAll((els) => els.every((el) => el.getAttribute('aria-selected') === 'false')))
             .toBe(true)
         await expect(
             page.locator(
-                '.table__grid .table__grid__row:not(.attendance-table-header) label.btn-radio.selected[for^="attendance-present-"]'
+                '.table__grid .table__grid__row:not(.attendance-table-header) .quick-btn-present[aria-selected="true"]'
             )
         ).toHaveCount(rowCount)
 
@@ -413,15 +414,15 @@ test.describe('KiberOne UI regressions', () => {
         await confirmDialog.locator('.app-confirm-dialog__btn-confirm').click()
         await expect(confirmDialog).toHaveCount(0)
         await expect
-            .poll(() => absentRadios.evaluateAll((els) => els.every((el) => el.checked)))
+            .poll(() => absentTabs.evaluateAll((els) => els.every((el) => el.getAttribute('aria-selected') === 'true')))
             .toBe(true)
         await expect
-            .poll(() => presentRadios.evaluateAll((els) => els.every((el) => !el.checked)))
+            .poll(() => presentTabs.evaluateAll((els) => els.every((el) => el.getAttribute('aria-selected') === 'false')))
             .toBe(true)
 
         await openActions()
         await btnClear.click()
-        await expect(selectAllCheckbox).not.toBeChecked()
+        await expect(selectAllCheckbox).toHaveCount(0)
         await expect(page.locator('.table__grid .table__grid__row.row-selected')).toHaveCount(0)
         await openActions()
         await expect(btnPresent).toHaveCount(0)
@@ -444,9 +445,9 @@ test.describe('KiberOne UI regressions', () => {
                 rowWidth: row ? row.getBoundingClientRect().width : 0
             }
         })
-        // design minimum: sum of column min-widths (52+48+220+220+150)
-        expect(tableMetrics.minWidth).toBeGreaterThanOrEqual(690)
-        expect(tableMetrics.headerWidths.length).toBeGreaterThanOrEqual(5)
+        // В обычном режиме колонки выбора нет.
+        expect(tableMetrics.minWidth).toBeGreaterThanOrEqual(566)
+        expect(tableMetrics.headerWidths.length).toBe(4)
         expect(tableMetrics.scrollWidth + 1).toBeGreaterThanOrEqual(tableMetrics.minWidth)
         expect(tableMetrics.rowWidth + 1).toBeGreaterThanOrEqual(tableMetrics.minWidth)
         for (const width of tableMetrics.headerWidths) {

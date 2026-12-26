@@ -52,21 +52,25 @@ watch(
 )
 onBeforeUnmount(() => resizeObserver.disconnect())
 
-const totalSpent = computed(() => entries.value.reduce((sum, item) => sum + (item.spent || 0), 0))
-
 const totalCyberons = computed(() =>
-    entries.value.reduce((sum, item) => sum + (item.cyberon || 0), 0)
+    entries.value.reduce((sum, item) => sum + Number(item.cyberon ?? 0), 0)
 )
-
-const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 </script>
 
 <template>
     <div class="cyberons-page">
-        <div class="cyberons__grid__view">
+        <AppLoading v-if="attendanceStore.studentLoading" text="Загрузка киберонов" />
+        <AppEmptyState
+            v-else-if="attendanceStore.studentLoadError || attendanceStore.studentCyberons == null"
+            icon="cyberon"
+            title="Не удалось загрузить баланс"
+            action-label="Повторить"
+            @action-click="attendanceStore.loadStudentAttendance()"
+        />
+        <div v-else class="cyberons__grid__view">
             <div class="cyberons__asside h-100 f fdc fjcsb">
-                <h2>Потрачено</h2>
-                <h1>{{ totalSpent }}</h1>
+                <h2>За занятия</h2>
+                <h1>{{ totalCyberons }}</h1>
             </div>
             <div ref="gridRef" class="cyberons__grid" :class="{ 'has-scroll': hasScroll }">
                 <AppEmptyState
@@ -106,7 +110,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
             </div>
             <div class="cyberons__asside h-100 f fdc fjcsb">
                 <h2>На руках</h2>
-                <h1>{{ remainingCyberons }}</h1>
+                <h1>{{ attendanceStore.studentCyberons }}</h1>
             </div>
         </div>
     </div>
@@ -141,7 +145,8 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
 }
 
 .cyberons__asside h1 {
-    font-size: 64px;
+    font-size: clamp(24px, 4cqw, 56px);
+    overflow-wrap: anywhere;
 }
 
 .cyberons__grid .cyberons__grid__scroll {
@@ -284,7 +289,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 
     .cyberons__asside h1 {
-        font-size: var(--font-size-40);
+        font-size: clamp(20px, 4cqw, 40px);
     }
 
     .cyberons__asside h2 {
@@ -327,7 +332,7 @@ const remainingCyberons = computed(() => totalCyberons.value - totalSpent.value)
     }
 
     .cyberons__asside h1 {
-        font-size: clamp(20px, 8cqw, 40px);
+        font-size: clamp(20px, 7cqw, 40px);
     }
 
     .cyberons__asside:nth-child(3) {

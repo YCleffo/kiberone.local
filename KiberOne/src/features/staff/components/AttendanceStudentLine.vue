@@ -11,6 +11,7 @@ const props = defineProps({
     student: { type: Object, required: true },
     index: { type: Number, required: true },
     attendanceValue: { type: Object, required: true },
+    selectionMode: Boolean,
     isSelected: { type: Boolean, default: false },
     isOpen: { type: Boolean, default: false },
     canGenerateLoginLink: { type: Boolean, default: false }
@@ -32,13 +33,15 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
 
 <template>
     <AppMobileListItem
+        class="attendance-student-line"
         :title="student.first_name + ' ' + student.last_name"
         :is-open="isOpen"
         @toggle="emit('toggle-dropdown', student.id, $event)"
     >
         <template #header-actions>
-            <div class="f faic g8">
+            <div class="attendance-line-controls f faic g8">
                 <AppCheckbox
+                    v-if="selectionMode"
                     :model-value="isSelected"
                     :id="`attendance-mobile-student-${student.id}`"
                     class="attendance-selection-check attendance-selection-check--mobile if-center"
@@ -48,29 +51,23 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                 />
                 <AttendanceStatusControls
                     variant="mobile"
-                    :student-id="student.id"
                     :attendance="attendanceValue"
                     @change="(val) => emit('attendance-change', { index, isPresent: val })"
                 />
+                <AppNumberInput
+                    class="attendance-cyberon-input"
+                    :model-value="String(attendanceValue.cyberon ?? '')"
+                    :aria-label="'Кибероны · ' + student.first_name + ' ' + student.last_name"
+                    :maxlength="20"
+                    :data-row="index"
+                    :data-column="0"
+                    inputmode="numeric"
+                    placeholder="Кибероны"
+                    @update:model-value="updateItemValue('cyberon', $event)"
+                />
             </div>
         </template>
-        <div class="f fdc g24 dropdown__menu__scroll max-h-550 h-100 w-100 scrollbar">
-            <div class="f g6 w-100 dropdown__menu__iteam">
-                <div class="f fdc fjcsb faics w-100 g6">
-                    <span class="mobile-field-label">Кибероны</span>
-                    <AppNumberInput
-                        :model-value="String(attendanceValue.cyberon)"
-                        @update:modelValue="(val) => updateItemValue('cyberon', Number(val))"
-                        :maxlength="20"
-                        :data-row="index"
-                        inputmode="decimal"
-                        pattern="[0-9]*"
-                        :data-column="0"
-                        placeholder="Введите значение"
-                        class="white__input"
-                    />
-                </div>
-            </div>
+        <div class="f fdc dropdown__menu__scroll w-100">
             <div class="attendance-mobile-actions f faic fjcc g12 w-100">
                 <AppButton
                     type="button"
@@ -97,7 +94,7 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                 </AppButton>
                 <AppButton
                     type="button"
-                    variant="danger"
+                    variant="secondary"
                     icon-only
                     title="Редактировать"
                     aria-label="Редактировать"
@@ -109,7 +106,7 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                 <AppButton
                     v-if="attendanceValue?.id"
                     type="button"
-                    variant="danger"
+                    variant="secondary"
                     icon-only
                     title="Удалить отметку посещаемости"
                     aria-label="Удалить отметку посещаемости"
@@ -124,3 +121,55 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
         </div>
     </AppMobileListItem>
 </template>
+
+<style scoped>
+.attendance-student-line :deep(.dropdown__button) {
+    gap: var(--gap-8);
+}
+
+.attendance-student-line :deep(.dropdown__open .dropdown-student-name) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.attendance-line-controls {
+    flex-shrink: 0;
+}
+
+.attendance-line-controls :deep(.app-number-input-area) {
+    width: clamp(80px, 23cqi, 130px);
+}
+
+.attendance-line-controls :deep(.app-number-input) {
+    --number-control-height: var(--control-height-small);
+}
+
+.attendance-line-controls :deep(.app-number-input .input.attendance-cyberon-input) {
+    font-size: var(--font-size-16);
+    text-align: center;
+    padding-inline: var(--padding-4);
+}
+
+.attendance-line-controls :deep(.attendance-cyberon-input::placeholder) {
+    font-size: var(--font-size-12);
+}
+
+@container page (max-width: 380px) {
+    .attendance-student-line :deep(.dropdown__button) {
+        padding-inline: var(--padding-6) !important;
+        gap: var(--gap-6);
+    }
+
+    .attendance-line-controls :deep(.app-number-input-area) {
+        width: 74px;
+    }
+
+    .attendance-line-controls :deep(.app-number-input) {
+        --number-control-height: 36px;
+    }
+
+    .attendance-line-controls :deep(.attendance-cyberon-input::placeholder) {
+        font-size: var(--font-size-11);
+    }
+}
+</style>

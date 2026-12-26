@@ -14,7 +14,7 @@ import { confirmAction } from '@/shared/lib/composables/useConfirm.js'
 import { HomeworkForm } from '@/features/homework/public/editor.js'
 import { useFormSafety } from '@/shared/lib/composables/useFormSafety.js'
 import { useCalendarGrid } from '@/shared/ui/date-picker/composables/useCalendarGrid.js'
-import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
+import { useStudentRowSelection } from './useStudentRowSelection.js'
 import { useGroupModulesStore } from '@/features/staff/stores/groupModulesStore.js'
 import { useLessonsStore } from '@/features/staff/stores/lessonsStore.js'
 import { useAttendanceStudentActions } from '@/features/staff/composables/useAttendanceStudentActions.js'
@@ -370,7 +370,11 @@ export function useAttendanceView() {
         selectedGroupId
     })
 
-    const attendanceSelection = useSelectionSet(filteredStudents)
+    const { selection: attendanceSelection, selectionMode, clearSelection } = useStudentRowSelection(filteredStudents, {
+        id: 'attendance',
+        order: 40,
+        enabled: () => uiState.value === 'ready'
+    })
     const selectedAttendanceIds = computed(() => [...attendanceSelection.selectedIds.value])
     const selectedAttendanceCount = computed(() => attendanceSelection.selectedCount.value)
 
@@ -380,10 +384,6 @@ export function useAttendanceView() {
 
     const toggleAllAttendanceStudents = () => {
         attendanceSelection.toggleSelectAll(filteredStudents.value)
-    }
-
-    const clearAttendanceSelection = () => {
-        attendanceSelection.clearSelection()
     }
 
     const setSelectedAttendancePresence = async (isPresent) => {
@@ -564,18 +564,18 @@ export function useAttendanceView() {
         checkVerticalScroll()
     }
 
-    const baseColumns = [
-        [52, '52px'],
+    const baseColumns = computed(() => [
+        ...(selectionMode.value ? [[52, '52px']] : []),
         [48, '48px'],
         [220, '320px'],
-        [220, '1.1fr'],
+        [148, '0.6fr'],
         [150, '0.7fr']
-    ]
+    ])
 
     const gridColumns = computed(() =>
-        baseColumns.map(([min, max]) => `minmax(${min}px, ${max})`).join(' ')
+        baseColumns.value.map(([min, max]) => `minmax(${min}px, ${max})`).join(' ')
     )
-    const tableMinWidth = computed(() => baseColumns.reduce((sum, [width]) => sum + width, 0))
+    const tableMinWidth = computed(() => baseColumns.value.reduce((sum, [width]) => sum + width, 0))
 
     const moduleControlLabel = computed(() => selectedModule.value
         ? 'Открыть модуль: ' + selectedModule.value.name
@@ -617,9 +617,10 @@ export function useAttendanceView() {
         { immediate: true }
     )
 
+    watch([selectedGroupId, selectedDate, selectedModule], clearSelection)
+
     watch(selectedGroupId, () => {
         selectedModule.value = null
-        attendanceSelection.clearSelection({ notify: false })
     })
 
     onMounted(() => {
@@ -694,7 +695,7 @@ export function useAttendanceView() {
         selectedAttendanceCount,
         toggleAttendanceStudentSelection,
         toggleAllAttendanceStudents,
-        clearAttendanceSelection,
+        selectionMode,
         setSelectedAttendancePresence,
         handleModuleChange,
         setFocus,

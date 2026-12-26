@@ -98,7 +98,7 @@ test.describe('KiberOne staff/student homework smoke', () => {
             ? studentRows.filter({ hasText: config.studentName }).first()
             : studentRows.first()
         await expect(targetRow).toBeVisible()
-        await targetRow.locator('label.btn-radio[for^="attendance-present-"]').click()
+        await targetRow.locator('.quick-btn-present').click()
 
         await page.getByRole('button', { name: 'Сохранить посещаемость' }).click()
         const confirmDialog = page.locator('.app-confirm-dialog__backdrop')

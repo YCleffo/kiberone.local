@@ -28,7 +28,7 @@ export function createStudentGroupOptions(groups = []) {
     return [{ label: EMPTY_STUDENT_GROUP.name, value: EMPTY_STUDENT_GROUP.id }, ...list]
 }
 
-export function buildStudentPayload(formState) {
+export function buildStudentPayload(formState, student = null) {
     let formattedDate = null
     if (formState?.selectedDate?.value) {
         formattedDate = formState.getFormattedDate(formState.selectedDate.value)
@@ -48,7 +48,11 @@ export function buildStudentPayload(formState) {
         email: formState?.email?.value || '',
         password: formState?.password?.value || '',
         // Перепись киберонов уходит на сервер только когда поле заполнено.
-        ...(recalibration !== '' ? { cyberon_recalibration: Number(recalibration) } : {})
+        ...(recalibration !== '' ? { cyberon_recalibration: Number(recalibration) } : {}),
+        ...(recalibration !== '' && student?.cyberons != null ? {
+            expected_cyberons: student.cyberons,
+            expected_recalibration_id: student.cyberon_recalibration_id ?? 0
+        } : {})
     }
 }
 

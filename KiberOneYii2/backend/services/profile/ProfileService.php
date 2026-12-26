@@ -12,6 +12,7 @@ use app\models\StudentGroupMembership;
 use app\models\Users;
 use backend\components\auth\PrincipalResolver;
 use backend\components\validators\PasswordStrengthValidator;
+use backend\services\attendance\AttendanceRecordsService;
 use backend\services\audit\AuditService;
 use backend\services\audit\SecurityEventService;
 use backend\services\auth\PasswordService;
@@ -320,6 +321,7 @@ final class ProfileService
         return [
             'success' => true,
             'data' => $records,
+            'cyberons' => AttendanceRecordsService::metricsForUsers([(int)$student->id])[$student->id]['cyberons'],
             'group' => $group_id > 0 && ($group = Groups::findOne($group_id))
                 ? \backend\serializers\StaffDomainSerializer::group($group)
                 : null,

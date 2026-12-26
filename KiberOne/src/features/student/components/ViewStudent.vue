@@ -193,7 +193,7 @@ watch(gridColumnsView, (newVal) => {
 
 onMounted(async () => {
     document.documentElement.style.setProperty('--grid-columns-view', gridColumnsView.value)
-    await attendanceStore.loadAttendance()
+    await attendanceStore.loadAttendance(true)
     void loadTypingSummary()
 })
 </script>
@@ -211,6 +211,9 @@ onMounted(async () => {
             @edit="editStudent"
         >
             <template #meta>
+                <AppBadge v-if="currentStudent?.cyberons != null" variant="secondary" size="sm">
+                    Кибероны на руках · {{ currentStudent.cyberons }}
+                </AppBadge>
                 <AppBadge v-if="currentStudentIsPlaceholder" variant="warning" size="sm">
                     Email-заглушка
                 </AppBadge>

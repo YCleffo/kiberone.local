@@ -18,7 +18,10 @@ test.describe('Staff tables and calendar regressions', () => {
         await login(page, 'staff', config.staffEmail, config.staffPassword)
         await page.goto('/students')
         await page.waitForSelector('.app-data-table__row', { timeout: 20000 })
-        await page.waitForTimeout(600)
+        await expect(page.locator('.student-selection-check')).toHaveCount(0)
+        await page.getByRole('button', { name: 'Действия', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'Выделить', exact: true }).click()
+        await expect(page.locator('.student-selection-check').first()).toBeVisible()
 
         const metrics = await page.evaluate(() => {
             const rows = [...document.querySelectorAll('.app-data-table__row')]

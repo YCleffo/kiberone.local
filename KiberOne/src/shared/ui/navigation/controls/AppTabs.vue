@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useTabDrag } from './useTabDrag.js'
 import AppButton from '@/shared/ui/actions/AppButton.vue'
 
 const props = defineProps({
@@ -74,26 +75,42 @@ const normalizedItems = computed(() => {
         .filter(Boolean)
 })
 
-const isItemActive = (item, index) => {
-    const val = item?.value ?? getItemValue(item, index)
-    return props.modelValue === val
+const isItemActive = item => {
+    return props.modelValue === item.value
 }
 
 const selectTab = (item, index) => {
     if (props.disabled || item?.disabled) return
-    const val = item?.value ?? getItemValue(item, index)
-    emit('update:modelValue', val)
-    emit('change', { value: val, item: item?.raw ?? item, index })
+    emit('update:modelValue', item.value)
+    emit('change', { value: item.value, item: item.raw, index })
 }
+
+const activeIndex = computed(() => normalizedItems.value.findIndex(item => item.value === props.modelValue))
+const { root, indicator, dragging, start, move, finish, guardClick, keydown } =
+    useTabDrag(normalizedItems, activeIndex, selectTab)
 </script>
 
 <template>
     <nav
+        ref="root"
         class="app-tabs f fw faic g6"
-        :class="[`app-tabs--${variant}`, `app-tabs--${size}`]"
+        :class="[`app-tabs--${variant}`, `app-tabs--${size}`, { 'app-tabs--dragging': dragging }]"
         role="tablist"
         :aria-label="ariaLabel"
+        @pointerdown="start"
+        @pointermove="move"
+        @pointerup="finish"
+        @pointercancel="finish"
+        @lostpointercapture="finish"
+        @click.capture="guardClick"
+        @keydown="keydown"
     >
+        <span
+            v-if="indicator"
+            class="app-tabs__indicator"
+            :style="indicator"
+            aria-hidden="true"
+        />
         <AppButton
             v-for="(item, index) in normalizedItems"
             :key="item.value ?? index"
@@ -102,25 +119,28 @@ const selectTab = (item, index) => {
             class="app-tabs__item tab-link f faic fjcc g6"
             :class="[
                 itemClass,
+                item.class,
                 {
-                    'app-tabs__item--active': isItemActive(item, index),
-                    [activeClass]: isItemActive(item, index),
+                    'app-tabs__item--active': isItemActive(item),
+                    [activeClass]: isItemActive(item),
                     'app-tabs__item--disabled': item.disabled || disabled,
                     disabled: item.disabled || disabled
                 }
             ]"
-            :aria-selected="isItemActive(item, index)"
+            :aria-selected="isItemActive(item)"
+            :aria-label="item.ariaLabel"
+            :hint-u="item.hint ?? item.ariaLabel"
             :disabled="item.disabled || disabled"
             @click="selectTab(item, index)"
         >
             <slot
                 name="item"
                 :item="item"
-                :active="isItemActive(item, index)"
+                :active="isItemActive(item)"
                 :index="index"
                 :select="() => selectTab(item, index)"
             >
-                <slot name="icon" :item="item" :active="isItemActive(item, index)">
+                <slot name="icon" :item="item" :active="isItemActive(item)">
                     <AppIcon
                         v-if="item.icon"
                         :name="item.icon"
@@ -129,11 +149,11 @@ const selectTab = (item, index) => {
                     />
                 </slot>
                 <span class="app-tabs__label">
-                    <slot name="label" :item="item" :active="isItemActive(item, index)">
+                    <slot name="label" :item="item" :active="isItemActive(item)">
                         {{ item.label }}
                     </slot>
                 </span>
-                <slot name="badge" :item="item" :active="isItemActive(item, index)">
+                <slot name="badge" :item="item" :active="isItemActive(item)">
                     <AppBadge
                         v-if="item.badge !== undefined && item.badge !== null"
                         size="sm"
@@ -149,6 +169,10 @@ const selectTab = (item, index) => {
 
 <style scoped>
 .app-tabs {
+    position: relative;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
     flex: 1 1 0%;
     width: 100%;
     min-width: 0;
@@ -188,9 +212,14 @@ const selectTab = (item, index) => {
         color var(--app-transition-speed) var(--motion-ease-standard);
 }
 
+.app-tabs__item > :deep(*) {
+    position: relative;
+    z-index: 1;
+}
+
 .app-tabs__item--active,
 .app-tabs__item.active {
-    background-color: var(--interactive-color);
+    background-color: var(--transparent);
     box-shadow: inset 0 0 0 1px var(--interactive-color);
     color: var(--white);
 }
@@ -235,15 +264,16 @@ const selectTab = (item, index) => {
     flex-wrap: nowrap;
     gap: 0;
     padding: var(--padding-3);
-    border-radius: var(--ui-radius);
+    border-radius: var(--ui-pill-radius);
     background: var(--surface-subtle);
     box-shadow: inset 0 0 0 1px var(--border-color-card);
 }
 
 .app-tabs--pills .app-tabs__item {
     min-height: 34px;
+    position: relative;
     padding: 0 var(--padding-16);
-    border-radius: var(--ui-radius);
+    border-radius: var(--ui-pill-radius);
     background-color: var(--transparent);
     box-shadow: none;
     color: var(--text-secondary);
@@ -255,9 +285,36 @@ const selectTab = (item, index) => {
 
 .app-tabs--pills .app-tabs__item--active,
 .app-tabs--pills .app-tabs__item.active {
-    background-color: var(--accent-color);
     color: var(--text-on-accent);
     box-shadow: none;
+}
+
+.app-tabs__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    border-radius: var(--ui-radius);
+    background-color: var(--interactive-color);
+    pointer-events: none;
+    transition:
+        transform var(--motion-duration-standard) var(--motion-ease-out),
+        width var(--motion-duration-standard) var(--motion-ease-out),
+        height var(--motion-duration-standard) var(--motion-ease-out);
+}
+
+.app-tabs--pills .app-tabs__indicator {
+    border-radius: var(--ui-pill-radius);
+    background-color: var(--accent-color);
+}
+
+.app-tabs--dragging .app-tabs__indicator {
+    transition-duration: calc(var(--motion-duration-quick) / 3);
+}
+
+.app-tabs--dragging .app-tabs__item {
+    cursor: grabbing;
+    transition-duration: var(--motion-duration-quick);
 }
 
 .app-tabs--pills .app-tabs__badge {

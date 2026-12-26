@@ -193,6 +193,7 @@ final class StaffDomainSerializer
             $metrics = $metricsByUserId[$uid] ?? null;
 
             $serialized['cyberons'] = $metrics['cyberons'] ?? 0;
+            $serialized['cyberon_recalibration_id'] = $metrics['cyberon_recalibration_id'] ?? 0;
             $serialized['additional_cyberons'] = $metrics['additional_cyberons'] ?? 0;
             $serialized['penalties'] = $metrics['penalties'] ?? 0;
             $serialized['visits'] = $metrics['visits'] ?? 0;

@@ -13,23 +13,25 @@
     color: var(--interactive-color);
 }
 
-.students-table .app-data-table__cell:nth-child(-n + 3) {
+.students-table {
+    --selection-width: 0px;
+}
+
+.students-table.has-selection {
+    --selection-width: 52px;
+}
+
+.students-table .app-data-table__cell:nth-child(-n + 2),
+.students-table.has-selection .app-data-table__cell:nth-child(3) {
     position: sticky;
     z-index: 1;
     background-color: color-mix(in srgb, var(--text-primary) var(--table-column-strength, 0%), var(--table-row-background, var(--surface-primary)));
 }
 
-.students-table .app-data-table__cell:nth-child(1) {
-    left: 0;
-}
-
-.students-table .app-data-table__cell:nth-child(2) {
-    left: 52px;
-}
-
-.students-table .app-data-table__cell:nth-child(3) {
-    left: 100px;
-}
+.students-table .app-data-table__cell:nth-child(1) { left: 0; }
+.students-table .app-data-table__cell:nth-child(2) { left: calc(var(--selection-width) + 48px); }
+.students-table.has-selection .app-data-table__cell:nth-child(2) { left: var(--selection-width); }
+.students-table.has-selection .app-data-table__cell:nth-child(3) { left: calc(var(--selection-width) + 48px); }
 
 .students-table .app-data-table__cell.is-align-center {
     justify-content: center;
@@ -81,6 +83,14 @@
     flex-shrink: 0;
     max-width: 36%;
     text-align: right;
+    font-size: var(--font-size-12);
+}
+
+.student-balance {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: var(--font-size-14);
+    justify-content: flex-end;
 }
 
 .student-placeholder-icon {

@@ -208,9 +208,9 @@
     justify-content: space-between !important;
 }
 
-.mobile-menu-item.active {
-    background-color: var(--surface-selected) !important;
-    color: var(--interactive-color) !important;
+.mobile-settings-menu .app-tabs__indicator {
+    background-color: var(--surface-selected);
+    border-radius: 0;
 }
 
 .mobile-menu-item:last-child {

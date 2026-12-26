@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import AttendanceStudentLine from './AttendanceStudentLine.vue'
 import { scrollDropdownIntoView } from '@/shared/ui/navigation/lib/dropdownScroll.js'
 
@@ -12,6 +12,7 @@ const props = defineProps({
         type: Array,
         required: true
     },
+    selectionMode: Boolean,
     selectedStudentIds: {
         type: Array,
         default: () => []
@@ -34,22 +35,20 @@ const emit = defineEmits([
 
 const openStudentId = ref(null)
 const mobileCont = ref(null)
-const DROPDOWN_HEIGHT = 655
 
 const isStudentSelected = (student) => {
     return props.selectedStudentIds.map(String).includes(String(student.id))
 }
 
-const toggleDropdownStudent = (studentId, event) => {
+const toggleDropdownStudent = async (studentId, event) => {
     openStudentId.value = openStudentId.value === studentId ? null : studentId
+    if (!openStudentId.value) return
 
-    const target = event?.target || event?.currentTarget
-    if (target) {
-        const dropdownElement = target.closest('.mobile__group__dropdown')
-        if (dropdownElement) {
-            scrollDropdownIntoView(dropdownElement, mobileCont.value, DROPDOWN_HEIGHT)
-        }
-    }
+    const dropdownElement = event?.target?.closest('.mobile__group__dropdown')
+    if (!dropdownElement) return
+
+    await nextTick()
+    scrollDropdownIntoView(dropdownElement, mobileCont.value, dropdownElement.offsetHeight)
 }
 
 const handleAttendanceChange = (index, isPresent) => {
@@ -74,6 +73,7 @@ defineExpose({
             :student="student"
             :index="index"
             :attendance-value="attendanceValues[index]"
+            :selection-mode="selectionMode"
             :is-selected="isStudentSelected(student)"
             :is-open="openStudentId === student.id"
             :can-generate-login-link="canGenerateLoginLink"

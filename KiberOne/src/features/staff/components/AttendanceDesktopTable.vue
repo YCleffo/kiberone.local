@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue'
 import AppCheckbox from '@/shared/ui/forms/choices/AppCheckbox.vue'
 import AppDataTable from '@/shared/ui/display/AppDataTable.vue'
 import AppIcon from '@/shared/ui/system/AppIcon.vue'
@@ -27,6 +28,7 @@ const props = defineProps({
         type: Array,
         default: () => []
     },
+    selectionMode: Boolean,
     isAllSelected: {
         type: Boolean,
         default: false
@@ -65,7 +67,7 @@ const isStudentSelected = (student) => {
 
 const isInactiveStudent = (student) => !student.status || student.status === 'Неактивный'
 
-const columns = [
+const allColumns = [
     {
         key: 'selection',
         label: '',
@@ -75,16 +77,16 @@ const columns = [
     {
         key: 'index',
         label: '№',
-        headerClass: 'table__grid__cell',
+        headerClass: 'table__grid__cell attendance-index-cell',
         class: (student) => [
-            'table__grid__cell pointer',
+            'table__grid__cell attendance-index-cell pointer',
             { non__active: isInactiveStudent(student) }
         ]
     },
     {
         key: 'name',
         label: 'Фамилия Имя',
-        headerClass: 'table__grid__cell',
+        headerClass: 'table__grid__cell attendance-name-header',
         sortable: true,
         class: (student) => [
             'table__grid__cell student-name-cell f faic fjcsb',
@@ -94,16 +96,18 @@ const columns = [
     {
         key: 'presence',
         label: 'Присутствовал',
-        headerClass: 'table__grid__cell',
-        class: 'table__grid__cell'
+        headerClass: 'table__grid__cell attendance-status-cell',
+        class: 'table__grid__cell attendance-status-cell'
     },
     {
         key: 'cyberon',
         label: 'Кибероны',
-        headerClass: 'table__grid__cell',
+        headerClass: 'table__grid__cell fjcc',
         class: 'table__grid__cell attendance-value-cell'
     }
 ]
+
+const columns = computed(() => props.selectionMode ? allColumns : allColumns.slice(1))
 
 const rowClass = (student) => [
     'table__grid__row',
@@ -193,7 +197,7 @@ const pasteRange = (event) => {
 <template>
     <AppDataTable
         class="table__grid"
-        :class="{ 'attendance-data-table': true }"
+        :class="{ 'attendance-data-table': true, 'has-selection': selectionMode }"
         :columns="columns"
         :rows="filteredStudents"
         row-key="id"
@@ -287,7 +291,7 @@ const pasteRange = (event) => {
                 <AppButton
                     v-if="attendanceValues[index]?.id"
                     type="button"
-                    variant="danger"
+                    variant="secondary"
                     size="sm"
                     icon-only
                     class="delete-attendance-btn"
@@ -301,14 +305,13 @@ const pasteRange = (event) => {
                         })
                     "
                 >
-                    <AppIcon name="trash" size="20" color="var(--white)" />
+                    <AppIcon name="trash" size="20" />
                 </AppButton>
             </div>
         </template>
 
-        <template #cell-presence="{ row, index }">
+        <template #cell-presence="{ index }">
             <AttendanceStatusControls
-                :student-id="row.id"
                 :attendance="attendanceValues[index]"
                 @change="(val) => handleAttendanceChange(index, val)"
             />
@@ -317,12 +320,13 @@ const pasteRange = (event) => {
         <template #cell-cyberon="{ index }">
             <AppNumberInput
                 :model-value="String(attendanceValues[index]?.cyberon ?? '')"
-                @update:modelValue="(val) => updateItemValue(index, 'cyberon', Number(val))"
+                @update:modelValue="(val) => updateItemValue(index, 'cyberon', val)"
                 :maxlength="20"
                 :data-row="index"
                 :data-column="0"
                 @focus="setFocus(0)"
-                placeholder="Введите значение"
+                :aria-label="'Кибероны · ' + filteredStudents[index].first_name + ' ' + filteredStudents[index].last_name"
+                placeholder="Кибероны"
             />
         </template>
     </AppDataTable>

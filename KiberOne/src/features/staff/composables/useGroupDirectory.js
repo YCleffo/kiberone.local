@@ -1,7 +1,7 @@
 import { isAbsentStatus, isPresentStatus } from '@/shared/lib/attendanceStatus.js'
 import GroupForm from '@/features/staff/forms/GroupForm.vue'
 import { StudentForm } from '@/features/student/public/studentEditor.js'
-import { useSelectionSet } from '@/shared/lib/composables/useSelectionSet.js'
+import { useStudentRowSelection } from './useStudentRowSelection.js'
 import {
     useStudentBulkActions,
     DEFAULT_BULK_ACTION_OPTIONS
@@ -69,7 +69,7 @@ export function useGroupDirectory() {
         { key: 'actions', label: 'Действия', width: '120px', align: 'center' }
     ]
 
-    const groupStudentColumns = [
+    const allStudentColumns = [
         { key: 'selection', label: '', width: '52px', align: 'center' },
         { key: 'name', label: 'Ученик', width: 'minmax(200px, 1.4fr)', sortable: true },
         { key: 'birthdate', label: 'ДР', width: '160px', sortable: true },
@@ -216,7 +216,6 @@ export function useGroupDirectory() {
                 acc[key] = {
                     present: 0,
                     absent: 0,
-                    cyberon: 0,
                     penalty: 0,
                     penalty_count: 0,
                     restorative: 0
@@ -227,7 +226,6 @@ export function useGroupDirectory() {
             const isAbsent = isAbsentStatus(record.status) || Number(record.absent) === 1
             acc[key].present += isPresent ? 1 : 0
             acc[key].absent += isAbsent ? 1 : 0
-            acc[key].cyberon += Number(record.cyberon || 0)
             acc[key].penalty += Number(record.penalty || 0)
             acc[key].penalty_count += Number(record.penalty_count || 0)
             acc[key].restorative += Number(record.restorative || 0)
@@ -244,7 +242,6 @@ export function useGroupDirectory() {
                 ...(attendanceSummaryByStudent.value[Number(student.id)] || {
                     present: 0,
                     absent: 0,
-                    cyberon: 0,
                     penalty: 0,
                     penalty_count: 0,
                     restorative: 0
@@ -279,7 +276,7 @@ export function useGroupDirectory() {
                 case 'absent':
                     return Number(student.absent || 0)
                 case 'cyberon':
-                    return Number(student.cyberon || 0)
+                    return Number(student.cyberons ?? 0)
                 case 'status':
                     return student.status || ''
                 default:
@@ -305,7 +302,10 @@ export function useGroupDirectory() {
         return visibleStudents.value.slice(start, start + itemsPerPage.value)
     })
 
-    const studentSelection = useSelectionSet(paginatedStudents)
+    const { selection: studentSelection, selectionMode, clearSelection } = useStudentRowSelection(paginatedStudents, {
+        id: 'group',
+        order: 50
+    })
     const groupRowClass = (group) => ({
         active: Number(selectedGroupId.value) === Number(group.id)
     })
@@ -367,7 +367,7 @@ export function useGroupDirectory() {
         selectedGroupId.value = groupId || null
         studentSearchQuery.value = ''
         resetBulkControls()
-        studentSelection.clearSelection({ notify: false })
+        clearSelection()
     }
 
     const removeGroupQuery = () => {
@@ -455,13 +455,18 @@ export function useGroupDirectory() {
         studentSelection.toggleSelect(student)
     }
 
+    watch(currentPage, () => {
+        clearSelection()
+        resetBulkControls()
+    })
+
     const toggleAllVisibleStudents = () => {
         studentSelection.toggleSelectAll(paginatedStudents.value)
     }
 
     watch([studentSearchQuery, selectedGroupId], () => {
         currentPage.value = 1
-        studentSelection.clearSelection({ notify: false })
+        clearSelection()
         resetBulkControls()
     })
 
@@ -501,7 +506,7 @@ export function useGroupDirectory() {
         studentSortKey,
         studentSortDirection,
         groupColumns,
-        groupStudentColumns,
+        groupStudentColumns: computed(() => selectionMode.value ? allStudentColumns : allStudentColumns.slice(1)),
         onGroupHeaderClick,
         onGroupStudentHeaderClick,
         groupTableEmptyTitle,
@@ -519,6 +524,7 @@ export function useGroupDirectory() {
         paginatedStudents,
         selectedGroupStudents,
         studentSelection,
+        selectionMode,
         groupRowClass,
         groupStudentRowClass,
         bulkAction,

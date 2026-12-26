@@ -63,15 +63,17 @@ export function useStaffSearch({ full = false, initialQuery = '', initialType = 
         }
     }
 
-    watch([text, type], () => {
+    watch([text, type], ([query, category], [previousQuery, previousCategory]) => {
         cancel()
         page = 0
         results.value = []
         moreTypes.value = []
         errorMessage.value = ''
         isLoading.value = canSearch.value
-        if (canSearch.value) timer = setTimeout(searchNow, 220)
-    }, { immediate: true })
+        if (!canSearch.value) return
+        if (query === previousQuery && category !== previousCategory) void searchNow()
+        else timer = setTimeout(searchNow, 220)
+    }, { immediate: true, flush: 'sync' })
 
     const reset = () => {
         query.value = ''

@@ -93,7 +93,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
-    border-radius: var(--ui-radius);
+    border-radius: 100%;
     background-color: var(--surface-subtle);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
     color: var(--text-primary);
@@ -106,7 +106,7 @@ const checkboxName = computed(() => props.name || checkboxId.value.replace(/-/g,
 .checkbox-wrapper input:checked + .checkbox-container {
     background-color: var(--interactive-color);
     box-shadow: inset 0 0 0 2px var(--interactive-color);
-    color: var(--white);
+    color: var(--text-on-accent);
 }
 
 .checkbox-active {

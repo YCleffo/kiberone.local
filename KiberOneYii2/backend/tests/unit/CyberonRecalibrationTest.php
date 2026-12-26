@@ -9,6 +9,8 @@ use app\models\Lesson;
 use app\models\Module;
 use backend\serializers\StaffDomainSerializer;
 use backend\services\attendance\AttendanceRecordsService;
+use backend\services\parent\ParentChildrenService;
+use backend\services\profile\ProfileService;
 use backend\services\staff\StaffApiService;
 use backend\services\students\CyberonRecalibrationService;
 use PHPUnit\Framework\TestCase;
@@ -200,6 +202,102 @@ final class CyberonRecalibrationTest extends TestCase
         self::assertSame('AtomicName', $student->first_name, 'Изменения карточки применяются вместе с переписью.');
         self::assertSame(3, $this->cyberons((int)$student->id));
         self::assertSame(1, (int)CyberonRecalibration::find()->where(['student_id' => $student->id])->count());
+    }
+
+    public function testFairBalanceMatchesEveryViewAndRepeatedSavesKeepHistory(): void
+    {
+        $actor = $this->createAdmin('admin');
+        $student = $this->createStudent('fair');
+        $id = (int)$student->id;
+        $parent = $this->createParent('fair');
+        $this->linkParentToStudent($parent, $student);
+        $this->insertAttendance($id, 1300);
+        $old = Attendance::findOne(['student_id' => $id]);
+        $this->attachStudentToGroup($student, $old->lesson->group, '2020-01-01 00:00:00');
+
+        $service = new StaffApiService();
+        $request = ['cyberon_recalibration' => 800, 'expected_cyberons' => 1300, 'expected_recalibration_id' => 0];
+        $saved = $service->updateStudent($actor, $id, $request);
+        self::assertTrue($saved['success']);
+        self::assertSame(800, $saved['student']['cyberons']);
+        $old->refresh();
+        self::assertSame(1300, (int)$old->cyberon);
+        self::assertSame(0, (int)$old->counts_in_balance);
+
+        $lesson = new Lesson([
+            'group_module_id' => $old->lesson->group_module_id,
+            'lesson_number' => 2,
+            'starts_at' => date('Y-m-d H:i:s', strtotime('+2 days')),
+        ]);
+        self::assertTrue($lesson->save(false));
+        $record = ['student_id' => $id, 'status' => Attendance::STATUS_PRESENT, 'cyberon' => 20];
+        foreach ([1, 2] as $attempt) {
+            $result = $service->saveLessonAttendance($actor, (int)$lesson->id, [$record]);
+            self::assertTrue($result['success'], json_encode($result, JSON_UNESCAPED_UNICODE));
+            self::assertSame(1, $result['data'][0]['counts_in_balance']);
+            self::assertSame(820, $this->cyberons($id));
+        }
+
+        $retry = $service->updateStudent($actor, $id, $request);
+        self::assertSame(409, $retry['status']);
+        self::assertSame(1, (int)CyberonRecalibration::find()->where(['student_id' => $id])->count());
+        $profile = (new ProfileService())->studentAttendance($student, []);
+        self::assertSame(820, $profile['cyberons']);
+        self::assertSame([20, 1300], array_column($profile['data'], 'cyberon'));
+        self::assertSame([1, 0], array_column($profile['data'], 'counts_in_balance'));
+        $directory = $service->students($actor, ['group_id' => $old->lesson->groupId]);
+        self::assertSame(820, $directory['students'][0]['cyberons']);
+        $children = (new ParentChildrenService())->childrenForParent((int)$parent->id);
+        self::assertSame(820, $children[0]['balance']);
+
+        $reset = $service->updateStudent($actor, $id, ['cyberon_recalibration' => 0]);
+        self::assertTrue($reset['success']);
+        self::assertSame(0, $this->cyberons($id));
+        self::assertSame(2, (int)Attendance::find()->where(['student_id' => $id])->count());
+        self::assertSame(2, (int)CyberonRecalibration::find()->where(['student_id' => $id])->count());
+    }
+
+    public function testBackdatedLessonAndFailedBatchDoNotChangeFairBalance(): void
+    {
+        $actor = $this->createAdmin('admin');
+        $student = $this->createStudent('backdated');
+        $id = (int)$student->id;
+        $lesson = Lesson::findOne($this->createLesson());
+        $lesson->starts_at = date('Y-m-d H:i:s', strtotime('-2 days'));
+        self::assertTrue($lesson->save(false));
+        $this->attachStudentToGroup($student, $lesson->group, '2020-01-01 00:00:00');
+        $service = new StaffApiService();
+        self::assertTrue($service->updateStudent($actor, $id, ['cyberon_recalibration' => 800])['success']);
+
+        $record = ['student_id' => $id, 'status' => Attendance::STATUS_PRESENT, 'cyberon' => 40];
+        $saved = $service->saveLessonAttendance($actor, (int)$lesson->id, [$record]);
+        self::assertTrue($saved['success']);
+        self::assertSame(0, $saved['data'][0]['counts_in_balance']);
+        self::assertSame(800, $this->cyberons($id));
+
+        $record['cyberon'] = 60;
+        $failed = $service->saveLessonAttendance($actor, (int)$lesson->id, [$record, ['student_id' => $id, 'cyberon' => -5]]);
+        self::assertFalse($failed['success']);
+        $history = (new ProfileService())->studentAttendance($student, []);
+        self::assertSame(800, $history['cyberons']);
+        self::assertSame([40], array_column($history['data'], 'cyberon'));
+    }
+
+    public function testFailedProfileSaveRestoresOriginalBalanceAndHistory(): void
+    {
+        $actor = $this->createAdmin('admin');
+        $student = $this->createStudent('failed');
+        $id = (int)$student->id;
+        $this->insertAttendance($id, 550);
+
+        $result = (new StaffApiService())->updateStudent($actor, $id, [
+            'first_name' => str_repeat('A', 51),
+            'cyberon_recalibration' => 800,
+        ]);
+        self::assertFalse($result['success']);
+        self::assertSame(550, $this->cyberons($id));
+        self::assertSame(1, (int)Attendance::findOne(['student_id' => $id])->counts_in_balance);
+        self::assertSame(0, (int)CyberonRecalibration::find()->where(['student_id' => $id])->count());
     }
 
     public function testRecalibrateRejectsNegativeValueAndKeepsHistory(): void

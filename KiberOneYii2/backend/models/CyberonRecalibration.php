@@ -26,7 +26,7 @@ class CyberonRecalibration extends ActiveRecord
         return [
             [['student_id', 'cyberon'], 'required'],
             [['student_id', 'cyberon', 'created_by_staff_id'], 'integer'],
-            [['cyberon'], 'integer', 'min' => 0],
+            [['cyberon'], 'integer', 'min' => 0, 'max' => 2147483647],
             [['student_id'], 'exist', 'skipOnError' => true, 'targetClass' => Users::class, 'targetAttribute' => ['student_id' => 'id']],
             [['created_at'], 'safe'],
             // Момент переписи хранится как строка 'Y-m-d H:i:s' (19 символов).

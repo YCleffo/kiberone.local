@@ -33,7 +33,7 @@ const {
     selectGroupFromTop, resetGroup, preventTopDateOpenWithoutGroup,
     selectedGroupTopLabel, showTopSelection, uiState, selectedDateTopLabel,
     filteredStudents, attendanceSelection, selectedAttendanceIds, selectedAttendanceCount,
-    toggleAttendanceStudentSelection, toggleAllAttendanceStudents, clearAttendanceSelection,
+    toggleAttendanceStudentSelection, toggleAllAttendanceStudents, selectionMode,
     setSelectedAttendancePresence, handleModuleChange, setFocus, handleAttendanceChange,
     handleUpdateItem, confirmSubmitAttendance, gridColumns, tableMinWidth,
     moduleControlLabel, isMounted
@@ -106,21 +106,6 @@ function registerQuickActions() {
         action: () => router.push({ name: 'mafia', query: { group: selectedGroupId.value } })
     })
     quickActions.registerAction({
-        id: 'attendance-select-all',
-        label: 'Выбрать всех',
-        icon: 'check-double',
-        order: 40,
-        hidden:
-            !isMounted.value ||
-            isAttendanceLoading.value ||
-            !selectedGroupId.value ||
-            !selectedDate.value ||
-            uiState.value !== 'ready' ||
-            filteredStudents.value.length === 0 ||
-            attendanceSelection.isAllSelected.value,
-        action: toggleAllAttendanceStudents
-    })
-    quickActions.registerAction({
         id: 'attendance-mark-present',
         label: 'Отметить выбранных: Были',
         icon: 'check',
@@ -134,25 +119,13 @@ function registerQuickActions() {
     quickActions.registerAction({
         id: 'attendance-mark-absent',
         label: 'Отметить выбранных: Не были',
-        icon: 'cross',
+        icon: 'close',
         order: 60,
-        danger: true,
         hidden:
             !isMounted.value ||
             uiState.value !== 'ready' ||
             selectedAttendanceCount.value === 0,
         action: () => setSelectedAttendancePresence(false)
-    })
-    quickActions.registerAction({
-        id: 'attendance-clear-selection',
-        label: 'Снять выделение',
-        icon: 'reset-icon',
-        order: 70,
-        hidden:
-            !isMounted.value ||
-            uiState.value !== 'ready' ||
-            selectedAttendanceCount.value === 0,
-        action: clearAttendanceSelection
     })
     quickActions.registerAction({
         id: 'attendance-group',
@@ -211,7 +184,6 @@ watch(
         () => selectedDate.value,
         () => filteredStudents.value.length,
         () => groupsStore.groups.length,
-        () => attendanceSelection.isAllSelected.value,
         () => selectedAttendanceCount.value
     ],
     registerQuickActions
@@ -220,10 +192,8 @@ watch(
 const QUICK_ACTIONS_IDS = [
     'attendance-module',
     'attendance-mafia',
-    'attendance-select-all',
     'attendance-mark-present',
     'attendance-mark-absent',
-    'attendance-clear-selection',
     'attendance-group',
     'attendance-reset-group',
     'attendance-date',
@@ -392,6 +362,7 @@ onBeforeUnmount(() => {
                                 :grid-columns="gridColumns"
                                 :table-min-width="tableMinWidth"
                                 @paste-error="errorModalStore.openErrorModal"
+                                :selection-mode="selectionMode"
                                 :selected-student-ids="selectedAttendanceIds"
                                 :is-all-selected="attendanceSelection.isAllSelected.value"
                                 :can-generate-login-link="canGenerateLoginLink"
@@ -416,6 +387,7 @@ onBeforeUnmount(() => {
                                 v-else
                                 :filtered-students="filteredStudents"
                                 :attendance-values="attendanceValues"
+                                :selection-mode="selectionMode"
                                 :selected-student-ids="selectedAttendanceIds"
                                 :can-generate-login-link="canGenerateLoginLink"
                                 @open-view-student="openViewStudent"
