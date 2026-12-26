@@ -516,7 +516,7 @@ usePageActions({
                         />
                         <div class="student-row-main f faic g6">
                             <AppAvatar :src="student.avatar || ''" :name="student.first_name + ' ' + student.last_name" :size="32" aria-hidden="true" />
-                            <span class="student-row-name text-truncate">
+                            <span class="student-row-name text-truncate" :hint-u="student.first_name + ' ' + student.last_name">
                                 {{
                                     isPaginationEnabled
                                         ? (currentPage - 1) * itemsPerPage + index + 1
@@ -533,8 +533,12 @@ usePageActions({
                                 <AppIcon name="mail-placeholder" size="16" />
                             </span>
                             <div class="student-row-group f fdc">
-                                <span class="text-truncate">{{ getStudentGroupName(student) }}</span>
-                                <span class="student-balance f faic g6" :aria-label="'Кибероны на руках ' + (student.cyberons ?? 0)">
+                                <span class="text-truncate" :hint-u="getStudentGroupName(student)">{{ getStudentGroupName(student) }}</span>
+                                <span
+                                    class="student-balance f faic g6"
+                                    hint-u="Кибероны на руках"
+                                    :aria-label="'Кибероны на руках ' + (student.cyberons ?? 0)"
+                                >
                                     <AppIcon name="cyberon" size="16" aria-hidden="true" />
                                     {{ student.cyberons ?? 0 }}
                                 </span>

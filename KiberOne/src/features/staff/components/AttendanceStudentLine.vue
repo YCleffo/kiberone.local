@@ -54,21 +54,22 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
                     :attendance="attendanceValue"
                     @change="(val) => emit('attendance-change', { index, isPresent: val })"
                 />
-                <AppNumberInput
-                    class="attendance-cyberon-input"
-                    :model-value="String(attendanceValue.cyberon ?? '')"
-                    :aria-label="'Кибероны · ' + student.first_name + ' ' + student.last_name"
-                    :maxlength="20"
-                    :data-row="index"
-                    :data-column="0"
-                    inputmode="numeric"
-                    placeholder="Кибероны"
-                    @update:model-value="updateItemValue('cyberon', $event)"
-                />
             </div>
         </template>
-        <div class="f fdc dropdown__menu__scroll w-100">
-            <div class="attendance-mobile-actions f faic fjcc g12 w-100">
+        <div class="attendance-mobile-details f faic fjcsb g8 w-100">
+            <AppNumberInput
+                class="attendance-cyberon-input"
+                :model-value="String(attendanceValue.cyberon ?? '')"
+                :aria-label="'Кибероны · ' + student.first_name + ' ' + student.last_name"
+                hint-u="Кибероны"
+                :maxlength="20"
+                :data-row="index"
+                :data-column="0"
+                inputmode="numeric"
+                placeholder="Кибероны"
+                @update:model-value="updateItemValue('cyberon', $event)"
+            />
+            <div class="attendance-mobile-actions f faic fjce g6">
                 <AppButton
                     type="button"
                     variant="primary"
@@ -136,22 +137,33 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
     flex-shrink: 0;
 }
 
-.attendance-line-controls :deep(.app-number-input-area) {
-    width: clamp(80px, 23cqi, 130px);
+.attendance-mobile-details {
+    --attendance-action-size: var(--control-height-medium);
+    --icon-button-size: var(--attendance-action-size);
 }
 
-.attendance-line-controls :deep(.app-number-input) {
-    --number-control-height: var(--control-height-small);
+.attendance-mobile-actions {
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
-.attendance-line-controls :deep(.app-number-input .input.attendance-cyberon-input) {
+.attendance-mobile-details :deep(.app-number-input-area) {
+    flex: 1 1 0;
+    max-width: 180px;
+}
+
+.attendance-mobile-details :deep(.app-number-input) {
+    --number-control-height: var(--attendance-action-size);
+}
+
+.attendance-mobile-details :deep(.app-number-input .input.attendance-cyberon-input) {
     font-size: var(--font-size-16);
     text-align: center;
     padding-inline: var(--padding-4);
 }
 
-.attendance-line-controls :deep(.attendance-cyberon-input::placeholder) {
-    font-size: var(--font-size-12);
+.attendance-mobile-details :deep(.attendance-cyberon-input::placeholder) {
+    font-size: var(--font-size-13);
 }
 
 @container page (max-width: 380px) {
@@ -160,16 +172,18 @@ const updateItemValue = (field, value) => emit('update-item', { index: props.ind
         gap: var(--gap-6);
     }
 
-    .attendance-line-controls :deep(.app-number-input-area) {
-        width: 74px;
+    .attendance-mobile-details {
+        --attendance-action-size: var(--control-height-small);
+    }
+}
+
+@container page (max-width: 340px) {
+    .attendance-mobile-details {
+        --attendance-action-size: 36px;
     }
 
-    .attendance-line-controls :deep(.app-number-input) {
-        --number-control-height: 36px;
-    }
-
-    .attendance-line-controls :deep(.attendance-cyberon-input::placeholder) {
-        font-size: var(--font-size-11);
+    .attendance-mobile-details :deep(.attendance-cyberon-input::placeholder) {
+        font-size: var(--font-size-12);
     }
 }
 </style>

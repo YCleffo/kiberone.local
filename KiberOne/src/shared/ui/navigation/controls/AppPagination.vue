@@ -99,6 +99,7 @@ const commitInput = () => {
                 autocomplete="off"
                 name="page_number"
                 :aria-label="'Номер страницы из ' + totalPages"
+                :hint-u="'Номер страницы из ' + totalPages"
                 aria-current="page"
                 @focus="$event.target.select()"
                 @keydown.enter.prevent.stop="commitInput"

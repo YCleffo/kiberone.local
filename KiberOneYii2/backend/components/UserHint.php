@@ -89,19 +89,8 @@ class UserHint extends Widget
         $view->registerCss(
             <<<CSS
 .user-hint-tooltip {
-    position: absolute;
-    color: var(--text-on-panel);
-    z-index: 10000;
-    background: var(--panel-bg);
-    border: 1px solid var(--panel-soft-outline);
-    padding: 12px 16px;
-    border-radius: var(--border-radius-12);
-    box-shadow: var(--shadow-elevated);
-    min-width: 260px;
-    backdrop-filter: blur(8px);
-    transition: opacity var(--app-transition-speed) var(--app-transition-ease),
-        transform var(--app-transition-speed) var(--app-transition-ease);
-    font-family: 'Inter', system-ui, sans-serif;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: var(--space-12);
     font-size: 14px;
 }
 .user-hint-tooltip img {
@@ -130,6 +119,7 @@ class UserHint extends Widget
     align-items: center;
 }
 .user-hint-details {
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
@@ -166,8 +156,11 @@ CSS
 
     let tooltipEl = null;
     let hoverTimer = null;
+    let activeTarget = null;
 
     function removeTooltip() {
+        clearTimeout(hoverTimer);
+        activeTarget = null;
         if (tooltipEl && tooltipEl.parentNode) {
             tooltipEl.parentNode.removeChild(tooltipEl);
         }
@@ -189,9 +182,11 @@ CSS
     }
 
     function showTooltip(target, data) {
-        removeTooltip();
+        if (target !== activeTarget || !target.isConnected) return;
+        tooltipEl?.remove();
         tooltipEl = document.createElement('div');
-        tooltipEl.className = 'user-hint-tooltip';
+        tooltipEl.className = 'admin-tooltip user-hint-tooltip';
+        tooltipEl.setAttribute('role', 'tooltip');
 
         const row = document.createElement('div');
         row.className = 'user-hint-row';
@@ -241,17 +236,22 @@ CSS
         document.body.appendChild(tooltipEl);
 
         const rect = target.getBoundingClientRect();
-        tooltipEl.style.top = (rect.bottom + window.scrollY + 8) + 'px';
-        tooltipEl.style.left = (rect.left + window.scrollX) + 'px';
+        const { width, height } = tooltipEl.getBoundingClientRect();
+        const top = rect.bottom + height + 8 <= window.innerHeight ? rect.bottom + 8 : rect.top - height - 8;
+        tooltipEl.style.top = Math.max(8, top) + 'px';
+        tooltipEl.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
     }
 
-    document.addEventListener('mouseover', (e) => {
-        const el = e.target.closest('.user-hint-trigger');
-        if (!el) return;
+    function onEnter(e) {
+        if (e.pointerType === 'touch') return;
+        const el = e.target.closest('.user-hint-trigger') ||
+            (e.type === 'focusin' ? e.target.querySelector('.user-hint-trigger') : null);
+        if (!el || el === activeTarget) return;
         const userId = el.getAttribute('data-user-id');
         if (!userId) return;
 
-        if (hoverTimer) clearTimeout(hoverTimer);
+        removeTooltip();
+        activeTarget = el;
         hoverTimer = setTimeout(() => {
             const cached = el.getAttribute('data-user-cached');
             if (cached) {
@@ -275,17 +275,26 @@ CSS
                     }
                 }).catch(err => {
                     console.error(err);
-                    removeTooltip();
+                    if (el === activeTarget) removeTooltip();
                 });
         }, 180);
-    });
+    }
 
-    document.addEventListener('mouseout', (e) => {
-        const el = e.target.closest('.user-hint-trigger');
-        if (!el) return;
-        if (hoverTimer) clearTimeout(hoverTimer);
-        removeTooltip();
+    document.addEventListener('pointerover', onEnter);
+    document.addEventListener('pointerout', e => {
+        if (activeTarget?.contains(e.target) && !activeTarget.contains(e.relatedTarget)) removeTooltip();
     });
+    document.addEventListener('focusin', e => {
+        if (e.target.matches(':focus-visible')) onEnter(e);
+    });
+    document.addEventListener('focusout', removeTooltip);
+    document.addEventListener('pointerdown', removeTooltip);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') removeTooltip();
+    });
+    document.addEventListener('pjax:beforeReplace', removeTooltip);
+    window.addEventListener('scroll', removeTooltip, true);
+    window.addEventListener('resize', removeTooltip);
 
     window.addEventListener('beforeunload', removeTooltip);
     window.addEventListener('popstate', removeTooltip);

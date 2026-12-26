@@ -2332,14 +2332,16 @@ html.table-density-compact .admin-grid-filter-row td:empty::before {
 /* Глобальный тултип бэкенда (как AppTooltip на фронтенде) */
 .admin-tooltip {
   position: fixed;
-  z-index: 2400;
+  z-index: 2700;
   width: max-content;
-  max-width: min(320px, calc(100vw - 16px));
-  padding: var(--space-6) var(--space-12);
+  max-width: min(280px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  padding: var(--space-4) var(--space-12);
   border-radius: var(--ui-radius);
   background: var(--surface-primary);
   color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--interactive-color), 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px var(--interactive-color), 0 2px 8px rgba(0, 0, 0, 0.25);
   font-size: 12px;
   line-height: 1.25;
   overflow-wrap: anywhere;

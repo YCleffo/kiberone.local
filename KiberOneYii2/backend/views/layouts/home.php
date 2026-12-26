@@ -283,7 +283,7 @@ if ($backendSettings['layoutContainer'] === 'fixed') $rootClasses[] = 'layout-fi
                     <?= Html::beginForm($logoutRoute, 'post', ['class' => 'sidebar-logout-form w-100']) ?>
                     <?= Html::submitButton(
                         '<span class="logout-btn-text">Выйти</span><span class="logout-btn-icon"><svg class="logout-btn-svg"><use xlink:href="#icon-logout"></use></svg></span>',
-                        ['class' => 'btn btn__red btn__smal-14 w-100 logout-btn f faic fjcc g8']
+                        ['class' => 'btn btn__red btn__smal-14 w-100 logout-btn f faic fjcc g8', 'aria-label' => 'Выйти']
                     ) ?>
                     <?= Html::endForm() ?>
                 <?php endif; ?>

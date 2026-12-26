@@ -403,6 +403,7 @@ onBeforeUnmount(() => {
                             />
                             <AppPageFooter
                                 submit-text="Сохранить посещаемость"
+                                short-text="Сохранить"
                                 :disabled="isAttendanceLoading || !attendanceValues.length"
                             />
                         </AppForm>

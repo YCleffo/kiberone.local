@@ -48,12 +48,11 @@ function hide() {
 }
 
 function findTarget(target) {
-    if (!(target instanceof Element)) return null
-    if (target.closest('[data-app-tooltip], .dropdown__open, .app-select.is-open, [aria-expanded="true"], .app-tooltip')) return null
-    const candidate = target.closest('[hint-u]') ||
-        (nativeTitleTarget?.contains(target) ? nativeTitleTarget : target.closest('[title]')) ||
-        target.closest('#app-quick-actions [aria-label]')
-    if (!candidate || candidate.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled, .page-footer .pagination-container')) return null
+    if (target.closest('[data-app-tooltip], .app-tooltip')) return null
+    const candidate = target.closest('[hint-u], [data-tooltip]') ||
+        (nativeTitleTarget?.contains(target) ? nativeTitleTarget : null) ||
+        target.closest('button[aria-label], a[aria-label], [role="button"][aria-label]')
+    if (!candidate || candidate.closest(':disabled, [aria-disabled="true"], .disabled, .is-disabled')) return null
     return candidate
 }
 
@@ -62,7 +61,7 @@ function show(target, point) {
     if (lastPointerTarget !== target || target.closest('[title]')) suppressNativeTitle(target)
     lastPointerTarget = target
     const candidate = findTarget(target)
-    const label = String(candidate?.getAttribute('hint-u') ||
+    const label = String(candidate?.getAttribute('hint-u') || candidate?.getAttribute('data-tooltip') ||
         (candidate === nativeTitleTarget ? nativeTitle : candidate?.getAttribute('title')) ||
         candidate?.getAttribute('aria-label') || '').trim()
     if (!candidate || !label || document.body.classList.contains('typing-pointer-guard')) {
@@ -80,12 +79,13 @@ function show(target, point) {
 }
 
 function onPointer(event) {
-    if (event.pointerType === 'touch') return
+    if (event.pointerType === 'touch' || event.buttons) return
     show(event.target, event)
 }
 
 function onPointerOut(event) {
-    if (!event.relatedTarget) hide()
+    const next = event.relatedTarget
+    if (!(next instanceof Element) || !(activeTarget || nativeTitleTarget)?.contains(next)) hide()
 }
 
 function onFocus(event) {
@@ -109,7 +109,7 @@ onMounted(() => {
     document.addEventListener('pointerdown', hideVisual, true)
     document.addEventListener('click', hideVisual, true)
     document.addEventListener('focusin', onFocus, true)
-    document.addEventListener('focusout', hideVisual, true)
+    document.addEventListener('focusout', hide, true)
     document.addEventListener('keydown', onKeydown, true)
     window.addEventListener('scroll', hideVisual, true)
     window.addEventListener('blur', hide)
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', hideVisual, true)
     document.removeEventListener('click', hideVisual, true)
     document.removeEventListener('focusin', onFocus, true)
-    document.removeEventListener('focusout', hideVisual, true)
+    document.removeEventListener('focusout', hide, true)
     document.removeEventListener('keydown', onKeydown, true)
     window.removeEventListener('scroll', hideVisual, true)
     window.removeEventListener('blur', hide)

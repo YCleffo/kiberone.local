@@ -32,6 +32,27 @@ describe('pointer tooltip positioning', () => {
         }
     })
 
+    it('prefers app hints, suppresses the native title and restores it on exit', async () => {
+        const router = createRouter({ history: createMemoryHistory(), routes: [] })
+        const wrapper = mount({
+            components: { AppPointerTooltip },
+            template: '<div class="dropdown__open"><button hint-u="Правка" title="Изменить"><span>✎</span></button><button aria-label="Закрыть">×</button><AppPointerTooltip /></div>'
+        }, { attachTo: document.body, global: { plugins: [router] } })
+        try {
+            const [edit, close] = wrapper.findAll('button')
+            await edit.get('span').trigger('pointerover')
+            expect(document.body.querySelector('.app-pointer-tooltip')?.textContent.trim()).toBe('Правка')
+            expect(edit.attributes('title')).toBeUndefined()
+            await close.trigger('pointerover')
+            expect(edit.attributes('title')).toBe('Изменить')
+            expect(document.body.querySelector('.app-pointer-tooltip')?.textContent.trim()).toBe('Закрыть')
+            await close.trigger('pointerout')
+            expect(document.body.querySelector('.app-pointer-tooltip')).toBeNull()
+        } finally {
+            wrapper.unmount()
+        }
+    })
+
     it('shows and removes an explicit tooltip without timers', async () => {
         const wrapper = mount(AppTooltip, {
             props: { text: 'Hint' },

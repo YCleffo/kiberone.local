@@ -47,7 +47,7 @@ const toggle = (event) => {
             >
                 <slot name="header">
                     <div class="f faic g12">
-                        <span class="font-weight-600 dropdown-student-name text-left">
+                        <span class="font-weight-600 dropdown-student-name text-left" :hint-u="title">
                             {{ title }}
                             <span
                                 v-if="hasBrokenRecord"

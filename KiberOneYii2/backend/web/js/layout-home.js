@@ -294,71 +294,94 @@
   initAdminDropdowns();
   document.addEventListener("pjax:end", () => initAdminDropdowns());
 
-  // Глобальный тултип бэкенда (как AppTooltip на фронтенде): любой элемент с
-  // data-tooltip, а также иконки действий (.grid-actions) с title.
+  // Один тултип для всей панели, включая элементы, загруженные через PJAX.
   const tooltipEl = document.createElement("div");
   tooltipEl.className = "admin-tooltip";
   tooltipEl.setAttribute("role", "tooltip");
   tooltipEl.hidden = true;
+  document.body.appendChild(tooltipEl);
   let tooltipTarget = null;
   let tooltipNativeTitle = null;
 
-  const tooltipSelector = "[data-tooltip], .grid-actions a[title], .grid-actions button[title]";
-
-  function tooltipText(el) {
-    return el.dataset.tooltip || el.getAttribute("title") || "";
+  function findTooltipTarget(target) {
+    if (!(target instanceof Element) || target.closest(".user-hint-trigger")) return null;
+    return target.closest("[data-tooltip], [hint-u]") ||
+      (tooltipTarget?.contains(target) ? tooltipTarget : target.closest("[title]")) ||
+      target.closest("button[aria-label], a[aria-label], [role=button][aria-label]");
   }
 
-  function positionTooltip(el) {
-    const rect = el.getBoundingClientRect();
-    const tip = tooltipEl.getBoundingClientRect();
-    const left = Math.max(8, Math.min(rect.left + rect.width / 2 - tip.width / 2, window.innerWidth - tip.width - 8));
-    let top = rect.top - tip.height - 8;
-    if (top < 8) top = rect.bottom + 8;
-    tooltipEl.style.left = left + "px";
-    tooltipEl.style.top = top + "px";
-  }
-
-  function showTooltip(el) {
-    const text = tooltipText(el);
-    if (!text || el === tooltipTarget) return;
-    hideTooltip();
-    tooltipTarget = el;
-    tooltipNativeTitle = el.getAttribute("title");
-    if (tooltipNativeTitle !== null) el.setAttribute("title", "");
-    tooltipEl.textContent = text;
-    tooltipEl.hidden = false;
-    positionTooltip(el);
+  function positionTooltip(point) {
+    const { width, height } = tooltipEl.getBoundingClientRect();
+    const margin = 8;
+    const gap = 10;
+    const x = point.clientX;
+    const y = point.clientY;
+    const left = x + gap + width <= window.innerWidth - margin ? x + gap : x - gap - width;
+    const top = y + gap + height <= window.innerHeight - margin ? y + gap : y - gap - height;
+    tooltipEl.style.left = Math.max(margin, Math.min(left, window.innerWidth - width - margin)) + "px";
+    tooltipEl.style.top = Math.max(margin, Math.min(top, window.innerHeight - height - margin)) + "px";
   }
 
   function hideTooltip() {
-    if (!tooltipTarget) return;
-    if (tooltipNativeTitle !== null) tooltipTarget.setAttribute("title", tooltipNativeTitle);
+    if (tooltipNativeTitle !== null && !tooltipTarget.hasAttribute("title")) {
+      tooltipTarget.setAttribute("title", tooltipNativeTitle);
+    }
     tooltipNativeTitle = null;
     tooltipTarget = null;
     tooltipEl.hidden = true;
+    if (tooltipEl.parentNode !== document.body) document.body.appendChild(tooltipEl);
   }
 
-  document.addEventListener("pointerover", (event) => {
-    const el = event.target.closest?.(tooltipSelector);
-    if (el) showTooltip(el);
-  });
+  function showTooltip(target, point) {
+    const el = findTooltipTarget(target);
+    if (!el) {
+      hideTooltip();
+      return;
+    }
+    if (el !== tooltipTarget) {
+      hideTooltip();
+      tooltipTarget = el;
+      tooltipNativeTitle = el.getAttribute("title");
+      if (tooltipNativeTitle !== null) el.removeAttribute("title");
+      const text = (el.dataset.tooltip || el.getAttribute("hint-u") || tooltipNativeTitle ||
+        el.getAttribute("aria-label") || "").trim();
+      tooltipEl.textContent = text;
+      if (!text) return;
+      const dialog = el.closest("dialog[open]");
+      if (dialog) dialog.appendChild(tooltipEl);
+    }
+    if (!tooltipEl.textContent) return;
+    tooltipEl.hidden = false;
+    positionTooltip(point);
+  }
+
+  function onTooltipPointer(event) {
+    if (event.pointerType === "touch" || event.buttons) return;
+    showTooltip(event.target, event);
+  }
+
+  document.addEventListener("pointerover", onTooltipPointer, true);
+  document.addEventListener("pointermove", onTooltipPointer, { capture: true, passive: true });
   document.addEventListener("pointerout", (event) => {
-    const el = event.target.closest?.(tooltipSelector);
-    if (el && !(event.relatedTarget instanceof Node && el.contains(event.relatedTarget))) hideTooltip();
-  });
+    if (tooltipTarget && (!(event.relatedTarget instanceof Node) || !tooltipTarget.contains(event.relatedTarget))) {
+      hideTooltip();
+    }
+  }, true);
   document.addEventListener("focusin", (event) => {
-    const el = event.target.closest?.(tooltipSelector);
-    if (el) showTooltip(el);
-  });
-  document.addEventListener("focusout", () => hideTooltip());
-  document.addEventListener("pointerdown", () => hideTooltip());
+    if (!event.target.matches(":focus-visible")) return;
+    const rect = event.target.getBoundingClientRect();
+    showTooltip(event.target, { clientX: rect.left + rect.width / 2, clientY: rect.bottom });
+  }, true);
+  document.addEventListener("focusout", hideTooltip, true);
+  document.addEventListener("pointerdown", () => { tooltipEl.hidden = true; }, true);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hideTooltip();
-  });
-  window.addEventListener("scroll", () => hideTooltip(), true);
-  document.addEventListener("pjax:end", () => hideTooltip());
-  document.body.appendChild(tooltipEl);
+  }, true);
+  window.addEventListener("scroll", hideTooltip, true);
+  window.addEventListener("resize", hideTooltip);
+  window.addEventListener("blur", hideTooltip);
+  document.addEventListener("pjax:beforeReplace", hideTooltip);
+  document.addEventListener("pjax:end", hideTooltip);
 
   // Компактная пагинация: стрелки и инпут номера страницы (навигация как в поиске).
   function navigateGridPage(page) {
